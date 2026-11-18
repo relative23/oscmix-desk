@@ -91,7 +91,8 @@ def test_a_new_lock_file_takes_the_directory_s_group(tmp_path, monkeypatch):
     try:
         os.chown(shared, -1, others[0])
     except OSError as exc:
-        if exc.errno == errno.EPERM:
+        # EINVAL: a user namespace that maps only the user's own group.
+        if exc.errno in (errno.EPERM, errno.EINVAL):
             pytest.skip("cannot hand the directory to a supplementary group")
         raise
     umask = os.umask(0o077)
@@ -119,27 +120,41 @@ def test_a_lock_file_that_cannot_be_regrouped_is_still_a_lock(
     A sandboxed user service runs in a user namespace that maps only the
     user's own group. The mode still changes, the lock is still held,
     and nothing is raised.
-    """
-    lock_dir(tmp_path, monkeypatch)
-    others = [g for g in os.getgroups() if g != os.getegid()]
-    if not others:
-        # With one group the directory's group is the file's already, so
-        # fchown is never reached and this would pass for no reason.
-        pytest.skip("the test user belongs to one group only")
-    os.chown(tmp_path / "locks", -1, others[0])
 
-    def refuse(*_args):
+    The directory only *reports* another group here. Handing it to a
+    real second group needs a user who has one and a namespace that maps
+    it, and this must hold exactly where neither is given.
+    """
+    shared = lock_dir(tmp_path, monkeypatch)
+    real_stat = os.stat
+    regroup_attempts = []
+
+    def of_another_group(path, *args, **kwargs):
+        info = real_stat(path, *args, **kwargs)
+        if isinstance(path, (str, os.PathLike)) and os.fspath(path) == str(shared):
+            fields = list(info)
+            fields[stat.ST_GID] = info.st_gid + 1
+            return os.stat_result(fields)
+        return info
+
+    def refuse(_fd, _uid, gid):
+        regroup_attempts.append(gid)
         raise OSError(errno.EINVAL, "Invalid argument")
 
-    monkeypatch.setattr(locking.os, "fchown", refuse)
-    umask = os.umask(0o077)
-    try:
-        held = _take("k")
-    finally:
-        os.umask(umask)
+    # Scoped: the other group is reported only while the lock is taken.
+    with monkeypatch.context() as patched:
+        patched.setattr(locking.os, "stat", of_another_group)
+        patched.setattr(locking.os, "fchown", refuse)
+        umask = os.umask(0o077)
+        try:
+            held = _take("k")
+        finally:
+            os.umask(umask)
     assert held is not None
     held.release()
-    assert stat.S_IMODE((tmp_path / "locks" / "k.lock").stat().st_mode) == 0o660
+    # Without the attempt this would pass for no reason.
+    assert regroup_attempts == [shared.stat().st_gid + 1]
+    assert stat.S_IMODE((shared / "k.lock").stat().st_mode) == 0o660
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root opens anything")
 def test_a_refusal_in_a_directory_of_an_unknown_group_still_says_why(
