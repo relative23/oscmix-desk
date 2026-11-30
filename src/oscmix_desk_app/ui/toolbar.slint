@@ -1,0 +1,303 @@
+// The toolbar: take a step back or do it again, choose the output the
+// mix is made for, and see at a glance that something is soloed.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { ActionKey } from "key.slint";
+
+export struct ToolbarData {
+    can-undo: bool,
+    undo-text: string,
+    can-redo: bool,
+    redo-text: string,
+    mix-for: string,
+    solo-count: int,
+}
+
+// A key that shows a drawn sign instead of a word.
+component IconKey inherits Rectangle {
+    in property <string> name;
+    in property <string> says;
+    in property <string> sign;
+    in property <bool> enabled: true;
+
+    callback pressed();
+
+    width: 28px;
+    height: 26px;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: scope.has-focus ? Theme.accent : touch.has-hover && root.enabled ? Theme.edge : transparent;
+    background: touch.has-hover && root.enabled ? Theme.panel-2 : transparent;
+    opacity: root.enabled ? 1 : 0.4;
+
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-description: root.says;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.pressed(); }
+
+    scope := FocusScope {
+        enabled: root.enabled;
+
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        Path {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2 + (touch.pressed ? 0.5px : 0px);
+            width: 16px;
+            height: 16px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: Theme.fg;
+            stroke-width: 1.6px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: root.sign;
+        }
+
+        touch := TouchArea {
+            enabled: root.enabled;
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+        }
+    }
+}
+
+export component Toolbar inherits Rectangle {
+    in property <ToolbarData> data;
+    in property <[string]> outputs;
+    in property <int> submix;
+
+    height: 38px;
+    background: @linear-gradient(180deg, Theme.chrome 0%, Theme.chrome-low 100%);
+    accessible-role: groupbox;
+    accessible-label: "Toolbar";
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.edge;
+    }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+        alignment: start;
+
+        VerticalLayout {
+            alignment: center;
+
+            IconKey {
+                name: "Undo";
+                says: root.data.undo-text;
+                sign: "M 8 5 L 3 10 L 8 15 M 3 10 H 14 A 6 6 0 0 1 14 22 H 10";
+                enabled: root.data.can-undo;
+                pressed => { Desk.undo(); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+
+            IconKey {
+                name: "Redo";
+                says: root.data.redo-text;
+                sign: "M 16 5 L 21 10 L 16 15 M 21 10 H 10 A 6 6 0 0 0 10 22 H 14";
+                enabled: root.data.can-redo;
+                pressed => { Desk.redo(); }
+            }
+        }
+
+        Rectangle {
+            width: 13px;
+
+            Rectangle {
+                width: 1px;
+                height: 18px;
+                background: Theme.edge;
+            }
+        }
+
+        Text {
+            // The chooser beside it carries this as its name.
+            accessible-role: none;
+            text: "Mix for";
+            color: Theme.fg-2;
+            font-size: 11px;
+            font-weight: Theme.weight-label;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+
+            // The output the input and playback faders send to.
+            chooser := Rectangle {
+                width: 170px;
+                height: 26px;
+                border-radius: Theme.key-radius;
+                border-width: 1px;
+                border-color: chooser-scope.has-focus || list.is-open ? Theme.accent : Theme.accent.mix(Theme.edge, 0.6);
+                background: chooser-touch.has-hover ? Theme.panel.brighter(0.15) : Theme.panel;
+                accessible-role: combobox;
+                accessible-label: "Mix for";
+                accessible-value: root.data.mix-for;
+                accessible-expandable: true;
+                accessible-expanded: list.is-open;
+                accessible-action-default => { list.show(); }
+                accessible-action-expand => { list.show(); }
+
+                chooser-scope := FocusScope {
+                    key-pressed(event) => {
+                        if (event.text == " " || event.text == Key.Return || event.text == Key.DownArrow) {
+                            list.show();
+                            return accept;
+                        }
+                        return reject;
+                    }
+
+                    Rectangle {
+                        x: 9px;
+                        y: (parent.height - self.height) / 2;
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 4px;
+                        background: Theme.arc;
+                    }
+                    Text {
+                        x: 23px;
+                        width: parent.width - 46px;
+                        height: parent.height;
+                        text: root.data.mix-for;
+                        color: Theme.fg;
+                        font-size: 12.5px;
+                        font-weight: Theme.weight-value;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Path {
+                        x: parent.width - 20px;
+                        y: (parent.height - self.height) / 2;
+                        width: 12px;
+                        height: 12px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        stroke: Theme.fg-3;
+                        stroke-width: 1.8px;
+                        stroke-line-cap: round;
+                        stroke-line-join: round;
+                        commands: "M 6 9 L 12 15 L 18 9";
+                    }
+
+                    chooser-touch := TouchArea {
+                        clicked => {
+                            chooser-scope.focus();
+                            list.show();
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.data.solo-count > 0: HorizontalLayout {
+            spacing: 6px;
+            padding-left: 8px;
+
+            VerticalLayout {
+                alignment: center;
+
+                Rectangle {
+                    height: 22px;
+                    width: solo-text.preferred-width + 18px;
+                    border-radius: 11px;
+                    background: Theme.wait-soft;
+                    accessible-role: text;
+                    accessible-label: "Soloed channels";
+                    accessible-value: root.data.solo-count;
+
+                    solo-text := Text {
+                        text: "Solo " + root.data.solo-count;
+                        color: Theme.wait;
+                        font-size: 11.5px;
+                        font-weight: Theme.weight-value;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+
+                ActionKey {
+                    text: "Clear";
+                    name: "Clear every solo";
+                    pressed => { Desk.clear-solo(); }
+                }
+            }
+        }
+    }
+
+    list := PopupWindow {
+        x: chooser.absolute-position.x - root.absolute-position.x;
+        y: root.height - 4px;
+        width: chooser.width;
+        height: root.outputs.length * 26px + 8px;
+
+        Rectangle {
+            border-radius: 7px;
+            border-width: 1px;
+            border-color: Theme.edge;
+            background: Theme.panel-2;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-blur: 20px;
+        }
+
+        for output[index] in root.outputs: Rectangle {
+            x: 4px;
+            y: 4px + index * 26px;
+            width: parent.width - 8px;
+            height: 26px;
+            border-radius: 4px;
+            background: item-touch.has-hover ? Theme.accent-soft : transparent;
+            accessible-role: list-item;
+            accessible-label: "Mix for " + output;
+            accessible-item-selected: index == root.submix;
+            accessible-action-default => { Desk.mix-for(index); }
+
+            Text {
+                x: 19px;
+                width: parent.width - 26px;
+                height: parent.height;
+                text: output;
+                color: Theme.fg;
+                font-size: 12.5px;
+                font-weight: index == root.submix ? Theme.weight-value : Theme.weight-label;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if index == root.submix: Rectangle {
+                x: 6px;
+                y: (parent.height - self.height) / 2;
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.arc;
+            }
+
+            item-touch := TouchArea {
+                clicked => { Desk.mix-for(index); }
+            }
+        }
+    }
+}

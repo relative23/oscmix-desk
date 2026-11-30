@@ -10,6 +10,7 @@ export struct Level { peak: float, rms: float, hold: float, over: bool, text: st
 export component Meter inherits Rectangle {
     in property <Level> level;
     in property <string> name;
+    in property <bool> show-rms: true;
 
     width: 20px;
     border-radius: 3px;
@@ -53,7 +54,7 @@ export component Meter inherits Rectangle {
     }
 
     // RMS: the same scale at full strength.
-    Rectangle {
+    if root.show-rms: Rectangle {
         x: 2px;
         y: 2px + root.inner * (1 - clamp(root.level.rms, 0, 1));
         width: parent.width - 4px;

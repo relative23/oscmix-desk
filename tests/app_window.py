@@ -70,7 +70,9 @@ class Element:
     role: str
     label: str
     value: str
+    description: str
     checked: bool
+    enabled: bool
     x: float
     y: float
     width: float
@@ -113,6 +115,7 @@ class Window:
         self._root = properties["rootElementHandle"]
         self.width = int(properties["size"]["width"])
         self.height = int(properties["size"]["height"])
+        self._known: dict[str, list[dict[str, str]]] = {}
 
     def _rpc(self, method: str, params: dict[str, object]) -> dict[str, object]:
         self._request += 1
@@ -143,25 +146,44 @@ class Window:
         return parsed
 
     def element(self, handle: dict[str, str]) -> Element:
-        found = self._tool("get_element_properties", elementHandle=handle)
-        names = found.get("typeNamesAndIds") or [{}]
-        assert isinstance(names, list)
-        place = found.get("absolutePosition") or {}
-        size = found.get("size") or {}
-        assert isinstance(place, dict)
-        assert isinstance(size, dict)
-        return Element(handle=handle, kind=str(names[0].get("typeName", "")),
-                       role=str(found.get("accessibleRole", "")),
-                       label=str(found.get("accessibleLabel", "")),
-                       value=str(found.get("accessibleValue", "")),
-                       checked=bool(found.get("accessibleChecked", False)),
-                       x=float(place.get("x", 0.0)), y=float(place.get("y", 0.0)),
-                       width=float(size.get("width", 0.0)),
-                       height=float(size.get("height", 0.0)))
+        """One element as it is now."""
+        return _element(handle, self._tool("get_element_properties", elementHandle=handle))
 
-    def _query(self, *steps: dict[str, object]) -> list[Element]:
+    def _part(self, name: str) -> list[dict[str, str]]:
+        found = self._tool("find_elements_by_id", windowHandle=self._window, elementsId=name)
+        handles = found.get("elementHandles") or []
+        assert isinstance(handles, list)
+        return handles
+
+    def _read(self) -> list[Element]:
+        """Every element of the window, read part by part.
+
+        One read of the tree stops at 1000 elements and the window has
+        more, so the tree is read where its parts begin: the toolbar, the
+        side column, each row (the row alone) and each strip.
+        """
+        elements: list[Element] = []
+        for name, limit in (("AppWindow::bar", 1000), ("AppWindow::side", 1000),
+                            ("AppWindow::first", 1), ("AppWindow::second", 1),
+                            ("AppWindow::third", 1), ("Row::strip-of-row", 1000)):
+            for handle in self._part(name):
+                tree = self._tool("get_element_tree", elementHandle=handle, maxElements=limit)
+                entries = tree.get("elements") or []
+                assert isinstance(entries, list)
+                assert not (limit > 1 and tree.get("truncated")), "%s has too many elements" % name
+                elements += [_element(entry.get("handle") or {}, entry) for entry in entries]
+        self._known = {}
+        for element in elements:
+            if element.label:
+                self._known.setdefault(element.label, []).append(element.handle)
+        return elements
+
+    def _search(self, label: str) -> list[Element]:
+        """The elements with this name anywhere in the window: slow, and the
+        only way to an element outside the parts above, such as a popup's."""
         found = self._tool("query_element_descendants", elementHandle=self._root,
-                           queryStack=[{"matchDescendants": True}, *steps], findAll=True)
+                           queryStack=[{"matchDescendants": True},
+                                       {"matchElementAccessibleLabel": label}], findAll=True)
         handles = found.get("elementHandles") or []
         assert isinstance(handles, list)
         unique = {(handle.get("index", "0"), handle.get("generation", "0")): handle
@@ -169,15 +191,34 @@ class Window:
         return [self.element(handle) for handle in unique.values()]
 
     def named(self, label: str) -> Element:
-        """The one element with this accessible name."""
-        found = self._query({"matchElementAccessibleLabel": label})
+        """The one element with this accessible name, as it is now.
+
+        An element keeps its handle while it lives, so a name that was seen
+        before is read again by its handle; a new name costs one read of
+        the window.
+        """
+        handles = self._known.get(label, [])
+        if len(handles) == 1:
+            try:
+                element = self.element(handles[0])
+            except RuntimeError:
+                element = None
+            if element is not None and element.label == label:
+                return element
+        found = [element for element in self._read() if element.label == label]
+        if not found:
+            found = self._search(label)
         assert len(found) == 1, "%d elements are named %r" % (len(found), label)
         return found[0]
 
+    def has(self, label: str) -> bool:
+        """Whether an element with this accessible name is shown now."""
+        return any(element.label == label for element in self._read()) or bool(
+            self._search(label))
+
     def of_kind(self, kind: str) -> list[Element]:
-        """Every element of a component, such as ``Strip`` or ``Fader``."""
-        return [element for element in self._query({"matchElementTypeName": kind})
-                if element.kind == kind]
+        """Every shown element of a component, such as ``Strip`` or ``Fader``."""
+        return [element for element in self._read() if element.kind == kind]
 
     def click(self, element: Element, double: bool = False) -> None:
         self._tool("click_element", elementHandle=element.handle,
@@ -201,6 +242,25 @@ class Window:
             if part.get("type") == "image":
                 return Picture(base64.b64decode(part["data"]))
         raise RuntimeError("the screenshot holds no image")
+
+
+def _element(handle: dict[str, str], found: dict[str, object]) -> Element:
+    """An element from what the interface says of it."""
+    names = found.get("typeNamesAndIds") or [{}]
+    place = found.get("absolutePosition") or {}
+    size = found.get("size") or {}
+    assert isinstance(names, list)
+    assert isinstance(place, dict)
+    assert isinstance(size, dict)
+    return Element(handle=handle, kind=str(names[0].get("typeName", "")),
+                   role=str(found.get("accessibleRole", "")),
+                   label=str(found.get("accessibleLabel", "")),
+                   value=str(found.get("accessibleValue", "")),
+                   description=str(found.get("accessibleDescription", "")),
+                   checked=bool(found.get("accessibleChecked", False)),
+                   enabled=bool(found.get("accessibleEnabled", False)),
+                   x=float(place.get("x", 0.0)), y=float(place.get("y", 0.0)),
+                   width=float(size.get("width", 0.0)), height=float(size.get("height", 0.0)))
 
 
 @contextmanager

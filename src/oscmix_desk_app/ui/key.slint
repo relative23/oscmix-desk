@@ -56,3 +56,68 @@ export component Key inherits Rectangle {
         }
     }
 }
+
+// A key that does something, or that shows a choice: an action in a
+// heading, a slot, an option. `active` marks the chosen one, softly; a
+// `dimmed` key has nothing behind it yet.
+export component ActionKey inherits Rectangle {
+    in property <string> text;
+    in property <string> name;
+    in property <bool> active;
+    in property <bool> dimmed;
+    in property <bool> enabled: true;
+    in property <bool> italic;
+    in property <color> tint: Theme.accent;
+    in property <TextHorizontalAlignment> align: center;
+
+    callback pressed();
+
+    height: Theme.key-height;
+    min-width: label.preferred-width + 16px;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: scope.has-focus || root.active ? root.tint : Theme.edge;
+    background: root.active
+        ? root.tint.with-alpha(0.2)
+        : @linear-gradient(180deg, Theme.panel.brighter(touch.has-hover ? 0.28 : 0.12), Theme.panel-2.brighter(touch.has-hover ? 0.14 : 0));
+    opacity: root.enabled ? 1 : 0.45;
+
+    accessible-role: button;
+    accessible-label: root.name != "" ? root.name : root.text;
+    accessible-checkable: true;
+    accessible-checked: root.active;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.pressed(); }
+
+    scope := FocusScope {
+        enabled: root.enabled;
+
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        label := Text {
+            x: root.align == TextHorizontalAlignment.left ? 8px : (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2 + (touch.pressed ? 0.5px : 0px);
+            width: min(self.preferred-width, parent.width - 10px);
+            text: root.text;
+            color: root.dimmed ? Theme.fg-3 : Theme.fg;
+            font-size: Theme.text;
+            font-weight: Theme.weight-value;
+            font-italic: root.italic;
+            overflow: elide;
+        }
+
+        touch := TouchArea {
+            enabled: root.enabled;
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+        }
+    }
+}

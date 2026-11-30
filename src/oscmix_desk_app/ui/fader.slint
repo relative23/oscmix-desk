@@ -26,8 +26,11 @@ export component Fader inherits Rectangle {
     callback moved(float);
     callback stepped(int);
     callback reset();
+    // The hand takes the fader and lets it go, told at once from the
+    // pointer event, before the first request of the drag.
+    callback grabbed();
+    callback released();
 
-    out property <bool> held: touch.pressed;
     // Half a cap above and below the way, so the cap stays inside.
     out property <length> pad: self.cap-height / 2 + 1px;
     out property <length> way: self.height - 2 * self.pad;
@@ -125,8 +128,12 @@ export component Fader inherits Rectangle {
             property <length> grip;
 
             pointer-event(event) => {
+                if ((event.kind == PointerEventKind.up && event.button == PointerEventButton.left) || event.kind == PointerEventKind.cancel) {
+                    root.released();
+                }
                 if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                     scope.focus();
+                    root.grabbed();
                     if (self.mouse-y >= cap.y && self.mouse-y <= cap.y + cap.height) {
                         self.grip = self.mouse-y - (cap.y + cap.height / 2);
                     } else {

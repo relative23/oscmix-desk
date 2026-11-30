@@ -54,8 +54,9 @@ def test_each_row_is_drawn_in_its_colour(window):
     assert (picture.width, picture.height) == (window.width, window.height)
     for name, colour in ROW_COLOURS.items():
         row = window.named(name)
-        # A spot of bare tray: beside the last strip, where nothing is drawn.
-        spot = picture.pixel(int(row.right) - 20, int(row.y + row.height / 2))
+        # A spot of bare tray: the corner above the row's name, where nothing
+        # else is drawn.
+        spot = picture.pixel(int(row.x) + 10, int(row.y) + 14)
         assert max(abs(a - b) for a, b in zip(spot, colour, strict=True)) <= 1, (
             "%s is drawn #%02x%02x%02x" % (name, *spot))
 

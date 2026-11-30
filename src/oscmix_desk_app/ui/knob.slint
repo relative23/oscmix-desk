@@ -25,8 +25,11 @@ export component Knob inherits Rectangle {
     callback turned(float);
     callback stepped(int, bool);
     callback reset();
-
-    out property <bool> held: touch.pressed;
+    // The hand takes the knob and lets it go. Both are told at once, from
+    // the pointer event itself: a `changed` handler would come too late,
+    // after the first request of the drag.
+    callback grabbed();
+    callback released();
 
     width: max(self.size, label.preferred-width);
     height: self.size + (root.caption != "" ? label.preferred-height + 1px : 0px);
@@ -139,6 +142,10 @@ export component Knob inherits Rectangle {
                 if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                     self.from = root.position;
                     scope.focus();
+                    root.grabbed();
+                }
+                if ((event.kind == PointerEventKind.up && event.button == PointerEventButton.left) || event.kind == PointerEventKind.cancel) {
+                    root.released();
                 }
             }
             moved => {

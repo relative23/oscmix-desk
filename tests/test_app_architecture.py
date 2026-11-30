@@ -29,8 +29,10 @@ ALLOWED = {
     "values": set(),
     "startup": set(),
     "mixer": {"values"},
-    "demo": {"mixer", "values"},
-    "adapter": {"mixer"},
+    "board": {"mixer", "values"},
+    "panels": {"board", "mixer"},
+    "demo": {"board", "mixer", "values"},
+    "adapter": {"board", "mixer", "panels"},
     "__main__": {"adapter", "demo", "startup"},
 }
 
@@ -100,7 +102,7 @@ def slint_files() -> list[Path]:
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
         "actions.slint", "app.slint", "fader.slint", "key.slint", "knob.slint",
-        "meter.slint", "strip.slint", "tokens.slint"]
+        "meter.slint", "sidebar.slint", "strip.slint", "tokens.slint", "toolbar.slint"]
     assert (UI / "slint-project.json").is_file()
 
 

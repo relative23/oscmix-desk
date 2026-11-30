@@ -1,0 +1,262 @@
+// The side column: what the mix remembers and how it is shown. Snapshots
+// hold whole mixes, groups tie channels together, layouts hide channels,
+// options change the view.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { ActionKey } from "key.slint";
+
+// A slot of the snapshots or the layouts.
+export struct SlotData { name: string, filled: bool, selected: bool }
+
+// One of the twelve group keys.
+export struct GroupData {
+    kind: string,
+    number: int,
+    label: string,
+    name: string,
+    on: bool,
+    empty: bool,
+    editing: bool,
+}
+
+// A section: a heading in the section's colour, with up to two actions,
+// and its content below.
+component Section inherits Rectangle {
+    in property <string> title;
+    in property <color> colour;
+    in property <string> first;
+    in property <string> first-name;
+    in property <bool> first-active;
+    in property <string> second;
+    in property <string> second-name;
+
+    callback first-pressed();
+    callback second-pressed();
+
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.panel-2;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+
+    VerticalLayout {
+        Rectangle {
+            height: 30px;
+            background: Theme.tinted(root.colour);
+
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 5px;
+                spacing: 4px;
+
+                Text {
+                    text: root.title;
+                    color: root.colour.mix(Theme.fg, 0.4);
+                    font-size: 12px;
+                    font-weight: Theme.weight-head;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    accessible-role: none;
+                }
+                if root.first != "": VerticalLayout {
+                    alignment: center;
+
+                    ActionKey {
+                        text: root.first;
+                        name: root.first-name;
+                        active: root.first-active;
+                        pressed => { root.first-pressed(); }
+                    }
+                }
+                if root.second != "": VerticalLayout {
+                    alignment: center;
+
+                    ActionKey {
+                        text: root.second;
+                        name: root.second-name;
+                        pressed => { root.second-pressed(); }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            padding: 7px;
+            spacing: 5px;
+
+            @children
+        }
+    }
+}
+
+// Slots in two columns.
+component Slots inherits Rectangle {
+    in property <[SlotData]> slots;
+    in property <string> kind;
+    in property <bool> storing;
+
+    callback pressed(int);
+
+    property <length> pitch: Theme.key-height + 4px;
+
+    height: Math.ceil(root.slots.length / 2) * root.pitch - 4px;
+
+    for slot[index] in root.slots: ActionKey {
+        x: Math.mod(index, 2) * (root.width + 4px) / 2;
+        y: Math.floor(index / 2) * root.pitch;
+        width: (root.width - 4px) / 2;
+        text: slot.name;
+        name: root.kind + " " + (index + 1) + ": " + slot.name + (slot.filled ? "" : ", empty");
+        active: slot.selected && slot.filled;
+        dimmed: !slot.filled;
+        italic: !slot.filled;
+        tint: root.storing ? Theme.wait : Theme.accent;
+        align: left;
+        pressed => { root.pressed(index); }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    in property <[SlotData]> snapshots;
+    in property <bool> storing;
+    in property <[GroupData]> groups;
+    in property <bool> group-editing;
+    in property <[SlotData]> layouts;
+    in property <int> hidden-count;
+    in property <bool> show-rms;
+    in property <bool> two-rows;
+
+    width: 236px;
+    background: Theme.chrome-low;
+    accessible-role: groupbox;
+    accessible-label: "Side column";
+
+    Rectangle {
+        width: 1px;
+        x: 0;
+        background: Theme.edge;
+    }
+
+    VerticalLayout {
+        padding: 7px;
+        spacing: 6px;
+        alignment: start;
+
+        Section {
+            title: "Snapshots";
+            colour: Theme.section-snapshots;
+            first: root.storing ? "Pick a slot…" : "Store";
+            first-name: "Store the mix in a snapshot";
+            first-active: root.storing;
+            first-pressed => { Desk.snapshot-store(); }
+
+            Slots {
+                slots: root.snapshots;
+                kind: "Snapshot";
+                storing: root.storing;
+                pressed(slot) => { Desk.snapshot-pressed(slot); }
+            }
+        }
+
+        Section {
+            title: "Groups";
+            colour: Theme.section-groups;
+            first: root.group-editing ? "Done" : "Edit";
+            first-name: "Choose a group, then click the strips that belong to it";
+            first-active: root.group-editing;
+            second: "Clear";
+            second-name: "Empty every group";
+            first-pressed => { Desk.group-edit(); }
+            second-pressed => { Desk.group-clear(); }
+
+            HorizontalLayout {
+                height: 12px;
+
+                for head in ["Mute", "Solo", "Fader"]: Text {
+                    text: head;
+                    color: Theme.fg-2;
+                    font-size: Theme.text-small;
+                    font-weight: Theme.weight-label;
+                    horizontal-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+            keys := Rectangle {
+                property <length> pitch: Theme.key-height + 4px;
+
+                height: 4 * self.pitch - 4px;
+
+                for group[index] in root.groups: ActionKey {
+                    x: Math.mod(index, 3) * (keys.width + 4px) / 3;
+                    y: Math.floor(index / 3) * keys.pitch;
+                    width: (keys.width - 8px) / 3;
+                    text: group.label;
+                    name: group.name;
+                    active: group.on || group.editing;
+                    dimmed: group.empty;
+                    tint: group.editing ? Theme.wait : Theme.group-colours[group.number];
+
+                    // The group's colour under its key, as on its strips.
+                    Rectangle {
+                        x: 6px;
+                        y: parent.height - 4px;
+                        width: parent.width - 12px;
+                        height: 2px;
+                        border-radius: 1px;
+                        background: Theme.group-colours[group.number];
+                        opacity: group.empty ? 0.35 : 1;
+                    }
+                    pressed => { Desk.group-pressed(group.kind, group.number); }
+                }
+            }
+        }
+
+        Section {
+            title: "Layouts";
+            colour: Theme.section-layouts;
+            first: "Store";
+            first-name: "Store the shown channels in the selected layout";
+            second: "Show all";
+            second-name: "Show every channel";
+            first-pressed => { Desk.layout-store(); }
+            second-pressed => { Desk.layout-show-all(); }
+
+            Slots {
+                slots: root.layouts;
+                kind: "Layout";
+                pressed(slot) => { Desk.layout-pressed(slot); }
+            }
+            if root.hidden-count > 0: Text {
+                text: root.hidden-count + (root.hidden-count == 1 ? " channel hidden" : " channels hidden");
+                color: Theme.fg-2;
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-label;
+            }
+        }
+
+        Section {
+            title: "Options";
+            colour: Theme.section-options;
+
+            HorizontalLayout {
+                spacing: 4px;
+                alignment: start;
+
+                ActionKey {
+                    text: "RMS";
+                    name: "Show the RMS level in the meters";
+                    active: root.show-rms;
+                    pressed => { Desk.option-pressed("rms"); }
+                }
+                ActionKey {
+                    text: "2 rows";
+                    name: "Two rows: hide the playback row";
+                    active: root.two-rows;
+                    pressed => { Desk.option-pressed("two-rows"); }
+                }
+            }
+        }
+    }
+}

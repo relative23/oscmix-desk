@@ -12,6 +12,14 @@
   from +6 dB to silence over the whole way of the cap. Knobs and faders take a drag, the
   wheel, arrow keys and a double-click. From a checkout:
   `PYTHONPATH=src python3 -m oscmix_desk_app --demo`. No package installs it yet.
+- The window's toolbar and side column. Inputs and playback channels have a send and a pan
+  to every output; the toolbar chooses the output the mix is made for, and a click on an
+  output strip's name does the same. Every change is a step that Undo takes back and Redo
+  does again, and a drag or a run of wheel clicks is one step. The side column holds eight
+  snapshots of the mix, four mute, solo and fader groups each (the faders of an active
+  group move together and keep their distances), six layouts that hide channels, and the
+  view options for the RMS bars and for two rows. Strips grow narrower before a row has
+  to scroll, and a name shrinks before it is cut.
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).

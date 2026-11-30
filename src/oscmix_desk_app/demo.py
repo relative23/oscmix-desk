@@ -9,6 +9,7 @@ shows at a given moment.
 
 import math
 
+from .board import Board
 from .mixer import Channel, Mixer
 from .values import SILENT
 
@@ -44,6 +45,21 @@ _SIGNALS = {
 }
 
 
+#: Sends to the outputs other than Monitors: (row, index, output) -> level.
+#: The phones get the DAW and the vocal, the stream the vocal alone, and
+#: Speakers B carries what Monitors carries.
+_SENDS = {
+    ("playback", 1, 1): 0.0, ("playback", 3, 3): 0.0, ("playback", 6, 6): 0.0,
+    ("playback", 0, 3): -4.0, ("input", 5, 3): -12.0, ("input", 0, 3): -3.0,
+    ("input", 0, 6): 0.0, ("input", 2, 3): -12.0,
+    ("input", 0, 2): -6.0, ("input", 2, 2): -9.0, ("input", 4, 2): -14.0,
+    ("playback", 0, 2): 0.0, ("playback", 3, 2): -10.0,
+}
+#: The channels two example layouts hide.
+_TRACKING = (1, 3, 7, 9, 10, 11)
+_PODCAST = (4, 5, 6, 7, 8, 9, 10, 11)
+
+
 def demo_mixer() -> Mixer:
     """The example desk."""
     channels = [Channel("input", index, name, kind, level=level, gain=gain, gain_max=gain_max)
@@ -52,7 +68,33 @@ def demo_mixer() -> Mixer:
                  for index, (name, level) in enumerate(_PLAYBACK)]
     channels += [Channel("output", index, name, kind, level=level)
                  for index, (name, kind, level) in enumerate(_OUTPUTS)]
-    return Mixer(channels)
+    return Mixer(channels, _SENDS)
+
+
+def demo_board() -> Board:
+    """The example desk with groups, three snapshots and two layouts."""
+    board = Board(demo_mixer())
+    board.groups.members["mute"][0] = {("playback", 0), ("playback", 3)}
+    board.groups.members["fader"][0] = {("input", 0), ("input", 2)}
+    board.groups.members["fader"][1] = {("output", 0), ("output", 2)}
+    board.groups.on["fader"][0] = board.groups.on["fader"][1] = True
+    # Three snapshots: the mix as it stands, one with quieter monitors, and
+    # one with the vocal at unity on the phones.
+    mixer = board.mixer
+    as_it_stands = mixer.state()
+    board.snapshots[0] = as_it_stands
+    mixer.channel("output", 0).level = -9.0
+    board.snapshots[1] = mixer.state()
+    mixer.restore(as_it_stands)
+    mixer.mix_for(3)
+    mixer.channel("input", 0).level = 0.0
+    board.snapshots[2] = mixer.state()
+    mixer.mix_for(0)
+    mixer.restore(as_it_stands)
+    board.snapshot_selected = 0
+    board.layouts[1] = {("input", index) for index in _TRACKING}
+    board.layouts[2] = {("input", index) for index in _PODCAST}
+    return board
 
 
 def demo_levels(row: str, index: int, seconds: float) -> tuple[float, float]:

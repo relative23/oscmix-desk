@@ -1,12 +1,15 @@
-// The main window: the three rows of the mixer.
+// The main window: the toolbar, the three rows of the mixer and the side
+// column.
 
 import { Theme } from "tokens.slint";
 import { Strip, StripData } from "strip.slint";
 import { ScaleMark } from "fader.slint";
 import { Level } from "meter.slint";
 import { Desk } from "actions.slint";
+import { Toolbar, ToolbarData } from "toolbar.slint";
+import { Sidebar, SlotData, GroupData } from "sidebar.slint";
 
-export { StripData, ScaleMark, Level, Desk }
+export { StripData, ScaleMark, Level, Desk, ToolbarData, SlotData, GroupData }
 
 // One row of strips on its tinted tray, with its name down the left edge.
 component Row inherits Rectangle {
@@ -16,8 +19,12 @@ component Row inherits Rectangle {
     in property <[StripData]> strips;
     in property <[Level]> levels;
     in property <[ScaleMark]> marks;
+    in property <int> shown;
+    in property <bool> show-rms;
     in property <brush> fader-line: Theme.cap-light;
     in property <length> strip-width: 104px;
+    // The width the strips of this row have to share.
+    out property <length> lane: flick.width;
 
     min-height: 170px;
     border-radius: 9px;
@@ -51,22 +58,24 @@ component Row inherits Rectangle {
         // The strips stand side by side at a fixed pitch and take the row's
         // height. They are placed by hand, not by a layout: a strip drops
         // parts when it is short, and a layout that sized the row from its
-        // strips would then chase its own tail.
+        // strips would then chase its own tail. A hidden strip keeps its
+        // place in the model and has none in the row.
         flick := Flickable {
             horizontal-stretch: 1;
-            content-width: max(self.width, root.strips.length * (root.strip-width + 6px) - 6px);
+            content-width: max(self.width, root.shown * (root.strip-width + 6px) - 6px);
             content-height: self.height;
 
-            for strip[index] in root.strips: Strip {
-                x: index * (root.strip-width + 6px);
+            for strip[index] in root.strips: strip-of-row := Strip {
+                visible: strip.shown;
+                x: strip.slot * (root.strip-width + 6px);
                 y: 0;
                 width: root.strip-width;
                 height: flick.height;
                 data: strip;
                 tray: root.id;
-                index: index;
                 level: root.levels[index];
                 marks: root.marks;
+                show-rms: root.show-rms;
                 fader-line: root.fader-line;
             }
         }
@@ -80,46 +89,98 @@ export component AppWindow inherits Window {
     in property <[Level]> input-levels;
     in property <[Level]> playback-levels;
     in property <[Level]> output-levels;
+    // How many strips of each row are shown.
+    in property <int> inputs-shown;
+    in property <int> playback-shown;
+    in property <int> outputs-shown;
     in property <[ScaleMark]> marks;
+    in property <ToolbarData> toolbar;
+    in property <[string]> output-names;
+    in property <int> submix;
+    in property <[SlotData]> snapshots;
+    in property <bool> storing;
+    in property <[GroupData]> groups;
+    in property <bool> group-editing;
+    in property <[SlotData]> layouts;
+    in property <int> hidden-count;
+    in property <bool> show-rms: true;
+    in property <bool> two-rows;
     // The size the window opens with.
     in property <length> start-width: 1440px;
     in property <length> start-height: 900px;
 
+    // One width for every strip of the window: as wide as the fullest row
+    // allows, between a strip that still holds its controls and the design's
+    // widest. Below that the row scrolls sideways.
+    property <int> most: max(1, max(root.inputs-shown, max(root.two-rows ? 0 : root.playback-shown, root.outputs-shown)));
+    property <length> strip-width: clamp(Math.floor((first.lane + 6px) / root.most / 1px) * 1px - 6px, 88px, 128px);
+
     title: "oscmix-desk";
     preferred-width: self.start-width;
     preferred-height: self.start-height;
-    min-width: 720px;
-    min-height: 560px;
+    min-width: 960px;
+    min-height: 600px;
     background: Theme.ground;
 
     VerticalLayout {
-        padding: 8px;
-        spacing: 6px;
+        bar := Toolbar {
+            data: root.toolbar;
+            outputs: root.output-names;
+            submix: root.submix;
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
 
-        Row {
-            title: "Inputs";
-            id: "input";
-            colour: Theme.row-input;
-            strips: root.inputs;
-            levels: root.input-levels;
-            marks: root.marks;
-        }
-        Row {
-            title: "Playback";
-            id: "playback";
-            colour: Theme.row-playback;
-            strips: root.playback;
-            levels: root.playback-levels;
-            marks: root.marks;
-        }
-        Row {
-            title: "Outputs";
-            id: "output";
-            colour: Theme.row-output;
-            strips: root.outputs;
-            levels: root.output-levels;
-            marks: root.marks;
-            fader-line: Theme.arc;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 6px;
+                horizontal-stretch: 1;
+
+                first := Row {
+                    title: "Inputs";
+                    strip-width: root.strip-width;
+                    id: "input";
+                    colour: Theme.row-input;
+                    strips: root.inputs;
+                    levels: root.input-levels;
+                    marks: root.marks;
+                    shown: root.inputs-shown;
+                    show-rms: root.show-rms;
+                }
+                if !root.two-rows: second := Row {
+                    title: "Playback";
+                    strip-width: root.strip-width;
+                    id: "playback";
+                    colour: Theme.row-playback;
+                    strips: root.playback;
+                    levels: root.playback-levels;
+                    marks: root.marks;
+                    shown: root.playback-shown;
+                    show-rms: root.show-rms;
+                }
+                third := Row {
+                    title: "Outputs";
+                    strip-width: root.strip-width;
+                    id: "output";
+                    colour: Theme.row-output;
+                    strips: root.outputs;
+                    levels: root.output-levels;
+                    marks: root.marks;
+                    shown: root.outputs-shown;
+                    show-rms: root.show-rms;
+                    fader-line: Theme.arc;
+                }
+            }
+            side := Sidebar {
+                snapshots: root.snapshots;
+                storing: root.storing;
+                groups: root.groups;
+                group-editing: root.group-editing;
+                layouts: root.layouts;
+                hidden-count: root.hidden-count;
+                show-rms: root.show-rms;
+                two-rows: root.two-rows;
+            }
         }
     }
 }

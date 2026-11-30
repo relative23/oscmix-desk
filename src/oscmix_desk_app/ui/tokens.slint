@@ -13,6 +13,7 @@ export global Theme {
     out property <color> edge: #11151a;
     out property <color> highlight: #ffffff17;
     out property <color> chrome: #1e2329;
+    out property <color> chrome-low: #1a1f24;
 
     // Text, strongest first.
     out property <color> fg: #ebeff3;
@@ -24,6 +25,9 @@ export global Theme {
     out property <color> accent: #6aaaf0;
     out property <color> bad: #ff5f55;
     out property <color> wait: #f2c14e;
+
+    out property <color> accent-soft: #6aaaf02e;
+    out property <color> wait-soft: #f2c14e3d;
 
     // Meter, fader and knob.
     out property <color> meter-low: #38e07c;
@@ -55,6 +59,14 @@ export global Theme {
     out property <color> row-input: #b83125;
     out property <color> row-playback: #309aad;
     out property <color> row-output: #1e6c1e;
+
+    // The sections of the side column, tinted the same way, and the four
+    // groups of each kind.
+    out property <color> section-snapshots: #9a6a33;
+    out property <color> section-groups: #3b6fb0;
+    out property <color> section-layouts: #3f8a4e;
+    out property <color> section-options: #566170;
+    out property <[color]> group-colours: [#4f8ff7, #e8873a, #3fb27f, #9b6bdf];
 
     // Type: three weights beside the regular one.
     out property <int> weight-label: 600;

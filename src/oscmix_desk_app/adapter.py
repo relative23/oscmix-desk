@@ -1,27 +1,31 @@
 """The one module that knows the toolkit.
 
-It loads the window from the ``.slint`` files, fills it from the mixer,
-passes every request of a control on to the mixer and writes the answer
-back. Nothing is decided here; Slint's Python API is a beta, and an
-update of it should touch this file and no other.
+It loads the window from the ``.slint`` files, fills it from the board,
+passes every request of a control on to the board and draws the answer.
+Nothing is decided here; Slint's Python API is a beta, and an update of
+it should touch this file and no other.
 """
 
 import datetime
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 import slint
 
-from .mixer import ROWS, Hold, Mixer, level_view, scale_marks, strip_view
+from . import panels
+from .board import Board
+from .mixer import ROWS, Hold, level_view, scale_marks
 
 #: The directory of the window's files; its project file names the main one.
 UI = Path(__file__).parent / "ui"
-#: The window's properties that hold a row's strips and a row's levels.
+#: The window's properties that hold a row's strips, its levels and the
+#: number of its shown strips.
 _STRIPS = {"input": "inputs", "playback": "playback", "output": "outputs"}
 _LEVELS = {"input": "input_levels", "playback": "playback_levels",
            "output": "output_levels"}
+_SHOWN = {"input": "inputs_shown", "playback": "playback_shown", "output": "outputs_shown"}
 #: Meters are redrawn sixty times a second.
 FRAME = datetime.timedelta(milliseconds=16)
 
@@ -29,68 +33,101 @@ FRAME = datetime.timedelta(milliseconds=16)
 Levels = Callable[[str, int, float], tuple[float, float]]
 
 
-class MixerWindow:
-    """The main window, bound to a mixer and to a source of levels."""
+class Rows:
+    """A list the window shows, rewritten row by row where it changed."""
 
-    def __init__(self, mixer: Mixer, levels: Levels,
+    def __init__(self, make: Callable[..., Any], views: Sequence[dict[str, object]]) -> None:
+        self._make = make
+        self._views = list(views)
+        self.model: Any = slint.ListModel([make(**view) for view in views])
+
+    def show(self, views: Sequence[dict[str, object]]) -> None:
+        for row, view in enumerate(views):
+            if self._views[row] != view:
+                self._views[row] = view
+                self.model[row] = self._make(**view)
+
+
+class MixerWindow:
+    """The main window, bound to a board and to a source of levels."""
+
+    def __init__(self, board: Board, levels: Levels,
                  clock: Callable[[], float] = time.monotonic) -> None:
         self._ui = slint.load_file(UI)
         self.window: Any = self._ui.AppWindow()
-        self._mixer = mixer
+        self._board = board
         self._levels = levels
         self._clock = clock
         self._last = clock()
-        self._strips: dict[str, Any] = {}
-        self._meters: dict[str, Any] = {}
+        mixer = board.mixer
         self._holds = {row: [Hold() for _ in mixer.row(row)] for row in ROWS}
-        self._shown: dict[tuple[str, int], dict[str, object]] = {}
         self.window.marks = slint.ListModel(
             [self._ui.ScaleMark(**mark) for mark in scale_marks()])
+        self.window.output_names = slint.ListModel(panels.output_names(board))
+        self._strips = {row: Rows(self._ui.StripData, panels.strip_views(board, row))
+                        for row in ROWS}
+        self._meters = {row: Rows(self._ui.Level, [
+            level_view(*self._measure(row, index, 0.0)) for index in range(len(mixer.row(row)))])
+            for row in ROWS}
         for row in ROWS:
-            self._strips[row] = slint.ListModel(
-                [self._ui.StripData(**strip_view(channel)) for channel in mixer.row(row)])
-            self._meters[row] = slint.ListModel(
-                [self._ui.Level(**level_view(*self._measure(row, index, 0.0)))
-                 for index in range(len(mixer.row(row)))])
-            setattr(self.window, _STRIPS[row], self._strips[row])
-            setattr(self.window, _LEVELS[row], self._meters[row])
+            setattr(self.window, _STRIPS[row], self._strips[row].model)
+            setattr(self.window, _LEVELS[row], self._meters[row].model)
+        self._snapshots = Rows(self._ui.SlotData, panels.snapshot_views(board))
+        self._layouts = Rows(self._ui.SlotData, panels.layout_views(board))
+        self._groups = Rows(self._ui.GroupData, panels.group_views(board))
+        self.window.snapshots = self._snapshots.model
+        self.window.layouts = self._layouts.model
+        self.window.groups = self._groups.model
         self._bind()
+        self._draw()
         self._timer = slint.Timer()
         self._timer.start(slint.TimerMode.Repeated, FRAME, self._tick)
 
     def _bind(self) -> None:
-        """Answer every request of a control with the strip's new reading."""
-        mixer = self._mixer
+        """Pass every request of a control to the board and draw the answer."""
+        board = self._board
         requests: dict[str, Callable[..., None]] = {
-            "fader_moved": lambda row, index, place: self._show(
-                mixer.move_fader(row, index, place)),
-            "fader_stepped": lambda row, index, steps: self._show(
-                mixer.step_fader(row, index, steps)),
-            "fader_reset": lambda row, index: self._show(mixer.reset_fader(row, index)),
-            "knob_turned": lambda row, index, knob, place: self._show(
-                mixer.turn(row, index, knob, place)),
-            "knob_stepped": lambda row, index, knob, steps, fine: self._show(
-                mixer.step_knob(row, index, knob, steps, fine)),
-            "knob_reset": lambda row, index, knob: self._show(
-                mixer.reset_knob(row, index, knob)),
-            "key_pressed": lambda row, index, key: self._show(mixer.press(row, index, key)),
-            "chosen": self._choose,
+            "fader_moved": board.move_fader, "fader_stepped": board.step_fader,
+            "fader_reset": board.reset_fader, "knob_turned": board.turn,
+            "knob_stepped": board.step_knob, "knob_reset": board.reset_knob,
+            "key_pressed": board.press, "chosen": board.choose, "held": board.hold,
+            "undo": board.undo, "redo": board.redo, "mix_for": board.mix_for,
+            "clear_solo": board.clear_solo, "snapshot_pressed": board.press_snapshot,
+            "snapshot_store": board.store_mode, "group_pressed": board.press_group,
+            "group_edit": board.edit_groups, "group_clear": board.clear_groups,
+            "layout_pressed": board.press_layout, "layout_store": board.store_layout,
+            "layout_show_all": board.show_all, "option_pressed": board.switch_option,
         }
-        for name, answer in requests.items():
-            setattr(self.window.Desk, name, answer)
+        for name, request in requests.items():
+            setattr(self.window.Desk, name, self._answering(request))
 
-    def _show(self, channel: Any) -> None:
-        """Write one strip again after its channel changed."""
-        selected = self._mixer.selected == (channel.row, channel.index)
-        self._strips[channel.row][channel.index] = self._ui.StripData(
-            **strip_view(channel, selected))
+    def _answering(self, request: Callable[..., None]) -> Callable[..., None]:
+        def answer(*arguments: object) -> None:
+            request(*arguments)
+            self._draw()
+        return answer
 
-    def _choose(self, row: str, index: int) -> None:
-        before = self._mixer.selected
-        self._mixer.select(row, index)
-        if before is not None and before != (row, index):
-            self._show(self._mixer.channel(*before))
-        self._show(self._mixer.channel(row, index))
+    def _draw(self) -> None:
+        """Write everything the board shows; only what changed reaches the window."""
+        board, window = self._board, self.window
+        for row in ROWS:
+            views = panels.strip_views(board, row)
+            self._strips[row].show(views)
+            setattr(window, _SHOWN[row], sum(1 for view in views if view["shown"]))
+        self._snapshots.show(panels.snapshot_views(board))
+        self._layouts.show(panels.layout_views(board))
+        self._groups.show(panels.group_views(board))
+        shown: dict[str, object] = {
+            "toolbar": self._ui.ToolbarData(**panels.toolbar_view(board)),
+            "submix": board.mixer.submix,
+            "storing": board.storing,
+            "group_editing": board.groups.editing is not None,
+            "hidden_count": len(board.hidden),
+            "show_rms": board.show_rms,
+            "two_rows": board.two_rows,
+        }
+        for name, value in shown.items():
+            setattr(window, name, value)
 
     def _measure(self, row: str, index: int, passed: float) -> tuple[float, float, float]:
         peak, rms = self._levels(row, index, self._clock())
@@ -101,11 +138,9 @@ class MixerWindow:
         now = self._clock()
         passed, self._last = now - self._last, now
         for row in ROWS:
-            for index in range(len(self._mixer.row(row))):
-                view = level_view(*self._measure(row, index, passed))
-                if self._shown.get((row, index)) != view:
-                    self._shown[row, index] = view
-                    self._meters[row][index] = self._ui.Level(**view)
+            self._meters[row].show([
+                level_view(*self._measure(row, index, passed))
+                for index in range(len(self._board.mixer.row(row)))])
 
     def open_at(self, width: int, height: int) -> None:
         """Set the size the window opens with; of no effect once it is shown."""

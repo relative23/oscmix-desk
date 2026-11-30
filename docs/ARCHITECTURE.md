@@ -311,8 +311,11 @@ window shows example data and does not talk to the service or the interface yet.
   `adapter.py` imports the toolkit ([Slint](https://slint.dev), through its Python API, a
   beta pinned in `requirements-app.txt`). `tests/test_app_architecture.py` holds both.
 - **Who decides what.** `values.py` holds the laws between a level and a place on a control
-  and the wording of numbers; `mixer.py` holds the channels and what a control may ask of
-  them, and says how a strip reads afterwards. The window's files (`ui/*.slint`) draw that
+  and the wording of numbers; `mixer.py` holds the channels, their sends to every output and
+  what a control may ask of them, and says how a strip reads afterwards. `board.py` is the
+  one object the window talks to: the mixer with its history (undo and redo, one step per
+  gesture), groups, snapshots, layouts and view options. `panels.py` says what the toolbar
+  and the side column show. The window's files (`ui/*.slint`) draw that
   and ask for changes through one global (`ui/actions.slint`); they change nothing
   themselves. Colours and measures live in `ui/tokens.slint` alone.
 - **Starting.** `startup.py` settles the display before the toolkit is loaded: without a

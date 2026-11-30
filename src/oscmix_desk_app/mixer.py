@@ -1,14 +1,19 @@
 """The mixer as the window shows it, and what a hand may do to it.
 
-Three rows of channels (inputs, playback, outputs). Every change a
-control asks for arrives here as a plain call; this module clamps it,
-moves it in the control's own steps and says how the strip reads
-afterwards. The window draws what ``strip_view`` returns and decides
-nothing itself, so all of this is tested without a window.
+Three rows of channels (inputs, playback, outputs). An output has a
+volume and a balance of its own. An input or a playback channel has a
+send and a pan to every output; the strips show those to one output at a
+time, the one the mix is made for.
+
+Every change a control asks for arrives here as a plain call; this
+module clamps it, moves it in the control's own steps and says how the
+strip reads afterwards. The window draws what ``strip_view`` returns and
+decides nothing itself, so all of this is tested without a window.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from . import values
 from .values import SILENT
@@ -28,9 +33,35 @@ HOLD_SECONDS = 1.5
 HOLD_FALL = 20.0
 
 
+#: The sends of the example or of a device: the level from a channel of the
+#: input or playback row to an output, by (row, index, output).
+Sends = Mapping[tuple[str, int, int], float]
+
+class Kept(NamedTuple):
+    """One channel's part of a kept mix."""
+
+    level: float
+    pan: int
+    gain: int | None
+    mute: bool
+    solo: bool
+    phase: bool
+    sends: tuple[float, ...]
+    pans: tuple[int, ...]
+
+
+#: Everything of the mix that a snapshot or an undo step holds: one entry
+#: per channel, row by row.
+State = tuple[Kept, ...]
+
+
 @dataclass
 class Channel:
-    """One strip. ``gain`` is None where the channel has no input gain."""
+    """One strip. ``gain`` is None where the channel has no input gain.
+
+    For an input or a playback channel ``level`` and ``pan`` are the send
+    and the pan to the output the mix is made for.
+    """
 
     row: str
     index: int
@@ -48,11 +79,23 @@ class Channel:
 class Mixer:
     """The channels of the three rows and the changes a strip can ask for."""
 
-    def __init__(self, channels: Iterable[Channel]) -> None:
+    def __init__(self, channels: Iterable[Channel], sends: Sends | None = None) -> None:
         self._rows: dict[str, list[Channel]] = {row: [] for row in ROWS}
         for channel in channels:
             self._rows[channel.row].append(channel)
         self.selected: tuple[str, int] | None = None
+        #: The output the input and playback strips show their sends to.
+        self.submix = 0
+        outputs = max(1, len(self._rows["output"]))
+        self._sends: dict[tuple[str, int], list[float]] = {}
+        self._pans: dict[tuple[str, int], list[int]] = {}
+        for channel in self._rows["input"] + self._rows["playback"]:
+            key = (channel.row, channel.index)
+            self._sends[key] = [channel.level] + [SILENT] * (outputs - 1)
+            self._pans[key] = [channel.pan] + [0] * (outputs - 1)
+        for (row, index, output), level in (sends or {}).items():
+            self._sends[row, index][output] = level
+        self._load()
 
     def row(self, row: str) -> list[Channel]:
         return self._rows[row]
@@ -60,9 +103,53 @@ class Mixer:
     def channel(self, row: str, index: int) -> Channel:
         return self._rows[row][index]
 
+    def channels(self) -> list[Channel]:
+        """Every channel, row by row."""
+        return [channel for row in ROWS for channel in self._rows[row]]
+
     def select(self, row: str, index: int) -> None:
         self.channel(row, index)
         self.selected = (row, index)
+
+    def _keep(self) -> None:
+        """Put the shown sends and pans back where they belong."""
+        for key, levels in self._sends.items():
+            channel = self.channel(*key)
+            levels[self.submix] = channel.level
+            self._pans[key][self.submix] = channel.pan
+
+    def _load(self) -> None:
+        for key, levels in self._sends.items():
+            channel = self.channel(*key)
+            channel.level = levels[self.submix]
+            channel.pan = self._pans[key][self.submix]
+
+    def mix_for(self, output: int) -> None:
+        """Show the sends to another output."""
+        self.channel("output", output)
+        self._keep()
+        self.submix = output
+        self._load()
+
+    def state(self) -> State:
+        """The whole mix as plain values, to keep and to give back."""
+        self._keep()
+        return tuple(
+            Kept(channel.level, channel.pan, channel.gain, channel.mute, channel.solo,
+                 channel.phase, tuple(self._sends.get((channel.row, channel.index), ())),
+                 tuple(self._pans.get((channel.row, channel.index), ())))
+            for channel in self.channels())
+
+    def restore(self, state: State) -> None:
+        """Set the mix to a state taken earlier; the output mixed for stays."""
+        for channel, kept in zip(self.channels(), state, strict=True):
+            channel.level, channel.pan, channel.gain = kept.level, kept.pan, kept.gain
+            channel.mute, channel.solo, channel.phase = kept.mute, kept.solo, kept.phase
+            key = (channel.row, channel.index)
+            if key in self._sends:
+                self._sends[key] = list(kept.sends)
+                self._pans[key] = list(kept.pans)
+        self._load()
 
     def move_fader(self, row: str, index: int, place: float) -> Channel:
         """Set a fader from the place of its cap, 0 at the bottom to 1."""
@@ -118,14 +205,25 @@ class Mixer:
         return channel
 
 
-def strip_view(channel: Channel, selected: bool = False) -> dict[str, object]:
-    """What a strip shows for a channel: every text and every position."""
+def strip_view(channel: Channel, selected: bool = False, badges: str = "",
+               target: bool = False, slot: int | None = 0) -> dict[str, object]:
+    """What a strip shows for a channel: every text and every position.
+
+    ``badges`` names the groups the channel belongs to, ``target`` marks
+    the output the mix is made for, and ``slot`` is the strip's place among
+    the shown strips of its row (None hides it).
+    """
     has_gain = channel.gain is not None
     gain = channel.gain or 0
     output = channel.row == "output"
     return {
+        "index": channel.index,
         "name": channel.name,
         "kind": channel.kind,
+        "badges": badges,
+        "target": target,
+        "shown": slot is not None,
+        "slot": slot if slot is not None else 0,
         "has_gain": has_gain,
         "gain_text": str(gain),
         "gain_name": "%s gain" % channel.name,

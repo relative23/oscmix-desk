@@ -31,9 +31,9 @@ def main(arguments: list[str] | None = None) -> int:
 
     still = options.demo_time
     if still is None:
-        window = MixerWindow(demo.demo_mixer(), demo.demo_levels)
+        window = MixerWindow(demo.demo_board(), demo.demo_levels)
     else:
-        window = MixerWindow(demo.demo_mixer(), demo.demo_levels, clock=lambda: still)
+        window = MixerWindow(demo.demo_board(), demo.demo_levels, clock=lambda: still)
     if options.size:
         window.open_at(*options.size)
     window.run()

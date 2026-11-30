@@ -16,4 +16,28 @@ export global Desk {
     // A key ("mute", "solo", "phase"), and a click that selects the strip.
     callback key-pressed(row: string, index: int, key: string);
     callback chosen(row: string, index: int);
+    // A hand takes a knob or a fader (true) or lets it go: what it does
+    // in between is one step of the history.
+    callback held(held: bool);
+
+    // The toolbar: take the last step back or do it again, make the mix
+    // for another output, clear every solo.
+    callback undo();
+    callback redo();
+    callback mix-for(output: int);
+    callback clear-solo();
+
+    // The side column. A snapshot slot recalls its mix, or takes the mix
+    // while storing is on; a group key ("mute", "solo", "fader") switches
+    // its group, or chooses it while the groups are edited; a layout slot
+    // hides the channels it holds; an option ("rms", "two-rows") switches.
+    callback snapshot-pressed(slot: int);
+    callback snapshot-store();
+    callback group-pressed(kind: string, number: int);
+    callback group-edit();
+    callback group-clear();
+    callback layout-pressed(slot: int);
+    callback layout-store();
+    callback layout-show-all();
+    callback option-pressed(option: string);
 }

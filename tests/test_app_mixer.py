@@ -92,7 +92,8 @@ def test_selecting_a_strip_remembers_it_and_a_missing_strip_is_refused(mixer):
 def test_an_input_strip_reads_with_gain_pan_and_send(mixer):
     view = strip_view(mixer.channel("input", 0), selected=True)
     assert view == {
-        "name": "Vocal Mic", "kind": "Mic", "has_gain": True, "gain_text": "32",
+        "index": 0, "name": "Vocal Mic", "kind": "Mic", "badges": "", "target": False,
+        "shown": True, "slot": 0, "has_gain": True, "gain_text": "32",
         "gain_name": "Vocal Mic gain", "gain_position": pytest.approx(32 / 75),
         "pan_text": "C", "pan_position": 0.5, "pan_caption": "Pan",
         "pan_name": "Vocal Mic pan", "fader_position": pytest.approx(0.6305, abs=0.0001),

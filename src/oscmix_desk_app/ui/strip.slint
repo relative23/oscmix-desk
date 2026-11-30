@@ -10,8 +10,13 @@ import { Desk } from "actions.slint";
 
 // What a strip shows. The texts are final: the app's logic words them.
 export struct StripData {
+    index: int,
     name: string,
     kind: string,
+    badges: string,
+    target: bool,
+    shown: bool,
+    slot: int,
     has-gain: bool,
     gain-text: string,
     gain-name: string,
@@ -35,9 +40,12 @@ export component Strip inherits Rectangle {
     in property <Level> level;
     in property <[ScaleMark]> marks;
     in property <brush> fader-line: Theme.cap-light;
-    // Where the strip stands: its row and its index in it.
+    // The row the strip stands in; its index in the row comes with its data.
     in property <string> tray;
-    in property <int> index;
+    in property <bool> show-rms: true;
+    property <int> index: root.data.index;
+    // A narrow strip takes smaller knobs and a slimmer meter and scale.
+    property <bool> tight: self.width < 100px;
 
     border-radius: 7px;
     border-width: root.data.selected ? 1.5px : 1px;
@@ -51,22 +59,68 @@ export component Strip inherits Rectangle {
     }
 
     VerticalLayout {
-        padding: 6px;
+        padding: root.tight ? 5px : 6px;
         spacing: 5px;
 
         // The name on its plate.
-        Rectangle {
+        plate := Rectangle {
+            property <length> badge-room: root.data.badges.character-count * 6px + 12px;
+            property <bool> badged: root.data.badges != "" && full.preferred-width * 9px / Theme.text <= self.width - 10px - self.badge-room;
+
             height: 20px;
             border-radius: 4px;
             background: Theme.plate;
+            // The plate is the strip's handle: a click on it chooses the strip.
+            accessible-role: button;
+            accessible-label: root.data.name + " select";
+            accessible-checkable: true;
+            accessible-checked: root.data.selected;
+            accessible-action-default => { Desk.chosen(root.tray, root.index); }
 
+            TouchArea {
+                clicked => { Desk.chosen(root.tray, root.index); }
+            }
+
+            // The groups the channel belongs to. On a narrow strip the name
+            // comes first: the groups show only where the name still fits
+            // beside them at its smallest size.
+            if plate.badged: Rectangle {
+                x: parent.width - self.width - 3px;
+                y: 3px;
+                width: badges.preferred-width + 8px;
+                height: parent.height - 6px;
+                border-radius: 3px;
+                background: Theme.track;
+
+                badges := Text {
+                    text: root.data.badges;
+                    color: Theme.fg;
+                    font-size: 9px;
+                    font-weight: Theme.weight-head;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    accessible-label: root.data.name + " groups";
+                    accessible-value: root.data.badges;
+                }
+            }
+            // The name shrinks before it is cut: measured at full size, then
+            // set as small as it needs, down to 9 px.
+            full := Text {
+                visible: false;
+                text: root.data.name;
+                font-size: Theme.text;
+                font-weight: Theme.weight-value;
+            }
             Text {
-                x: 6px;
-                width: parent.width - 12px;
+                property <length> room: parent.width - 10px - (plate.badged ? plate.badge-room : 0px);
+
+                x: 5px;
+                width: self.room;
                 height: parent.height;
+                accessible-role: none;
                 text: root.data.name;
                 color: Theme.fg;
-                font-size: Theme.text;
+                font-size: max(9px, Theme.text * min(1, self.room / full.preferred-width));
                 font-weight: Theme.weight-value;
                 vertical-alignment: center;
                 overflow: elide;
@@ -104,21 +158,27 @@ export component Strip inherits Rectangle {
                 position: root.data.gain-position;
                 text: root.data.gain-text;
                 caption: "Gain";
+                size: root.tight ? 38px : 44px;
                 name: root.data.gain-name;
                 turned(place) => { Desk.knob-turned(root.tray, root.index, "gain", place); }
                 stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.index, "gain", steps, fine); }
                 reset => { Desk.knob-reset(root.tray, root.index, "gain"); }
+                grabbed => { Desk.held(true); }
+                released => { Desk.held(false); }
             }
             Knob {
                 position: root.data.pan-position;
                 text: root.data.pan-text;
                 caption: root.data.pan-caption;
+                size: root.tight ? 38px : 44px;
                 name: root.data.pan-name;
                 bipolar: true;
                 arc: Theme.arc-pan;
                 turned(place) => { Desk.knob-turned(root.tray, root.index, "pan", place); }
                 stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.index, "pan", steps, fine); }
                 reset => { Desk.knob-reset(root.tray, root.index, "pan"); }
+                grabbed => { Desk.held(true); }
+                released => { Desk.held(false); }
             }
         }
 
@@ -154,7 +214,7 @@ export component Strip inherits Rectangle {
 
             VerticalLayout {
                 spacing: 2px;
-                width: 30px;
+                width: root.tight ? 24px : 30px;
 
                 Text {
                     text: root.level.text;
@@ -169,6 +229,8 @@ export component Strip inherits Rectangle {
 
                     Meter {
                         level: root.level;
+                        show-rms: root.show-rms;
+                        width: root.tight ? 16px : 20px;
                         name: root.data.name + " level";
                     }
                 }
@@ -179,10 +241,13 @@ export component Strip inherits Rectangle {
                 name: root.data.fader-name;
                 value-text: root.data.fader-text;
                 line: root.fader-line;
+                scale-width: root.tight ? 20px : 24px;
                 horizontal-stretch: 1;
                 moved(place) => { Desk.fader-moved(root.tray, root.index, place); }
                 stepped(steps) => { Desk.fader-stepped(root.tray, root.index, steps); }
                 reset => { Desk.fader-reset(root.tray, root.index); }
+                grabbed => { Desk.held(true); }
+                released => { Desk.held(false); }
             }
         }
 
@@ -192,7 +257,8 @@ export component Strip inherits Rectangle {
             border-radius: 4px;
             background: Theme.lcd;
             border-width: 1px;
-            border-color: Theme.edge;
+            // The output the mix is made for wears the accent on its level.
+            border-color: root.data.target ? Theme.arc : Theme.edge;
 
             Text {
                 text: root.data.fader-text;
