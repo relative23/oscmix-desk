@@ -1,0 +1,115 @@
+// The bar above the matrix: the chosen cell, what it joins, its level
+// and its pan as knobs, and three keys: unity, off, and the cell's level
+// to every output of its source.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Knob } from "knob.slint";
+import { ActionKey } from "key.slint";
+
+// A knob of the chosen cell.
+export struct CellKnob { name: string, text: string, value: string, position: float }
+
+export struct MatrixBar {
+    has-cell: bool,
+    title: string,
+    line: int,
+    column: int,
+    level: CellKnob,
+    pan: CellKnob,
+}
+
+component CellControl inherits Knob {
+    in property <CellKnob> data;
+    in property <string> knob;
+
+    y: 5px;
+    size: 40px;
+    position: root.data.position;
+    text: root.data.text;
+    value: root.data.value;
+    name: root.data.name;
+    turned(place) => { Desk.cell-knob-turned(root.knob, place); }
+    stepped(steps, fine) => { Desk.cell-knob-stepped(root.knob, steps, fine); }
+    reset => { Desk.cell-knob-reset(root.knob); }
+    grabbed => { Desk.held(true); }
+    released => { Desk.held(false); }
+}
+
+export component CellBar inherits Rectangle {
+    in property <MatrixBar> data;
+
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: @linear-gradient(180deg, Theme.panel 0%, Theme.panel-low 100%);
+
+    Text {
+        x: 12px;
+        width: 208px;
+        height: root.height;
+        text: root.data.title;
+        color: Theme.fg;
+        font-size: 12.5px;
+        font-weight: Theme.weight-head;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-label: "Chosen cell";
+        accessible-value: self.text;
+    }
+    CellControl {
+        x: 232px;
+        data: root.data.level;
+        knob: "level";
+        caption: "Level dB";
+        enabled: root.data.has-cell;
+    }
+    CellControl {
+        x: 294px;
+        data: root.data.pan;
+        knob: "pan";
+        caption: "Pan";
+        bipolar: true;
+        arc: Theme.arc-pan;
+        enabled: root.data.has-cell;
+    }
+    ActionKey {
+        x: 356px;
+        y: (root.height - self.height) / 2;
+        width: 48px;
+        text: "0 dB";
+        name: "Set the cell to 0 dB";
+        enabled: root.data.has-cell;
+        pressed => { Desk.cell-pressed("zero"); }
+    }
+    ActionKey {
+        x: 409px;
+        y: (root.height - self.height) / 2;
+        width: 42px;
+        text: "Off";
+        name: "Switch the cell off";
+        enabled: root.data.has-cell;
+        pressed => { Desk.cell-pressed("off"); }
+    }
+    ActionKey {
+        x: 456px;
+        y: (root.height - self.height) / 2;
+        width: 190px;
+        text: "Same level to every output";
+        name: "Send the same level to every output";
+        enabled: root.data.has-cell;
+        pressed => { Desk.cell-pressed("all"); }
+    }
+    if root.width >= 1220px: Text {
+        x: 664px;
+        width: root.width - self.x - 14px;
+        height: root.height;
+        text: "Wheel on a cell: 0.5 dB \u{00b7} double-click: 0 dB or off \u{00b7} an output's name: mix for it in the mixer";
+        color: Theme.fg-3;
+        font-size: 10.5px;
+        font-weight: Theme.weight-label;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}

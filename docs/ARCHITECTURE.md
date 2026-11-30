@@ -339,6 +339,12 @@ window shows example data and does not talk to the service or the interface yet.
   fader of its output: it asks as the fader does, so grouped faders follow.
   `quickviews.py` says what the two panels show, which stand at the end of the playback
   and the output row.
+- **The matrix.** The window shows the mixer or the matrix. `matrix.py` holds what a hand
+  may do to a cell, `matrixviews.py` what the matrix shows. A cell and a strip are two views
+  of one send: the mixer keeps every send in one place (`Mixer.send`, `Mixer.set_send`), and
+  the strips show those to the output the mix is made for. The window draws the cells from
+  one list, line after line, and one area takes the pointer for all of them, so a cell stays
+  the same element while its value changes.
 - **Starting.** `startup.py` settles the display before the toolkit is loaded: without a
   Wayland or X11 display Slint would draw straight on the console's screen, so the app
   refuses to start there and names its window backend.

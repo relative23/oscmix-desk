@@ -71,4 +71,22 @@ export global Desk {
     // volume knobs are the faders of their outputs and ask as a fader does.
     callback room-pressed(key: string);
     callback room-picked(choice: int);
+
+    // What stands left of the side column: "mixer" or "matrix".
+    callback view-chosen(view: string);
+    // The matrix. A cell is named by its line (the inputs, then the
+    // playback channels) and its column (the output): a click chooses
+    // it, the wheel steps its level, a double-click switches it between
+    // 0 dB and off. The bar above the matrix acts on the chosen cell:
+    // its knobs ("level", "pan") and its keys ("zero", "off", "all").
+    // A click on a column's head makes the mix for that output and
+    // shows it in the mixer.
+    callback column-chosen(column: int);
+    callback cell-chosen(line: int, column: int);
+    callback cell-stepped(line: int, column: int, steps: int);
+    callback cell-toggled(line: int, column: int);
+    callback cell-knob-turned(knob: string, place: float);
+    callback cell-knob-stepped(knob: string, steps: int, fine: bool);
+    callback cell-knob-reset(knob: string);
+    callback cell-pressed(key: string);
 }

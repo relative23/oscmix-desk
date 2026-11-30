@@ -175,6 +175,33 @@ class Mixer:
         self.submix = output
         self._load()
 
+    def send(self, row: str, index: int, output: int) -> tuple[float, int]:
+        """What a channel of the input or the playback row sends to an
+        output: the level and the pan."""
+        key = self._source(row, index, output)
+        self._keep()
+        return self._sends[key][output], self._pans[key][output]
+
+    def set_send(self, row: str, index: int, output: int, level: float | None = None,
+                 pan: int | None = None) -> None:
+        """Set the level, the pan or both of one send. The strips follow
+        where they show that output."""
+        key = self._source(row, index, output)
+        self._keep()
+        if level is not None:
+            self._sends[key][output] = level
+        if pan is not None:
+            self._pans[key][output] = pan
+        self._load()
+
+    def _source(self, row: str, index: int, output: int) -> tuple[str, int]:
+        """The key of a channel that sends, after a look at all three places."""
+        if (row, index) not in self._sends:
+            raise ValueError("no channel that sends: %s %d" % (row, index))
+        if not 0 <= output < len(self._rows["output"]):
+            raise ValueError("no such output: %d" % output)
+        return row, index
+
     def state(self) -> State:
         """The whole mix as plain values, to keep and to give back."""
         self._keep()

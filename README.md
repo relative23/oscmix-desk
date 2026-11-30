@@ -228,9 +228,9 @@ See [troubleshooting](docs/TROUBLESHOOTING.md) and
 A mixer window of oscmix-desk's own is being built in `src/oscmix_desk_app/` with
 [Slint](https://slint.dev): channel strips in three rows, a toolbar with undo and the
 output the mix is made for, snapshots, groups and layouts, panels for a channel's
-settings, equalizer and dynamics, and panels for the reverb and the echo and for the
-control room. It shows a desk of example data so far and talks to no interface, and no
-package installs it yet. To look at it from a checkout:
+settings, equalizer and dynamics, panels for the reverb and the echo and for the control
+room, and a matrix of every send. It shows a desk of example data so far and talks to no
+interface, and no package installs it yet. To look at it from a checkout:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt

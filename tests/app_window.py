@@ -166,7 +166,7 @@ class Window:
         One read of the tree stops at 1000 elements and the window has
         more, so the tree is read where its parts begin: the toolbar, the
         side column, each row (the row alone), each strip and each panel
-        that stands open beside a strip.
+        of a row, and the parts of the matrix while it is shown.
         """
         elements: list[Element] = []
         for name, limit in (("AppWindow::bar", 1000), ("AppWindow::side", 1000),
@@ -174,7 +174,9 @@ class Window:
                             ("AppWindow::third", 1), ("Row::strip-of-row", 1000),
                             ("Row::settings-of-row", 1000), ("Row::eq-of-row", 1000),
                             ("Row::dynamics-of-row", 1000), ("Row::effects-of-row", 1000),
-                            ("Row::room-of-row", 1000)):
+                            ("Row::room-of-row", 1000), ("AppWindow::matrix", 1),
+                            ("MatrixView::bar", 1000), ("MatrixView::heads", 1000),
+                            ("MatrixView::sources", 1000), ("MatrixView::cells", 1000)):
             for handle in self._part(name):
                 tree = self._tool("get_element_tree", elementHandle=handle, maxElements=limit)
                 entries = tree.get("elements") or []

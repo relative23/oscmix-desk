@@ -48,6 +48,15 @@
   phones are marked MAIN and PH. Speaker B, external input, Mute FX and talkback stand
   in their places and take no press yet. An undo step keeps effects and control room; a
   snapshot keeps the effects and leaves the control room as it is.
+- The matrix, a second view beside the mixer, chosen in the toolbar: every send of every
+  input and playback channel to every output in a cell of its own. A click chooses a
+  cell, the wheel steps its level by half a decibel, a double-click switches it between
+  0 dB and off, and the arrow keys move the choice. A bar above the matrix holds the
+  chosen cell's level and pan as knobs and three keys: 0 dB, off, and the same level to
+  every output. A click on a column's head makes the mix for that output and shows it in
+  the mixer. A cell and a fader show the same send; a fader group ties faders in the
+  mixer and does not reach into the matrix. A row of the mixer that was moved sideways
+  stands where it stood after a look at the matrix.
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).

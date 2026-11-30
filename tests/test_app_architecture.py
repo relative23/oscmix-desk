@@ -36,14 +36,16 @@ ALLOWED = {
     "handles": {"curves", "processing"},
     "mixer": {"controlroom", "effects", "processing", "values"},
     "history": {"mixer"},
-    "board": {"controlroom", "effects", "handles", "history", "knobs", "mixer", "processing",
-              "values"},
+    "matrix": {"mixer", "values"},
+    "board": {"controlroom", "effects", "handles", "history", "knobs", "matrix", "mixer",
+              "processing", "values"},
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
     "quickviews": {"board", "controlroom", "effects", "knobs", "mixer", "values"},
+    "matrixviews": {"board", "controlroom", "matrix", "mixer", "values"},
     "panels": {"board", "channelviews", "mixer", "quickviews"},
     "demo": {"board", "controlroom", "curves", "effects", "mixer", "processing", "values"},
-    "adapter": {"board", "channelviews", "effects", "mixer", "panels", "processing",
-                "quickviews"},
+    "adapter": {"board", "channelviews", "effects", "matrixviews", "mixer", "panels",
+                "processing", "quickviews"},
     "__main__": {"adapter", "demo", "startup"},
 }
 
@@ -112,10 +114,11 @@ def slint_files() -> list[Path]:
 
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
-        "actions.slint", "app.slint", "chooser.slint", "dynamics.slint", "effects.slint",
-        "eq.slint", "eqplot.slint", "fader.slint", "key.slint", "knob.slint", "meter.slint",
-        "panel.slint", "plot.slint", "room.slint", "settings.slint", "sidebar.slint",
-        "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint"]
+        "actions.slint", "app.slint", "cellbar.slint", "chooser.slint", "dynamics.slint",
+        "effects.slint", "eq.slint", "eqplot.slint", "fader.slint", "key.slint", "knob.slint",
+        "matrix.slint", "meter.slint", "panel.slint", "plot.slint", "room.slint",
+        "row.slint", "settings.slint", "sidebar.slint", "strip.slint", "tokens.slint",
+        "toolbar.slint", "transfer.slint"]
     assert (UI / "slint-project.json").is_file()
 
 

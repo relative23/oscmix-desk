@@ -1,5 +1,6 @@
-// The toolbar: take a step back or do it again, choose the output the
-// mix is made for, and see at a glance that something is soloed.
+// The toolbar: show the mixer or the matrix, take a step back or do it
+// again, choose the output the mix is made for, and see at a glance that
+// something is soloed.
 
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
@@ -77,6 +78,8 @@ export component Toolbar inherits Rectangle {
     in property <ToolbarData> data;
     in property <[string]> outputs;
     in property <int> submix;
+    // What stands left of the side column: "mixer" or "matrix".
+    in property <string> view;
 
     height: 38px;
     background: @linear-gradient(180deg, Theme.chrome 0%, Theme.chrome-low 100%);
@@ -94,6 +97,32 @@ export component Toolbar inherits Rectangle {
         padding-right: 10px;
         spacing: 6px;
         alignment: start;
+
+        // The two views, as one key in two halves.
+        VerticalLayout {
+            alignment: center;
+
+            HorizontalLayout {
+                spacing: 1px;
+
+                ActionKey {
+                    text: "Mixer";
+                    name: "Show the mixer";
+                    active: root.view != "matrix";
+                    pressed => { Desk.view-chosen("mixer"); }
+                }
+                ActionKey {
+                    text: "Matrix";
+                    name: "Show the matrix";
+                    active: root.view == "matrix";
+                    pressed => { Desk.view-chosen("matrix"); }
+                }
+            }
+        }
+
+        Rectangle {
+            width: 7px;
+        }
 
         VerticalLayout {
             alignment: center;

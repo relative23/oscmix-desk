@@ -12,7 +12,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import controlroom, effects, handles, knobs, processing, values
+from . import controlroom, effects, handles, knobs, matrix, processing, values
 from .history import History
 from .mixer import KEYS, Channel, Mixer, State
 from .values import SILENT
@@ -24,6 +24,8 @@ SNAPSHOT_NAMES = ("Tracking", "Mixing", "Podcast", "Snapshot 4", "Snapshot 5",
 LAYOUT_NAMES = ("All channels", "Tracking", "Podcast", "Layout 4", "Layout 5", "Layout 6")
 #: The panels that open beside a strip, in the order they stand.
 PANELS = ("settings", "eq", "dynamics")
+#: What the window shows left of the side column.
+VIEWS = ("mixer", "matrix")
 
 Member = tuple[str, int]
 
@@ -74,6 +76,9 @@ class Board:
         self.open: dict[Member, set[str]] = {}
         #: The channel whose phantom power waits for a yes or a no.
         self.confirming: Member | None = None
+        self.view = "mixer"
+        #: The cell of the matrix that is chosen, once one was.
+        self.cell: matrix.Cell | None = None
         self._base: State | None = None
 
     # -- the mix, one step of the history per change --------------------
@@ -248,6 +253,66 @@ class Board:
         outputs = len(self.mixer.row("output"))
         self._step("Main out", None, lambda: controlroom.choose_main(
             self.mixer, choice if 0 <= choice < outputs else None))
+
+    # -- the matrix: every send in a cell of its own -------------------------
+
+    def show(self, view: str) -> None:
+        """Show the mixer or the matrix."""
+        if view not in VIEWS:
+            raise ValueError("no such view: %s" % view)
+        self.view = view
+
+    def choose_column(self, column: int) -> None:
+        """A click on a column's head: make the mix for that output and
+        show it in the mixer."""
+        self.mixer.mix_for(column)
+        self.view = "mixer"
+
+    def chosen_cell(self) -> matrix.Cell | None:
+        """The cell the bar above the matrix shows: the one that was
+        chosen, or the first source's send to the output mixed for."""
+        if self.cell is None and matrix.sources(self.mixer) and self.mixer.row("output"):
+            return matrix.at(self.mixer, 0, self.mixer.submix)
+        return self.cell
+
+    def choose_cell(self, line: int, column: int) -> None:
+        self.cell = matrix.at(self.mixer, line, column)
+
+    def step_cell(self, line: int, column: int, steps: int) -> None:
+        """The wheel on a cell: it becomes the chosen one and moves."""
+        self.choose_cell(line, column)
+        self._cell_step("level", lambda cell: matrix.step(self.mixer, cell, steps), joins=True)
+
+    def toggle_cell(self, line: int, column: int) -> None:
+        """A double-click on a cell: 0 dB where it was off, off otherwise."""
+        self.choose_cell(line, column)
+        self._cell_step("level", lambda cell: matrix.toggle(self.mixer, cell))
+
+    def turn_cell(self, knob: str, place: float) -> None:
+        self._cell_step(knob, lambda cell: matrix.turn(self.mixer, cell, knob, place),
+                        joins=True)
+
+    def step_cell_knob(self, knob: str, steps: int, fine: bool) -> None:
+        self._cell_step(knob, lambda cell: matrix.step_knob(self.mixer, cell, knob, steps, fine),
+                        joins=True)
+
+    def reset_cell_knob(self, knob: str) -> None:
+        self._cell_step(knob, lambda cell: matrix.reset(self.mixer, cell, knob))
+
+    def press_cell(self, key: str) -> None:
+        """A key of the bar above the matrix, for the chosen cell."""
+        self._cell_step("level", lambda cell: matrix.press(self.mixer, cell, key))
+
+    def _cell_step(self, knob: str, change: Callable[[matrix.Cell], None],
+                   joins: bool = False) -> None:
+        """One step of the history for the chosen cell. The requests of a
+        wheel or a drag on one knob of one cell join; a key or a
+        double-click stands alone."""
+        cell = self.chosen_cell()
+        if cell is None:
+            return
+        label = matrix.name(self.mixer, cell) + (" pan" if knob == "pan" else "")
+        self._step(label, ("cell", cell, knob) if joins else None, lambda: change(cell))
 
     def clear_solo(self) -> None:
         def clear() -> None:

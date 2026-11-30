@@ -14,7 +14,7 @@ from typing import Any
 
 import slint
 
-from . import channelviews, effects, panels, processing, quickviews
+from . import channelviews, effects, matrixviews, panels, processing, quickviews
 from .board import Board
 from .mixer import ROWS, Hold, level_view, scale_marks
 
@@ -132,6 +132,10 @@ class MixerWindow:
                     continue
                 self._panels[row, kind] = Rows(lambda **view: shaped(view), [])
                 setattr(self.window, name % row, self._panels[row, kind].model)
+        self._matrix = {part: Rows(lambda **view: shaped(view), [])
+                        for part in ("heads", "lines", "cells")}
+        for part, rows in self._matrix.items():
+            setattr(self.window, "matrix_%s" % part, rows.model)
         self._bind()
         self._draw()
         self._timer = slint.Timer()
@@ -158,6 +162,11 @@ class MixerWindow:
             "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
             "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
             "room_pressed": board.press_room, "room_picked": board.pick_main,
+            "view_chosen": board.show, "column_chosen": board.choose_column,
+            "cell_chosen": board.choose_cell, "cell_stepped": board.step_cell,
+            "cell_toggled": board.toggle_cell, "cell_knob_turned": board.turn_cell,
+            "cell_knob_stepped": board.step_cell_knob,
+            "cell_knob_reset": board.reset_cell_knob, "cell_pressed": board.press_cell,
         }
         for name, request in requests.items():
             setattr(self.window.Desk, name, self._answering(request))
@@ -185,6 +194,14 @@ class MixerWindow:
         self._values.show("main_choices", quickviews.main_choices(board))
         self._values.show("effects", quickviews.effects_view(board))
         self._values.show("room", quickviews.room_view(board))
+        if board.view == "matrix":
+            # The matrix is filled before it is shown, and only while it is.
+            self._matrix["heads"].show(matrixviews.heads(board))
+            self._matrix["lines"].show(matrixviews.lines(board))
+            self._matrix["cells"].show(matrixviews.cells(board))
+            self._values.show("matrix_bar", matrixviews.bar(board))
+            self._values.show("matrix_inputs", len(board.mixer.row("input")))
+        self._values.show("view", board.view)
         shown: dict[str, object] = {
             "toolbar": self._ui.ToolbarData(**panels.toolbar_view(board)),
             "submix": board.mixer.submix,
