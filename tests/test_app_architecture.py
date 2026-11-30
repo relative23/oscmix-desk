@@ -27,12 +27,16 @@ TOOLKIT_MODULE = "adapter"
 ALLOWED = {
     "__init__": set(),
     "values": set(),
+    "curves": set(),
     "startup": set(),
-    "mixer": {"values"},
-    "board": {"mixer", "values"},
-    "panels": {"board", "mixer"},
-    "demo": {"board", "mixer", "values"},
-    "adapter": {"board", "mixer", "panels"},
+    "processing": {"curves", "values"},
+    "handles": {"curves", "processing"},
+    "mixer": {"processing", "values"},
+    "board": {"handles", "mixer", "processing", "values"},
+    "channelviews": {"board", "curves", "handles", "mixer", "processing", "values"},
+    "panels": {"board", "channelviews", "mixer"},
+    "demo": {"board", "curves", "mixer", "processing", "values"},
+    "adapter": {"board", "channelviews", "mixer", "panels", "processing"},
     "__main__": {"adapter", "demo", "startup"},
 }
 
@@ -101,8 +105,10 @@ def slint_files() -> list[Path]:
 
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
-        "actions.slint", "app.slint", "fader.slint", "key.slint", "knob.slint",
-        "meter.slint", "sidebar.slint", "strip.slint", "tokens.slint", "toolbar.slint"]
+        "actions.slint", "app.slint", "chooser.slint", "dynamics.slint", "eq.slint",
+        "eqplot.slint", "fader.slint", "key.slint", "knob.slint", "meter.slint",
+        "panel.slint", "plot.slint", "settings.slint", "sidebar.slint", "strip.slint",
+        "tokens.slint", "toolbar.slint", "transfer.slint"]
     assert (UI / "slint-project.json").is_file()
 
 

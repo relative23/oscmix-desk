@@ -9,11 +9,13 @@ export global Desk {
     callback fader-moved(row: string, index: int, place: float);
     callback fader-stepped(row: string, index: int, steps: int);
     callback fader-reset(row: string, index: int);
-    // A knob ("gain", "pan"): the same three; the flag is Shift, a fine step.
+    // A knob ("gain", "pan", or a knob of a panel such as "eq.band1gain"):
+    // the same three; the flag is Shift, a fine step.
     callback knob-turned(row: string, index: int, knob: string, place: float);
     callback knob-stepped(row: string, index: int, knob: string, steps: int, fine: bool);
     callback knob-reset(row: string, index: int, knob: string);
-    // A key ("mute", "solo", "phase"), and a click that selects the strip.
+    // A key ("mute", "solo", "phase", a switch of a panel such as "eq", or
+    // a band's type key), and a click that selects the strip.
     callback key-pressed(row: string, index: int, key: string);
     callback chosen(row: string, index: int);
     // A hand takes a knob or a fader (true) or lets it go: what it does
@@ -40,4 +42,20 @@ export global Desk {
     callback layout-store();
     callback layout-show-all();
     callback option-pressed(option: string);
+
+    // The panels beside a strip ("settings", "eq", "dynamics"): open one or
+    // close it; take one of a list ("preset", "reflevel", "crossfeed").
+    callback panel-toggled(row: string, index: int, panel: string);
+    callback picked(row: string, index: int, what: string, choice: int);
+    // A handle in a plot ("band1" to "band3", "lowcut", "comp", "exp"): a
+    // place of the plot from 0, 0 (top left) to 1, 1; steps along an axis
+    // ("x" and "y" for the arrow keys, "z" for the wheel); its reset.
+    callback handle-moved(row: string, index: int, handle: string, x: float, y: float);
+    callback handle-stepped(row: string, index: int, handle: string, axis: string, steps: int, fine: bool);
+    callback handle-reset(row: string, index: int, handle: string);
+    // A channel's name as it was typed, and the 48V key with its question:
+    // the key only asks, the answer switches.
+    callback renamed(row: string, index: int, name: string);
+    callback phantom-asked(row: string, index: int);
+    callback phantom-answered(switch: bool);
 }

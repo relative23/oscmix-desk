@@ -5,6 +5,7 @@ Each function returns plain values for one part of the window. The
 window draws them; nothing here knows the toolkit.
 """
 
+from . import channelviews
 from .board import (
     GROUP_KINDS,
     GROUPS_PER_KIND,
@@ -19,15 +20,18 @@ def strip_views(board: Board, row: str) -> list[dict[str, object]]:
     """The strips of a row: a hidden one keeps its entry and loses its place."""
     views = []
     slot = 0
-    for channel in board.mixer.row(row):
+    sides = channelviews.side_views(board, row)
+    for channel, side in zip(board.mixer.row(row), sides, strict=True):
         member = (row, channel.index)
         hidden = member in board.hidden
-        views.append(strip_view(
+        view = strip_view(
             channel,
             selected=board.mixer.selected == member,
             badges=board.groups.badges(member),
             target=row == "output" and channel.index == board.mixer.submix,
-            slot=None if hidden else slot))
+            slot=None if hidden else slot)
+        view.update(side)
+        views.append(view)
         slot += 0 if hidden else 1
     return views
 

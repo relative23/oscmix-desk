@@ -53,6 +53,25 @@ export global Theme {
     out property <color> arc-pan: #c5d4e2;
     out property <color> pointer: #f5f8fb;
 
+    // The panels beside a strip: the three bands of the equalizer, the
+    // compressor, the expander and the auto level, the lamps of the keys
+    // that open the panels, and the lines of a plot.
+    out property <[color]> band-colours: [#e0803a, #3fb27f, #4f8ff7];
+    out property <color> compressor: #e5564c;
+    out property <color> expander: #3fbf74;
+    out property <color> auto-level: #7db4e8;
+    out property <color> lamp-eq: #ff9a55;
+    out property <color> lamp-dynamics: #47d987;
+    out property <color> lamp-off: #00000066;
+    out property <color> plot-line: #a9b1bb47;
+    out property <color> plot-line-minor: #a9b1bb21;
+    out property <color> plot-zero: #a9b1bbbf;
+    out property <color> plot-area: #ebeff314;
+    out property <color> plot-shade: #00000042;
+    out property <color> head: #00000038;
+    out property <color> well: #00000033;
+    out property <color> switch-knob: #dfe4ea;
+
     // The three rows carry the colours of TotalMix, laid over the tray at
     // one eighth: enough to tell the rows apart, not enough to colour them.
     out property <float> tint: 0.125;

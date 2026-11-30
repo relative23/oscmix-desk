@@ -226,7 +226,9 @@ See [troubleshooting](docs/TROUBLESHOOTING.md) and
 ## Desktop app (in development)
 
 A mixer window of oscmix-desk's own is being built in `src/oscmix_desk_app/` with
-[Slint](https://slint.dev). It shows a desk of example data so far and talks to no
+[Slint](https://slint.dev): channel strips in three rows, a toolbar with undo and the
+output the mix is made for, snapshots, groups and layouts, and panels for a channel's
+settings, equalizer and dynamics. It shows a desk of example data so far and talks to no
 interface, and no package installs it yet. To look at it from a checkout:
 
 ```sh

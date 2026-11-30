@@ -14,6 +14,8 @@ export component Knob inherits Rectangle {
     in property <string> text;
     in property <string> caption;
     in property <string> name;
+    // The value with its unit, as a screen reader says it; `text` if empty.
+    in property <string> value;
     in property <brush> arc: Theme.arc;
     // A two-sided knob (pan, a gain around 0) draws its arc from the top.
     in property <bool> bipolar;
@@ -37,7 +39,7 @@ export component Knob inherits Rectangle {
 
     accessible-role: slider;
     accessible-label: root.name != "" ? root.name : root.caption;
-    accessible-value: root.text;
+    accessible-value: root.value != "" ? root.value : root.text;
     accessible-enabled: root.enabled;
     accessible-action-increment => { root.stepped(1, false); }
     accessible-action-decrement => { root.stepped(-1, false); }
@@ -114,7 +116,7 @@ export component Knob inherits Rectangle {
             Text {
                 text: root.text;
                 color: Theme.fg;
-                font-size: root.size * (root.text.character-count > 4 ? 0.19 : root.text.character-count > 3 ? 0.21 : 0.25);
+                font-size: max(9px, root.size * (root.text.character-count > 4 ? 0.19 : root.text.character-count > 3 ? 0.21 : 0.25));
                 font-weight: Theme.weight-value;
                 horizontal-alignment: center;
                 vertical-alignment: center;

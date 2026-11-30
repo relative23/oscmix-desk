@@ -8,9 +8,12 @@ shows at a given moment.
 """
 
 import math
+from dataclasses import replace
 
+from . import curves
 from .board import Board
 from .mixer import Channel, Mixer
+from .processing import AutoLevel, Band, Dynamics, Eq, LowCut, Settings
 from .values import SILENT
 
 _INPUTS = (
@@ -60,14 +63,57 @@ _TRACKING = (1, 3, 7, 9, 10, 11)
 _PODCAST = (4, 5, 6, 7, 8, 9, 10, 11)
 
 
+def _input(index: int, name: str, kind: str, gain: int | None, gain_max: int,
+           level: float) -> Channel:
+    """An input as the interface has it: phantom power on the two
+    microphone inputs, Hi-Z on the two instrument inputs, AutoSet on all
+    four, a reference level on the instrument and line inputs."""
+    settings = Settings(
+        autoset=False if kind in ("Mic", "Inst") else None,
+        hiz=False if kind == "Inst" else None,
+        reflevel="+13dBu" if kind in ("Inst", "Line") else "",
+        reflevels=("+13dBu", "+19dBu") if kind in ("Inst", "Line") else ())
+    return Channel("input", index, name, kind, level=level, gain=gain, gain_max=gain_max,
+                   settings=settings, eq=Eq(), lowcut=LowCut(), dynamics=Dynamics(),
+                   autolevel=AutoLevel(), phantom=False if kind == "Mic" else None)
+
+
+def _output(index: int, name: str, kind: str, level: float) -> Channel:
+    levels = {"Analog": ("+4dBu", "+13dBu", "+19dBu"), "Phones": ("Low", "High")}.get(kind, ())
+    settings = Settings(reflevel=levels[0] if levels else "", reflevels=levels)
+    return Channel("output", index, name, kind, level=level, settings=settings, eq=Eq(),
+                   lowcut=LowCut(freq=40, slope=0), dynamics=Dynamics(),
+                   autolevel=AutoLevel())
+
+
+def _dress(channels: list[Channel]) -> None:
+    """What the example has set on a few channels: a vocal with low cut,
+    equalizer and compressor, a guitar with an equalizer, monitors with a
+    room correction and phones with a crossfeed."""
+    vocal, guitar, synth = channels[0], channels[2], channels[4]
+    vocal.phantom = True
+    vocal.settings = replace(vocal.settings, autoset=True, fx=-18.0)
+    vocal.eq = Eq(True, (Band(curves.LOW_SHELF, 120, -2.5), Band(curves.PEAK, 2800, 3.0, 1.4),
+                         Band(curves.HIGH_SHELF, 9500, 2.0)))
+    vocal.lowcut = LowCut(True, 90, 2)
+    vocal.dynamics = Dynamics(True, gain=4.0, attack=8, release=160, compthres=-22.0,
+                              compratio=3.0, expthres=-55.0, expratio=2.0)
+    guitar.settings = replace(guitar.settings, hiz=True, fx=-30.0)
+    guitar.eq = Eq(True, (Band(curves.LOW_SHELF, 90, 1.5), Band(curves.PEAK, 650, -3.5, 2.2),
+                          Band(curves.HIGH_SHELF, 6000, 1.0)))
+    synth.settings = replace(synth.settings, reflevel="+19dBu")
+    monitors, phones = channels[22], channels[25]
+    monitors.settings = replace(monitors.settings, fx=-6.0, roomeq=True, roomdelay=0.6)
+    phones.settings = replace(phones.settings, fx=-10.0, crossfeed=2)
+
+
 def demo_mixer() -> Mixer:
     """The example desk."""
-    channels = [Channel("input", index, name, kind, level=level, gain=gain, gain_max=gain_max)
-                for index, (name, kind, gain, gain_max, level) in enumerate(_INPUTS)]
+    channels = [_input(index, *row) for index, row in enumerate(_INPUTS)]
     channels += [Channel("playback", index, name, "Playback", level=level)
                  for index, (name, level) in enumerate(_PLAYBACK)]
-    channels += [Channel("output", index, name, kind, level=level)
-                 for index, (name, kind, level) in enumerate(_OUTPUTS)]
+    channels += [_output(index, *row) for index, row in enumerate(_OUTPUTS)]
+    _dress(channels)
     return Mixer(channels, _SENDS)
 
 

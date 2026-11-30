@@ -8,8 +8,23 @@ import { Level } from "meter.slint";
 import { Desk } from "actions.slint";
 import { Toolbar, ToolbarData } from "toolbar.slint";
 import { Sidebar, SlotData, GroupData } from "sidebar.slint";
+import { KnobData, PlotMark } from "panel.slint";
+import { SettingsPanel, SettingsData, SettingsSize } from "settings.slint";
+import { EqPanel, EqData, BandData, EqSize } from "eq.slint";
+import { DynamicsPanel, DynamicsData, DynamicsSize } from "dynamics.slint";
 
 export { StripData, ScaleMark, Level, Desk, ToolbarData, SlotData, GroupData }
+export { KnobData, PlotMark, SettingsData, EqData, BandData, DynamicsData }
+
+// How many panels of each kind stand open in a row.
+export struct PanelCount { settings: int, eq: int, dynamics: int }
+
+// The lines and numbers of the two plots.
+export struct PlotMarks {
+    eq-frequencies: [PlotMark],
+    eq-levels: [PlotMark],
+    dynamics-levels: [PlotMark],
+}
 
 // One row of strips on its tinted tray, with its name down the left edge.
 component Row inherits Rectangle {
@@ -23,8 +38,48 @@ component Row inherits Rectangle {
     in property <bool> show-rms;
     in property <brush> fader-line: Theme.cap-light;
     in property <length> strip-width: 104px;
+    // The panels that stand open beside their strips, and how many there
+    // are of each kind.
+    in property <[SettingsData]> settings;
+    in property <[EqData]> equalizers;
+    in property <[DynamicsData]> dynamics;
+    in property <PanelCount> open;
+    in property <PlotMarks> plot-marks;
+    in property <[string]> presets;
+    // How many knobs a settings panel of this row can have.
+    in property <int> settings-knobs;
     // The width the strips of this row have to share.
     out property <length> lane: flick.width;
+
+    // The width of each kind of panel at the row's height, with the gap
+    // to its neighbour.
+    property <length> pitch: root.strip-width + 6px;
+    property <length> settings-pitch: SettingsSize.width(flick.height, root.settings-knobs) + 6px;
+    property <length> eq-pitch: EqSize.width(flick.height) + 6px;
+    property <length> dynamics-pitch: DynamicsSize.width(flick.height) + 6px;
+
+    // Where a strip or a panel begins: after the strips before it and
+    // after the panels that stand open to its left.
+    pure function place(strips: int, settings: int, equalizers: int, dynamics: int) -> length {
+        return strips * root.pitch + settings * root.settings-pitch + equalizers * root.eq-pitch + dynamics * root.dynamics-pitch;
+    }
+    // How far the row can be moved to the left, and the move itself.
+    pure function furthest() -> length {
+        return max(0px, flick.content-width - flick.width);
+    }
+    function move-to(left: length) {
+        flick.content-x = -clamp(left, 0px, root.furthest());
+    }
+    // Bring a panel that has just opened into view, its strip with it
+    // where both fit.
+    function reveal(start: length, width: length) {
+        if (start + width > flick.width - flick.content-x) {
+            root.move-to(start + width - flick.width);
+        }
+        if (start - root.pitch < -flick.content-x) {
+            root.move-to(max(0px, start - root.pitch));
+        }
+    }
 
     min-height: 170px;
     border-radius: 9px;
@@ -60,23 +115,120 @@ component Row inherits Rectangle {
         // parts when it is short, and a layout that sized the row from its
         // strips would then chase its own tail. A hidden strip keeps its
         // place in the model and has none in the row.
-        flick := Flickable {
+        // The row moves sideways by the wheel and by its bar. It does not
+        // move with a dragged pointer: a drag belongs to the knob, the
+        // fader or the handle under the hand.
+        wheel := TouchArea {
             horizontal-stretch: 1;
-            content-width: max(self.width, root.shown * (root.strip-width + 6px) - 6px);
-            content-height: self.height;
 
-            for strip[index] in root.strips: strip-of-row := Strip {
-                visible: strip.shown;
-                x: strip.slot * (root.strip-width + 6px);
-                y: 0;
-                width: root.strip-width;
-                height: flick.height;
-                data: strip;
-                tray: root.id;
-                level: root.levels[index];
-                marks: root.marks;
-                show-rms: root.show-rms;
-                fader-line: root.fader-line;
+            // A wheel that turns up and down moves the row as well:
+            // few mice have a wheel that turns sideways.
+            scroll-event(event) => {
+                if (event.delta-x != 0 || event.modifiers.shift || root.furthest() <= 0) {
+                    return reject;
+                }
+                root.move-to(-flick.content-x - event.delta-y);
+                return accept;
+            }
+
+            flick := Flickable {
+                interactive: false;
+                changed content-width => {
+                    root.move-to(-self.content-x);
+                }
+                content-width: max(self.width, root.place(root.shown, root.open.settings, root.open.eq, root.open.dynamics) - 6px);
+                content-height: self.height;
+
+                for strip[index] in root.strips: strip-of-row := Strip {
+                    visible: strip.shown;
+                    x: root.place(strip.slot, strip.settings-before, strip.eq-before, strip.dynamics-before);
+                    y: 0;
+                    width: root.strip-width;
+                    height: flick.height;
+                    data: strip;
+                    tray: root.id;
+                    level: root.levels[index];
+                    marks: root.marks;
+                    show-rms: root.show-rms;
+                    fader-line: root.fader-line;
+                }
+                for panel in root.settings: settings-of-row := SettingsPanel {
+                    x: root.place(panel.slot + 1, panel.settings-before, panel.eq-before, panel.dynamics-before);
+                    y: 0;
+                    init => {
+                        root.reveal(self.x, self.width);
+                    }
+                    width: root.settings-pitch - 6px;
+                    height: flick.height;
+                    data: panel;
+                    tray: root.id;
+                    knobs: root.settings-knobs;
+                }
+                for panel in root.equalizers: eq-of-row := EqPanel {
+                    x: root.place(panel.slot + 1, panel.settings-before, panel.eq-before, panel.dynamics-before);
+                    y: 0;
+                    init => {
+                        root.reveal(self.x, self.width);
+                    }
+                    width: root.eq-pitch - 6px;
+                    height: flick.height;
+                    data: panel;
+                    tray: root.id;
+                    frequencies: root.plot-marks.eq-frequencies;
+                    levels: root.plot-marks.eq-levels;
+                    presets: root.presets;
+                }
+                for panel in root.dynamics: dynamics-of-row := DynamicsPanel {
+                    x: root.place(panel.slot + 1, panel.settings-before, panel.eq-before, panel.dynamics-before);
+                    y: 0;
+                    init => {
+                        root.reveal(self.x, self.width);
+                    }
+                    width: root.dynamics-pitch - 6px;
+                    height: flick.height;
+                    data: panel;
+                    tray: root.id;
+                    marks: root.plot-marks.dynamics-levels;
+                    level: root.levels[panel.index];
+                }
+            }
+        }
+    }
+
+    // The bar of a row that is wider than its room: where the shown part
+    // lies, and a grip to move it by.
+    if root.furthest() > 0: Rectangle {
+        x: wheel.x;
+        y: root.height - 6px;
+        width: flick.width;
+        height: 6px;
+        accessible-role: slider;
+        accessible-label: root.title + " row position";
+        accessible-value-minimum: 0;
+        accessible-value-maximum: root.furthest() / 1px;
+        accessible-value: -flick.content-x / 1px;
+        accessible-action-increment => { root.move-to(root.pitch - flick.content-x); }
+        accessible-action-decrement => { root.move-to(-flick.content-x - root.pitch); }
+
+        Rectangle {
+            x: -flick.content-x / flick.content-width * parent.width;
+            y: 1px;
+            width: flick.width / flick.content-width * parent.width;
+            height: 4px;
+            border-radius: 2px;
+            background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
+            opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
+        }
+        grip := TouchArea {
+            property <length> from;
+
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    self.from = -flick.content-x;
+                }
+            }
+            moved => {
+                root.move-to(self.from + (self.mouse-x - self.pressed-x) * flick.content-width / self.width);
             }
         }
     }
@@ -105,6 +257,19 @@ export component AppWindow inherits Window {
     in property <int> hidden-count;
     in property <bool> show-rms: true;
     in property <bool> two-rows;
+    // The panels that stand open beside the strips of each row.
+    in property <[SettingsData]> input-settings;
+    in property <[SettingsData]> playback-settings;
+    in property <[SettingsData]> output-settings;
+    in property <[EqData]> input-equalizers;
+    in property <[EqData]> output-equalizers;
+    in property <[DynamicsData]> input-dynamics;
+    in property <[DynamicsData]> output-dynamics;
+    in property <PanelCount> input-open;
+    in property <PanelCount> playback-open;
+    in property <PanelCount> output-open;
+    in property <PlotMarks> plot-marks;
+    in property <[string]> presets;
     // The size the window opens with.
     in property <length> start-width: 1440px;
     in property <length> start-height: 900px;
@@ -119,7 +284,8 @@ export component AppWindow inherits Window {
     preferred-width: self.start-width;
     preferred-height: self.start-height;
     min-width: 960px;
-    min-height: 600px;
+    // Three rows of this height still hold a panel's grid of knobs.
+    min-height: 720px;
     background: Theme.ground;
 
     VerticalLayout {
@@ -146,6 +312,13 @@ export component AppWindow inherits Window {
                     marks: root.marks;
                     shown: root.inputs-shown;
                     show-rms: root.show-rms;
+                    settings: root.input-settings;
+                    equalizers: root.input-equalizers;
+                    dynamics: root.input-dynamics;
+                    open: root.input-open;
+                    plot-marks: root.plot-marks;
+                    presets: root.presets;
+                    settings-knobs: 2;
                 }
                 if !root.two-rows: second := Row {
                     title: "Playback";
@@ -157,6 +330,8 @@ export component AppWindow inherits Window {
                     marks: root.marks;
                     shown: root.playback-shown;
                     show-rms: root.show-rms;
+                    settings: root.playback-settings;
+                    open: root.playback-open;
                 }
                 third := Row {
                     title: "Outputs";
@@ -169,6 +344,13 @@ export component AppWindow inherits Window {
                     shown: root.outputs-shown;
                     show-rms: root.show-rms;
                     fader-line: Theme.arc;
+                    settings: root.output-settings;
+                    equalizers: root.output-equalizers;
+                    dynamics: root.output-dynamics;
+                    open: root.output-open;
+                    plot-marks: root.plot-marks;
+                    presets: root.presets;
+                    settings-knobs: 4;
                 }
             }
             side := Sidebar {

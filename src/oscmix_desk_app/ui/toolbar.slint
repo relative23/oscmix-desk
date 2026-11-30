@@ -4,6 +4,7 @@
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
 import { ActionKey } from "key.slint";
+import { Chooser } from "chooser.slint";
 
 export struct ToolbarData {
     can-undo: bool,
@@ -140,70 +141,16 @@ export component Toolbar inherits Rectangle {
             alignment: center;
 
             // The output the input and playback faders send to.
-            chooser := Rectangle {
+            Chooser {
                 width: 170px;
                 height: 26px;
-                border-radius: Theme.key-radius;
-                border-width: 1px;
-                border-color: chooser-scope.has-focus || list.is-open ? Theme.accent : Theme.accent.mix(Theme.edge, 0.6);
-                background: chooser-touch.has-hover ? Theme.panel.brighter(0.15) : Theme.panel;
-                accessible-role: combobox;
-                accessible-label: "Mix for";
-                accessible-value: root.data.mix-for;
-                accessible-expandable: true;
-                accessible-expanded: list.is-open;
-                accessible-action-default => { list.show(); }
-                accessible-action-expand => { list.show(); }
-
-                chooser-scope := FocusScope {
-                    key-pressed(event) => {
-                        if (event.text == " " || event.text == Key.Return || event.text == Key.DownArrow) {
-                            list.show();
-                            return accept;
-                        }
-                        return reject;
-                    }
-
-                    Rectangle {
-                        x: 9px;
-                        y: (parent.height - self.height) / 2;
-                        width: 8px;
-                        height: 8px;
-                        border-radius: 4px;
-                        background: Theme.arc;
-                    }
-                    Text {
-                        x: 23px;
-                        width: parent.width - 46px;
-                        height: parent.height;
-                        text: root.data.mix-for;
-                        color: Theme.fg;
-                        font-size: 12.5px;
-                        font-weight: Theme.weight-value;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                    Path {
-                        x: parent.width - 20px;
-                        y: (parent.height - self.height) / 2;
-                        width: 12px;
-                        height: 12px;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        stroke: Theme.fg-3;
-                        stroke-width: 1.8px;
-                        stroke-line-cap: round;
-                        stroke-line-join: round;
-                        commands: "M 6 9 L 12 15 L 18 9";
-                    }
-
-                    chooser-touch := TouchArea {
-                        clicked => {
-                            chooser-scope.focus();
-                            list.show();
-                        }
-                    }
-                }
+                name: "Mix for";
+                text: root.data.mix-for;
+                choices: root.outputs;
+                selected: root.submix;
+                pointed: true;
+                text-size: 12.5px;
+                chosen(output) => { Desk.mix-for(output); }
             }
         }
 
@@ -242,61 +189,6 @@ export component Toolbar inherits Rectangle {
                     name: "Clear every solo";
                     pressed => { Desk.clear-solo(); }
                 }
-            }
-        }
-    }
-
-    list := PopupWindow {
-        x: chooser.absolute-position.x - root.absolute-position.x;
-        y: root.height - 4px;
-        width: chooser.width;
-        height: root.outputs.length * 26px + 8px;
-
-        Rectangle {
-            border-radius: 7px;
-            border-width: 1px;
-            border-color: Theme.edge;
-            background: Theme.panel-2;
-            drop-shadow-color: Theme.shadow;
-            drop-shadow-offset-y: 8px;
-            drop-shadow-blur: 20px;
-        }
-
-        for output[index] in root.outputs: Rectangle {
-            x: 4px;
-            y: 4px + index * 26px;
-            width: parent.width - 8px;
-            height: 26px;
-            border-radius: 4px;
-            background: item-touch.has-hover ? Theme.accent-soft : transparent;
-            accessible-role: list-item;
-            accessible-label: "Mix for " + output;
-            accessible-item-selected: index == root.submix;
-            accessible-action-default => { Desk.mix-for(index); }
-
-            Text {
-                x: 19px;
-                width: parent.width - 26px;
-                height: parent.height;
-                text: output;
-                color: Theme.fg;
-                font-size: 12.5px;
-                font-weight: index == root.submix ? Theme.weight-value : Theme.weight-label;
-                vertical-alignment: center;
-                overflow: elide;
-                accessible-role: none;
-            }
-            if index == root.submix: Rectangle {
-                x: 6px;
-                y: (parent.height - self.height) / 2;
-                width: 6px;
-                height: 6px;
-                border-radius: 3px;
-                background: Theme.arc;
-            }
-
-            item-touch := TouchArea {
-                clicked => { Desk.mix-for(index); }
             }
         }
     }

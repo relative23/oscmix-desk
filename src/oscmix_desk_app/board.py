@@ -12,8 +12,8 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import values
-from .mixer import Channel, Mixer, State
+from . import handles, processing, values
+from .mixer import KEYS, Channel, Mixer, State
 from .values import SILENT
 
 GROUP_KINDS = ("mute", "solo", "fader")
@@ -24,6 +24,8 @@ LAYOUT_NAMES = ("All channels", "Tracking", "Podcast", "Layout 4", "Layout 5", "
 #: Requests on one control that follow each other within this time are one
 #: step of the history: the clicks of a wheel, the repeats of an arrow key.
 MERGE_SECONDS = 0.65
+#: The panels that open beside a strip, in the order they stand.
+PANELS = ("settings", "eq", "dynamics")
 
 Member = tuple[str, int]
 
@@ -148,6 +150,10 @@ class Board:
         self.hidden: set[Member] = set()
         self.show_rms = True
         self.two_rows = False
+        #: The panels that stand open beside each strip.
+        self.open: dict[Member, set[str]] = {}
+        #: The channel whose phantom power waits for a yes or a no.
+        self.confirming: Member | None = None
         self._base: State | None = None
 
     # -- the mix, one step of the history per change --------------------
@@ -197,23 +203,92 @@ class Board:
                 for c, kept in zip(self.mixer.channels(), self._base, strict=True)}
 
     def turn(self, row: str, index: int, knob: str, place: float) -> None:
-        name = self.mixer.channel(row, index).name
-        self._step("%s %s" % (name, knob), ("knob", row, index, knob),
+        self._step(self._label(row, index, knob), ("knob", row, index, knob),
                    lambda: self.mixer.turn(row, index, knob, place))
 
     def step_knob(self, row: str, index: int, knob: str, steps: int, fine: bool) -> None:
-        name = self.mixer.channel(row, index).name
-        self._step("%s %s" % (name, knob), ("knob", row, index, knob),
+        self._step(self._label(row, index, knob), ("knob", row, index, knob),
                    lambda: self.mixer.step_knob(row, index, knob, steps, fine))
 
     def reset_knob(self, row: str, index: int, knob: str) -> None:
-        name = self.mixer.channel(row, index).name
-        self._step("%s %s reset" % (name, knob), None,
+        self._step("%s reset" % self._label(row, index, knob), None,
                    lambda: self.mixer.reset_knob(row, index, knob))
 
     def press(self, row: str, index: int, key: str) -> None:
-        name = self.mixer.channel(row, index).name
-        self._step("%s %s" % (name, key), None, lambda: self.mixer.press(row, index, key))
+        self._step(self._label(row, index, key), None,
+                   lambda: self.mixer.press(row, index, key))
+
+    def _label(self, row: str, index: int, what: str) -> str:
+        """A step's name: the channel and what was touched on it."""
+        plain = what in KEYS or what in ("pan", "gain")
+        word = what if plain else processing.name(what, row)
+        return "%s %s" % (self.mixer.channel(row, index).name, word)
+
+    # -- the panels beside a strip ------------------------------------------
+
+    def toggle_panel(self, row: str, index: int, panel: str) -> None:
+        """Open a panel beside its strip, or close it."""
+        channel = self.mixer.channel(row, index)
+        if panel not in PANELS:
+            raise ValueError("no such panel: %s" % panel)
+        if panel != "settings" and channel.eq is None:
+            return
+        shown = self.open.setdefault((row, index), set())
+        shown ^= {panel}
+        if panel == "settings" and self.confirming == (row, index):
+            self.confirming = None
+
+    def pick(self, row: str, index: int, what: str, choice: int) -> None:
+        """Take one of a list: an EQ preset, a reference level, a crossfeed."""
+        channel = self.mixer.channel(row, index)
+
+        def take() -> None:
+            if what == "preset":
+                processing.apply_preset(channel, tuple(processing.PRESETS)[choice])
+            else:
+                processing.choose(channel, what, choice)
+        self._step(self._label(row, index, what), None, take)
+
+    def move_handle(self, row: str, index: int, handle: str, x: float, y: float) -> None:
+        channel = self.mixer.channel(row, index)
+        if handles.exists(channel, handle):
+            self._step("%s %s" % (channel.name, handles.name(handle)),
+                       ("handle", row, index, handle),
+                       lambda: handles.move(channel, handle, x, y))
+
+    def step_handle(self, row: str, index: int, handle: str, axis: str, steps: int,
+                    fine: bool) -> None:
+        channel = self.mixer.channel(row, index)
+        if handles.exists(channel, handle):
+            self._step("%s %s" % (channel.name, handles.name(handle)),
+                       ("handle", row, index, handle),
+                       lambda: handles.step(channel, handle, axis, steps, fine))
+
+    def reset_handle(self, row: str, index: int, handle: str) -> None:
+        channel = self.mixer.channel(row, index)
+        if handles.exists(channel, handle):
+            self._step("%s %s to 0 dB" % (channel.name, handles.name(handle)), None,
+                       lambda: handles.reset(channel, handle))
+
+    def rename(self, row: str, index: int, name: str) -> None:
+        """A channel's name is no part of the mix: no step of the history."""
+        self.mixer.rename(row, index, name)
+
+    def ask_phantom(self, row: str, index: int) -> None:
+        """The 48V key: nothing is switched yet, the panel asks first."""
+        if self.mixer.channel(row, index).phantom is not None:
+            self.confirming = (row, index)
+
+    def answer_phantom(self, switch: bool) -> None:
+        """The answer to the question: switch the phantom power, or leave it.
+
+        Phantom power stays out of the history and out of the snapshots,
+        so that every change of it passes this question.
+        """
+        if self.confirming is not None and switch:
+            channel = self.mixer.channel(*self.confirming)
+            channel.phantom = not channel.phantom
+        self.confirming = None
 
     def clear_solo(self) -> None:
         def clear() -> None:

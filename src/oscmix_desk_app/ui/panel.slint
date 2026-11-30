@@ -1,0 +1,280 @@
+// What the panels beside a strip share: the frame with its head, the
+// switch, a knob bound to one value of the channel, and the measures a
+// panel takes from the height it is given.
+
+import { Theme } from "tokens.slint";
+import { Knob } from "knob.slint";
+import { Chooser } from "chooser.slint";
+import { Desk } from "actions.slint";
+
+// One knob of a panel: which value it sets, and how it stands and reads.
+export struct KnobData { path: string, name: string, text: string, value: string, position: float }
+
+// A line of a plot with its number; `place` runs from 0 to 1.
+export struct PlotMark { place: float, minor: bool, label: string }
+
+export global PanelSize {
+    // The height of a panel's head, and the room its content has: the
+    // panel's height less the head, the frame and the padding.
+    out property <length> head: 25px;
+    pure public function room(height: length) -> length {
+        return height - 41px;
+    }
+    // The knobs of a panel: as large as three rows of them fit below the
+    // two head rows of a grid, between 34 and 44 px.
+    pure public function knob(height: length) -> length {
+        return clamp(Math.floor((self.room(height) - 58px) / 3px) * 1px, 34px, 44px);
+    }
+    // How many cells of a height fit below each other, up to `most`.
+    pure public function rows(height: length, cell: length, most: int) -> int {
+        return clamp(Math.floor((self.room(height) + 5px) / (cell + 5px)), 1, most);
+    }
+    // How many columns hold `count` cells at so many rows.
+    pure public function columns(count: int, rows: int) -> int {
+        return Math.ceil(count / rows);
+    }
+}
+
+// A switch: on or off, lit in the colour of what it switches.
+export component Switch inherits Rectangle {
+    in property <bool> on;
+    in property <string> name;
+    in property <color> lit: Theme.accent;
+
+    callback pressed();
+
+    width: 30px;
+    height: 17px;
+    border-radius: 8.5px;
+    border-width: 1px;
+    border-color: scope.has-focus ? Theme.fg : Theme.edge;
+    background: root.on ? root.lit : Theme.track;
+    accessible-role: switch;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.pressed(); }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        Rectangle {
+            x: root.on ? 15px : 2px;
+            y: 2px;
+            width: 13px;
+            height: 13px;
+            border-radius: 6.5px;
+            background: Theme.switch-knob;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-offset-y: 1px;
+            drop-shadow-blur: 2px;
+            animate x { duration: 120ms; easing: ease-out; }
+        }
+
+        touch := TouchArea {
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+        }
+    }
+}
+
+// A knob of a panel: it shows one value of the channel and asks the
+// app's logic for every change, as every knob does.
+export component ParamKnob inherits Knob {
+    in property <KnobData> data;
+    in property <string> tray;
+    in property <int> channel;
+
+    position: root.data.position;
+    text: root.data.text;
+    value: root.data.value;
+    name: root.data.name;
+    turned(place) => { Desk.knob-turned(root.tray, root.channel, root.data.path, place); }
+    stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.channel, root.data.path, steps, fine); }
+    reset => { Desk.knob-reset(root.tray, root.channel, root.data.path); }
+    grabbed => { Desk.held(true); }
+    released => { Desk.held(false); }
+}
+
+// A knob with its caption that takes its place in a group by its number:
+// the group fills column by column, each column as many rows as fit.
+export component LooseKnob inherits ParamKnob {
+    in property <int> at;
+    in property <int> rows;
+    in property <length> origin;
+    in property <length> pitch;
+    in property <length> cell;
+
+    x: root.origin + Math.floor(root.at / root.rows) * root.pitch + (root.pitch - self.width) / 2;
+    y: Math.mod(root.at, root.rows) * (root.cell + 5px);
+}
+
+// The label of a row in a panel's grid.
+export component RowLabel inherits Text {
+    x: 0;
+    color: Theme.fg-2;
+    font-size: 10.5px;
+    font-weight: Theme.weight-label;
+    vertical-alignment: center;
+    accessible-role: none;
+}
+
+// A small key in a panel's head that shows a drawn sign.
+component HeadKey inherits Rectangle {
+    in property <string> name;
+    in property <string> sign;
+
+    callback pressed();
+
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: scope.has-focus ? Theme.accent : transparent;
+    background: touch.has-hover ? Theme.well : transparent;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => { root.pressed(); }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        Path {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 11px;
+            height: 11px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: touch.has-hover ? Theme.fg : Theme.fg-3;
+            stroke-width: 2px;
+            stroke-line-cap: round;
+            commands: root.sign;
+        }
+
+        touch := TouchArea {
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+        }
+    }
+}
+
+// The frame of a panel: a head with the panel's title, the switch of what
+// it holds, a list to choose from where it has one, and the key that
+// closes it. The content stands below the head.
+export component Panel inherits Rectangle {
+    in property <string> title;
+    // The channel the panel belongs to; with the title it is its name.
+    in property <string> channel;
+    in property <bool> has-switch;
+    in property <bool> on;
+    in property <color> lit: Theme.accent;
+    // A list in the head: its name, the word it shows and its choices.
+    in property <string> list-name;
+    in property <string> list-text;
+    in property <[string]> choices;
+
+    callback switched();
+    callback chosen(int);
+    callback closed();
+
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: @linear-gradient(180deg, Theme.panel 0%, Theme.panel-low 100%);
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: root.channel + " " + root.title;
+
+    // A press beside the controls goes nowhere: it must not reach the row.
+    TouchArea { }
+
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: PanelSize.head - 1px;
+        background: Theme.head;
+
+        HorizontalLayout {
+            padding-left: 9px;
+            padding-right: 3px;
+            spacing: 7px;
+
+            Text {
+                text: root.title.to-uppercase();
+                color: Theme.fg;
+                font-size: 11px;
+                font-weight: Theme.weight-head;
+                letter-spacing: 0.6px;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            if root.has-switch: VerticalLayout {
+                alignment: center;
+
+                Switch {
+                    on: root.on;
+                    lit: root.lit;
+                    name: root.channel + " " + root.title + " on";
+                    pressed => { root.switched(); }
+                }
+            }
+            if root.choices.length > 0: VerticalLayout {
+                alignment: center;
+
+                Chooser {
+                    width: 96px;
+                    height: 20px;
+                    name: root.list-name;
+                    text: root.list-text;
+                    choices: root.choices;
+                    text-size: 11px;
+                    ground: Theme.lcd;
+                    chosen(choice) => { root.chosen(choice); }
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            VerticalLayout {
+                alignment: center;
+
+                HeadKey {
+                    name: "Close " + root.channel + " " + root.title;
+                    sign: "M 6 6 L 18 18 M 18 6 L 6 18";
+                    pressed => { root.closed(); }
+                }
+            }
+        }
+    }
+    Rectangle {
+        y: PanelSize.head;
+        height: 1px;
+        background: Theme.edge;
+    }
+    Rectangle {
+        x: 9px;
+        y: PanelSize.head + 8px;
+        width: parent.width - 18px;
+        height: parent.height - PanelSize.head - 16px;
+
+        @children
+    }
+}

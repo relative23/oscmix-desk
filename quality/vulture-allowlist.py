@@ -73,3 +73,15 @@ register_words                   # noqa: F821
 # in the .slint files, which the toolkit reads when the window opens.
 _.start_width                    # noqa: F821  -- the size the window opens with
 _.start_height                   # noqa: F821  -- likewise
+_.presets                        # noqa: F821  -- the names in a panel's preset list
+
+# The desktop app's channel values (oscmix_desk_app.processing): fields a
+# knob reads and writes by the name its row of PARAMETERS gives, which is
+# a string, so no use of the field itself is written anywhere.
+_.attack                         # noqa: F821
+_.maxgain                        # noqa: F821
+_.headroom                       # noqa: F821
+_.risetime                       # noqa: F821
+_.fx                             # noqa: F821
+_.roomdelay                      # noqa: F821
+_.volumecal                      # noqa: F821

@@ -14,7 +14,7 @@ from typing import Any
 
 import slint
 
-from . import panels
+from . import channelviews, panels, processing
 from .board import Board
 from .mixer import ROWS, Hold, level_view, scale_marks
 
@@ -26,6 +26,14 @@ _STRIPS = {"input": "inputs", "playback": "playback", "output": "outputs"}
 _LEVELS = {"input": "input_levels", "playback": "playback_levels",
            "output": "output_levels"}
 _SHOWN = {"input": "inputs_shown", "playback": "playback_shown", "output": "outputs_shown"}
+#: The window's properties that hold a row's open panels of each kind, and
+#: the function that says what each of them shows. The playback row has
+#: settings only.
+_PANELS: dict[str, tuple[str, Callable[[Board, str], list[dict[str, object]]]]] = {
+    "settings": ("%s_settings", channelviews.settings_views),
+    "eq": ("%s_equalizers", channelviews.eq_views),
+    "dynamics": ("%s_dynamics", channelviews.dynamics_views),
+}
 #: Meters are redrawn sixty times a second.
 FRAME = datetime.timedelta(milliseconds=16)
 
@@ -33,8 +41,21 @@ FRAME = datetime.timedelta(milliseconds=16)
 Levels = Callable[[str, int, float], tuple[float, float]]
 
 
+def shaped(view: object) -> Any:
+    """A view as the window takes it: every list in it becomes a model."""
+    if isinstance(view, dict):
+        return {name: shaped(value) for name, value in view.items()}
+    if isinstance(view, list):
+        return slint.ListModel([shaped(entry) for entry in view])
+    return view
+
+
 class Rows:
-    """A list the window shows, rewritten row by row where it changed."""
+    """A list the window shows, rewritten row by row where it changed.
+
+    A row that stays keeps its element in the window, so a control under
+    the hand is not drawn anew while the hand moves it.
+    """
 
     def __init__(self, make: Callable[..., Any], views: Sequence[dict[str, object]]) -> None:
         self._make = make
@@ -42,10 +63,16 @@ class Rows:
         self.model: Any = slint.ListModel([make(**view) for view in views])
 
     def show(self, views: Sequence[dict[str, object]]) -> None:
-        for row, view in enumerate(views):
+        for row, view in enumerate(views[:len(self._views)]):
             if self._views[row] != view:
                 self._views[row] = view
                 self.model[row] = self._make(**view)
+        for view in views[len(self._views):]:
+            self._views.append(view)
+            self.model.append(self._make(**view))
+        while len(self._views) > len(views):
+            self._views.pop()
+            del self.model[len(self._views)]
 
 
 class MixerWindow:
@@ -78,6 +105,15 @@ class MixerWindow:
         self.window.snapshots = self._snapshots.model
         self.window.layouts = self._layouts.model
         self.window.groups = self._groups.model
+        self.window.plot_marks = shaped(channelviews.plot_marks())
+        self.window.presets = slint.ListModel(list(processing.PRESETS))
+        self._panels: dict[tuple[str, str], Rows] = {}
+        for row in ROWS:
+            for kind, (name, _) in _PANELS.items():
+                if row == "playback" and kind != "settings":
+                    continue
+                self._panels[row, kind] = Rows(lambda **view: shaped(view), [])
+                setattr(self.window, name % row, self._panels[row, kind].model)
         self._bind()
         self._draw()
         self._timer = slint.Timer()
@@ -97,6 +133,10 @@ class MixerWindow:
             "group_edit": board.edit_groups, "group_clear": board.clear_groups,
             "layout_pressed": board.press_layout, "layout_store": board.store_layout,
             "layout_show_all": board.show_all, "option_pressed": board.switch_option,
+            "panel_toggled": board.toggle_panel, "picked": board.pick,
+            "handle_moved": board.move_handle, "handle_stepped": board.step_handle,
+            "handle_reset": board.reset_handle, "renamed": board.rename,
+            "phantom_asked": board.ask_phantom, "phantom_answered": board.answer_phantom,
         }
         for name, request in requests.items():
             setattr(self.window.Desk, name, self._answering(request))
@@ -114,6 +154,9 @@ class MixerWindow:
             views = panels.strip_views(board, row)
             self._strips[row].show(views)
             setattr(window, _SHOWN[row], sum(1 for view in views if view["shown"]))
+            setattr(window, "%s_open" % row, channelviews.panel_counts(board, row))
+        for (row, kind), rows in self._panels.items():
+            rows.show(_PANELS[kind][1](board, row))
         self._snapshots.show(panels.snapshot_views(board))
         self._layouts.show(panels.layout_views(board))
         self._groups.show(panels.group_views(board))

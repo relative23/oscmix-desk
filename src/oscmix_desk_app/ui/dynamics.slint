@@ -1,0 +1,297 @@
+// The dynamics panel: the transfer line with a handle per threshold, the
+// compressor and the expander as two columns, gain and times beside
+// them, and the auto level as a group of its own.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Level } from "meter.slint";
+import { PlotMark, PanelSize, Panel, ParamKnob, LooseKnob, Switch, RowLabel } from "panel.slint";
+import { DynamicsData, TransferPlot } from "transfer.slint";
+
+export { DynamicsData }
+
+export global DynamicsSize {
+    // The plot is square and as high as the panel allows. Beside it stand
+    // the grid of the two thresholds, then the three loose knobs and the
+    // auto level, each in as many rows as the height holds.
+    pure public function screen(height: length) -> length {
+        return clamp(PanelSize.room(height) - 14px, 80px, 300px);
+    }
+    pure public function column(height: length) -> length {
+        return Math.round(PanelSize.knob(height) * 1.4 / 1px) * 1px;
+    }
+    pure public function grid(height: length) -> length {
+        return 76px + 2 * (self.column(height) + 5px);
+    }
+    pure public function cell(height: length) -> length {
+        return PanelSize.knob(height) + 14px;
+    }
+    pure public function loose(height: length) -> length {
+        return PanelSize.columns(3, PanelSize.rows(height, self.cell(height), 3)) * 62px;
+    }
+    pure public function auto(height: length) -> length {
+        return PanelSize.columns(4, PanelSize.rows(height, self.cell(height), 4)) * 70px;
+    }
+    pure public function width(height: length) -> length {
+        return 18px + 24px + self.screen(height) + 12px + self.grid(height) + 21px + self.loose(height) + 21px + self.auto(height);
+    }
+}
+
+// The head of a column: the letter of its handle in the plot and its name.
+component ColumnHead inherits Rectangle {
+    in property <string> sign;
+    in property <string> text;
+    in property <color> colour;
+
+    y: 0;
+    height: 18px;
+
+    Rectangle {
+        x: (parent.width - 22px - name.preferred-width) / 2;
+        width: 18px;
+        border-radius: 9px;
+        background: root.colour;
+
+        Text {
+            text: root.sign;
+            color: Theme.on-light;
+            font-size: 10px;
+            font-weight: Theme.weight-head;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    name := Text {
+        x: (parent.width - 22px - self.preferred-width) / 2 + 22px;
+        height: parent.height;
+        text: root.text;
+        color: Theme.fg;
+        font-size: 10.5px;
+        font-weight: Theme.weight-value;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}
+
+export component DynamicsPanel inherits Panel {
+    in property <DynamicsData> data;
+    in property <string> tray;
+    in property <[PlotMark]> marks;
+    in property <Level> level;
+
+    property <length> knob: PanelSize.knob(self.height);
+    property <length> screen: DynamicsSize.screen(self.height);
+    property <length> column: DynamicsSize.column(self.height);
+    property <length> cell: DynamicsSize.cell(self.height);
+    property <int> loose-rows: PanelSize.rows(self.height, self.cell, 3);
+    property <int> auto-rows: PanelSize.rows(self.height, self.cell, 4);
+    property <length> grid-x: 24px + self.screen + 12px;
+    property <length> loose-x: self.grid-x + DynamicsSize.grid(self.height) + 21px;
+    property <length> auto-x: self.loose-x + DynamicsSize.loose(self.height) + 21px;
+
+    title: "Dynamics";
+    channel: root.data.channel;
+    has-switch: true;
+    on: root.data.on;
+    switched => { Desk.key-pressed(root.tray, root.data.index, "dynamics"); }
+    closed => { Desk.panel-toggled(root.tray, root.data.index, "dynamics"); }
+
+    TransferPlot {
+        x: 0;
+        y: 0;
+        width: 24px + root.screen;
+        height: root.screen + 14px;
+        data: root.data;
+        tray: root.tray;
+        marks: root.marks;
+        level: root.level;
+    }
+
+    // Compressor and expander: a column each, a row per value.
+    Rectangle {
+        x: root.grid-x;
+        y: 0;
+        width: DynamicsSize.grid(root.height);
+
+        RowLabel {
+            y: 23px;
+            height: root.knob;
+            text: "Threshold dB";
+        }
+        RowLabel {
+            y: 28px + root.knob;
+            height: root.knob;
+            text: "Ratio";
+        }
+        ColumnHead {
+            x: 76px;
+            width: root.column;
+            sign: "C";
+            text: "Comp.";
+            colour: Theme.compressor;
+        }
+        ColumnHead {
+            x: 81px + root.column;
+            width: root.column;
+            sign: "E";
+            text: "Exp.";
+            colour: Theme.expander;
+        }
+        ParamKnob {
+            x: 76px + (root.column - self.width) / 2;
+            y: 23px;
+            data: root.data.compthres;
+            tray: root.tray;
+            channel: root.data.index;
+            size: root.knob;
+            arc: Theme.compressor;
+        }
+        ParamKnob {
+            x: 76px + (root.column - self.width) / 2;
+            y: 28px + root.knob;
+            data: root.data.compratio;
+            tray: root.tray;
+            channel: root.data.index;
+            size: root.knob;
+            arc: Theme.compressor;
+        }
+        ParamKnob {
+            x: 81px + root.column + (root.column - self.width) / 2;
+            y: 23px;
+            data: root.data.expthres;
+            tray: root.tray;
+            channel: root.data.index;
+            size: root.knob;
+            arc: Theme.expander;
+        }
+        ParamKnob {
+            x: 81px + root.column + (root.column - self.width) / 2;
+            y: 28px + root.knob;
+            data: root.data.expratio;
+            tray: root.tray;
+            channel: root.data.index;
+            size: root.knob;
+            arc: Theme.expander;
+        }
+    }
+
+    Rectangle {
+        x: root.loose-x - 11px;
+        width: 1px;
+        background: Theme.edge;
+        opacity: 0.7;
+    }
+    // Gain and times: loose knobs, column by column.
+    LooseKnob {
+        at: 0;
+        rows: root.loose-rows;
+        origin: root.loose-x;
+        pitch: 62px;
+        cell: root.cell;
+        data: root.data.gain;
+        tray: root.tray;
+        channel: root.data.index;
+        size: root.knob;
+        caption: "Gain";
+        bipolar: true;
+    }
+    LooseKnob {
+        at: 1;
+        rows: root.loose-rows;
+        origin: root.loose-x;
+        pitch: 62px;
+        cell: root.cell;
+        data: root.data.attack;
+        tray: root.tray;
+        channel: root.data.index;
+        size: root.knob;
+        caption: "Attack";
+        arc: Theme.arc-pan;
+    }
+    LooseKnob {
+        at: 2;
+        rows: root.loose-rows;
+        origin: root.loose-x;
+        pitch: 62px;
+        cell: root.cell;
+        data: root.data.release;
+        tray: root.tray;
+        channel: root.data.index;
+        size: root.knob;
+        caption: "Release";
+        arc: Theme.arc-pan;
+    }
+
+    Rectangle {
+        x: root.auto-x - 11px;
+        width: 1px;
+        background: Theme.edge;
+        opacity: 0.7;
+    }
+    // Auto level: its switch, then its three knobs.
+    Rectangle {
+        x: root.auto-x;
+        y: 0;
+        width: 70px;
+        height: root.cell;
+
+        Switch {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - 34px) / 2;
+            on: root.data.autolevel;
+            lit: Theme.auto-level;
+            name: root.data.channel + " auto level on";
+            pressed => { Desk.key-pressed(root.tray, root.data.index, "autolevel"); }
+        }
+        Text {
+            y: (parent.height - 34px) / 2 + 21px;
+            width: parent.width;
+            text: "Auto level";
+            color: Theme.fg;
+            font-size: 10.5px;
+            font-weight: Theme.weight-value;
+            horizontal-alignment: center;
+            accessible-role: none;
+        }
+    }
+    LooseKnob {
+        at: 1;
+        rows: root.auto-rows;
+        origin: root.auto-x;
+        pitch: 70px;
+        cell: root.cell;
+        data: root.data.maxgain;
+        tray: root.tray;
+        channel: root.data.index;
+        size: root.knob;
+        caption: "Max gain";
+        arc: Theme.auto-level;
+    }
+    LooseKnob {
+        at: 2;
+        rows: root.auto-rows;
+        origin: root.auto-x;
+        pitch: 70px;
+        cell: root.cell;
+        data: root.data.headroom;
+        tray: root.tray;
+        channel: root.data.index;
+        size: root.knob;
+        caption: "Headroom";
+        arc: Theme.auto-level;
+    }
+    LooseKnob {
+        at: 3;
+        rows: root.auto-rows;
+        origin: root.auto-x;
+        pitch: 70px;
+        cell: root.cell;
+        data: root.data.risetime;
+        tray: root.tray;
+        channel: root.data.index;
+        size: root.knob;
+        caption: "Rise time";
+        arc: Theme.auto-level;
+    }
+}

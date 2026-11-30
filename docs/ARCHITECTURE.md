@@ -318,6 +318,16 @@ window shows example data and does not talk to the service or the interface yet.
   and the side column show. The window's files (`ui/*.slint`) draw that
   and ask for changes through one global (`ui/actions.slint`); they change nothing
   themselves. Colours and measures live in `ui/tokens.slint` alone.
+- **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
+  auto level and settings as values that never change (a change makes a new one, so an
+  undo step and a snapshot keep them by holding on to them), and one table with the range,
+  the steps and the wording of every knob; ranges and names are those of
+  `oscmix_desk/devices.py`. `curves.py` is the mathematics of the two plots, with the
+  equalizer's formulas of oscmix-gtk. `handles.py` turns a move of a handle in a plot into
+  the values it sets. `channelviews.py` says what each panel shows: a curve is a path in a
+  box of fixed shape and a handle's place a part of its plot, so no number depends on the
+  size the window draws at. Phantom power and a channel's name are no part of the mix: no
+  undo step and no snapshot touches them.
 - **Starting.** `startup.py` settles the display before the toolkit is loaded: without a
   Wayland or X11 display Slint would draw straight on the console's screen, so the app
   refuses to start there and names its window backend.

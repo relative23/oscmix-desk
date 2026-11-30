@@ -1,0 +1,147 @@
+// A chooser: it shows what is chosen and opens a list to choose from.
+// One form for every list of the app, in the toolbar and in a panel.
+
+import { Theme } from "tokens.slint";
+
+export component Chooser inherits Rectangle {
+    // What the chooser is for; a choice in the list is named after it.
+    in property <string> name;
+    // What it shows: the chosen one, or a word such as "Preset…".
+    in property <string> text;
+    in property <[string]> choices;
+    // The chosen one's place in the list, or -1.
+    in property <int> selected: -1;
+    // A point in the accent colour before the text.
+    in property <bool> pointed;
+    in property <length> text-size: 12px;
+    in property <brush> ground: Theme.panel;
+    in property <bool> enabled: true;
+
+    callback chosen(int);
+
+    height: 24px;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: scope.has-focus || list.is-open ? Theme.accent : Theme.edge;
+    background: touch.has-hover && root.enabled ? Theme.panel.brighter(0.15) : root.ground;
+    opacity: root.enabled ? 1 : 0.45;
+    accessible-role: combobox;
+    accessible-label: root.name;
+    accessible-value: root.text;
+    accessible-enabled: root.enabled;
+    accessible-expandable: true;
+    accessible-expanded: list.is-open;
+    accessible-action-default => { list.show(); }
+    accessible-action-expand => { list.show(); }
+
+    property <length> lead: root.pointed ? 23px : 8px;
+
+    scope := FocusScope {
+        enabled: root.enabled;
+
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return || event.text == Key.DownArrow) {
+                list.show();
+                return accept;
+            }
+            return reject;
+        }
+
+        if root.pointed: Rectangle {
+            x: 9px;
+            y: (parent.height - self.height) / 2;
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            background: Theme.arc;
+        }
+        Text {
+            x: root.lead;
+            width: parent.width - root.lead - 22px;
+            height: parent.height;
+            text: root.text;
+            color: Theme.fg;
+            font-size: root.text-size;
+            font-weight: Theme.weight-value;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Path {
+            x: parent.width - 18px;
+            y: (parent.height - self.height) / 2;
+            width: 11px;
+            height: 11px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: Theme.fg-3;
+            stroke-width: 1.8px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: "M 6 9 L 12 15 L 18 9";
+        }
+
+        touch := TouchArea {
+            enabled: root.enabled;
+            clicked => {
+                scope.focus();
+                list.show();
+            }
+        }
+    }
+
+    list := PopupWindow {
+        x: 0;
+        y: root.height + 2px;
+        width: max(root.width, 116px);
+        height: root.choices.length * 26px + 8px;
+
+        Rectangle {
+            border-radius: 7px;
+            border-width: 1px;
+            border-color: Theme.edge;
+            background: Theme.panel-2;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-blur: 20px;
+        }
+
+        for choice[index] in root.choices: Rectangle {
+            x: 4px;
+            y: 4px + index * 26px;
+            width: parent.width - 8px;
+            height: 26px;
+            border-radius: 4px;
+            background: item-touch.has-hover ? Theme.accent-soft : transparent;
+            accessible-role: list-item;
+            accessible-label: root.name + " " + choice;
+            accessible-item-selected: index == root.selected;
+            accessible-action-default => { root.chosen(index); }
+
+            Text {
+                x: 19px;
+                width: parent.width - 26px;
+                height: parent.height;
+                text: choice;
+                color: Theme.fg;
+                font-size: 12.5px;
+                font-weight: index == root.selected ? Theme.weight-value : Theme.weight-label;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if index == root.selected: Rectangle {
+                x: 6px;
+                y: (parent.height - self.height) / 2;
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.arc;
+            }
+
+            item-touch := TouchArea {
+                clicked => { root.chosen(index); }
+            }
+        }
+    }
+}

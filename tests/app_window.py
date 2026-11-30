@@ -36,9 +36,14 @@ AVAILABLE = (importlib.util.find_spec("slint") is not None
 REASON = "needs the slint and slint-dev packages of requirements-dev.txt"
 _START_SECONDS = 20.0
 
-#: The arrow keys, as Slint names them in a key event.
+#: Keys without a letter, as Slint names them in a key event.
 UP = "\uf700"
 DOWN = "\uf701"
+LEFT = "\uf702"
+RIGHT = "\uf703"
+END = "\uf72b"
+BACKSPACE = "\u0008"
+RETURN = "\n"
 
 
 def headless_environment(port: int | None = None) -> dict[str, str]:
@@ -160,12 +165,15 @@ class Window:
 
         One read of the tree stops at 1000 elements and the window has
         more, so the tree is read where its parts begin: the toolbar, the
-        side column, each row (the row alone) and each strip.
+        side column, each row (the row alone), each strip and each panel
+        that stands open beside a strip.
         """
         elements: list[Element] = []
         for name, limit in (("AppWindow::bar", 1000), ("AppWindow::side", 1000),
                             ("AppWindow::first", 1), ("AppWindow::second", 1),
-                            ("AppWindow::third", 1), ("Row::strip-of-row", 1000)):
+                            ("AppWindow::third", 1), ("Row::strip-of-row", 1000),
+                            ("Row::settings-of-row", 1000), ("Row::eq-of-row", 1000),
+                            ("Row::dynamics-of-row", 1000)):
             for handle in self._part(name):
                 tree = self._tool("get_element_tree", elementHandle=handle, maxElements=limit)
                 entries = tree.get("elements") or []

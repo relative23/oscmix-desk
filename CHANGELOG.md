@@ -20,12 +20,32 @@
   group move together and keep their distances), six layouts that hide channels, and the
   view options for the RMS bars and for two rows. Strips grow narrower before a row has
   to scroll, and a name shrinks before it is cut.
+- The panels beside a channel strip, opened by three keys at the strip: settings,
+  equalizer and dynamics. The equalizer panel draws the curve of the three bands and the
+  low cut with the formulas of oscmix-gtk; a band is set by its knobs or by its handle on
+  the curve (drag, arrow keys, the wheel for its width, a double-click for 0 dB), the low
+  cut by its tab, and a list holds four presets. The dynamics panel draws the transfer
+  line with a handle per threshold, a point for the signal on it, and the knobs of
+  compressor, expander and auto level. The settings panel holds a channel's switches
+  (AutoSet, Hi-Z, M/S, phase, loopback, Room EQ), its gain, FX send or return, volume
+  calibration, balance and room delay, its reference level, crossfeed and name. The 48V
+  key asks before it switches, and phantom power stays out of undo and out of the
+  snapshots. Ranges and names are those of the service's device table. A lamp on each
+  key tells whether the equalizer or the dynamics are on.
+- A row that is wider than its room moves by the wheel and by a bar at its lower edge,
+  and a panel that opens out of sight comes into view.
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).
 
+### Fixed
+
+- In a row too wide for the window, a drag on a knob moved the row instead of turning the
+  knob. A row no longer moves with a dragged pointer.
+
 ### Changed
 
+- The window is at least 720 pixels high, so that three rows still hold a panel's knobs.
 - The service and the command line are unchanged and still need nothing but the standard
   library. `requirements-dev.txt` now also installs the app's toolkit and its development
   binary, which need Python 3.12 or newer on x86-64 or ARM with glibc 2.35 or musl 1.2.

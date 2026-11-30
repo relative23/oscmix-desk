@@ -12,14 +12,19 @@ decides nothing itself, so all of this is tested without a window.
 """
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import NamedTuple
 
-from . import values
+from . import processing, values
+from .processing import AutoLevel, Dynamics, Eq, LowCut, Settings
 from .values import SILENT
 
 ROWS = ("input", "playback", "output")
 KEYS = ("mute", "solo", "phase")
+#: The type keys of the equalizer's three bands.
+BAND_KEYS = ("band1type", "band2type", "band3type")
+#: A channel's name on the device holds eleven characters.
+NAME_LENGTH = 11
 
 #: A pan knob runs from full left to full right.
 PAN_LIMIT = 100
@@ -48,6 +53,11 @@ class Kept(NamedTuple):
     phase: bool
     sends: tuple[float, ...]
     pans: tuple[int, ...]
+    settings: Settings
+    eq: Eq | None
+    lowcut: LowCut | None
+    dynamics: Dynamics | None
+    autolevel: AutoLevel | None
 
 
 #: Everything of the mix that a snapshot or an undo step holds: one entry
@@ -60,7 +70,10 @@ class Channel:
     """One strip. ``gain`` is None where the channel has no input gain.
 
     For an input or a playback channel ``level`` and ``pan`` are the send
-    and the pan to the output the mix is made for.
+    and the pan to the output the mix is made for. Equalizer, low cut,
+    dynamics and auto level are None on a channel that has none: the
+    playback row. ``phantom`` is None where there is no phantom power;
+    it and the name are no part of a kept mix.
     """
 
     row: str
@@ -74,6 +87,12 @@ class Channel:
     mute: bool = False
     solo: bool = False
     phase: bool = False
+    settings: Settings = field(default_factory=Settings)
+    eq: Eq | None = None
+    lowcut: LowCut | None = None
+    dynamics: Dynamics | None = None
+    autolevel: AutoLevel | None = None
+    phantom: bool | None = None
 
 
 class Mixer:
@@ -137,7 +156,9 @@ class Mixer:
         return tuple(
             Kept(channel.level, channel.pan, channel.gain, channel.mute, channel.solo,
                  channel.phase, tuple(self._sends.get((channel.row, channel.index), ())),
-                 tuple(self._pans.get((channel.row, channel.index), ())))
+                 tuple(self._pans.get((channel.row, channel.index), ())),
+                 channel.settings, channel.eq, channel.lowcut, channel.dynamics,
+                 channel.autolevel)
             for channel in self.channels())
 
     def restore(self, state: State) -> None:
@@ -145,6 +166,8 @@ class Mixer:
         for channel, kept in zip(self.channels(), state, strict=True):
             channel.level, channel.pan, channel.gain = kept.level, kept.pan, kept.gain
             channel.mute, channel.solo, channel.phase = kept.mute, kept.solo, kept.phase
+            channel.settings, channel.eq, channel.lowcut = kept.settings, kept.eq, kept.lowcut
+            channel.dynamics, channel.autolevel = kept.dynamics, kept.autolevel
             key = (channel.row, channel.index)
             if key in self._sends:
                 self._sends[key] = list(kept.sends)
@@ -169,13 +192,20 @@ class Mixer:
         return channel
 
     def turn(self, row: str, index: int, knob: str, place: float) -> Channel:
-        """Set a knob from its position, 0 at the left end to 1."""
+        """Set a knob from its position, 0 at the left end to 1.
+
+        ``knob`` is "pan", "gain" or the name of a panel's knob; a knob
+        the channel does not have is ignored.
+        """
         channel = self.channel(row, index)
         place = max(0.0, min(1.0, place))
         if knob == "pan":
             channel.pan = round((place * 2.0 - 1.0) * PAN_LIMIT)
-        elif knob == "gain" and channel.gain is not None:
-            channel.gain = round(place * channel.gain_max)
+        elif knob == "gain":
+            if channel.gain is not None:
+                channel.gain = round(place * channel.gain_max)
+        elif has_knob(channel, knob):
+            processing.turn(channel, knob, place)
         return channel
 
     def step_knob(self, row: str, index: int, knob: str, steps: int,
@@ -184,8 +214,11 @@ class Mixer:
         if knob == "pan":
             moved = channel.pan + steps * (PAN_FINE if fine else PAN_STEP)
             channel.pan = max(-PAN_LIMIT, min(PAN_LIMIT, moved))
-        elif knob == "gain" and channel.gain is not None:
-            channel.gain = max(0, min(channel.gain_max, channel.gain + steps))
+        elif knob == "gain":
+            if channel.gain is not None:
+                channel.gain = max(0, min(channel.gain_max, channel.gain + steps))
+        elif has_knob(channel, knob):
+            processing.step(channel, knob, steps, fine)
         return channel
 
     def reset_knob(self, row: str, index: int, knob: str) -> Channel:
@@ -193,16 +226,42 @@ class Mixer:
         channel = self.channel(row, index)
         if knob == "pan":
             channel.pan = 0
-        elif knob == "gain" and channel.gain is not None:
-            channel.gain = 0
+        elif knob == "gain":
+            if channel.gain is not None:
+                channel.gain = 0
+        elif has_knob(channel, knob):
+            processing.reset(channel, knob)
         return channel
 
     def press(self, row: str, index: int, key: str) -> Channel:
+        """A key of the strip, a switch of a panel or a band's type key."""
         channel = self.channel(row, index)
-        if key not in KEYS:
+        if key in KEYS:
+            setattr(channel, key, not getattr(channel, key))
+        elif key in processing.SWITCHES:
+            processing.switch(channel, key)
+        elif key in BAND_KEYS:
+            processing.next_kind(channel, BAND_KEYS.index(key))
+        else:
             raise ValueError("no such key: %s" % key)
-        setattr(channel, key, not getattr(channel, key))
         return channel
+
+    def rename(self, row: str, index: int, name: str) -> Channel:
+        """Give a channel a name: printable ASCII, eleven characters at
+        most, as the device holds it. An empty name changes nothing."""
+        channel = self.channel(row, index)
+        kept = "".join(sign for sign in name if " " <= sign <= "~")[:NAME_LENGTH].strip()
+        if kept:
+            channel.name = kept
+        return channel
+
+
+def has_knob(channel: Channel, knob: str) -> bool:
+    """Whether a panel's knob exists on this channel."""
+    spec = processing.PARAMETERS.get(knob)
+    if spec is None:
+        raise ValueError("no such knob: %s" % knob)
+    return getattr(channel, spec.family) is not None
 
 
 def strip_view(channel: Channel, selected: bool = False, badges: str = "",

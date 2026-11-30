@@ -1,0 +1,382 @@
+// The settings panel: a channel's switches as keys, its knobs, and its
+// fields. A key, a knob or a field the channel does not have is left
+// out; the others keep their order.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { ActionKey } from "key.slint";
+import { Chooser } from "chooser.slint";
+import { KnobData, PanelSize, Panel, LooseKnob } from "panel.slint";
+
+export struct SettingsData {
+    index: int,
+    channel: string,
+    slot: int,
+    settings-before: int,
+    eq-before: int,
+    dynamics-before: int,
+    has-phantom: bool,
+    phantom: bool,
+    has-autoset: bool,
+    autoset: bool,
+    has-hiz: bool,
+    hiz: bool,
+    has-msproc: bool,
+    msproc: bool,
+    has-phase: bool,
+    phase: bool,
+    has-loopback: bool,
+    loopback: bool,
+    has-roomeq: bool,
+    roomeq: bool,
+    has-mute: bool,
+    mute: bool,
+    has-gain: bool,
+    gain: KnobData,
+    gain-caption: string,
+    has-fx: bool,
+    fx: KnobData,
+    fx-caption: string,
+    has-output: bool,
+    volumecal: KnobData,
+    balance: KnobData,
+    roomdelay: KnobData,
+    reflevels: [string],
+    reflevel: string,
+    reflevel-at: int,
+    has-crossfeed: bool,
+    crossfeed: string,
+    crossfeed-at: int,
+    // The question before phantom power is switched, while it is asked.
+    asking: bool,
+    question: string,
+    answer: string,
+}
+
+export global SettingsSize {
+    // Keys in two columns, then the knobs in as many rows as the height
+    // holds, then the fields. `knobs` is how many knobs the row's
+    // channels can have: two on an input, four on an output, none on a
+    // playback channel.
+    out property <length> keys: 146px;
+    out property <length> fields: 140px;
+    out property <length> pitch: 82px;
+    pure public function knobs(height: length, count: int) -> length {
+        return count == 0 ? 0px : PanelSize.columns(count, PanelSize.rows(height, PanelSize.knob(height) + 14px, 4)) * self.pitch + 12px;
+    }
+    pure public function width(height: length, count: int) -> length {
+        return 18px + self.keys + 12px + self.knobs(height, count) + self.fields;
+    }
+}
+
+// A key of the grid: it stands in the cell with its number, two cells
+// to a row.
+component CellKey inherits ActionKey {
+    in property <int> cell;
+
+    x: Math.mod(root.cell, 2) * 75px;
+    y: Math.floor(root.cell / 2) * 28px;
+    width: 71px;
+    height: 24px;
+}
+
+// A field: its label above what it holds.
+component Field inherits Rectangle {
+    in property <string> label;
+    in property <int> cell;
+
+    y: root.cell * 44px;
+    height: 38px;
+
+    Text {
+        x: 0;
+        y: 0;
+        text: root.label;
+        color: Theme.fg-3;
+        font-size: 10px;
+        font-weight: Theme.weight-label;
+        accessible-role: none;
+    }
+    Rectangle {
+        y: 14px;
+        height: 24px;
+
+        @children
+    }
+}
+
+export component SettingsPanel inherits Panel {
+    in property <SettingsData> data;
+    in property <string> tray;
+    // How many knobs the channels of this row can have.
+    in property <int> knobs;
+
+    property <length> cell: PanelSize.knob(self.height) + 14px;
+    property <int> rows: PanelSize.rows(self.height, self.cell, 4);
+    property <length> knobs-x: SettingsSize.keys + 12px;
+    property <length> fields-x: self.knobs-x + SettingsSize.knobs(self.height, self.knobs);
+    // The cell of each key: the keys before it that the channel has.
+    property <int> cell-autoset: root.data.has-phantom ? 1 : 0;
+    property <int> cell-hiz: self.cell-autoset + (root.data.has-autoset ? 1 : 0);
+    property <int> cell-msproc: self.cell-hiz + (root.data.has-hiz ? 1 : 0);
+    property <int> cell-loopback: self.cell-msproc + (root.data.has-msproc ? 1 : 0);
+    property <int> cell-phase: self.cell-loopback + (root.data.has-loopback ? 1 : 0);
+    property <int> cell-roomeq: self.cell-phase + (root.data.has-phase ? 1 : 0);
+    property <int> cell-mute: self.cell-roomeq + (root.data.has-roomeq ? 1 : 0);
+    // The place of each knob and each field among those the channel has.
+    property <int> at-fx: root.data.has-output ? 1 : root.data.has-gain ? 1 : 0;
+    property <int> field-crossfeed: root.data.reflevels.length > 0 ? 1 : 0;
+    property <int> field-name: self.field-crossfeed + (root.data.has-crossfeed ? 1 : 0);
+    property <string> shown-name: root.data.channel;
+
+    title: "Settings";
+    channel: root.data.channel;
+    closed => { Desk.panel-toggled(root.tray, root.data.index, "settings"); }
+    changed shown-name => {
+        name.text = self.shown-name;
+    }
+
+    // The keys. The 48V key asks before anything is switched.
+    if root.data.has-phantom: CellKey {
+        text: "48V";
+        name: root.data.channel + " 48V";
+        active: root.data.phantom;
+        pressed => { Desk.phantom-asked(root.tray, root.data.index); }
+    }
+    if root.data.has-autoset: CellKey {
+        cell: root.cell-autoset;
+        text: "AutoSet";
+        name: root.data.channel + " AutoSet";
+        active: root.data.autoset;
+        pressed => { Desk.key-pressed(root.tray, root.data.index, "autoset"); }
+    }
+    if root.data.has-hiz: CellKey {
+        cell: root.cell-hiz;
+        text: "Hi-Z";
+        name: root.data.channel + " Hi-Z";
+        active: root.data.hiz;
+        pressed => { Desk.key-pressed(root.tray, root.data.index, "hi-z"); }
+    }
+    if root.data.has-msproc: CellKey {
+        cell: root.cell-msproc;
+        text: "M/S";
+        name: root.data.channel + " M/S";
+        active: root.data.msproc;
+        pressed => { Desk.key-pressed(root.tray, root.data.index, "msproc"); }
+    }
+    if root.data.has-loopback: CellKey {
+        cell: root.cell-loopback;
+        text: "Loopback";
+        name: root.data.channel + " loopback";
+        active: root.data.loopback;
+        pressed => { Desk.key-pressed(root.tray, root.data.index, "loopback"); }
+    }
+    if root.data.has-phase: CellKey {
+        cell: root.cell-phase;
+        text: "Phase";
+        name: root.data.channel + " settings phase";
+        active: root.data.phase;
+        pressed => { Desk.key-pressed(root.tray, root.data.index, "phase"); }
+    }
+    if root.data.has-roomeq: CellKey {
+        cell: root.cell-roomeq;
+        text: "Room EQ";
+        name: root.data.channel + " Room EQ";
+        active: root.data.roomeq;
+        pressed => { Desk.key-pressed(root.tray, root.data.index, "roomeq"); }
+    }
+    if root.data.has-mute: CellKey {
+        cell: root.cell-mute;
+        text: "Mute";
+        name: root.data.channel + " settings mute";
+        active: root.data.mute;
+        tint: Theme.bad;
+        pressed => { Desk.key-pressed(root.tray, root.data.index, "mute"); }
+    }
+
+    // The knobs and the fields give their room to the question while
+    // phantom power waits for its answer.
+    if !root.data.asking && root.data.has-gain: LooseKnob {
+        at: 0;
+        rows: root.rows;
+        origin: root.knobs-x;
+        pitch: SettingsSize.pitch;
+        cell: root.cell;
+        data: root.data.gain;
+        tray: root.tray;
+        channel: root.data.index;
+        size: PanelSize.knob(root.height);
+        caption: root.data.gain-caption;
+    }
+    if !root.data.asking && root.data.has-output: LooseKnob {
+        at: 0;
+        rows: root.rows;
+        origin: root.knobs-x;
+        pitch: SettingsSize.pitch;
+        cell: root.cell;
+        data: root.data.volumecal;
+        tray: root.tray;
+        channel: root.data.index;
+        size: PanelSize.knob(root.height);
+        caption: "Volume cal.";
+        bipolar: true;
+    }
+    if !root.data.asking && root.data.has-fx: LooseKnob {
+        at: root.at-fx;
+        rows: root.rows;
+        origin: root.knobs-x;
+        pitch: SettingsSize.pitch;
+        cell: root.cell;
+        data: root.data.fx;
+        tray: root.tray;
+        channel: root.data.index;
+        size: PanelSize.knob(root.height);
+        caption: root.data.fx-caption;
+    }
+    if !root.data.asking && root.data.has-output: LooseKnob {
+        at: 2;
+        rows: root.rows;
+        origin: root.knobs-x;
+        pitch: SettingsSize.pitch;
+        cell: root.cell;
+        data: root.data.balance;
+        tray: root.tray;
+        channel: root.data.index;
+        size: PanelSize.knob(root.height);
+        caption: "Balance";
+        bipolar: true;
+        arc: Theme.arc-pan;
+    }
+    if !root.data.asking && root.data.has-output: LooseKnob {
+        at: 3;
+        rows: root.rows;
+        origin: root.knobs-x;
+        pitch: SettingsSize.pitch;
+        cell: root.cell;
+        data: root.data.roomdelay;
+        tray: root.tray;
+        channel: root.data.index;
+        size: PanelSize.knob(root.height);
+        caption: "Room delay";
+        arc: Theme.arc-pan;
+    }
+
+    Rectangle {
+        visible: !root.data.asking;
+        x: root.fields-x;
+        y: 0;
+        width: SettingsSize.fields;
+
+        if root.data.reflevels.length > 0: Field {
+            label: "Reference level";
+
+            Chooser {
+                name: root.data.channel + " reference level";
+                text: root.data.reflevel;
+                choices: root.data.reflevels;
+                selected: root.data.reflevel-at;
+                ground: Theme.lcd;
+                chosen(choice) => { Desk.picked(root.tray, root.data.index, "reflevel", choice); }
+            }
+        }
+        if root.data.has-crossfeed: Field {
+            cell: root.field-crossfeed;
+            label: "Crossfeed";
+
+            Chooser {
+                name: root.data.channel + " crossfeed";
+                text: root.data.crossfeed;
+                choices: ["off", "1", "2", "3", "4", "5"];
+                selected: root.data.crossfeed-at;
+                ground: Theme.lcd;
+                chosen(choice) => { Desk.picked(root.tray, root.data.index, "crossfeed", choice); }
+            }
+        }
+        Field {
+            cell: root.field-name;
+            label: "Name";
+
+            Rectangle {
+                border-radius: Theme.key-radius;
+                border-width: 1px;
+                border-color: name.has-focus ? Theme.accent : Theme.edge;
+                background: Theme.lcd;
+
+                // The name is taken when Return is pressed or the field is
+                // left; what the device cannot hold is dropped then.
+                name := TextInput {
+                    x: 7px;
+                    width: parent.width - 14px;
+                    vertical-alignment: center;
+                    text: root.data.channel;
+                    color: Theme.fg;
+                    font-size: 12px;
+                    font-weight: Theme.weight-label;
+                    accessible-role: text-input;
+                    accessible-label: root.data.channel + " name";
+                    accessible-value: self.text;
+                    accepted => {
+                        Desk.renamed(root.tray, root.data.index, self.text);
+                        self.text = root.data.channel;
+                    }
+                    changed has-focus => {
+                        if (!self.has-focus && self.text != root.data.channel) {
+                            Desk.renamed(root.tray, root.data.index, self.text);
+                            self.text = root.data.channel;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.data.asking: Rectangle {
+        x: root.knobs-x;
+        y: 0;
+        // The room right of the keys, inside the panel's padding.
+        width: root.width - 18px - self.x;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Theme.bad;
+        background: Theme.well;
+        accessible-role: groupbox;
+        accessible-label: root.data.question;
+
+        VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: root.data.question;
+                color: Theme.fg;
+                font-size: 11.5px;
+                font-weight: Theme.weight-value;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+            Text {
+                text: "Which channel a 48V write reaches is not yet proven on this hardware; a wrong channel can damage a microphone.";
+                color: Theme.fg-2;
+                font-size: 10.5px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+
+                ActionKey {
+                    text: root.data.answer;
+                    name: root.data.answer + " phantom power";
+                    tint: Theme.bad;
+                    pressed => { Desk.phantom-answered(true); }
+                }
+                ActionKey {
+                    text: "Cancel";
+                    name: "Leave phantom power as it is";
+                    pressed => { Desk.phantom-answered(false); }
+                }
+            }
+        }
+    }
+}
