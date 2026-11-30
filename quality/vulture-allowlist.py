@@ -68,3 +68,8 @@ REFRESH_WINDOW                   # noqa: F821
 # parity; the probes read only the host's messages (bulks), and
 # tests/test_usb_midi_words.py holds the decoder to both directions through it.
 register_words                   # noqa: F821
+
+# The desktop app's window (oscmix_desk_app.adapter): properties declared
+# in the .slint files, which the toolkit reads when the window opens.
+_.start_width                    # noqa: F821  -- the size the window opens with
+_.start_height                   # noqa: F821  -- likewise

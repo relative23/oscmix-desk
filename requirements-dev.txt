@@ -7,3 +7,11 @@ ruff>=0.6
 mypy>=1.11
 vulture>=2.11
 hypothesis>=6.100
+
+# The desktop app and the tools that test it. slint-dev is Slint's
+# development binary of the same version: it adds a backend that draws a
+# window without any display and a local interface to the running app's
+# elements, which the app's tests use to look at pixels and to send the
+# input a hand sends. Nothing of it is installed with the product.
+-r requirements-app.txt
+slint-dev==1.19.1b1

@@ -1,0 +1,207 @@
+// One channel: its name and kind, its knobs, its keys, and below them the
+// meter, the scale and the fader, with the level in a field at the foot.
+
+import { Theme } from "tokens.slint";
+import { Knob } from "knob.slint";
+import { Key } from "key.slint";
+import { Fader, ScaleMark } from "fader.slint";
+import { Meter, Level } from "meter.slint";
+import { Desk } from "actions.slint";
+
+// What a strip shows. The texts are final: the app's logic words them.
+export struct StripData {
+    name: string,
+    kind: string,
+    has-gain: bool,
+    gain-text: string,
+    gain-name: string,
+    gain-position: float,
+    pan-text: string,
+    pan-position: float,
+    pan-caption: string,
+    pan-name: string,
+    fader-position: float,
+    fader-text: string,
+    fader-name: string,
+    mute: bool,
+    solo: bool,
+    phase: bool,
+    has-phase: bool,
+    selected: bool,
+}
+
+export component Strip inherits Rectangle {
+    in property <StripData> data;
+    in property <Level> level;
+    in property <[ScaleMark]> marks;
+    in property <brush> fader-line: Theme.cap-light;
+    // Where the strip stands: its row and its index in it.
+    in property <string> tray;
+    in property <int> index;
+
+    border-radius: 7px;
+    border-width: root.data.selected ? 1.5px : 1px;
+    border-color: root.data.selected ? Theme.accent : Theme.edge;
+    background: @linear-gradient(180deg, Theme.panel 0%, Theme.panel-low 100%);
+    accessible-role: groupbox;
+    accessible-label: root.data.name;
+
+    TouchArea {
+        clicked => { Desk.chosen(root.tray, root.index); }
+    }
+
+    VerticalLayout {
+        padding: 6px;
+        spacing: 5px;
+
+        // The name on its plate.
+        Rectangle {
+            height: 20px;
+            border-radius: 4px;
+            background: Theme.plate;
+
+            Text {
+                x: 6px;
+                width: parent.width - 12px;
+                height: parent.height;
+                text: root.data.name;
+                color: Theme.fg;
+                font-size: Theme.text;
+                font-weight: Theme.weight-value;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        // The kind of the channel; a short strip gives its room to the fader.
+        if root.height >= 300px: HorizontalLayout {
+            height: 15px;
+            alignment: start;
+
+            Rectangle {
+                border-radius: 3px;
+                background: Theme.plate;
+
+                HorizontalLayout {
+                    padding-left: 5px;
+                    padding-right: 5px;
+
+                    Text {
+                        text: root.data.kind;
+                        color: Theme.fg-2;
+                        font-size: 9.5px;
+                        font-weight: Theme.weight-label;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        if root.height >= 210px: HorizontalLayout {
+            alignment: space-around;
+
+            if root.data.has-gain: Knob {
+                position: root.data.gain-position;
+                text: root.data.gain-text;
+                caption: "Gain";
+                name: root.data.gain-name;
+                turned(place) => { Desk.knob-turned(root.tray, root.index, "gain", place); }
+                stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.index, "gain", steps, fine); }
+                reset => { Desk.knob-reset(root.tray, root.index, "gain"); }
+            }
+            Knob {
+                position: root.data.pan-position;
+                text: root.data.pan-text;
+                caption: root.data.pan-caption;
+                name: root.data.pan-name;
+                bipolar: true;
+                arc: Theme.arc-pan;
+                turned(place) => { Desk.knob-turned(root.tray, root.index, "pan", place); }
+                stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.index, "pan", steps, fine); }
+                reset => { Desk.knob-reset(root.tray, root.index, "pan"); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 3px;
+
+            Key {
+                text: "M";
+                name: root.data.name + " mute";
+                on: root.data.mute;
+                lit: Theme.bad;
+                pressed => { Desk.key-pressed(root.tray, root.index, "mute"); }
+            }
+            Key {
+                text: "S";
+                name: root.data.name + " solo";
+                on: root.data.solo;
+                lit: Theme.wait;
+                pressed => { Desk.key-pressed(root.tray, root.index, "solo"); }
+            }
+            if root.data.has-phase: Key {
+                text: "Ø";
+                name: root.data.name + " phase";
+                on: root.data.phase;
+                pressed => { Desk.key-pressed(root.tray, root.index, "phase"); }
+            }
+        }
+
+        // Meter and fader share the height that is left.
+        HorizontalLayout {
+            spacing: 3px;
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                spacing: 2px;
+                width: 30px;
+
+                Text {
+                    text: root.level.text;
+                    color: Theme.fg-2;
+                    font-size: 9.5px;
+                    font-weight: Theme.weight-value;
+                    horizontal-alignment: center;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    vertical-stretch: 1;
+
+                    Meter {
+                        level: root.level;
+                        name: root.data.name + " level";
+                    }
+                }
+            }
+            Fader {
+                position: root.data.fader-position;
+                marks: root.marks;
+                name: root.data.fader-name;
+                value-text: root.data.fader-text;
+                line: root.fader-line;
+                horizontal-stretch: 1;
+                moved(place) => { Desk.fader-moved(root.tray, root.index, place); }
+                stepped(steps) => { Desk.fader-stepped(root.tray, root.index, steps); }
+                reset => { Desk.fader-reset(root.tray, root.index); }
+            }
+        }
+
+        // The level, as a number.
+        Rectangle {
+            height: 24px;
+            border-radius: 4px;
+            background: Theme.lcd;
+            border-width: 1px;
+            border-color: Theme.edge;
+
+            Text {
+                text: root.data.fader-text;
+                color: Theme.fg;
+                font-size: 12.5px;
+                font-weight: Theme.weight-value;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

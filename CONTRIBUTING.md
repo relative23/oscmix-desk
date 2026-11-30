@@ -4,7 +4,7 @@
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pip install -r requirements-dev.txt   # includes the desktop app's toolkit
 make check PYTHON=.venv/bin/python
 ```
 

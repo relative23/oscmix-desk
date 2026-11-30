@@ -1,0 +1,58 @@
+// A key that holds a state: mute, solo, phase. Lit in the colour of its
+// meaning while on. One corner, one hover and one press for every key.
+
+import { Theme } from "tokens.slint";
+
+export component Key inherits Rectangle {
+    in property <string> text;
+    in property <string> name;
+    in property <bool> on;
+    in property <color> lit: Theme.accent;
+
+    callback pressed();
+
+    height: Theme.key-height;
+    min-width: 22px;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: scope.has-focus ? Theme.accent : Theme.edge;
+    background: root.on
+        ? root.lit
+        : @linear-gradient(180deg, Theme.panel.brighter(touch.has-hover ? 0.28 : 0.12), Theme.panel-2.brighter(touch.has-hover ? 0.14 : 0));
+    drop-shadow-color: root.on ? root.lit.with-alpha(0.55) : transparent;
+    drop-shadow-blur: root.on ? 7px : 0px;
+
+    accessible-role: button;
+    accessible-label: root.name != "" ? root.name : root.text;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.pressed(); }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        Text {
+            y: (parent.height - self.height) / 2 + (touch.pressed ? 0.5px : 0px);
+            width: parent.width;
+            text: root.text;
+            color: root.on ? Theme.on-light : Theme.fg;
+            font-size: Theme.text;
+            font-weight: Theme.weight-value;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        touch := TouchArea {
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+        }
+    }
+}

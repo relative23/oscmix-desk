@@ -1,0 +1,19 @@
+// What a hand asks of the mixer. Every control calls in here with the row
+// ("input", "playback", "output") and the strip's index in it; the app's
+// logic answers by handing back how the strip reads afterwards. The
+// window itself changes nothing.
+
+export global Desk {
+    // A fader: a place of its cap (0 bottom to 1 top), steps of the wheel
+    // or the arrow keys, or its reset.
+    callback fader-moved(row: string, index: int, place: float);
+    callback fader-stepped(row: string, index: int, steps: int);
+    callback fader-reset(row: string, index: int);
+    // A knob ("gain", "pan"): the same three; the flag is Shift, a fine step.
+    callback knob-turned(row: string, index: int, knob: string, place: float);
+    callback knob-stepped(row: string, index: int, knob: string, steps: int, fine: bool);
+    callback knob-reset(row: string, index: int, knob: string);
+    // A key ("mute", "solo", "phase"), and a click that selects the strip.
+    callback key-pressed(row: string, index: int, key: string);
+    callback chosen(row: string, index: int);
+}

@@ -223,6 +223,19 @@ oscmix-session --status
 See [troubleshooting](docs/TROUBLESHOOTING.md) and
 [status and the mixer](docs/STATUS.md).
 
+## Desktop app (in development)
+
+A mixer window of oscmix-desk's own is being built in `src/oscmix_desk_app/` with
+[Slint](https://slint.dev). It shows a desk of example data so far and talks to no
+interface, and no package installs it yet. To look at it from a checkout:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt
+PYTHONPATH=src .venv/bin/python -m oscmix_desk_app --demo
+```
+
+The service and the command line do not need it: they stay on the standard library.
+
 ## Other Fireface models
 
 Only the UCX II is supported. The pinned backend cannot operate a Fireface

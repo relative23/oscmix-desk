@@ -1,0 +1,167 @@
+// A knob: the ring is the gauge with a mark at the position, the disc
+// shows the value. One form for every knob of the app.
+//
+// The knob holds no value of its own. It shows `position` and asks for a
+// change through its callbacks; whoever owns the value clamps it, moves
+// it in its steps and hands the new position back.
+
+import { Theme } from "tokens.slint";
+
+export component Knob inherits Rectangle {
+    // 0 at the left end of the ring, 1 at the right end.
+    in property <float> position;
+    // The value, as it reads inside the disc, and what the knob sets.
+    in property <string> text;
+    in property <string> caption;
+    in property <string> name;
+    in property <brush> arc: Theme.arc;
+    // A two-sided knob (pan, a gain around 0) draws its arc from the top.
+    in property <bool> bipolar;
+    in property <bool> enabled: true;
+    in property <length> size: 44px;
+
+    // A drag asks for a position; wheel and arrow keys ask for steps (the
+    // flag is Shift: a fine step); a double-click asks for the neutral value.
+    callback turned(float);
+    callback stepped(int, bool);
+    callback reset();
+
+    out property <bool> held: touch.pressed;
+
+    width: max(self.size, label.preferred-width);
+    height: self.size + (root.caption != "" ? label.preferred-height + 1px : 0px);
+    opacity: root.enabled ? 1 : 0.4;
+
+    accessible-role: slider;
+    accessible-label: root.name != "" ? root.name : root.caption;
+    accessible-value: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-increment => { root.stepped(1, false); }
+    accessible-action-decrement => { root.stepped(-1, false); }
+
+    property <angle> at: 135deg + clamp(root.position, 0, 1) * 270deg;
+    property <float> mark-x: 50 + 43 * cos(self.at);
+    property <float> mark-y: 50 + 43 * sin(self.at);
+    property <bool> right-half: root.position >= 0.5;
+
+    scope := FocusScope {
+        enabled: root.enabled;
+        x: (parent.width - root.size) / 2;
+        y: 0;
+        width: root.size;
+        height: root.size;
+
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow || event.text == Key.RightArrow) {
+                root.stepped(1, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.DownArrow || event.text == Key.LeftArrow) {
+                root.stepped(-1, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.PageUp) {
+                root.stepped(5, false);
+                return accept;
+            }
+            if (event.text == Key.PageDown) {
+                root.stepped(-5, false);
+                return accept;
+            }
+            return reject;
+        }
+
+        // The ring: the whole way, then the part the value covers.
+        Path {
+            viewbox-width: 100;
+            viewbox-height: 100;
+            stroke: Theme.knob-track;
+            stroke-width: root.size * 0.07;
+            stroke-line-cap: round;
+            commands: "M 19.59 80.41 A 43 43 0 1 1 80.41 80.41";
+        }
+
+        Path {
+            viewbox-width: 100;
+            viewbox-height: 100;
+            stroke: root.arc;
+            stroke-width: root.size * 0.06;
+            stroke-line-cap: round;
+            commands: !root.bipolar
+                ? "M 19.59 80.41 A 43 43 0 " + (root.position > 0.6667 ? "1" : "0") + " 1 " + root.mark-x + " " + root.mark-y
+                : root.right-half
+                    ? "M 50 7 A 43 43 0 0 1 " + root.mark-x + " " + root.mark-y
+                    : "M " + root.mark-x + " " + root.mark-y + " A 43 43 0 0 1 50 7";
+        }
+
+        // The disc, lit from above, with the value on it.
+        Rectangle {
+            x: root.size * 0.17;
+            y: root.size * 0.17;
+            width: root.size * 0.66;
+            height: root.size * 0.66;
+            border-radius: self.width / 2;
+            background: @linear-gradient(180deg, Theme.disc-high 0%, Theme.disc-mid 55%, Theme.disc-low 100%);
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-offset-y: root.size * 0.03;
+            drop-shadow-blur: root.size * 0.06;
+            border-width: scope.has-focus ? 1.5px : 0px;
+            border-color: Theme.accent;
+
+            Text {
+                text: root.text;
+                color: Theme.fg;
+                font-size: root.size * (root.text.character-count > 4 ? 0.19 : root.text.character-count > 3 ? 0.21 : 0.25);
+                font-weight: Theme.weight-value;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // The mark on the ring at the position.
+        Rectangle {
+            width: root.size * 0.085;
+            height: self.width;
+            x: root.size * root.mark-x / 100 - self.width / 2;
+            y: root.size * root.mark-y / 100 - self.height / 2;
+            border-radius: self.width / 2;
+            background: Theme.pointer;
+            border-width: 1px;
+            border-color: Theme.knob-track;
+        }
+
+        touch := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: self.pressed ? grabbing : grab;
+            property <float> from;
+
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    self.from = root.position;
+                    scope.focus();
+                }
+            }
+            moved => {
+                // Up or to the right turns the knob up; 200 px is the whole way.
+                root.turned(clamp(self.from + ((self.mouse-x - self.pressed-x) - (self.mouse-y - self.pressed-y)) / 200px, 0, 1));
+            }
+            double-clicked => {
+                root.reset();
+            }
+            scroll-event(event) => {
+                root.stepped(event.delta-y > 0 ? 1 : -1, event.modifiers.shift);
+                return accept;
+            }
+        }
+    }
+
+    label := Text {
+        y: root.size + 1px;
+        width: parent.width;
+        text: root.caption;
+        color: Theme.fg-3;
+        font-size: Theme.text-small;
+        font-weight: Theme.weight-label;
+        horizontal-alignment: center;
+    }
+}

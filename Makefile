@@ -1,6 +1,8 @@
 PYTHON ?= python3
 SCRIPTS = bin/oscmix-session bin/oscmix-launch
 PACKAGE = src/oscmix_desk
+# The desktop app: a second package, which may use a toolkit.
+APP = src/oscmix_desk_app
 SHELL_SCRIPTS = install.sh uninstall.sh scripts/verify-unit.sh scripts/install-payload.sh scripts/stage-install.sh packaging/oscmix-desk.install systemd/system-sleep/oscmix service/openrc/oscmix-desk service/runit/run service/runit/finish service/runit/log-run service/runit/hup service/resume
 # Repeats for the flakiness gate. The suite binds real Unix sockets and
 # runs background threads, so a single green run proves little.
@@ -35,6 +37,7 @@ lint:
 # setting because they exist to bootstrap sys.path before any import.
 typecheck:
 	$(PYTHON) -m mypy --strict $(PACKAGE)
+	$(PYTHON) -m mypy --strict $(APP)
 	$(PYTHON) -m mypy --ignore-missing-imports --scripts-are-modules $(SCRIPTS)
 
 # Runtime and tooling only. A monkeypatch stub must accept the signature
@@ -47,7 +50,7 @@ typecheck:
 # -- test contracts, documented data -- is listed with its reason in
 # quality/vulture-allowlist.py, which vulture reads as usage.
 deadcode:
-	$(PYTHON) -m vulture $(PACKAGE) $(SCRIPTS) scripts/ packaging/oscmix-setup packaging/package-guard quality/vulture-allowlist.py --min-confidence 60
+	$(PYTHON) -m vulture $(PACKAGE) $(APP) $(SCRIPTS) scripts/ packaging/oscmix-setup packaging/package-guard quality/vulture-allowlist.py --min-confidence 60
 
 # parallel mode plus a combine step: the integration tests measure the
 # session subprocess too, and each process writes its own data file.

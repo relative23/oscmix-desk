@@ -1,0 +1,74 @@
+// The look of the app in one place: colours, type and measures. Every
+// component reads these and writes no colour of its own, so a theme is a
+// change here and nowhere else.
+
+export global Theme {
+    // Ground, panels and edges.
+    out property <color> ground: #181b1f;
+    out property <color> tray: #282c30;
+    out property <color> panel: #3d434a;
+    out property <color> panel-low: #33383e;
+    out property <color> panel-2: #2b3036;
+    out property <color> plate: #00000050;
+    out property <color> edge: #11151a;
+    out property <color> highlight: #ffffff17;
+    out property <color> chrome: #1e2329;
+
+    // Text, strongest first.
+    out property <color> fg: #ebeff3;
+    out property <color> fg-2: #b3bdc8;
+    out property <color> fg-3: #a9b1bb;
+    out property <color> on-light: #0e1114;
+
+    // Meaning: selection, mute, solo, phase.
+    out property <color> accent: #6aaaf0;
+    out property <color> bad: #ff5f55;
+    out property <color> wait: #f2c14e;
+
+    // Meter, fader and knob.
+    out property <color> meter-low: #38e07c;
+    out property <color> meter-mid: #f6d34c;
+    out property <color> meter-high: #ff5a4e;
+    out property <color> meter-ground: #0d1013;
+    out property <color> track: #0a0c0f;
+    out property <color> lcd: #0e1215;
+    out property <color> cap-light: #eef1f4;
+    out property <color> cap-dark: #858d96;
+    out property <color> cap-edge: #06080a;
+    out property <color> cap-upper: #c2c8cf;
+    out property <color> cap-lower: #a5acb4;
+    out property <color> cap-ridge: #00000052;
+    out property <color> cap-slot: #101418;
+    out property <color> slot-edge: #ffffff0d;
+    out property <color> shadow: #0000008c;
+    out property <color> disc-high: #2e343a;
+    out property <color> disc-mid: #1b1e22;
+    out property <color> disc-low: #0e1013;
+    out property <color> knob-track: #15181c;
+    out property <color> arc: #ef9a5c;
+    out property <color> arc-pan: #c5d4e2;
+    out property <color> pointer: #f5f8fb;
+
+    // The three rows carry the colours of TotalMix, laid over the tray at
+    // one eighth: enough to tell the rows apart, not enough to colour them.
+    out property <float> tint: 0.125;
+    out property <color> row-input: #b83125;
+    out property <color> row-playback: #309aad;
+    out property <color> row-output: #1e6c1e;
+
+    // Type: three weights beside the regular one.
+    out property <int> weight-label: 600;
+    out property <int> weight-value: 700;
+    out property <int> weight-head: 780;
+    out property <length> text-small: 10px;
+    out property <length> text: 11.5px;
+
+    // Measures shared by controls.
+    out property <length> key-radius: 5px;
+    out property <length> key-height: 22px;
+
+    // A row's colour over the tray.
+    pure public function tinted(row: color) -> color {
+        return self.tray.mix(row, 1 - self.tint);
+    }
+}

@@ -1,0 +1,125 @@
+// The main window: the three rows of the mixer.
+
+import { Theme } from "tokens.slint";
+import { Strip, StripData } from "strip.slint";
+import { ScaleMark } from "fader.slint";
+import { Level } from "meter.slint";
+import { Desk } from "actions.slint";
+
+export { StripData, ScaleMark, Level, Desk }
+
+// One row of strips on its tinted tray, with its name down the left edge.
+component Row inherits Rectangle {
+    in property <string> title;
+    in property <string> id;
+    in property <color> colour;
+    in property <[StripData]> strips;
+    in property <[Level]> levels;
+    in property <[ScaleMark]> marks;
+    in property <brush> fader-line: Theme.cap-light;
+    in property <length> strip-width: 104px;
+
+    min-height: 170px;
+    border-radius: 9px;
+    background: Theme.tinted(root.colour);
+    vertical-stretch: 1;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+
+    HorizontalLayout {
+        padding: 6px;
+        padding-left: 4px;
+        spacing: 6px;
+
+        Rectangle {
+            width: 16px;
+
+            Text {
+                // The row's name is its accessible name already; this is its print.
+                accessible-role: none;
+                text: root.title.to-uppercase();
+                color: root.colour.mix(Theme.fg, 0.45);
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-head;
+                letter-spacing: 1.2px;
+                transform-rotation: -90deg;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // The strips stand side by side at a fixed pitch and take the row's
+        // height. They are placed by hand, not by a layout: a strip drops
+        // parts when it is short, and a layout that sized the row from its
+        // strips would then chase its own tail.
+        flick := Flickable {
+            horizontal-stretch: 1;
+            content-width: max(self.width, root.strips.length * (root.strip-width + 6px) - 6px);
+            content-height: self.height;
+
+            for strip[index] in root.strips: Strip {
+                x: index * (root.strip-width + 6px);
+                y: 0;
+                width: root.strip-width;
+                height: flick.height;
+                data: strip;
+                tray: root.id;
+                index: index;
+                level: root.levels[index];
+                marks: root.marks;
+                fader-line: root.fader-line;
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    in property <[StripData]> inputs;
+    in property <[StripData]> playback;
+    in property <[StripData]> outputs;
+    in property <[Level]> input-levels;
+    in property <[Level]> playback-levels;
+    in property <[Level]> output-levels;
+    in property <[ScaleMark]> marks;
+    // The size the window opens with.
+    in property <length> start-width: 1440px;
+    in property <length> start-height: 900px;
+
+    title: "oscmix-desk";
+    preferred-width: self.start-width;
+    preferred-height: self.start-height;
+    min-width: 720px;
+    min-height: 560px;
+    background: Theme.ground;
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+
+        Row {
+            title: "Inputs";
+            id: "input";
+            colour: Theme.row-input;
+            strips: root.inputs;
+            levels: root.input-levels;
+            marks: root.marks;
+        }
+        Row {
+            title: "Playback";
+            id: "playback";
+            colour: Theme.row-playback;
+            strips: root.playback;
+            levels: root.playback-levels;
+            marks: root.marks;
+        }
+        Row {
+            title: "Outputs";
+            id: "output";
+            colour: Theme.row-output;
+            strips: root.outputs;
+            levels: root.output-levels;
+            marks: root.marks;
+            fader-line: Theme.arc;
+        }
+    }
+}

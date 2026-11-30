@@ -1,0 +1,89 @@
+// A level meter: peak as a bar of segments, the RMS level as a brighter
+// core, and a line that holds the last peak. Places run from 0 (the
+// meter's floor) to 1 (full scale); the law is the caller's.
+
+import { Theme } from "tokens.slint";
+
+// `text` is the held peak as a number.
+export struct Level { peak: float, rms: float, hold: float, over: bool, text: string }
+
+export component Meter inherits Rectangle {
+    in property <Level> level;
+    in property <string> name;
+
+    width: 20px;
+    border-radius: 3px;
+    background: Theme.meter-ground;
+    border-width: 1px;
+    border-color: Theme.edge;
+    clip: true;
+    accessible-role: progress-indicator;
+    accessible-label: root.name;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 1;
+    accessible-value: root.level.peak;
+
+    property <length> inner: self.height - 4px;
+    property <brush> scale: @linear-gradient(0deg, Theme.meter-low 0%, Theme.meter-low 78%, Theme.meter-mid 90%, Theme.meter-high 100%);
+
+    // The whole scale, dimmed, so the range a signal can reach is visible.
+    Rectangle {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: root.inner;
+        background: root.scale;
+        opacity: 0.13;
+    }
+
+    // Peak: the lit part of the scale, cut at the level.
+    Rectangle {
+        x: 2px;
+        y: 2px + root.inner * (1 - clamp(root.level.peak, 0, 1));
+        width: parent.width - 4px;
+        height: root.inner * clamp(root.level.peak, 0, 1);
+        clip: true;
+
+        Rectangle {
+            y: -parent.y + 2px;
+            height: root.inner;
+            background: root.scale;
+            opacity: 0.6;
+        }
+    }
+
+    // RMS: the same scale at full strength.
+    Rectangle {
+        x: 2px;
+        y: 2px + root.inner * (1 - clamp(root.level.rms, 0, 1));
+        width: parent.width - 4px;
+        height: root.inner * clamp(root.level.rms, 0, 1);
+        clip: true;
+
+        Rectangle {
+            y: -parent.y + 2px;
+            height: root.inner;
+            background: root.scale;
+        }
+    }
+
+    // Segments: a dark line every three pixels over everything lit.
+    Image {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: root.inner;
+        source: @image-url("img/segments.svg");
+        vertical-tiling: repeat;
+        horizontal-tiling: repeat;
+    }
+
+    // The held peak.
+    if root.level.hold > 0: Rectangle {
+        x: 2px;
+        y: 2px + root.inner * (1 - clamp(root.level.hold, 0, 1));
+        width: parent.width - 4px;
+        height: 2px;
+        background: root.level.over ? Theme.meter-high : Theme.meter-mid;
+    }
+}

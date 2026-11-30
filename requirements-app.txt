@@ -1,0 +1,7 @@
+# The desktop app's one runtime dependency. The service and the command
+# line need nothing from here: oscmix-session stays on the standard
+# library alone.
+#
+# Slint's Python API is a beta until 1.20. The version is pinned exactly,
+# so an update is a deliberate change that is tested as one.
+slint==1.19.1b1

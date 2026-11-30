@@ -1,0 +1,191 @@
+"""The mixer as the window shows it, and what a hand may do to it.
+
+Three rows of channels (inputs, playback, outputs). Every change a
+control asks for arrives here as a plain call; this module clamps it,
+moves it in the control's own steps and says how the strip reads
+afterwards. The window draws what ``strip_view`` returns and decides
+nothing itself, so all of this is tested without a window.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from . import values
+from .values import SILENT
+
+ROWS = ("input", "playback", "output")
+KEYS = ("mute", "solo", "phase")
+
+#: A pan knob runs from full left to full right.
+PAN_LIMIT = 100
+#: One step of a pan knob, and a fine one (with Shift).
+PAN_STEP = 5
+PAN_FINE = 1
+
+#: How long a meter holds its highest peak before the line falls, and how
+#: fast it falls then, in dB per second.
+HOLD_SECONDS = 1.5
+HOLD_FALL = 20.0
+
+
+@dataclass
+class Channel:
+    """One strip. ``gain`` is None where the channel has no input gain."""
+
+    row: str
+    index: int
+    name: str
+    kind: str
+    level: float = SILENT
+    pan: int = 0
+    gain: int | None = None
+    gain_max: int = 0
+    mute: bool = False
+    solo: bool = False
+    phase: bool = False
+
+
+class Mixer:
+    """The channels of the three rows and the changes a strip can ask for."""
+
+    def __init__(self, channels: Iterable[Channel]) -> None:
+        self._rows: dict[str, list[Channel]] = {row: [] for row in ROWS}
+        for channel in channels:
+            self._rows[channel.row].append(channel)
+        self.selected: tuple[str, int] | None = None
+
+    def row(self, row: str) -> list[Channel]:
+        return self._rows[row]
+
+    def channel(self, row: str, index: int) -> Channel:
+        return self._rows[row][index]
+
+    def select(self, row: str, index: int) -> None:
+        self.channel(row, index)
+        self.selected = (row, index)
+
+    def move_fader(self, row: str, index: int, place: float) -> Channel:
+        """Set a fader from the place of its cap, 0 at the bottom to 1."""
+        channel = self.channel(row, index)
+        channel.level = values.fader_level(place)
+        return channel
+
+    def step_fader(self, row: str, index: int, steps: int) -> Channel:
+        channel = self.channel(row, index)
+        channel.level = values.step_fader(channel.level, steps)
+        return channel
+
+    def reset_fader(self, row: str, index: int) -> Channel:
+        """A double-click on a fader: unity gain."""
+        channel = self.channel(row, index)
+        channel.level = 0.0
+        return channel
+
+    def turn(self, row: str, index: int, knob: str, place: float) -> Channel:
+        """Set a knob from its position, 0 at the left end to 1."""
+        channel = self.channel(row, index)
+        place = max(0.0, min(1.0, place))
+        if knob == "pan":
+            channel.pan = round((place * 2.0 - 1.0) * PAN_LIMIT)
+        elif knob == "gain" and channel.gain is not None:
+            channel.gain = round(place * channel.gain_max)
+        return channel
+
+    def step_knob(self, row: str, index: int, knob: str, steps: int,
+                  fine: bool) -> Channel:
+        channel = self.channel(row, index)
+        if knob == "pan":
+            moved = channel.pan + steps * (PAN_FINE if fine else PAN_STEP)
+            channel.pan = max(-PAN_LIMIT, min(PAN_LIMIT, moved))
+        elif knob == "gain" and channel.gain is not None:
+            channel.gain = max(0, min(channel.gain_max, channel.gain + steps))
+        return channel
+
+    def reset_knob(self, row: str, index: int, knob: str) -> Channel:
+        """A double-click on a knob: its neutral value, where it has one."""
+        channel = self.channel(row, index)
+        if knob == "pan":
+            channel.pan = 0
+        elif knob == "gain" and channel.gain is not None:
+            channel.gain = 0
+        return channel
+
+    def press(self, row: str, index: int, key: str) -> Channel:
+        channel = self.channel(row, index)
+        if key not in KEYS:
+            raise ValueError("no such key: %s" % key)
+        setattr(channel, key, not getattr(channel, key))
+        return channel
+
+
+def strip_view(channel: Channel, selected: bool = False) -> dict[str, object]:
+    """What a strip shows for a channel: every text and every position."""
+    has_gain = channel.gain is not None
+    gain = channel.gain or 0
+    output = channel.row == "output"
+    return {
+        "name": channel.name,
+        "kind": channel.kind,
+        "has_gain": has_gain,
+        "gain_text": str(gain),
+        "gain_name": "%s gain" % channel.name,
+        "gain_position": gain / channel.gain_max if has_gain and channel.gain_max else 0.0,
+        "pan_text": values.format_pan(channel.pan),
+        "pan_position": (channel.pan + PAN_LIMIT) / (2.0 * PAN_LIMIT),
+        "pan_caption": "Balance" if output else "Pan",
+        "pan_name": "%s %s" % (channel.name, "balance" if output else "pan"),
+        "fader_position": values.fader_position(channel.level),
+        "fader_text": values.format_level(channel.level),
+        "fader_name": "%s %s" % (channel.name, "volume" if output else "send"),
+        "mute": channel.mute,
+        "solo": channel.solo,
+        "phase": channel.phase,
+        "has_phase": channel.row != "playback",
+        "selected": selected,
+    }
+
+
+def scale_marks() -> list[dict[str, object]]:
+    """The marks of every fader's scale, top to bottom."""
+    marks: list[dict[str, object]] = []
+    for level in values.FADER_MARKS:
+        numbered = level in values.FADER_NUMBERED
+        marks.append({
+            "place": 1.0 - values.fader_position(level),
+            "label": values.format_level(level, 0) if numbered else "",
+            "unity": level == 0.0,
+            "minor": level in values.FADER_MINOR,
+        })
+    return marks
+
+
+class Hold:
+    """The highest peak of a meter, held for a moment and then let fall."""
+
+    def __init__(self) -> None:
+        self.level = SILENT
+        self._age = 0.0
+
+    def update(self, peak: float, seconds: float) -> float:
+        """Take the next peak after ``seconds``; return the level to draw."""
+        if peak >= self.level:
+            self.level = peak
+            self._age = 0.0
+            return self.level
+        self._age += seconds
+        if self._age > HOLD_SECONDS:
+            self.level = max(peak, self.level - HOLD_FALL * seconds)
+            if self.level < values.METER_FLOOR:
+                self.level = SILENT
+        return self.level
+
+
+def level_view(peak: float, rms: float, hold: float) -> dict[str, object]:
+    """What a meter shows for the levels of one channel, all in dBFS."""
+    return {
+        "peak": values.meter_position(peak),
+        "rms": values.meter_position(rms),
+        "hold": values.meter_position(hold),
+        "over": hold >= 0.0,
+        "text": values.format_level(hold),
+    }

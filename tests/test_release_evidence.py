@@ -22,7 +22,8 @@ from oscmix_desk.constants import __version__
 
 ROOT = repo_file("README.md").parent
 TESTED = ("src", "tests", "bin", "scripts")
-TESTED_FILES = ("pyproject.toml", "requirements-dev.txt", "requirements-mutation.txt", "Makefile")
+TESTED_FILES = ("pyproject.toml", "requirements-dev.txt", "requirements-mutation.txt",
+                "requirements-app.txt", "Makefile")
 SUPPORT = ("config", "systemd", "udev", "packaging", "patches", "service", "desktop")
 SUPPORT_FILES = ("install.sh", "uninstall.sh", "quality/vulture-allowlist.py")
 ROUTES = ["krk-monitors", "main", "phones"]

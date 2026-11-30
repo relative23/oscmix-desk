@@ -301,9 +301,32 @@ because 1 already means a failure. A caller has to be able to tell *the
 desk drifted* from *the backend never answered*: conflating them makes a
 monitoring check report healthy silence while the backend is down.
 
+## The desktop app
+
+A second package, `src/oscmix_desk_app/`, holds a mixer window. It is in development: the
+window shows example data and does not talk to the service or the interface yet.
+
+- **The boundary.** Nothing in `oscmix_desk` imports the app or its toolkit, so the service
+  and the command line keep running on the standard library alone. Inside the app only
+  `adapter.py` imports the toolkit ([Slint](https://slint.dev), through its Python API, a
+  beta pinned in `requirements-app.txt`). `tests/test_app_architecture.py` holds both.
+- **Who decides what.** `values.py` holds the laws between a level and a place on a control
+  and the wording of numbers; `mixer.py` holds the channels and what a control may ask of
+  them, and says how a strip reads afterwards. The window's files (`ui/*.slint`) draw that
+  and ask for changes through one global (`ui/actions.slint`); they change nothing
+  themselves. Colours and measures live in `ui/tokens.slint` alone.
+- **Starting.** `startup.py` settles the display before the toolkit is loaded: without a
+  Wayland or X11 display Slint would draw straight on the console's screen, so the app
+  refuses to start there and names its window backend.
+- **Testing.** The plain modules are tested as functions. The window is tested as a running
+  process on Slint's headless backend: `tests/app_window.py` reads the elements with their
+  place, role, name and value, takes screenshots, and sends pointer and key events, so a
+  test does what a hand does.
+
 ## Design constraints
 
-- **Python, standard library only.** The original implementation was shell
+- **Python, standard library only.** The app above is the one exception, in a package of
+  its own that the service never loads. The original implementation was shell
   + inline Python. A single Python process gives testable pure functions,
   real signal handling and process supervision, and error messages that
   name the section/option at fault -- without adding a single dependency

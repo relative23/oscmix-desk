@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The start of a desktop app, a mixer window of oscmix-desk's own, in the new package
+  `oscmix_desk_app`. It is drawn with [Slint](https://slint.dev) through its Python API
+  (a beta, pinned in `requirements-app.txt`). So far the window shows a desk of example
+  data and talks to no interface: three rows of channel strips with gain and pan knobs,
+  mute, solo and phase keys, level meters with a held peak, and faders whose scale runs
+  from +6 dB to silence over the whole way of the cap. Knobs and faders take a drag, the
+  wheel, arrow keys and a double-click. From a checkout:
+  `PYTHONPATH=src python3 -m oscmix_desk_app --demo`. No package installs it yet.
+- The app's tests run without a display: the window is drawn into memory by Slint's
+  development binary, and the tests read its elements and pixels and send it pointer and
+  key events through that binary's local interface (`tests/app_window.py`).
+
+### Changed
+
+- The service and the command line are unchanged and still need nothing but the standard
+  library. `requirements-dev.txt` now also installs the app's toolkit and its development
+  binary, which need Python 3.12 or newer on x86-64 or ARM with glibc 2.35 or musl 1.2.
+
 ## 0.10.2 -- 2026-11-16
 
 ### Added

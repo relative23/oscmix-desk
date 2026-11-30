@@ -1,0 +1,292 @@
+"""The app's window for tests: started without a display, looked at and
+driven as a hand would.
+
+The app runs as its own process on Slint's headless backend, which draws
+the window into memory, and on the development binary's local interface
+to the running window. Through it a test reads the elements with their
+place, role, name and value, takes a picture, and sends pointer and key
+events: the events of a hand, not calls into the app's functions. A
+suite that calls functions cannot see a view that redraws under the
+hand, a lost focus or a swallowed key.
+
+Both come from the ``slint-dev`` package (requirements-dev.txt). Without
+it these tests are skipped, and the plain ones still run.
+"""
+
+import base64
+import importlib.util
+import json
+import os
+import socket
+import struct
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import zlib
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+
+from support import PROJECT_ROOT
+
+AVAILABLE = (importlib.util.find_spec("slint") is not None
+             and importlib.util.find_spec("slint_dev_native") is not None)
+REASON = "needs the slint and slint-dev packages of requirements-dev.txt"
+_START_SECONDS = 20.0
+
+#: The arrow keys, as Slint names them in a key event.
+UP = "\uf700"
+DOWN = "\uf701"
+
+
+def headless_environment(port: int | None = None) -> dict[str, str]:
+    """The environment of an app process that needs and touches no display."""
+    environment = dict(os.environ)
+    for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY"):
+        environment.pop(name, None)
+    environment["SLINT_BACKEND"] = "headless"
+    # Either variable makes Slint load its development binary, which holds
+    # the headless backend; the port is where its interface listens.
+    environment["SLINT_MCP_PORT"] = str(port if port is not None else _free_port())
+    environment["SLINT_EMIT_DEBUG_INFO"] = "1"
+    environment["PYTHONPATH"] = str(PROJECT_ROOT / "src")
+    return environment
+
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+@dataclass(frozen=True)
+class Element:
+    """One element of the window, as the interface reports it."""
+
+    handle: dict[str, str]
+    kind: str
+    role: str
+    label: str
+    value: str
+    checked: bool
+    x: float
+    y: float
+    width: float
+    height: float
+
+    @property
+    def centre(self) -> tuple[float, float]:
+        return self.x + self.width / 2, self.y + self.height / 2
+
+    @property
+    def right(self) -> float:
+        return self.x + self.width
+
+    @property
+    def bottom(self) -> float:
+        return self.y + self.height
+
+
+class Picture:
+    """A screenshot: its size and the colour of any pixel."""
+
+    def __init__(self, png: bytes) -> None:
+        self.width, self.height, self._rows = _decode_png(png)
+
+    def pixel(self, x: int, y: int) -> tuple[int, int, int]:
+        row = self._rows[y]
+        return row[x * 4], row[x * 4 + 1], row[x * 4 + 2]
+
+
+class Window:
+    """A running app window."""
+
+    def __init__(self, port: int) -> None:
+        self._url = "http://127.0.0.1:%d/mcp" % port
+        self._request = 0
+        self._rpc("initialize", {"protocolVersion": "2025-03-26", "capabilities": {},
+                                 "clientInfo": {"name": "oscmix-desk tests", "version": "1"}})
+        self._window = self._tool("list_windows")["windowHandles"][0]
+        properties = self._tool("get_window_properties", windowHandle=self._window)
+        self._root = properties["rootElementHandle"]
+        self.width = int(properties["size"]["width"])
+        self.height = int(properties["size"]["height"])
+
+    def _rpc(self, method: str, params: dict[str, object]) -> dict[str, object]:
+        self._request += 1
+        body = json.dumps({"jsonrpc": "2.0", "id": self._request, "method": method,
+                           "params": params}).encode()
+        request = urllib.request.Request(  # noqa: S310 -- a fixed http URL on localhost
+            self._url, data=body, headers={"Content-Type": "application/json",
+                                           "Accept": "application/json, text/event-stream"})
+        with urllib.request.urlopen(request, timeout=10) as answer:  # noqa: S310
+            reply: dict[str, object] = json.loads(answer.read().decode())
+        if "error" in reply:
+            raise RuntimeError("%s failed: %s" % (method, reply["error"]))
+        return reply
+
+    def _content(self, name: str, arguments: dict[str, object]) -> list[dict[str, str]]:
+        reply = self._rpc("tools/call", {"name": name, "arguments": arguments})
+        result = reply["result"]
+        assert isinstance(result, dict)
+        content: list[dict[str, str]] = result.get("content", [])
+        if result.get("isError"):
+            raise RuntimeError("%s failed: %s" % (name, content))
+        return content
+
+    def _tool(self, name: str, **arguments: object) -> dict[str, object]:
+        texts = [part["text"] for part in self._content(name, arguments)
+                 if part.get("type") == "text"]
+        parsed: dict[str, object] = json.loads(texts[0]) if texts else {}
+        return parsed
+
+    def element(self, handle: dict[str, str]) -> Element:
+        found = self._tool("get_element_properties", elementHandle=handle)
+        names = found.get("typeNamesAndIds") or [{}]
+        assert isinstance(names, list)
+        place = found.get("absolutePosition") or {}
+        size = found.get("size") or {}
+        assert isinstance(place, dict)
+        assert isinstance(size, dict)
+        return Element(handle=handle, kind=str(names[0].get("typeName", "")),
+                       role=str(found.get("accessibleRole", "")),
+                       label=str(found.get("accessibleLabel", "")),
+                       value=str(found.get("accessibleValue", "")),
+                       checked=bool(found.get("accessibleChecked", False)),
+                       x=float(place.get("x", 0.0)), y=float(place.get("y", 0.0)),
+                       width=float(size.get("width", 0.0)),
+                       height=float(size.get("height", 0.0)))
+
+    def _query(self, *steps: dict[str, object]) -> list[Element]:
+        found = self._tool("query_element_descendants", elementHandle=self._root,
+                           queryStack=[{"matchDescendants": True}, *steps], findAll=True)
+        handles = found.get("elementHandles") or []
+        assert isinstance(handles, list)
+        unique = {(handle.get("index", "0"), handle.get("generation", "0")): handle
+                  for handle in handles}
+        return [self.element(handle) for handle in unique.values()]
+
+    def named(self, label: str) -> Element:
+        """The one element with this accessible name."""
+        found = self._query({"matchElementAccessibleLabel": label})
+        assert len(found) == 1, "%d elements are named %r" % (len(found), label)
+        return found[0]
+
+    def of_kind(self, kind: str) -> list[Element]:
+        """Every element of a component, such as ``Strip`` or ``Fader``."""
+        return [element for element in self._query({"matchElementTypeName": kind})
+                if element.kind == kind]
+
+    def click(self, element: Element, double: bool = False) -> None:
+        self._tool("click_element", elementHandle=element.handle,
+                   action="DoubleClick" if double else "SingleClick")
+
+    def drag(self, element: Element, x: float, y: float, shift: bool = False) -> None:
+        """Press on the element's centre, move to a place in the window, release."""
+        self._tool("drag_element", elementHandle=element.handle,
+                   target={"x": x, "y": y}, modifiers={"shift": shift})
+
+    def scroll(self, element: Element, up: bool, shift: bool = False) -> None:
+        self._tool("scroll_element", elementHandle=element.handle, deltaX=0,
+                   deltaY=120 if up else -120, modifiers={"shift": shift})
+
+    def key(self, text: str) -> None:
+        self._tool("dispatch_key_event", windowHandle=self._window, text=text)
+
+    def picture(self) -> Picture:
+        for part in self._content("take_screenshot", {"windowHandle": self._window,
+                                                      "imageMimeType": "image/png"}):
+            if part.get("type") == "image":
+                return Picture(base64.b64decode(part["data"]))
+        raise RuntimeError("the screenshot holds no image")
+
+
+@contextmanager
+def running(width: int = 1440, height: int = 900, moment: float = 1.0) -> Iterator[Window]:
+    """The app with its example desk, its signal held at one moment."""
+    port = _free_port()
+    process = subprocess.Popen(
+        [sys.executable, "-m", "oscmix_desk_app", "--demo", "--demo-time", str(moment),
+         "--size", "%dx%d" % (width, height)],
+        env=headless_environment(port), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    try:
+        yield _connect(port, process)
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+        if process.stderr is not None:
+            process.stderr.close()
+
+
+def _connect(port: int, process: "subprocess.Popen[bytes]") -> Window:
+    deadline = time.monotonic() + _START_SECONDS
+    while True:
+        if process.poll() is not None:
+            assert process.stderr is not None
+            raise RuntimeError("the app ended at start: %s" % process.stderr.read().decode())
+        try:
+            return Window(port)
+        except (urllib.error.URLError, ConnectionError, IndexError):
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.05)
+
+
+def _decode_png(data: bytes) -> tuple[int, int, list[bytes]]:
+    """The rows of an 8-bit RGBA or RGB PNG, as RGBA bytes."""
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
+    offset, packed, width, height, channels = 8, b"", 0, 0, 4
+    while offset < len(data):
+        length, kind = struct.unpack(">I4s", data[offset:offset + 8])
+        chunk = data[offset + 8:offset + 8 + length]
+        if kind == b"IHDR":
+            width, height, depth, colour = struct.unpack(">IIBB", chunk[:10])
+            assert depth == 8, "only 8 bits per channel are read"
+            assert colour in (2, 6), "only RGB and RGBA are read"
+            channels = 4 if colour == 6 else 3
+        elif kind == b"IDAT":
+            packed += chunk
+        offset += 12 + length
+    raw = zlib.decompress(packed)
+    stride = width * channels
+    rows: list[bytes] = []
+    previous = bytearray(stride)
+    for line in range(height):
+        start = line * (stride + 1)
+        row = _unfilter(raw[start], bytearray(raw[start + 1:start + 1 + stride]),
+                        previous, channels)
+        previous = row
+        if channels == 4:
+            rows.append(bytes(row))
+        else:
+            rgba = bytearray()
+            for at in range(0, stride, 3):
+                rgba += row[at:at + 3] + b"\xff"
+            rows.append(bytes(rgba))
+    return width, height, rows
+
+
+def _unfilter(kind: int, row: bytearray, above: bytearray, step: int) -> bytearray:
+    """Undo one row's PNG filter in place."""
+    for at in range(len(row)):
+        left = row[at - step] if at >= step else 0
+        up = above[at]
+        corner = above[at - step] if at >= step else 0
+        if kind == 1:
+            row[at] = (row[at] + left) & 0xFF
+        elif kind == 2:
+            row[at] = (row[at] + up) & 0xFF
+        elif kind == 3:
+            row[at] = (row[at] + (left + up) // 2) & 0xFF
+        elif kind == 4:
+            guess = left + up - corner
+            near = min((abs(guess - left), 0, left), (abs(guess - up), 1, up),
+                       (abs(guess - corner), 2, corner))
+            row[at] = (row[at] + near[2]) & 0xFF
+    return row
