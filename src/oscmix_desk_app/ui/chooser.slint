@@ -16,6 +16,8 @@ export component Chooser inherits Rectangle {
     in property <length> text-size: 12px;
     in property <brush> ground: Theme.panel;
     in property <bool> enabled: true;
+    // The list opens above the chooser: for one at the window's lower edge.
+    in property <bool> upward;
 
     callback chosen(int);
 
@@ -35,6 +37,10 @@ export component Chooser inherits Rectangle {
     accessible-action-expand => { list.show(); }
 
     property <length> lead: root.pointed ? 23px : 8px;
+    // A long list stands in two columns, so that it stays inside the window.
+    property <int> columns: root.choices.length > 8 ? 2 : 1;
+    property <int> rows: Math.ceil(root.choices.length / self.columns);
+    property <length> column: max(root.width, self.columns > 1 ? 126px : 116px);
 
     scope := FocusScope {
         enabled: root.enabled;
@@ -92,9 +98,9 @@ export component Chooser inherits Rectangle {
 
     list := PopupWindow {
         x: 0;
-        y: root.height + 2px;
-        width: max(root.width, 116px);
-        height: root.choices.length * 26px + 8px;
+        y: root.upward ? -self.height - 2px : root.height + 2px;
+        width: root.columns * root.column;
+        height: root.rows * 26px + 8px;
 
         Rectangle {
             border-radius: 7px;
@@ -107,9 +113,9 @@ export component Chooser inherits Rectangle {
         }
 
         for choice[index] in root.choices: Rectangle {
-            x: 4px;
-            y: 4px + index * 26px;
-            width: parent.width - 8px;
+            x: 4px + Math.floor(index / root.rows) * root.column;
+            y: 4px + Math.mod(index, root.rows) * 26px;
+            width: root.column - 8px;
             height: 26px;
             border-radius: 4px;
             background: item-touch.has-hover ? Theme.accent-soft : transparent;

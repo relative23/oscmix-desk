@@ -1,6 +1,6 @@
 """Everything around the mixer that the window shows and a hand can use:
 undo and redo, the output the mix is made for, groups, snapshots,
-layouts and the view options.
+layouts, the effects, the control room and the view options.
 
 The board is the one object the window talks to. Every request ends in a
 method here; what changed the mix becomes one step of the history, so it
@@ -12,7 +12,8 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import handles, processing, values
+from . import controlroom, effects, handles, knobs, processing, values
+from .history import History
 from .mixer import KEYS, Channel, Mixer, State
 from .values import SILENT
 
@@ -21,91 +22,10 @@ GROUPS_PER_KIND = 4
 SNAPSHOT_NAMES = ("Tracking", "Mixing", "Podcast", "Snapshot 4", "Snapshot 5",
                   "Snapshot 6", "Snapshot 7", "Snapshot 8")
 LAYOUT_NAMES = ("All channels", "Tracking", "Podcast", "Layout 4", "Layout 5", "Layout 6")
-#: Requests on one control that follow each other within this time are one
-#: step of the history: the clicks of a wheel, the repeats of an arrow key.
-MERGE_SECONDS = 0.65
 #: The panels that open beside a strip, in the order they stand.
 PANELS = ("settings", "eq", "dynamics")
 
 Member = tuple[str, int]
-
-
-@dataclass
-class Step:
-    """One step of the history: what was done, and the mix before and after."""
-
-    label: str
-    control: object
-    before: State
-    after: State
-    at: float
-
-
-class History:
-    """What was done, to take back and to do again."""
-
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
-        self._clock = clock
-        self._done: list[Step] = []
-        self._undone: list[Step] = []
-        self._held = False
-        #: The step of the gesture in hand, once it has changed something.
-        self._gesture: Step | None = None
-
-    def hold(self, held: bool) -> None:
-        """A hand takes a control or lets it go.
-
-        Whatever one hold changes on one control is one step. A step that
-        was held never grows afterwards: the next gesture is a new one.
-        """
-        self._held = held
-        self._gesture = None
-        if self._done:
-            self._done[-1].at = float("-inf")
-
-    def record(self, label: str, control: object, before: State, after: State) -> None:
-        if before == after:
-            return
-        now = self._clock()
-        last = self._done[-1] if self._done else None
-        if self._held:
-            grows = last is not None and last is self._gesture and last.control == control
-        else:
-            grows = (last is not None and control is not None and last.control == control
-                     and now - last.at <= MERGE_SECONDS)
-        if grows and last is not None:
-            last.after, last.at = after, now
-            if last.before == last.after:
-                self._done.pop()
-        else:
-            step = Step(label, control, before, after, now)
-            self._done.append(step)
-            if self._held:
-                self._gesture = step
-        self._undone.clear()
-
-    def undo(self) -> State | None:
-        if not self._done:
-            return None
-        step = self._done.pop()
-        self._undone.append(step)
-        return step.before
-
-    def redo(self) -> State | None:
-        if not self._undone:
-            return None
-        step = self._undone.pop()
-        step.at = float("-inf")
-        self._done.append(step)
-        return step.after
-
-    @property
-    def undo_label(self) -> str:
-        return self._done[-1].label if self._done else ""
-
-    @property
-    def redo_label(self) -> str:
-        return self._undone[-1].label if self._undone else ""
 
 
 @dataclass
@@ -200,7 +120,7 @@ class Board:
         if self._base is None:
             return {(c.row, c.index): c.level for c in self.mixer.channels()}
         return {(c.row, c.index): kept.level
-                for c, kept in zip(self.mixer.channels(), self._base, strict=True)}
+                for c, kept in zip(self.mixer.channels(), self._base.channels, strict=True)}
 
     def turn(self, row: str, index: int, knob: str, place: float) -> None:
         self._step(self._label(row, index, knob), ("knob", row, index, knob),
@@ -290,6 +210,45 @@ class Board:
             channel.phantom = not channel.phantom
         self.confirming = None
 
+    # -- the effects and the control room ----------------------------------
+
+    def turn_effect(self, knob: str, place: float) -> None:
+        spec = _effect(knob)
+        self._step(effects.name(knob), ("effect", knob),
+                   lambda: knobs.turn(self.mixer, spec, place))
+
+    def step_effect(self, knob: str, steps: int, fine: bool) -> None:
+        spec = _effect(knob)
+        self._step(effects.name(knob), ("effect", knob),
+                   lambda: knobs.step(self.mixer, spec, steps, fine))
+
+    def switch_effect(self, effect: str) -> None:
+        self._step(effects.name(effect), None, lambda: effects.switch(self.mixer, effect))
+
+    def pick_effect(self, what: str, choice: int) -> None:
+        """Take one of an effect's lists: a type, the echo's high cut."""
+        self._step(effects.name(what), None,
+                   lambda: effects.choose(self.mixer, what, choice))
+
+    def press_room(self, key: str) -> None:
+        """A key of the control room. Recall is no switch: it sets the main
+        out to the recall volume, and the faders grouped with it follow."""
+        if key != "recall":
+            self._step(controlroom.SWITCHES.get(key, key), None,
+                       lambda: controlroom.switch(self.mixer, key))
+            return
+        main = self.mixer.main_out()
+        if main is not None:
+            self._step("Recall %s volume" % main.name, None,
+                       lambda: self._set_fader(main, self.mixer.room.recallvolume))
+
+    def pick_main(self, choice: int) -> None:
+        """Make an output the main out; the choice after the last output
+        is none of them."""
+        outputs = len(self.mixer.row("output"))
+        self._step("Main out", None, lambda: controlroom.choose_main(
+            self.mixer, choice if 0 <= choice < outputs else None))
+
     def clear_solo(self) -> None:
         def clear() -> None:
             for channel in self.mixer.channels():
@@ -366,8 +325,10 @@ class Board:
         if kept is None:
             return
         self.snapshot_selected = slot
+        # A snapshot is a mix. The control room is how the room listens
+        # to it, and stays as it is.
         self._step("Recall snapshot %s" % SNAPSHOT_NAMES[slot], None,
-                   lambda: self.mixer.restore(kept))
+                   lambda: self.mixer.restore(kept._replace(room=self.mixer.room)))
 
     def press_layout(self, slot: int) -> None:
         self.layout_selected = slot
@@ -387,6 +348,13 @@ class Board:
             self.two_rows = not self.two_rows
         else:
             raise ValueError("no such option: %s" % option)
+
+
+def _effect(knob: str) -> knobs.Parameter:
+    spec = effects.PARAMETERS.get(knob)
+    if spec is None:
+        raise ValueError("no such knob: %s" % knob)
+    return spec
 
 
 def _fader_word(row: str) -> str:

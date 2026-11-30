@@ -1,0 +1,346 @@
+// The control room panel at the end of the output row: the volume of the
+// main out and of the phones, each a knob with the output it sets below
+// it, and the keys in two groups: what the interface itself holds, and
+// what the app is to do through the mixer.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Knob } from "knob.slint";
+import { ActionKey } from "key.slint";
+import { Chooser } from "chooser.slint";
+import { PanelSize, Panel } from "panel.slint";
+
+// A volume of the control room: the output it belongs to, by its place
+// in the output row, and how its knob stands and reads.
+export struct VolumeData { index: int, name: string, text: string, value: string, position: float }
+
+// The marks around a volume knob, as paths in a box of 100.
+export struct KnobScale { marks: string, unity: string }
+
+export struct RoomData {
+    has-main: bool,
+    main: VolumeData,
+    main-name: string,
+    main-at: int,
+    has-phones: bool,
+    phones: VolumeData,
+    phones-name: string,
+    dim: bool,
+    dim-text: string,
+    // The main out stands at the volume Recall returns to.
+    recalled: bool,
+    recall-text: string,
+    mono: bool,
+    muteenable: bool,
+}
+
+// A volume knob: the fader of its output once more, so it asks as the
+// fader does, and the faders grouped with it follow. Where it is large
+// enough it wears the marks of a fader's scale. A volume has no neutral
+// value to return to: a double-click does nothing.
+component VolumeKnob inherits Rectangle {
+    in property <VolumeData> data;
+    in property <KnobScale> scale;
+    in property <length> size;
+    in property <bool> enabled: true;
+
+    property <bool> scaled: self.size >= 52px;
+
+    width: self.size;
+    height: self.size;
+
+    if root.scaled: Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: Theme.fg-3;
+        stroke-width: 1px;
+        commands: root.scale.marks;
+    }
+    if root.scaled: Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: Theme.fg;
+        stroke-width: 1.5px;
+        commands: root.scale.unity;
+    }
+    Knob {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        size: root.scaled ? Math.round(root.size * 0.8 / 1px) * 1px : root.size;
+        position: root.data.position;
+        text: root.data.text;
+        unit: "dB";
+        value: root.data.value;
+        name: root.data.name;
+        enabled: root.enabled;
+        turned(place) => { Desk.fader-moved("output", root.data.index, place); }
+        stepped(steps, fine) => { Desk.fader-stepped("output", root.data.index, steps); }
+        grabbed => { Desk.held(true); }
+        released => { Desk.held(false); }
+    }
+}
+
+// One volume with what it is for and, below, the output it sets.
+component VolumeUnit inherits Rectangle {
+    in property <VolumeData> data;
+    in property <KnobScale> scale;
+    in property <length> knob;
+    in property <string> role;
+    in property <bool> labelled;
+    in property <length> field;
+    in property <bool> enabled: true;
+
+    // A knob with a scale is open below, between the ends of its ring:
+    // what stands under it moves up into that room.
+    out property <length> foot: self.knob >= 52px ? Math.round(self.knob * 0.9 / 1px) * 1px : self.knob;
+
+    VolumeKnob {
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        size: root.knob;
+        data: root.data;
+        scale: root.scale;
+        enabled: root.enabled;
+    }
+    if root.labelled: Text {
+        x: 0;
+        y: root.foot + 2px;
+        width: parent.width;
+        text: root.role;
+        color: Theme.fg;
+        font-size: 11.5px;
+        font-weight: Theme.weight-value;
+        horizontal-alignment: center;
+        accessible-role: none;
+    }
+    Rectangle {
+        x: 0;
+        y: root.foot + (root.labelled ? 18px : 3px);
+        width: root.width;
+        height: root.field;
+
+        @children
+    }
+}
+
+// A key of the control room in its place: two columns, four rows.
+component RoomKey inherits ActionKey {
+    in property <int> column;
+    in property <int> line;
+    in property <length> pitch;
+    in property <length> top;
+
+    x: root.column * (self.width + 6px);
+    y: root.top + root.line * root.pitch;
+}
+
+export component RoomPanel inherits Panel {
+    in property <RoomData> data;
+    in property <[string]> outputs;
+    in property <KnobScale> scale;
+
+    property <length> room: PanelSize.room(self.height);
+    property <length> inner: self.width - 18px;
+    // A low panel drops the captions first, then the words Main and
+    // Phones, and takes lower keys; the knobs take what is left.
+    property <bool> tight: self.room < 190px;
+    property <bool> captioned: self.room >= 240px;
+    property <length> key: self.tight ? 20px : 22px;
+    property <length> pitch: self.key + (self.tight ? 3px : 4px);
+    property <length> field: self.tight ? 20px : 22px;
+    property <length> below-knob: (self.tight ? 3px : 18px) + self.field;
+    property <length> keys-height: 3 * self.pitch + self.key + (self.captioned ? 15px : 0px);
+    property <length> knob: Math.floor(clamp(min(self.room - self.keys-height - 8px - self.below-knob, self.room * 0.27), self.tight ? 34px : 38px, 88px) / 1px) * 1px;
+    property <length> keys-y: main.foot + self.below-knob + 8px;
+    property <length> keys-top: self.keys-y + (self.captioned ? 15px : 0px);
+    property <length> key-width: (self.inner - 6px) / 2;
+    property <length> key-text: self.tight || self.key-width < 96px ? 10.5px : Theme.text;
+    // The phones stand beside the main out where there is room for two
+    // units that still hold an output's name.
+    property <bool> two: self.data.has-phones && self.inner >= 224px;
+    property <length> unit-width: self.two ? (self.inner - 8px) / 2 : self.inner;
+
+    title: "Control room";
+    fixed: true;
+
+    main := VolumeUnit {
+        x: 0;
+        y: 0;
+        width: root.unit-width;
+        height: root.knob + root.below-knob;
+        data: root.data.main;
+        scale: root.scale;
+        knob: root.knob;
+        role: "Main";
+        labelled: !root.tight;
+        field: root.field;
+        enabled: root.data.has-main;
+
+        Chooser {
+            x: 0;
+            y: 0;
+            width: root.unit-width;
+            height: root.field;
+            name: "Main out";
+            text: root.data.main-name;
+            choices: root.outputs;
+            selected: root.data.main-at;
+            text-size: 11px;
+            ground: Theme.lcd;
+            upward: true;
+            chosen(choice) => { Desk.room-picked(choice); }
+        }
+    }
+    if root.two: VolumeUnit {
+        x: root.unit-width + 8px;
+        y: 0;
+        width: root.unit-width;
+        height: root.knob + root.below-knob;
+        data: root.data.phones;
+        scale: root.scale;
+        knob: root.knob;
+        role: "Phones";
+        labelled: !root.tight;
+        field: root.field;
+
+        Text {
+            x: 0;
+            y: 0;
+            width: root.unit-width;
+            height: root.field;
+            text: root.data.phones-name;
+            color: Theme.fg-2;
+            font-size: 11px;
+            font-weight: Theme.weight-label;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-label: "Phones output";
+            accessible-value: self.text;
+        }
+    }
+
+    if root.captioned: Text {
+        x: 0;
+        y: root.keys-y;
+        text: "DEVICE";
+        color: Theme.fg-3;
+        font-size: 9.5px;
+        font-weight: Theme.weight-label;
+        letter-spacing: 0.4px;
+        accessible-role: none;
+    }
+    if root.captioned: Text {
+        x: root.key-width + 6px;
+        y: root.keys-y;
+        text: "THIS APP";
+        color: Theme.fg-3;
+        font-size: 9.5px;
+        font-weight: Theme.weight-label;
+        letter-spacing: 0.4px;
+        accessible-role: none;
+    }
+
+    // What the interface holds. Dim, Recall and Mono act on the main
+    // out and wait while there is none.
+    RoomKey {
+        width: root.key-width;
+        height: root.key;
+        pitch: root.pitch;
+        top: root.keys-top;
+        text-size: root.key-text;
+        text: root.data.dim-text;
+        name: "Dim the main out";
+        active: root.data.dim;
+        enabled: root.data.has-main;
+        pressed => { Desk.room-pressed("dim"); }
+    }
+    RoomKey {
+        line: 1;
+        width: root.key-width;
+        height: root.key;
+        pitch: root.pitch;
+        top: root.keys-top;
+        text-size: root.key-text;
+        text: root.data.recall-text;
+        name: "Recall the main volume";
+        active: root.data.recalled;
+        enabled: root.data.has-main;
+        pressed => { Desk.room-pressed("recall"); }
+    }
+    RoomKey {
+        line: 2;
+        width: root.key-width;
+        height: root.key;
+        pitch: root.pitch;
+        top: root.keys-top;
+        text-size: root.key-text;
+        text: "Mono";
+        name: "Main out in mono";
+        active: root.data.mono;
+        enabled: root.data.has-main;
+        pressed => { Desk.room-pressed("mono"); }
+    }
+    RoomKey {
+        line: 3;
+        width: root.key-width;
+        height: root.key;
+        pitch: root.pitch;
+        top: root.keys-top;
+        text-size: root.key-text;
+        text: "Mute enable";
+        name: "Mute enable";
+        active: root.data.muteenable;
+        pressed => { Desk.room-pressed("muteenable"); }
+    }
+
+    // What the app is to do through the mixer. None of it is built yet,
+    // so the keys stand in their places and take no press.
+    RoomKey {
+        column: 1;
+        width: root.key-width;
+        height: root.key;
+        pitch: root.pitch;
+        top: root.keys-top;
+        text-size: root.key-text;
+        text: "Speaker B";
+        enabled: false;
+    }
+    RoomKey {
+        column: 1;
+        line: 1;
+        width: root.key-width;
+        height: root.key;
+        pitch: root.pitch;
+        top: root.keys-top;
+        text-size: root.key-text;
+        text: "Ext. input";
+        enabled: false;
+    }
+    RoomKey {
+        column: 1;
+        line: 2;
+        width: root.key-width;
+        height: root.key;
+        pitch: root.pitch;
+        top: root.keys-top;
+        text-size: root.key-text;
+        text: "Mute FX";
+        enabled: false;
+    }
+    RoomKey {
+        column: 1;
+        line: 3;
+        width: root.key-width;
+        height: root.key;
+        pitch: root.pitch;
+        top: root.keys-top;
+        text-size: root.key-text;
+        text: "Talkback";
+        enabled: false;
+    }
+}

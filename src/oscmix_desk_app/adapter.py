@@ -14,7 +14,7 @@ from typing import Any
 
 import slint
 
-from . import channelviews, panels, processing
+from . import channelviews, effects, panels, processing, quickviews
 from .board import Board
 from .mixer import ROWS, Hold, level_view, scale_marks
 
@@ -75,6 +75,21 @@ class Rows:
             del self.model[len(self._views)]
 
 
+class Values:
+    """Single values the window shows, each written only when it changed:
+    a list that is written anew closes the chooser that shows it, and a
+    panel that is written anew is drawn anew."""
+
+    def __init__(self, window: Any) -> None:
+        self._window = window
+        self._shown: dict[str, object] = {}
+
+    def show(self, name: str, value: object) -> None:
+        if name not in self._shown or self._shown[name] != value:
+            self._shown[name] = value
+            setattr(self._window, name, shaped(value))
+
+
 class MixerWindow:
     """The main window, bound to a board and to a source of levels."""
 
@@ -90,7 +105,10 @@ class MixerWindow:
         self._holds = {row: [Hold() for _ in mixer.row(row)] for row in ROWS}
         self.window.marks = slint.ListModel(
             [self._ui.ScaleMark(**mark) for mark in scale_marks()])
-        self.window.output_names = slint.ListModel(panels.output_names(board))
+        self.window.reverb_types = slint.ListModel(list(effects.REVERB_TYPES))
+        self.window.echo_types = slint.ListModel(list(effects.ECHO_TYPES))
+        self.window.volume_scale = quickviews.volume_scale()
+        self._values = Values(self.window)
         self._strips = {row: Rows(self._ui.StripData, panels.strip_views(board, row))
                         for row in ROWS}
         self._meters = {row: Rows(self._ui.Level, [
@@ -137,6 +155,9 @@ class MixerWindow:
             "handle_moved": board.move_handle, "handle_stepped": board.step_handle,
             "handle_reset": board.reset_handle, "renamed": board.rename,
             "phantom_asked": board.ask_phantom, "phantom_answered": board.answer_phantom,
+            "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
+            "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
+            "room_pressed": board.press_room, "room_picked": board.pick_main,
         }
         for name, request in requests.items():
             setattr(self.window.Desk, name, self._answering(request))
@@ -160,6 +181,10 @@ class MixerWindow:
         self._snapshots.show(panels.snapshot_views(board))
         self._layouts.show(panels.layout_views(board))
         self._groups.show(panels.group_views(board))
+        self._values.show("output_names", panels.output_names(board))
+        self._values.show("main_choices", quickviews.main_choices(board))
+        self._values.show("effects", quickviews.effects_view(board))
+        self._values.show("room", quickviews.room_view(board))
         shown: dict[str, object] = {
             "toolbar": self._ui.ToolbarData(**panels.toolbar_view(board)),
             "submix": board.mixer.submix,

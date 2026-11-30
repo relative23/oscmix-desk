@@ -13,6 +13,8 @@ export struct StripData {
     index: int,
     name: string,
     kind: string,
+    // What the control room uses an output for: MAIN, PH or nothing.
+    role: string,
     badges: string,
     target: bool,
     shown: bool,
@@ -295,7 +297,27 @@ export component Strip inherits Rectangle {
         if root.height >= 300px: HorizontalLayout {
             height: 15px;
             alignment: start;
+            spacing: 3px;
 
+            if root.data.role != "": Rectangle {
+                border-radius: 3px;
+                background: Theme.accent;
+
+                HorizontalLayout {
+                    padding-left: 5px;
+                    padding-right: 5px;
+
+                    Text {
+                        text: root.data.role;
+                        color: Theme.on-light;
+                        font-size: 9px;
+                        font-weight: Theme.weight-head;
+                        vertical-alignment: center;
+                        accessible-label: root.data.name + " role";
+                        accessible-value: root.data.role;
+                    }
+                }
+            }
             Rectangle {
                 border-radius: 3px;
                 background: Theme.plate;

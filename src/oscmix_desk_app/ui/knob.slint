@@ -16,6 +16,9 @@ export component Knob inherits Rectangle {
     in property <string> name;
     // The value with its unit, as a screen reader says it; `text` if empty.
     in property <string> value;
+    // The unit below the value on the disc, where the knob is large
+    // enough for two lines.
+    in property <string> unit;
     in property <brush> arc: Theme.arc;
     // A two-sided knob (pan, a gain around 0) draws its arc from the top.
     in property <bool> bipolar;
@@ -48,6 +51,7 @@ export component Knob inherits Rectangle {
     property <float> mark-x: 50 + 43 * cos(self.at);
     property <float> mark-y: 50 + 43 * sin(self.at);
     property <bool> right-half: root.position >= 0.5;
+    property <bool> two-lines: root.unit != "" && root.size >= 52px;
 
     scope := FocusScope {
         enabled: root.enabled;
@@ -114,12 +118,22 @@ export component Knob inherits Rectangle {
             border-color: Theme.accent;
 
             Text {
+                y: (parent.height - self.height) / 2 - (root.two-lines ? root.size * 0.06 : 0px);
                 text: root.text;
                 color: Theme.fg;
                 font-size: max(9px, root.size * (root.text.character-count > 4 ? 0.19 : root.text.character-count > 3 ? 0.21 : 0.25));
                 font-weight: Theme.weight-value;
                 horizontal-alignment: center;
                 vertical-alignment: center;
+            }
+            if root.two-lines: Text {
+                y: parent.height * 0.5 + root.size * 0.05;
+                text: root.unit;
+                color: Theme.fg-3;
+                font-size: max(9px, root.size * 0.14);
+                font-weight: Theme.weight-label;
+                horizontal-alignment: center;
+                accessible-role: none;
             }
         }
 

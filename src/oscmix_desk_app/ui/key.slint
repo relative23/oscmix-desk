@@ -69,6 +69,7 @@ export component ActionKey inherits Rectangle {
     in property <bool> italic;
     in property <color> tint: Theme.accent;
     in property <TextHorizontalAlignment> align: center;
+    in property <length> text-size: Theme.text;
 
     callback pressed();
 
@@ -106,10 +107,12 @@ export component ActionKey inherits Rectangle {
             width: min(self.preferred-width, parent.width - 10px);
             text: root.text;
             color: root.dimmed ? Theme.fg-3 : Theme.fg;
-            font-size: Theme.text;
+            font-size: root.text-size;
             font-weight: Theme.weight-value;
             font-italic: root.italic;
             overflow: elide;
+            // The key carries the name; its print is no second element.
+            accessible-role: none;
         }
 
         touch := TouchArea {

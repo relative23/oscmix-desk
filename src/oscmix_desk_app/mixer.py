@@ -3,7 +3,8 @@
 Three rows of channels (inputs, playback, outputs). An output has a
 volume and a balance of its own. An input or a playback channel has a
 send and a pan to every output; the strips show those to one output at a
-time, the one the mix is made for.
+time, the one the mix is made for. The two effects and the control room
+belong to the whole desk.
 
 Every change a control asks for arrives here as a plain call; this
 module clamps it, moves it in the control's own steps and says how the
@@ -16,6 +17,8 @@ from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from . import processing, values
+from .controlroom import ControlRoom
+from .effects import Echo, Reverb
 from .processing import AutoLevel, Dynamics, Eq, LowCut, Settings
 from .values import SILENT
 
@@ -60,9 +63,14 @@ class Kept(NamedTuple):
     autolevel: AutoLevel | None
 
 
-#: Everything of the mix that a snapshot or an undo step holds: one entry
-#: per channel, row by row.
-State = tuple[Kept, ...]
+class State(NamedTuple):
+    """Everything an undo step or a snapshot holds: one entry per channel,
+    row by row, the two effects and the control room."""
+
+    channels: tuple[Kept, ...]
+    reverb: Reverb
+    echo: Echo
+    room: ControlRoom
 
 
 @dataclass
@@ -105,6 +113,9 @@ class Mixer:
         self.selected: tuple[str, int] | None = None
         #: The output the input and playback strips show their sends to.
         self.submix = 0
+        self.reverb = Reverb()
+        self.echo = Echo()
+        self.room = ControlRoom()
         outputs = max(1, len(self._rows["output"]))
         self._sends: dict[tuple[str, int], list[float]] = {}
         self._pans: dict[tuple[str, int], list[int]] = {}
@@ -125,6 +136,20 @@ class Mixer:
     def channels(self) -> list[Channel]:
         """Every channel, row by row."""
         return [channel for row in ROWS for channel in self._rows[row]]
+
+    def main_out(self) -> Channel | None:
+        """The output the control room acts on, where one is chosen."""
+        return self._output(self.room.mainout)
+
+    def phones_out(self) -> Channel | None:
+        """The output of the phones, unless it is the main out as well."""
+        if self.room.phones == self.room.mainout:
+            return None
+        return self._output(self.room.phones)
+
+    def _output(self, index: int | None) -> Channel | None:
+        outputs = self._rows["output"]
+        return outputs[index] if index is not None and 0 <= index < len(outputs) else None
 
     def select(self, row: str, index: int) -> None:
         self.channel(row, index)
@@ -153,17 +178,19 @@ class Mixer:
     def state(self) -> State:
         """The whole mix as plain values, to keep and to give back."""
         self._keep()
-        return tuple(
+        channels = tuple(
             Kept(channel.level, channel.pan, channel.gain, channel.mute, channel.solo,
                  channel.phase, tuple(self._sends.get((channel.row, channel.index), ())),
                  tuple(self._pans.get((channel.row, channel.index), ())),
                  channel.settings, channel.eq, channel.lowcut, channel.dynamics,
                  channel.autolevel)
             for channel in self.channels())
+        return State(channels, self.reverb, self.echo, self.room)
 
     def restore(self, state: State) -> None:
         """Set the mix to a state taken earlier; the output mixed for stays."""
-        for channel, kept in zip(self.channels(), state, strict=True):
+        self.reverb, self.echo, self.room = state.reverb, state.echo, state.room
+        for channel, kept in zip(self.channels(), state.channels, strict=True):
             channel.level, channel.pan, channel.gain = kept.level, kept.pan, kept.gain
             channel.mute, channel.solo, channel.phase = kept.mute, kept.solo, kept.phase
             channel.settings, channel.eq, channel.lowcut = kept.settings, kept.eq, kept.lowcut

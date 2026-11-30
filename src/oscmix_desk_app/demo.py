@@ -2,7 +2,8 @@
 
 The channels are those of a Fireface UCX II at single speed: twelve input
 strips (four single channels, eight pairs), ten playback pairs and ten
-output pairs. Every value is invented; the signal on the meters is a slow
+output pairs, with its reverb, its echo and its control room. Every
+value is invented; the signal on the meters is a slow
 sine per channel, the same on every run, so a test can say what a meter
 shows at a given moment.
 """
@@ -12,6 +13,8 @@ from dataclasses import replace
 
 from . import curves
 from .board import Board
+from .controlroom import ControlRoom
+from .effects import Echo, Reverb
 from .mixer import Channel, Mixer
 from .processing import AutoLevel, Band, Dynamics, Eq, LowCut, Settings
 from .values import SILENT
@@ -114,7 +117,16 @@ def demo_mixer() -> Mixer:
                  for index, (name, level) in enumerate(_PLAYBACK)]
     channels += [_output(index, *row) for index, row in enumerate(_OUTPUTS)]
     _dress(channels)
-    return Mixer(channels, _SENDS)
+    mixer = Mixer(channels, _SENDS)
+    # A room on the vocal, an echo that waits switched off, and a control
+    # room with the monitors as its main out and the phones on 7/8.
+    mixer.reverb = Reverb(True, "Medium Room", predelay=18, lowcut=100, highcut=9000,
+                          highdamp=8000, attack=5, hold=40, release=400, smooth=50,
+                          roomscale=1.0, time=1.2, width=1.0, volume=-6.0)
+    mixer.echo = Echo(False, "Stereo Echo", delay=0.42, feedback=35, highcut="8kHz",
+                      width=1.0, volume=-12.0)
+    mixer.room = ControlRoom(mainout=0, phones=3, dimreduction=-20.0, recallvolume=-18.0)
+    return mixer
 
 
 def demo_board() -> Board:

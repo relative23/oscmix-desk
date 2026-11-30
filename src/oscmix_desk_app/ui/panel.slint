@@ -189,6 +189,9 @@ export component Panel inherits Rectangle {
     in property <string> list-name;
     in property <string> list-text;
     in property <[string]> choices;
+    // A panel that belongs to a row, not to a strip: it stays where it
+    // is and has no key that closes it.
+    in property <bool> fixed;
 
     callback switched();
     callback chosen(int);
@@ -196,11 +199,11 @@ export component Panel inherits Rectangle {
 
     border-radius: 7px;
     border-width: 1px;
-    border-color: Theme.accent;
+    border-color: root.fixed ? Theme.edge : Theme.accent;
     background: @linear-gradient(180deg, Theme.panel 0%, Theme.panel-low 100%);
     clip: true;
     accessible-role: groupbox;
-    accessible-label: root.channel + " " + root.title;
+    accessible-label: root.fixed ? root.title : root.channel + " " + root.title;
 
     // A press beside the controls goes nowhere: it must not reach the row.
     TouchArea { }
@@ -253,7 +256,7 @@ export component Panel inherits Rectangle {
             Rectangle {
                 horizontal-stretch: 1;
             }
-            VerticalLayout {
+            if !root.fixed: VerticalLayout {
                 alignment: center;
 
                 HeadKey {

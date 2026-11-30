@@ -313,21 +313,32 @@ window shows example data and does not talk to the service or the interface yet.
 - **Who decides what.** `values.py` holds the laws between a level and a place on a control
   and the wording of numbers; `mixer.py` holds the channels, their sends to every output and
   what a control may ask of them, and says how a strip reads afterwards. `board.py` is the
-  one object the window talks to: the mixer with its history (undo and redo, one step per
-  gesture), groups, snapshots, layouts and view options. `panels.py` says what the toolbar
-  and the side column show. The window's files (`ui/*.slint`) draw that
+  one object the window talks to: the mixer with its history (`history.py`: undo and redo,
+  one step per gesture), groups, snapshots, layouts and view options. `panels.py` says what
+  the toolbar and the side column show. The window's files (`ui/*.slint`) draw that
   and ask for changes through one global (`ui/actions.slint`); they change nothing
   themselves. Colours and measures live in `ui/tokens.slint` alone.
 - **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
   auto level and settings as values that never change (a change makes a new one, so an
   undo step and a snapshot keep them by holding on to them), and one table with the range,
   the steps and the wording of every knob; ranges and names are those of
-  `oscmix_desk/devices.py`. `curves.py` is the mathematics of the two plots, with the
+  `oscmix_desk/devices.py`. `knobs.py` holds the laws such a row follows: how a knob turns,
+  steps and reads. `curves.py` is the mathematics of the two plots, with the
   equalizer's formulas of oscmix-gtk. `handles.py` turns a move of a handle in a plot into
   the values it sets. `channelviews.py` says what each panel shows: a curve is a path in a
   box of fixed shape and a handle's place a part of its plot, so no number depends on the
   size the window draws at. Phantom power and a channel's name are no part of the mix: no
   undo step and no snapshot touches them.
+- **The effects and the control room.** They belong to the whole desk, not to a channel:
+  `effects.py` holds the reverb and the echo with a table of their knobs, `controlroom.py`
+  the main out, the phones and the switches the interface holds. Both are part of what an
+  undo step keeps. A snapshot keeps the effects and leaves the control room as it is: how a
+  room listens is no part of a mix. The service's device table declares a range for five
+  of the effects' sixteen values; the others take the ranges of the controls of both
+  upstream interfaces, read from their sources. A volume knob of the control room is the
+  fader of its output: it asks as the fader does, so grouped faders follow.
+  `quickviews.py` says what the two panels show, which stand at the end of the playback
+  and the output row.
 - **Starting.** `startup.py` settles the display before the toolkit is loaded: without a
   Wayland or X11 display Slint would draw straight on the console's screen, so the app
   refuses to start there and names its window backend.

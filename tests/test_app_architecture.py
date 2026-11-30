@@ -29,14 +29,21 @@ ALLOWED = {
     "values": set(),
     "curves": set(),
     "startup": set(),
-    "processing": {"curves", "values"},
+    "knobs": {"values"},
+    "processing": {"curves", "knobs", "values"},
+    "effects": {"knobs"},
+    "controlroom": {"values"},
     "handles": {"curves", "processing"},
-    "mixer": {"processing", "values"},
-    "board": {"handles", "mixer", "processing", "values"},
-    "channelviews": {"board", "curves", "handles", "mixer", "processing", "values"},
-    "panels": {"board", "channelviews", "mixer"},
-    "demo": {"board", "curves", "mixer", "processing", "values"},
-    "adapter": {"board", "channelviews", "mixer", "panels", "processing"},
+    "mixer": {"controlroom", "effects", "processing", "values"},
+    "history": {"mixer"},
+    "board": {"controlroom", "effects", "handles", "history", "knobs", "mixer", "processing",
+              "values"},
+    "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
+    "quickviews": {"board", "controlroom", "effects", "knobs", "mixer", "values"},
+    "panels": {"board", "channelviews", "mixer", "quickviews"},
+    "demo": {"board", "controlroom", "curves", "effects", "mixer", "processing", "values"},
+    "adapter": {"board", "channelviews", "effects", "mixer", "panels", "processing",
+                "quickviews"},
     "__main__": {"adapter", "demo", "startup"},
 }
 
@@ -105,10 +112,10 @@ def slint_files() -> list[Path]:
 
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
-        "actions.slint", "app.slint", "chooser.slint", "dynamics.slint", "eq.slint",
-        "eqplot.slint", "fader.slint", "key.slint", "knob.slint", "meter.slint",
-        "panel.slint", "plot.slint", "settings.slint", "sidebar.slint", "strip.slint",
-        "tokens.slint", "toolbar.slint", "transfer.slint"]
+        "actions.slint", "app.slint", "chooser.slint", "dynamics.slint", "effects.slint",
+        "eq.slint", "eqplot.slint", "fader.slint", "key.slint", "knob.slint", "meter.slint",
+        "panel.slint", "plot.slint", "room.slint", "settings.slint", "sidebar.slint",
+        "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint"]
     assert (UI / "slint-project.json").is_file()
 
 

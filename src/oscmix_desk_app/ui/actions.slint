@@ -58,4 +58,17 @@ export global Desk {
     callback renamed(row: string, index: int, name: string);
     callback phantom-asked(row: string, index: int);
     callback phantom-answered(switch: bool);
+
+    // The effects: a knob of the reverb or of the echo ("reverb.predelay",
+    // "echo.delay"), an effect's switch ("reverb", "echo") and one of its
+    // lists ("reverb.type", "echo.type").
+    callback effect-turned(knob: string, place: float);
+    callback effect-stepped(knob: string, steps: int, fine: bool);
+    callback effect-switched(effect: string);
+    callback effect-picked(what: string, choice: int);
+    // The control room: a key ("dim", "recall", "mono", "muteenable"), and
+    // the output that becomes the main out; the last choice is none. Its
+    // volume knobs are the faders of their outputs and ask as a fader does.
+    callback room-pressed(key: string);
+    callback room-picked(choice: int);
 }

@@ -1,5 +1,6 @@
 // The main window: the toolbar, the three rows of the mixer and the side
-// column.
+// column. The playback row ends in the effects panel, the output row in
+// the control room.
 
 import { Theme } from "tokens.slint";
 import { Strip, StripData } from "strip.slint";
@@ -12,9 +13,12 @@ import { KnobData, PlotMark } from "panel.slint";
 import { SettingsPanel, SettingsData, SettingsSize } from "settings.slint";
 import { EqPanel, EqData, BandData, EqSize } from "eq.slint";
 import { DynamicsPanel, DynamicsData, DynamicsSize } from "dynamics.slint";
+import { EffectsPanel, EffectsData, EffectKnobData } from "effects.slint";
+import { RoomPanel, RoomData, VolumeData, KnobScale } from "room.slint";
 
 export { StripData, ScaleMark, Level, Desk, ToolbarData, SlotData, GroupData }
 export { KnobData, PlotMark, SettingsData, EqData, BandData, DynamicsData }
+export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale }
 
 // How many panels of each kind stand open in a row.
 export struct PanelCount { settings: int, eq: int, dynamics: int }
@@ -24,6 +28,11 @@ export struct PlotMarks {
     eq-frequencies: [PlotMark],
     eq-levels: [PlotMark],
     dynamics-levels: [PlotMark],
+}
+
+// The panel a row ends in: the least width it takes.
+global LastPanel {
+    out property <length> least: 212px;
 }
 
 // One row of strips on its tinted tray, with its name down the left edge.
@@ -48,6 +57,16 @@ component Row inherits Rectangle {
     in property <[string]> presets;
     // How many knobs a settings panel of this row can have.
     in property <int> settings-knobs;
+    // The panel the row ends in: "effects", "room" or none. It is as wide
+    // as two strips, so a row of ten strips with it is as wide as twelve,
+    // and never narrower than its knobs and their captions need.
+    in property <string> last;
+    in property <EffectsData> effects;
+    in property <[string]> reverb-types;
+    in property <[string]> echo-types;
+    in property <RoomData> room;
+    in property <[string]> main-choices;
+    in property <KnobScale> volume-scale;
     // The width the strips of this row have to share.
     out property <length> lane: flick.width;
 
@@ -57,6 +76,9 @@ component Row inherits Rectangle {
     property <length> settings-pitch: SettingsSize.width(flick.height, root.settings-knobs) + 6px;
     property <length> eq-pitch: EqSize.width(flick.height) + 6px;
     property <length> dynamics-pitch: DynamicsSize.width(flick.height) + 6px;
+    property <length> last-width: root.last == "" ? 0px : max(2 * root.pitch - 6px, LastPanel.least);
+    // Where the strips and the panels beside them end.
+    property <length> end: root.place(root.shown, root.open.settings, root.open.eq, root.open.dynamics);
 
     // Where a strip or a panel begins: after the strips before it and
     // after the panels that stand open to its left.
@@ -136,7 +158,7 @@ component Row inherits Rectangle {
                 changed content-width => {
                     root.move-to(-self.content-x);
                 }
-                content-width: max(self.width, root.place(root.shown, root.open.settings, root.open.eq, root.open.dynamics) - 6px);
+                content-width: max(self.width, root.end + (root.last == "" ? -6px : root.last-width));
                 content-height: self.height;
 
                 for strip[index] in root.strips: strip-of-row := Strip {
@@ -191,6 +213,24 @@ component Row inherits Rectangle {
                     marks: root.plot-marks.dynamics-levels;
                     level: root.levels[panel.index];
                 }
+                if root.last == "effects": effects-of-row := EffectsPanel {
+                    x: root.end;
+                    y: 0;
+                    width: root.last-width;
+                    height: flick.height;
+                    data: root.effects;
+                    reverb-types: root.reverb-types;
+                    echo-types: root.echo-types;
+                }
+                if root.last == "room": room-of-row := RoomPanel {
+                    x: root.end;
+                    y: 0;
+                    width: root.last-width;
+                    height: flick.height;
+                    data: root.room;
+                    outputs: root.main-choices;
+                    scale: root.volume-scale;
+                }
             }
         }
     }
@@ -206,7 +246,7 @@ component Row inherits Rectangle {
         accessible-label: root.title + " row position";
         accessible-value-minimum: 0;
         accessible-value-maximum: root.furthest() / 1px;
-        accessible-value: -flick.content-x / 1px;
+        accessible-value: Math.abs(flick.content-x / 1px);
         accessible-action-increment => { root.move-to(root.pitch - flick.content-x); }
         accessible-action-decrement => { root.move-to(-flick.content-x - root.pitch); }
 
@@ -229,6 +269,11 @@ component Row inherits Rectangle {
             }
             moved => {
                 root.move-to(self.from + (self.mouse-x - self.pressed-x) * flick.content-width / self.width);
+            }
+            // The wheel moves the row from its bar as it does from the row.
+            scroll-event(event) => {
+                root.move-to(-flick.content-x - event.delta-y - event.delta-x);
+                return accept;
             }
         }
     }
@@ -270,15 +315,30 @@ export component AppWindow inherits Window {
     in property <PanelCount> output-open;
     in property <PlotMarks> plot-marks;
     in property <[string]> presets;
+    // The panels the playback and the output row end in.
+    in property <EffectsData> effects;
+    in property <[string]> reverb-types;
+    in property <[string]> echo-types;
+    in property <RoomData> room;
+    in property <[string]> main-choices;
+    in property <KnobScale> volume-scale;
     // The size the window opens with.
     in property <length> start-width: 1440px;
     in property <length> start-height: 900px;
 
+    // The room a strip gets, with the gap to its neighbour, in a row of
+    // so many strips. The panel a row ends in counts as two strips, or
+    // as its least width where two strips are narrower than that.
+    pure function share(strips: int, last: bool) -> length {
+        return !last ? (first.lane + 6px) / max(1, strips)
+            : (first.lane + 6px) / (strips + 2) * 2 >= LastPanel.least + 6px ? (first.lane + 6px) / (strips + 2)
+            : (first.lane - LastPanel.least) / max(1, strips);
+    }
     // One width for every strip of the window: as wide as the fullest row
     // allows, between a strip that still holds its controls and the design's
     // widest. Below that the row scrolls sideways.
-    property <int> most: max(1, max(root.inputs-shown, max(root.two-rows ? 0 : root.playback-shown, root.outputs-shown)));
-    property <length> strip-width: clamp(Math.floor((first.lane + 6px) / root.most / 1px) * 1px - 6px, 88px, 128px);
+    property <length> fullest: min(root.share(root.inputs-shown, false), min(root.two-rows ? 1000px : root.share(root.playback-shown, true), root.share(root.outputs-shown, true)));
+    property <length> strip-width: clamp(Math.floor(root.fullest / 1px) * 1px - 6px, 88px, 128px);
 
     title: "oscmix-desk";
     preferred-width: self.start-width;
@@ -332,6 +392,10 @@ export component AppWindow inherits Window {
                     show-rms: root.show-rms;
                     settings: root.playback-settings;
                     open: root.playback-open;
+                    last: "effects";
+                    effects: root.effects;
+                    reverb-types: root.reverb-types;
+                    echo-types: root.echo-types;
                 }
                 third := Row {
                     title: "Outputs";
@@ -351,6 +415,10 @@ export component AppWindow inherits Window {
                     plot-marks: root.plot-marks;
                     presets: root.presets;
                     settings-knobs: 4;
+                    last: "room";
+                    room: root.room;
+                    main-choices: root.main-choices;
+                    volume-scale: root.volume-scale;
                 }
             }
             side := Sidebar {

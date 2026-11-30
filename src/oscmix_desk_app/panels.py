@@ -5,7 +5,7 @@ Each function returns plain values for one part of the window. The
 window draws them; nothing here knows the toolkit.
 """
 
-from . import channelviews
+from . import channelviews, quickviews
 from .board import (
     GROUP_KINDS,
     GROUPS_PER_KIND,
@@ -31,6 +31,7 @@ def strip_views(board: Board, row: str) -> list[dict[str, object]]:
             target=row == "output" and channel.index == board.mixer.submix,
             slot=None if hidden else slot)
         view.update(side)
+        view["role"] = quickviews.role(board, channel)
         views.append(view)
         slot += 0 if hidden else 1
     return views

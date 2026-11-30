@@ -11,7 +11,7 @@ import math
 from collections.abc import Callable
 from functools import lru_cache
 
-from . import curves, handles, processing
+from . import curves, handles, knobs, processing
 from .board import PANELS, Board
 from .mixer import PAN_LIMIT, Channel
 from .processing import AutoLevel, Dynamics, Eq, LowCut
@@ -87,7 +87,7 @@ def plot_marks() -> dict[str, list[dict[str, object]]]:
     return {
         "eq_frequencies": [
             {"place": curves.frequency_place(freq), "minor": minor,
-             "label": processing.format_frequency(freq)} for freq, minor in EQ_FREQUENCIES],
+             "label": knobs.format_frequency(freq)} for freq, minor in EQ_FREQUENCIES],
         "eq_levels": [
             {"place": 0.5 - level / (2.0 * handles.EQ_RANGE), "minor": minor,
              "label": "%s%d" % ("+" if level > 0 else "\u2212" if level < 0 else "", abs(level))}

@@ -173,7 +173,8 @@ class Window:
                             ("AppWindow::first", 1), ("AppWindow::second", 1),
                             ("AppWindow::third", 1), ("Row::strip-of-row", 1000),
                             ("Row::settings-of-row", 1000), ("Row::eq-of-row", 1000),
-                            ("Row::dynamics-of-row", 1000)):
+                            ("Row::dynamics-of-row", 1000), ("Row::effects-of-row", 1000),
+                            ("Row::room-of-row", 1000)):
             for handle in self._part(name):
                 tree = self._tool("get_element_tree", elementHandle=handle, maxElements=limit)
                 entries = tree.get("elements") or []

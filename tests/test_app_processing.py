@@ -9,7 +9,7 @@ change of either side shows.
 
 import pytest
 
-from oscmix_desk_app import curves, handles, processing
+from oscmix_desk_app import curves, handles, knobs, processing
 from oscmix_desk_app.mixer import Channel
 from oscmix_desk_app.processing import AutoLevel, Band, Dynamics, Eq, LowCut, Settings
 from oscmix_desk_app.values import SILENT
@@ -153,7 +153,7 @@ def test_a_knob_reads_short_on_its_disc_and_with_its_unit_when_spoken(
     (20, "20"), (999, "999"), (1000, "1k"), (1250, "1.25k"), (2800, "2.8k"),
     (9500, "9.5k"), (10000, "10k"), (12500, "12.5k"), (20000, "20k")])
 def test_a_frequency_reads_as_a_scale_writes_it(freq, text):
-    assert processing.format_frequency(freq) == text
+    assert knobs.format_frequency(freq) == text
 
 
 def test_a_knob_and_a_switch_are_called_by_what_they_set():

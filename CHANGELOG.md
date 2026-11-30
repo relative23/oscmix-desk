@@ -34,6 +34,20 @@
   key tells whether the equalizer or the dynamics are on.
 - A row that is wider than its room moves by the wheel and by a bar at its lower edge,
   and a panel that opens out of sight comes into view.
+- The effects panel at the end of the playback row: the reverb and the echo, each with
+  its switch, its type and its knobs. The reverb shows the values its type uses, as both
+  upstream interfaces do: five of them and the volume in a high panel, two and the volume
+  in a low one; an effect that is off shows its knobs dimmed. The echo's delay and
+  volume, both widths and the reverb's smoothness keep the ranges of the service's device
+  table; the other ranges are those of the controls of oscmix-gtk and the web interface.
+- The control room panel at the end of the output row: the volume of the main out and of
+  the phones as knobs with the marks of a fader's scale, the list that chooses the main
+  out, and the keys Dim, Recall, Mono and Mute enable. A volume knob is the fader of its
+  output, so the faders grouped with it follow, and Recall sets the main out to the
+  recall volume and is lit while it stands there. The strips of the main out and of the
+  phones are marked MAIN and PH. Speaker B, external input, Mute FX and talkback stand
+  in their places and take no press yet. An undo step keeps effects and control room; a
+  snapshot keeps the effects and leaves the control room as it is.
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).

@@ -7,17 +7,18 @@ whole state by holding on to these values, and two states are the same
 exactly when they compare equal.
 
 Every knob of a panel is a row of ``PARAMETERS``: its range, its steps,
-how it reads. The ranges are those the service declares for the
-Fireface UCX II (``oscmix_desk/devices.py``), and the names are the
-service's option names, so a panel and a desk file speak of one thing in
-one word. Nothing here knows the toolkit.
+how it reads; ``knobs`` holds the laws a row follows. The ranges are
+those the service declares for the Fireface UCX II
+(``oscmix_desk/devices.py``), and the names are the service's option
+names, so a panel and a desk file speak of one thing in one word.
+Nothing here knows the toolkit.
 """
 
-import math
 from dataclasses import dataclass, replace
 from typing import Protocol
 
-from . import curves, values
+from . import curves, knobs
+from .knobs import Parameter
 from .values import SILENT
 
 #: The types each of the three bands offers, in the order its key steps
@@ -112,35 +113,18 @@ class Holder(Protocol):
     autolevel: AutoLevel | None
 
 
-@dataclass(frozen=True)
-class Parameter:
-    """One knob: where its value lives, its range and how it reads."""
-
-    family: str
-    field: str
-    low: float
-    high: float
-    step: float
-    unit: str = ""
-    digits: int = 0
-    #: The value a double-click returns to, where there is one.
-    neutral: float | None = None
-    #: A frequency: the knob's way is even in octaves, not in hertz.
-    octaves: bool = False
-    #: The band of the equalizer the value belongs to, from 0.
-    band: int | None = None
-    #: A level with a sign, such as a gain.
-    signed: bool = False
-
-
 def _table() -> dict[str, Parameter]:
     table = {
-        "fx": Parameter("settings", "fx", FX_FLOOR, 0.0, 0.1, "dB", 1, SILENT, signed=True),
+        "fx": Parameter("settings", "fx", FX_FLOOR, 0.0, 0.1, "dB", 1, SILENT, signed=True,
+                        off_at_low=True),
         "volumecal": Parameter("settings", "volumecal", -24.0, 3.0, 0.05, "dB", 2, 0.0,
                                signed=True),
         "roomdelay": Parameter("settings", "roomdelay", 0.0, 42.0, 0.05, "ms", 2, 0.0),
         "lowcut.freq": Parameter("lowcut", "freq", 20, 500, 1, "Hz"),
-        "lowcut.slope": Parameter("lowcut", "slope", 0, 3, 1, "dB/oct"),
+        # The device takes an index; which steepness each index means was not
+        # measured on the hardware, so the number carries a question mark.
+        "lowcut.slope": Parameter("lowcut", "slope", 0, 3, 1, "dB/oct",
+                                  words=tuple("%d?" % slope for slope in SLOPES)),
         "dynamics.gain": Parameter("dynamics", "gain", -30.0, 30.0, 0.5, "dB", 1, 0.0,
                                    signed=True),
         "dynamics.attack": Parameter("dynamics", "attack", 0, 200, 1, "ms"),
@@ -209,115 +193,42 @@ def name(what: str, row: str = "input") -> str:
 
 def read(holder: Holder, path: str) -> float:
     """The value of a knob."""
-    spec = PARAMETERS[path]
-    family = getattr(holder, spec.family)
-    if spec.band is not None:
-        family = family.bands[spec.band]
-    return float(getattr(family, spec.field))
+    return knobs.read(holder, PARAMETERS[path])
 
 
 def write(holder: Holder, path: str, value: float) -> None:
     """Set a knob to a value: clamped to its range and laid on its steps."""
-    spec = PARAMETERS[path]
-    if value != SILENT:
-        value = max(spec.low, min(spec.high, value))
-        value = round(round(value / spec.step) * spec.step, 4)
-    if path == "fx" and value <= FX_FLOOR:
-        value = SILENT
-    family = getattr(holder, spec.family)
-    kept: float | int = round(value) if spec.step == 1 else value
-    if spec.band is None:
-        setattr(holder, spec.family, replace(family, **{spec.field: kept}))
-        return
-    bands = list(family.bands)
-    bands[spec.band] = replace(bands[spec.band], **{spec.field: kept})
-    setattr(holder, spec.family, replace(family, bands=tuple(bands)))
+    knobs.write(holder, PARAMETERS[path], value)
 
 
 def position(holder: Holder, path: str) -> float:
     """Where a knob stands on its way, from 0 to 1."""
-    spec = PARAMETERS[path]
-    value = read(holder, path)
-    if value == SILENT:
-        return 0.0
-    if spec.octaves:
-        return math.log(value / spec.low) / math.log(spec.high / spec.low)
-    return (value - spec.low) / (spec.high - spec.low)
+    return knobs.position(holder, PARAMETERS[path])
 
 
 def turn(holder: Holder, path: str, place: float) -> None:
     """Set a knob from its position, 0 at the left end to 1."""
-    spec = PARAMETERS[path]
-    place = max(0.0, min(1.0, place))
-    if spec.octaves:
-        write(holder, path, spec.low * math.pow(spec.high / spec.low, place))
-    else:
-        write(holder, path, spec.low + place * (spec.high - spec.low))
+    knobs.turn(holder, PARAMETERS[path], place)
 
 
 def step(holder: Holder, path: str, steps: int, fine: bool) -> None:
-    """Move a knob by steps of the wheel or of an arrow key.
-
-    One step is about a sixtieth of the way; a fine one is the smallest
-    the value can take. A frequency moves by a twelfth of an octave, and
-    by a forty-eighth when fine, and always by at least one hertz.
-    """
-    spec = PARAMETERS[path]
-    value = read(holder, path)
-    if spec.octaves:
-        moved = float(round(value * math.pow(2.0, steps / (48.0 if fine else 12.0))))
-        if moved == value:
-            moved = value + (1 if steps > 0 else -1)
-        write(holder, path, moved)
-        return
-    one = spec.step
-    if not fine:
-        one *= max(1, round((spec.high - spec.low) / spec.step / 60.0))
-    # A knob that is off stands at its lower end: the first step up leaves it.
-    start = spec.low if value == SILENT else value
-    write(holder, path, start + steps * one)
+    """Move a knob by steps of the wheel or of an arrow key."""
+    knobs.step(holder, PARAMETERS[path], steps, fine)
 
 
 def reset(holder: Holder, path: str) -> None:
     """A double-click on a knob: its neutral value, where it has one."""
-    spec = PARAMETERS[path]
-    if spec.neutral is not None:
-        write(holder, path, spec.neutral)
+    knobs.reset(holder, PARAMETERS[path])
 
 
 def text(holder: Holder, path: str) -> str:
     """A knob's value as it reads on its disc, without its unit."""
-    spec = PARAMETERS[path]
-    value = read(holder, path)
-    if path == "lowcut.slope":
-        # The device takes an index; which steepness each index means was
-        # not measured on the hardware, so the number carries a question mark.
-        return "%d?" % SLOPES[round(value)]
-    if spec.octaves:
-        return format_frequency(value)
-    if spec.signed:
-        return values.format_level(value, spec.digits)
-    shown = "%.*f" % (spec.digits, value)
-    return shown + spec.unit if spec.unit == ":1" else shown
+    return knobs.text(holder, PARAMETERS[path])
 
 
 def spoken(holder: Holder, path: str) -> str:
     """A knob's value with its unit, as a screen reader says it."""
-    spec = PARAMETERS[path]
-    if spec.octaves:
-        return "%d Hz" % read(holder, path)
-    shown = text(holder, path)
-    if spec.unit in ("", ":1"):
-        return shown
-    return "%s %s" % (shown, spec.unit)
-
-
-def format_frequency(freq: float) -> str:
-    """A frequency as a plot's scale writes it: 120, 2.8k, 12.5k."""
-    if freq < 1000:
-        return "%d" % round(freq)
-    shown = "%.*f" % (1 if freq >= 10000 else 2, freq / 1000.0)
-    return shown.rstrip("0").rstrip(".") + "k"
+    return knobs.spoken(holder, PARAMETERS[path])
 
 
 def switch(holder: Holder, name: str) -> None:
