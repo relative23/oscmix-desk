@@ -377,14 +377,15 @@ class Hold:
         self.level = SILENT
         self._age = 0.0
 
-    def update(self, peak: float, seconds: float) -> float:
-        """Take the next peak after ``seconds``; return the level to draw."""
+    def update(self, peak: float, seconds: float, hold: float = HOLD_SECONDS) -> float:
+        """Take the next peak after ``seconds``; return the level to draw.
+        ``hold`` is how long the highest peak stays before it falls."""
         if peak >= self.level:
             self.level = peak
             self._age = 0.0
             return self.level
         self._age += seconds
-        if self._age > HOLD_SECONDS:
+        if self._age > hold:
             self.level = max(peak, self.level - HOLD_FALL * seconds)
             if self.level < values.METER_FLOOR:
                 self.level = SILENT

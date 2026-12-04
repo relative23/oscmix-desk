@@ -57,6 +57,7 @@ export component Row inherits Rectangle {
     in property <EffectsData> effects;
     in property <[string]> reverb-types;
     in property <[string]> echo-types;
+    in property <bool> effects-window-open;
     in property <RoomData> room;
     in property <[string]> main-choices;
     in property <KnobScale> volume-scale;
@@ -239,6 +240,7 @@ export component Row inherits Rectangle {
                     data: root.effects;
                     reverb-types: root.reverb-types;
                     echo-types: root.echo-types;
+                    window-open: root.effects-window-open;
                 }
                 if root.last == "room": room-of-row := RoomPanel {
                     x: root.end;

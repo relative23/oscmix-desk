@@ -1,0 +1,115 @@
+"""What the windows over the mixer show: which of them are open, the
+effects with every value, the device's settings of the control room,
+and the preferences.
+
+Each function returns plain values for one window; the window draws
+them. Nothing here knows the toolkit.
+"""
+
+from . import controlroom, effects, knobs, values
+from .board import Board
+from .boardparts import HOLD_CHOICES, WINDOWS
+from .mixer import Channel
+from .values import SILENT
+
+#: The reverb's values a type may leave unused, by the name of the flag
+#: the window reads.
+_OPTIONAL = ("roomscale", "attack", "hold", "release", "time", "highdamp")
+
+
+def order(board: Board) -> dict[str, int]:
+    """Where each window stands: 0 while it is closed, else its place
+    from the back, so the highest number is in front."""
+    return {name: board.windows.index(name) + 1 if name in board.windows else 0
+            for name in WINDOWS}
+
+
+def _knob(holder: object, spec: knobs.Parameter, path: str, name: str,
+          caption: str) -> dict[str, object]:
+    return {
+        "path": path, "name": name, "caption": caption, "unit": spec.unit,
+        "text": knobs.text(holder, spec), "value": knobs.spoken(holder, spec),
+        "position": knobs.position(holder, spec),
+    }
+
+
+def effects_window(board: Board) -> dict[str, object]:
+    """The effects window: every value of the reverb and of the echo. A
+    value the reverb's type does not use is told, so its knob can wait."""
+    mixer = board.mixer
+    reverb, echo = mixer.reverb, mixer.echo
+    view: dict[str, object] = {
+        "reverb_on": reverb.on,
+        "reverb_type": reverb.kind,
+        "reverb_at": _at(effects.REVERB_TYPES, reverb.kind),
+        "echo_on": echo.on,
+        "echo_type": echo.kind,
+        "echo_at": _at(effects.ECHO_TYPES, echo.kind),
+        "echo_highcut": echo.highcut,
+        "echo_highcut_at": _at(effects.ECHO_HIGHCUTS, echo.highcut),
+    }
+    for path, spec in effects.PARAMETERS.items():
+        view[path.replace(".", "_")] = _knob(mixer, spec, path, effects.name(path),
+                                             effects.caption(path))
+    for field in _OPTIONAL:
+        view["uses_" + field] = effects.uses(reverb.kind, field)
+    return view
+
+
+def _at(choices: tuple[str, ...], chosen: str) -> int:
+    return choices.index(chosen) if chosen in choices else -1
+
+
+def fx_levels(board: Board, row: str) -> list[dict[str, object]]:
+    """The channels of a row whose FX send or return is on, each with its
+    level: the inputs that feed the effects, the outputs that take them
+    back."""
+    return [{"name": channel.name, "text": values.format_level(channel.settings.fx),
+             "position": (channel.settings.fx + 65.0) / 65.0}
+            for channel in board.mixer.row(row) if channel.settings.fx != SILENT]
+
+
+def device_window(board: Board) -> dict[str, object]:
+    """The device window: the control room's settings that describe the
+    room. Its switches are the keys of the control room panel once more."""
+    mixer = board.mixer
+    room = mixer.room
+    main = mixer.main_out()
+    view: dict[str, object] = {
+        "has_main": main is not None,
+        "main_name": _named(main),
+        "main_at": main.index if main is not None else len(mixer.row("output")),
+        "dim": room.dim,
+        "mono": room.mono,
+        "muteenable": room.muteenable,
+    }
+    for path, spec in controlroom.PARAMETERS.items():
+        view[path] = _knob(mixer, spec, path, controlroom.NAMES[path],
+                           controlroom.NAMES[path])
+    return view
+
+
+def preferences_window(board: Board) -> dict[str, object]:
+    """The preferences: how long a meter holds its peak, whether it shows
+    the RMS level, and which output carries the phones."""
+    outputs = board.mixer.row("output")
+    phones = board.mixer.room.phones
+    channel = outputs[phones] if phones is not None and 0 <= phones < len(outputs) else None
+    return {
+        "hold_at": HOLD_CHOICES.index(board.hold_seconds),
+        "show_rms": board.show_rms,
+        "phones_name": _named(channel),
+        "phones_at": channel.index if channel is not None else len(outputs),
+    }
+
+
+def hold_choices() -> list[str]:
+    """The times a meter may hold its peak, as their keys read."""
+    return ["%d s" % seconds for seconds in HOLD_CHOICES]
+
+
+def _named(channel: Channel | None) -> str:
+    """An output as a list names it: Monitors (1/2), or None."""
+    if channel is None:
+        return "None"
+    return "%s (%s)" % (channel.name, controlroom.pair(channel.index))

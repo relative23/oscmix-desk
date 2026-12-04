@@ -16,11 +16,13 @@ import { EffectsData, EffectKnobData } from "effects.slint";
 import { RoomData, VolumeData, KnobScale } from "room.slint";
 import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
 import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
+import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
 
 export { StripData, ScaleMark, Level, Desk, ToolbarData, SlotData, GroupData }
 export { KnobData, PlotMark, SettingsData, EqData, BandData, DynamicsData }
 export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCount, PlotMarks }
 export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
+export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -74,6 +76,16 @@ export component AppWindow inherits Window {
     in property <[MatrixCell]> matrix-cells;
     in property <MatrixBar> matrix-bar;
     in property <int> matrix-inputs;
+    // The windows over the mixer: which stand open and in what order,
+    // and what each of them shows.
+    in property <WindowOrder> window-order;
+    in property <EffectsWindowData> effects-window;
+    in property <[string]> echo-highcuts;
+    in property <[FxLevel]> fx-sends;
+    in property <[FxLevel]> fx-returns;
+    in property <DeviceData> device-window;
+    in property <PreferencesData> preferences-window;
+    in property <[string]> hold-choices;
     // How far each row of the mixer is moved to the left: kept here, so
     // that the rows stand where they stood after a look at the matrix.
     property <length> inputs-at;
@@ -107,6 +119,7 @@ export component AppWindow inherits Window {
             outputs: root.output-names;
             submix: root.submix;
             view: root.view;
+            windows: root.window-order;
         }
         HorizontalLayout {
             vertical-stretch: 1;
@@ -159,6 +172,7 @@ export component AppWindow inherits Window {
                     effects: root.effects;
                     reverb-types: root.reverb-types;
                     echo-types: root.echo-types;
+                    effects-window-open: root.window-order.effects > 0;
                 }
                 third := Row {
                     title: "Outputs";
@@ -210,5 +224,24 @@ export component AppWindow inherits Window {
                 two-rows: root.two-rows;
             }
         }
+    }
+
+    // The windows stand over everything below the toolbar.
+    WindowLayer {
+        x: 0;
+        y: bar.height;
+        width: root.width;
+        height: root.height - bar.height;
+        order: root.window-order;
+        effects: root.effects-window;
+        reverb-types: root.reverb-types;
+        echo-types: root.echo-types;
+        echo-highcuts: root.echo-highcuts;
+        sends: root.fx-sends;
+        returns: root.fx-returns;
+        device: root.device-window;
+        preferences: root.preferences-window;
+        outputs: root.main-choices;
+        hold-choices: root.hold-choices;
     }
 }

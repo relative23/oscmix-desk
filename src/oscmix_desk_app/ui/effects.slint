@@ -39,18 +39,20 @@ export struct EffectsData {
     echo-volume: EffectKnobData,
 }
 
-// A knob of an effect in its cell of a grid three wide. An effect's
-// value has no neutral one to return to, so a double-click does nothing.
-component EffectKnob inherits Knob {
+// A knob of an effect in its cell of a grid, three wide in the panel.
+// An effect's value has no neutral one to return to, so a double-click
+// does nothing.
+export component EffectKnob inherits Knob {
     in property <EffectKnobData> data;
     in property <int> cell;
+    in property <int> columns: 3;
     in property <length> column;
     in property <length> pitch;
     // The caption names the unit where the column has room for it.
     in property <bool> with-unit;
 
-    x: Math.mod(root.cell, 3) * root.column + (root.column - self.width) / 2;
-    y: Math.floor(root.cell / 3) * root.pitch;
+    x: Math.mod(root.cell, root.columns) * root.column + (root.column - self.width) / 2;
+    y: Math.floor(root.cell / root.columns) * root.pitch;
     position: root.data.position;
     text: root.data.text;
     value: root.data.value;
@@ -114,6 +116,8 @@ export component EffectsPanel inherits Panel {
     in property <EffectsData> data;
     in property <[string]> reverb-types;
     in property <[string]> echo-types;
+    // The window with every value of both effects stands open.
+    in property <bool> window-open;
 
     property <length> room: PanelSize.room(self.height);
     property <length> inner: self.width - 18px;
@@ -131,6 +135,10 @@ export component EffectsPanel inherits Panel {
 
     title: "Effects";
     fixed: true;
+    more: "Edit\u{2026}";
+    more-name: "Every value of the effects";
+    more-open: root.window-open;
+    more-pressed => { Desk.window-toggled("effects"); }
 
     EffectHead {
         x: 0;

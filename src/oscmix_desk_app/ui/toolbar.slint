@@ -6,6 +6,7 @@ import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
 import { ActionKey } from "key.slint";
 import { Chooser } from "chooser.slint";
+import { WindowOrder } from "windows.slint";
 
 export struct ToolbarData {
     can-undo: bool,
@@ -80,6 +81,8 @@ export component Toolbar inherits Rectangle {
     in property <int> submix;
     // What stands left of the side column: "mixer" or "matrix".
     in property <string> view;
+    // Which windows stand open over the mixer.
+    in property <WindowOrder> windows;
 
     height: 38px;
     background: @linear-gradient(180deg, Theme.chrome 0%, Theme.chrome-low 100%);
@@ -90,6 +93,44 @@ export component Toolbar inherits Rectangle {
         y: parent.height - 1px;
         height: 1px;
         background: Theme.edge;
+    }
+
+    // The windows, at the right end: a key opens one and closes it.
+    HorizontalLayout {
+        padding-right: 10px;
+        spacing: 4px;
+        alignment: end;
+
+        VerticalLayout {
+            alignment: center;
+
+            ActionKey {
+                text: "Effects";
+                name: "Effects window";
+                active: root.windows.effects > 0;
+                pressed => { Desk.window-toggled("effects"); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+
+            ActionKey {
+                text: "Device";
+                name: "Device window";
+                active: root.windows.device > 0;
+                pressed => { Desk.window-toggled("device"); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+
+            ActionKey {
+                text: "Preferences";
+                name: "Preferences window";
+                active: root.windows.preferences > 0;
+                pressed => { Desk.window-toggled("preferences"); }
+            }
+        }
     }
 
     HorizontalLayout {

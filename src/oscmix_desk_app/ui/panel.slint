@@ -4,6 +4,7 @@
 
 import { Theme } from "tokens.slint";
 import { Knob } from "knob.slint";
+import { ActionKey } from "key.slint";
 import { Chooser } from "chooser.slint";
 import { Desk } from "actions.slint";
 
@@ -40,6 +41,7 @@ export component Switch inherits Rectangle {
     in property <bool> on;
     in property <string> name;
     in property <color> lit: Theme.accent;
+    in property <bool> enabled: true;
 
     callback pressed();
 
@@ -53,9 +55,12 @@ export component Switch inherits Rectangle {
     accessible-label: root.name;
     accessible-checkable: true;
     accessible-checked: root.on;
+    accessible-enabled: root.enabled;
     accessible-action-default => { root.pressed(); }
 
     scope := FocusScope {
+        enabled: root.enabled;
+
         key-pressed(event) => {
             if (event.text == " " || event.text == Key.Return) {
                 root.pressed();
@@ -78,6 +83,7 @@ export component Switch inherits Rectangle {
         }
 
         touch := TouchArea {
+            enabled: root.enabled;
             clicked => {
                 scope.focus();
                 root.pressed();
@@ -128,7 +134,7 @@ export component RowLabel inherits Text {
 }
 
 // A small key in a panel's head that shows a drawn sign.
-component HeadKey inherits Rectangle {
+export component HeadKey inherits Rectangle {
     in property <string> name;
     in property <string> sign;
 
@@ -192,10 +198,16 @@ export component Panel inherits Rectangle {
     // A panel that belongs to a row, not to a strip: it stays where it
     // is and has no key that closes it.
     in property <bool> fixed;
+    // A key in the head that opens more of what the panel holds: its
+    // word, its name, and whether what it opens stands open.
+    in property <string> more;
+    in property <string> more-name;
+    in property <bool> more-open;
 
     callback switched();
     callback chosen(int);
     callback closed();
+    callback more-pressed();
 
     border-radius: 7px;
     border-width: 1px;
@@ -255,6 +267,19 @@ export component Panel inherits Rectangle {
             }
             Rectangle {
                 horizontal-stretch: 1;
+            }
+            if root.more != "": VerticalLayout {
+                alignment: center;
+                padding-right: 3px;
+
+                ActionKey {
+                    height: 19px;
+                    text: root.more;
+                    name: root.more-name;
+                    text-size: 10.5px;
+                    active: root.more-open;
+                    pressed => { root.more-pressed(); }
+                }
             }
             if !root.fixed: VerticalLayout {
                 alignment: center;

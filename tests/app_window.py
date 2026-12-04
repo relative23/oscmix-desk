@@ -166,7 +166,8 @@ class Window:
         One read of the tree stops at 1000 elements and the window has
         more, so the tree is read where its parts begin: the toolbar, the
         side column, each row (the row alone), each strip and each panel
-        of a row, and the parts of the matrix while it is shown.
+        of a row, the parts of the matrix while it is shown, and each
+        window that stands open over the mixer.
         """
         elements: list[Element] = []
         for name, limit in (("AppWindow::bar", 1000), ("AppWindow::side", 1000),
@@ -176,13 +177,19 @@ class Window:
                             ("Row::dynamics-of-row", 1000), ("Row::effects-of-row", 1000),
                             ("Row::room-of-row", 1000), ("AppWindow::matrix", 1),
                             ("MatrixView::bar", 1000), ("MatrixView::heads", 1000),
-                            ("MatrixView::sources", 1000), ("MatrixView::cells", 1000)):
+                            ("MatrixView::sources", 1000), ("MatrixView::cells", 1000),
+                            ("WindowLayer::effects-window", 1000),
+                            ("WindowLayer::device-window", 1000),
+                            ("WindowLayer::preferences-window", 1000)):
             for handle in self._part(name):
                 tree = self._tool("get_element_tree", elementHandle=handle, maxElements=limit)
                 entries = tree.get("elements") or []
                 assert isinstance(entries, list)
                 assert not (limit > 1 and tree.get("truncated")), "%s has too many elements" % name
                 elements += [_element(entry.get("handle") or {}, entry) for entry in entries]
+        # An element without a role is nobody's to find: a word beside a
+        # control, which the control itself carries as its name.
+        elements = [element for element in elements if element.role or not element.label]
         self._known = {}
         for element in elements:
             if element.label:
@@ -199,7 +206,8 @@ class Window:
         assert isinstance(handles, list)
         unique = {(handle.get("index", "0"), handle.get("generation", "0")): handle
                   for handle in handles}
-        return [self.element(handle) for handle in unique.values()]
+        found = [self.element(handle) for handle in unique.values()]
+        return [element for element in found if element.role]
 
     def named(self, label: str) -> Element:
         """The one element with this accessible name, as it is now.
@@ -220,6 +228,21 @@ class Window:
         if not found:
             found = self._search(label)
         assert len(found) == 1, "%d elements are named %r" % (len(found), label)
+        return found[0]
+
+    def inside(self, part: Element, label: str) -> Element:
+        """The one element with this accessible name inside a part of the
+        window: for a control that stands twice, in a panel and in a
+        window over it."""
+        tree = self._tool("get_element_tree", elementHandle=part.handle, maxElements=1000)
+        entries = tree.get("elements") or []
+        assert isinstance(entries, list)
+        assert not tree.get("truncated"), "%s has too many elements" % part.label
+        found = [element for element in (_element(entry.get("handle") or {}, entry)
+                                         for entry in entries)
+                 if element.label == label and element.role]
+        assert len(found) == 1, "%d elements in %r are named %r" % (
+            len(found), part.label, label)
         return found[0]
 
     def has(self, label: str) -> bool:

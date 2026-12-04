@@ -14,9 +14,10 @@ from typing import Any
 
 import slint
 
-from . import channelviews, effects, matrixviews, panels, processing, quickviews
+from . import channelviews, effects, matrixviews, panels, processing, quickviews, windowviews
 from .board import Board
-from .mixer import ROWS, Hold, level_view, scale_marks
+from .meters import Levels, Meters
+from .mixer import ROWS, scale_marks
 
 #: The directory of the window's files; its project file names the main one.
 UI = Path(__file__).parent / "ui"
@@ -36,9 +37,6 @@ _PANELS: dict[str, tuple[str, Callable[[Board, str], list[dict[str, object]]]]] 
 }
 #: Meters are redrawn sixty times a second.
 FRAME = datetime.timedelta(milliseconds=16)
-
-#: The levels of a channel at a moment: (row, index, seconds) -> peak, rms.
-Levels = Callable[[str, int, float], tuple[float, float]]
 
 
 def shaped(view: object) -> Any:
@@ -98,22 +96,19 @@ class MixerWindow:
         self._ui = slint.load_file(UI)
         self.window: Any = self._ui.AppWindow()
         self._board = board
-        self._levels = levels
-        self._clock = clock
-        self._last = clock()
-        mixer = board.mixer
-        self._holds = {row: [Hold() for _ in mixer.row(row)] for row in ROWS}
+        self._levels = Meters(board, levels, clock)
         self.window.marks = slint.ListModel(
             [self._ui.ScaleMark(**mark) for mark in scale_marks()])
         self.window.reverb_types = slint.ListModel(list(effects.REVERB_TYPES))
         self.window.echo_types = slint.ListModel(list(effects.ECHO_TYPES))
+        self.window.echo_highcuts = slint.ListModel(list(effects.ECHO_HIGHCUTS))
+        self.window.hold_choices = slint.ListModel(windowviews.hold_choices())
         self.window.volume_scale = quickviews.volume_scale()
         self._values = Values(self.window)
         self._strips = {row: Rows(self._ui.StripData, panels.strip_views(board, row))
                         for row in ROWS}
-        self._meters = {row: Rows(self._ui.Level, [
-            level_view(*self._measure(row, index, 0.0)) for index in range(len(mixer.row(row)))])
-            for row in ROWS}
+        self._meters = {row: Rows(self._ui.Level, views)
+                        for row, views in self._levels.frame().items()}
         for row in ROWS:
             setattr(self.window, _STRIPS[row], self._strips[row].model)
             setattr(self.window, _LEVELS[row], self._meters[row].model)
@@ -136,6 +131,9 @@ class MixerWindow:
                         for part in ("heads", "lines", "cells")}
         for part, rows in self._matrix.items():
             setattr(self.window, "matrix_%s" % part, rows.model)
+        self._fx = {part: Rows(lambda **view: shaped(view), []) for part in ("sends", "returns")}
+        for part, rows in self._fx.items():
+            setattr(self.window, "fx_%s" % part, rows.model)
         self._bind()
         self._draw()
         self._timer = slint.Timer()
@@ -167,6 +165,10 @@ class MixerWindow:
             "cell_toggled": board.toggle_cell, "cell_knob_turned": board.turn_cell,
             "cell_knob_stepped": board.step_cell_knob,
             "cell_knob_reset": board.reset_cell_knob, "cell_pressed": board.press_cell,
+            "window_toggled": board.toggle_window, "window_raised": board.raise_window,
+            "window_closed": board.close_window, "room_turned": board.turn_room,
+            "room_stepped": board.step_room, "phones_picked": board.pick_phones,
+            "hold_picked": board.pick_hold,
         }
         for name, request in requests.items():
             setattr(self.window.Desk, name, self._answering(request))
@@ -202,6 +204,13 @@ class MixerWindow:
             self._values.show("matrix_bar", matrixviews.bar(board))
             self._values.show("matrix_inputs", len(board.mixer.row("input")))
         self._values.show("view", board.view)
+        if "effects" in board.windows:
+            self._values.show("effects_window", windowviews.effects_window(board))
+            self._fx["sends"].show(windowviews.fx_levels(board, "input"))
+            self._fx["returns"].show(windowviews.fx_levels(board, "output"))
+        self._values.show("device_window", windowviews.device_window(board))
+        self._values.show("preferences_window", windowviews.preferences_window(board))
+        self._values.show("window_order", windowviews.order(board))
         shown: dict[str, object] = {
             "toolbar": self._ui.ToolbarData(**panels.toolbar_view(board)),
             "submix": board.mixer.submix,
@@ -214,18 +223,10 @@ class MixerWindow:
         for name, value in shown.items():
             setattr(window, name, value)
 
-    def _measure(self, row: str, index: int, passed: float) -> tuple[float, float, float]:
-        peak, rms = self._levels(row, index, self._clock())
-        return peak, rms, self._holds[row][index].update(peak, passed)
-
     def _tick(self) -> None:
         """One frame: every meter whose picture changed is written again."""
-        now = self._clock()
-        passed, self._last = now - self._last, now
-        for row in ROWS:
-            self._meters[row].show([
-                level_view(*self._measure(row, index, passed))
-                for index in range(len(self._board.mixer.row(row)))])
+        for row, views in self._levels.frame().items():
+            self._meters[row].show(views)
 
     def open_at(self, width: int, height: int) -> None:
         """Set the size the window opens with; of no effect once it is shown."""

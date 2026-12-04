@@ -1,0 +1,197 @@
+// The device window and the preferences. The device window holds the
+// settings of the control room that describe the room; the preferences
+// hold what the app itself keeps.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Knob } from "knob.slint";
+import { Chooser } from "chooser.slint";
+import { EffectKnobData } from "effects.slint";
+import { Card, FieldLabel, Segments, SwitchRow } from "window.slint";
+
+export struct DeviceData {
+    has-main: bool,
+    main-name: string,
+    main-at: int,
+    dim: bool,
+    mono: bool,
+    muteenable: bool,
+    dimreduction: EffectKnobData,
+    recallvolume: EffectKnobData,
+}
+
+export struct PreferencesData {
+    hold-at: int,
+    show-rms: bool,
+    phones-name: string,
+    phones-at: int,
+}
+
+// A setting of the control room as a knob. It has no neutral value to
+// return to: a double-click does nothing.
+component RoomSetting inherits Knob {
+    in property <EffectKnobData> data;
+
+    position: root.data.position;
+    text: root.data.text;
+    value: root.data.value;
+    name: root.data.name;
+    caption: root.data.caption + " " + root.data.unit;
+    turned(place) => { Desk.room-turned(root.data.path, place); }
+    stepped(steps, fine) => { Desk.room-stepped(root.data.path, steps, fine); }
+    grabbed => { Desk.held(true); }
+    released => { Desk.held(false); }
+}
+
+export component DeviceContent inherits Rectangle {
+    in property <DeviceData> data;
+    in property <[string]> outputs;
+
+    out property <length> wide: 424px;
+    out property <length> high: 190px;
+
+    room := Card {
+        x: 12px;
+        y: 12px;
+        width: 400px;
+        height: 166px;
+        title: "Control room";
+
+        FieldLabel {
+            x: 0;
+            y: 0;
+            height: 22px;
+            text: "Main out";
+        }
+        Chooser {
+            x: 70px;
+            y: 0;
+            width: room.inner - 70px;
+            height: 22px;
+            name: "Main out";
+            text: root.data.main-name;
+            choices: root.outputs;
+            selected: root.data.main-at;
+            text-size: 11.5px;
+            ground: Theme.lcd;
+            chosen(choice) => { Desk.room-picked(choice); }
+        }
+        RoomSetting {
+            x: 8px;
+            y: 36px;
+            data: root.data.dimreduction;
+        }
+        RoomSetting {
+            x: 110px;
+            y: 36px;
+            data: root.data.recallvolume;
+        }
+        SwitchRow {
+            x: 226px;
+            y: 34px;
+            width: room.inner - 226px;
+            text: "Dim";
+            name: "Dim the main out";
+            on: root.data.dim;
+            enabled: root.data.has-main;
+            pressed => { Desk.room-pressed("dim"); }
+        }
+        SwitchRow {
+            x: 226px;
+            y: 58px;
+            width: room.inner - 226px;
+            text: "Mono";
+            name: "Main out in mono";
+            on: root.data.mono;
+            enabled: root.data.has-main;
+            pressed => { Desk.room-pressed("mono"); }
+        }
+        SwitchRow {
+            x: 226px;
+            y: 82px;
+            width: room.inner - 226px;
+            text: "Mute enable";
+            on: root.data.muteenable;
+            pressed => { Desk.room-pressed("muteenable"); }
+        }
+    }
+}
+
+export component PreferencesContent inherits Rectangle {
+    in property <PreferencesData> data;
+    in property <[string]> outputs;
+    in property <[string]> hold-choices;
+
+    out property <length> wide: 440px;
+    out property <length> high: 264px;
+
+    meters := Card {
+        x: 12px;
+        y: 12px;
+        width: 416px;
+        height: 112px;
+        title: "Meters";
+
+        FieldLabel {
+            x: 0;
+            y: 0;
+            height: 24px;
+            text: "Peak hold";
+        }
+        Segments {
+            x: meters.inner - self.width;
+            y: 0;
+            width: 232px;
+            name: "Peak hold";
+            choices: root.hold-choices;
+            selected: root.data.hold-at;
+            chosen(choice) => { Desk.hold-picked(choice); }
+        }
+        SwitchRow {
+            x: 0;
+            y: 34px;
+            width: meters.inner;
+            text: "Show the RMS level with the peak";
+            name: "Show the RMS level with the peak";
+            on: root.data.show-rms;
+            pressed => { Desk.option-pressed("rms"); }
+        }
+    }
+
+    phones := Card {
+        x: 12px;
+        y: 136px;
+        width: 416px;
+        height: 116px;
+        title: "Control room";
+
+        FieldLabel {
+            x: 0;
+            y: 0;
+            height: 22px;
+            text: "Phones output";
+        }
+        Chooser {
+            x: phones.inner - self.width;
+            y: 0;
+            width: 232px;
+            height: 22px;
+            name: "Phones output";
+            text: root.data.phones-name;
+            choices: root.outputs;
+            selected: root.data.phones-at;
+            text-size: 11.5px;
+            ground: Theme.lcd;
+            chosen(choice) => { Desk.phones-picked(choice); }
+        }
+        Text {
+            x: 0;
+            y: 30px;
+            width: phones.inner;
+            text: "The interface has no setting for the phones. This app keeps which output carries them.";
+            color: Theme.fg-3;
+            font-size: 10.5px;
+            wrap: word-wrap;
+        }
+    }
+}

@@ -11,6 +11,7 @@ the interface has no such setting. Nothing here knows the toolkit.
 from dataclasses import dataclass, replace
 from typing import Protocol
 
+from .knobs import Parameter
 from .values import FADER_FLOOR
 
 
@@ -43,6 +44,19 @@ class Holder(Protocol):
 SWITCHES = {"dim": "Dim", "mono": "Main mono", "muteenable": "Mute enable"}
 
 
+#: The two settings a knob sets: how far Dim reduces, and the volume
+#: Recall returns to. Both end at 0 dB, as the service declares them: a
+#: reduction and a volume to come back to, never a boost.
+PARAMETERS = {
+    "dimreduction": Parameter("room", "dimreduction", FADER_FLOOR, 0.0, 0.1, "dB", 1,
+                              signed=True),
+    "recallvolume": Parameter("room", "recallvolume", FADER_FLOOR, 0.0, 0.1, "dB", 1,
+                              signed=True),
+}
+#: What each of them is called.
+NAMES = {"dimreduction": "Dim reduction", "recallvolume": "Recall volume"}
+
+
 def switch(holder: Holder, key: str) -> None:
     """Press a switch of the control room: on becomes off and off on."""
     if key not in SWITCHES:
@@ -53,6 +67,11 @@ def switch(holder: Holder, key: str) -> None:
 def choose_main(holder: Holder, output: int | None) -> None:
     """Make an output the main out, or none of them."""
     holder.room = replace(holder.room, mainout=output)
+
+
+def choose_phones(holder: Holder, output: int | None) -> None:
+    """Say which output carries the phones, or none of them."""
+    holder.room = replace(holder.room, phones=output)
 
 
 def pair(index: int) -> str:

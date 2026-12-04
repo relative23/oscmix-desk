@@ -1,0 +1,87 @@
+// The windows over the mixer: the effects, the device and the
+// preferences. Each stands in front of those that were opened or
+// pressed before it.
+
+import { Desk } from "actions.slint";
+import { InnerWindow } from "window.slint";
+import { EffectsContent, EffectsWindowData, FxLevel } from "effectswindow.slint";
+import { DeviceContent, DeviceData, PreferencesContent, PreferencesData } from "settingswindows.slint";
+
+export { EffectsWindowData, FxLevel, DeviceData, PreferencesData }
+
+// Where each window stands: 0 while it is closed, else its place from
+// the back.
+export struct WindowOrder { effects: int, device: int, preferences: int }
+
+export component WindowLayer inherits Rectangle {
+    in property <WindowOrder> order;
+    in property <EffectsWindowData> effects;
+    in property <[string]> reverb-types;
+    in property <[string]> echo-types;
+    in property <[string]> echo-highcuts;
+    in property <[FxLevel]> sends;
+    in property <[FxLevel]> returns;
+    in property <DeviceData> device;
+    in property <PreferencesData> preferences;
+    // The outputs a list of the control room offers, and none as the last.
+    in property <[string]> outputs;
+    in property <[string]> hold-choices;
+
+    property <int> front: max(self.order.effects, max(self.order.device, self.order.preferences));
+
+    if root.order.effects > 0: effects-window := InnerWindow {
+        z: root.order.effects;
+        title: "Effects: reverb and echo";
+        front: root.order.effects == root.front;
+        content-width: effects-content.wide;
+        content-height: effects-content.high;
+        room-width: root.width;
+        room-height: root.height;
+        closed => { Desk.window-closed("effects"); }
+        raised => { Desk.window-raised("effects"); }
+
+        effects-content := EffectsContent {
+            data: root.effects;
+            reverb-types: root.reverb-types;
+            echo-types: root.echo-types;
+            echo-highcuts: root.echo-highcuts;
+            sends: root.sends;
+            returns: root.returns;
+        }
+    }
+    if root.order.device > 0: device-window := InnerWindow {
+        z: root.order.device;
+        title: "Device";
+        number: 1;
+        front: root.order.device == root.front;
+        content-width: device-content.wide;
+        content-height: device-content.high;
+        room-width: root.width;
+        room-height: root.height;
+        closed => { Desk.window-closed("device"); }
+        raised => { Desk.window-raised("device"); }
+
+        device-content := DeviceContent {
+            data: root.device;
+            outputs: root.outputs;
+        }
+    }
+    if root.order.preferences > 0: preferences-window := InnerWindow {
+        z: root.order.preferences;
+        title: "Preferences";
+        number: 2;
+        front: root.order.preferences == root.front;
+        content-width: preferences-content.wide;
+        content-height: preferences-content.high;
+        room-width: root.width;
+        room-height: root.height;
+        closed => { Desk.window-closed("preferences"); }
+        raised => { Desk.window-raised("preferences"); }
+
+        preferences-content := PreferencesContent {
+            data: root.preferences;
+            outputs: root.outputs;
+            hold-choices: root.hold-choices;
+        }
+    }
+}

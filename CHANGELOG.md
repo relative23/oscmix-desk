@@ -57,6 +57,15 @@
   the mixer. A cell and a fader show the same send; a fader group ties faders in the
   mixer and does not reach into the matrix. A row of the mixer that was moved sideways
   stands where it stood after a look at the matrix.
+- Windows over the mixer, opened by keys at the right end of the toolbar and moved by
+  their title: a press brings a window to the front, and its key brings it there when it
+  lies under another. The effects window holds every value of the reverb and the echo
+  (the Edit key of the effects panel opens it too); a value the reverb's type does not
+  use keeps its place and waits dimmed, and two lists show which inputs send to the
+  effects and which outputs take them back. The device window holds the control room's
+  settings: the main out, how far Dim reduces and the volume Recall returns to. The
+  preferences hold how long a meter holds its peak (1, 2, 5 or 10 seconds), the RMS bars,
+  and which output carries the phones. The preferences last for the session so far.
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).

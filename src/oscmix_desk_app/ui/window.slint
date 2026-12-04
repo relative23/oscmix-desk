@@ -1,0 +1,275 @@
+// A window over the mixer and what its content is built from: the frame
+// with a title to move it by and a key that closes it, a card, a row of
+// keys of which one is chosen, and a switch with its word.
+
+import { Theme } from "tokens.slint";
+import { ActionKey } from "key.slint";
+import { HeadKey, Switch } from "panel.slint";
+
+export component InnerWindow inherits Rectangle {
+    in property <string> title;
+    // The size of what the window holds, below its title.
+    in property <length> content-width;
+    in property <length> content-height;
+    // The room the window may move in, and its number among the windows:
+    // each first stands a little further down and to the right.
+    in property <length> room-width;
+    in property <length> room-height;
+    in property <int> number;
+    // The window that stands in front of the others.
+    in property <bool> front;
+
+    callback closed();
+    callback raised();
+
+    property <length> bar: 32px;
+    // A hand has moved the window: from then on it stays where it was put.
+    property <bool> moved;
+
+    // Put the window at a place, as far as its title stays in reach: all
+    // of the title's height, and 120 px of its width.
+    function settle(left: length, top: length) {
+        root.x = clamp(left, 120px - root.width, root.room-width - 120px);
+        root.y = clamp(top, 0px, max(0px, root.room-height - root.bar));
+    }
+
+    width: self.content-width + 2px;
+    height: self.content-height + self.bar + 2px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: root.front ? Theme.accent.mix(Theme.edge, 0.45) : Theme.edge;
+    background: Theme.ground;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 10px;
+    drop-shadow-blur: 28px;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    accessible-description: root.front ? "in front" : "";
+
+    // Where the window first stands: in the middle of its room, a
+    // little further down and to the right for each window before it,
+    // and wholly inside the room where the room is large enough.
+    function place() {
+        root.settle(
+            clamp((root.room-width - root.width) / 2 + (root.number - 1) * 48px, 0px, max(0px, root.room-width - root.width)),
+            clamp(34px + root.number * 40px, 0px, max(0px, root.room-height - root.height)));
+    }
+    // When its room changes, a window that was never moved finds its
+    // middle again; one that was moved only stays in reach.
+    function follow() {
+        if (root.moved) {
+            root.settle(root.x, root.y);
+        } else {
+            root.place();
+        }
+    }
+
+    init => {
+        root.place();
+    }
+    changed room-width => {
+        root.follow();
+    }
+    changed room-height => {
+        root.follow();
+    }
+
+    // A press beside the controls brings the window to the front, and
+    // neither it nor the wheel reaches what lies below.
+    TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.raised();
+            }
+        }
+        scroll-event(event) => {
+            return accept;
+        }
+    }
+
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: root.bar;
+        border-top-left-radius: 9px;
+        border-top-right-radius: 9px;
+        background: @linear-gradient(180deg, Theme.chrome 0%, Theme.chrome-low 100%);
+
+        // The title is the window's handle, and is told as that.
+        Text {
+            text: root.title;
+            color: root.front ? Theme.fg : Theme.fg-3;
+            font-size: 12.5px;
+            font-weight: Theme.weight-value;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-label: root.title + " title bar";
+        }
+
+        TouchArea {
+            mouse-cursor: move;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.raised();
+                }
+            }
+            moved => {
+                root.moved = true;
+                root.settle(root.x + self.mouse-x - self.pressed-x, root.y + self.mouse-y - self.pressed-y);
+            }
+        }
+
+        HeadKey {
+            x: parent.width - self.width - 6px;
+            y: (parent.height - self.height) / 2;
+            name: "Close " + root.title;
+            sign: "M 6 6 L 18 18 M 18 6 L 6 18";
+            pressed => { root.closed(); }
+        }
+    }
+    Rectangle {
+        x: 1px;
+        y: root.bar + 1px;
+        width: parent.width - 2px;
+        height: 1px;
+        background: Theme.edge;
+    }
+    Rectangle {
+        x: 1px;
+        y: root.bar + 1px;
+        width: root.content-width;
+        height: root.content-height;
+
+        @children
+    }
+}
+
+// A card of a window: a title, the switch of what it holds where it has
+// one, and its content below a line.
+export component Card inherits Rectangle {
+    in property <string> title;
+    in property <bool> has-switch;
+    in property <bool> on;
+
+    callback switched();
+
+    // The room the content has.
+    out property <length> inner: self.width - 24px;
+
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: @linear-gradient(180deg, Theme.panel 0%, Theme.panel-low 100%);
+    accessible-role: groupbox;
+    accessible-label: root.title;
+
+    Rectangle {
+        x: 12px;
+        y: 11px;
+        width: 3px;
+        height: 14px;
+        border-radius: 1.5px;
+        background: Theme.accent;
+    }
+    Text {
+        x: 22px;
+        y: 0;
+        height: 36px;
+        text: root.title;
+        color: Theme.fg;
+        font-size: 12.5px;
+        font-weight: Theme.weight-value;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    if root.has-switch: Switch {
+        x: parent.width - self.width - 12px;
+        y: 10px;
+        on: root.on;
+        name: root.title + " on";
+        pressed => { root.switched(); }
+    }
+    Rectangle {
+        x: 12px;
+        y: 36px;
+        width: parent.width - 24px;
+        height: 1px;
+        background: Theme.edge;
+    }
+    Rectangle {
+        x: 12px;
+        y: 46px;
+        width: root.inner;
+        height: parent.height - 58px;
+
+        @children
+    }
+}
+
+// The word before a control of a card.
+export component FieldLabel inherits Text {
+    color: Theme.fg-2;
+    font-size: 11.5px;
+    font-weight: Theme.weight-label;
+    vertical-alignment: center;
+    accessible-role: none;
+}
+
+// Keys side by side of which one is chosen.
+export component Segments inherits Rectangle {
+    in property <string> name;
+    in property <[string]> choices;
+    in property <int> selected;
+
+    callback chosen(int);
+
+    property <length> key: (self.width - (self.choices.length - 1) * 1px) / max(1, self.choices.length);
+
+    height: 24px;
+    accessible-role: groupbox;
+    accessible-label: root.name;
+
+    for choice[index] in root.choices: ActionKey {
+        x: index * (root.key + 1px);
+        y: 0;
+        width: root.key;
+        height: root.height;
+        text: choice;
+        name: root.name + " " + choice;
+        active: index == root.selected;
+        pressed => { root.chosen(index); }
+    }
+}
+
+// A switch with what it switches written beside it.
+export component SwitchRow inherits Rectangle {
+    in property <string> text;
+    in property <string> name;
+    in property <bool> on;
+    in property <bool> enabled: true;
+
+    callback pressed();
+
+    height: 20px;
+    opacity: root.enabled ? 1 : 0.45;
+
+    Switch {
+        x: 0;
+        y: (parent.height - self.height) / 2;
+        on: root.on;
+        name: root.name != "" ? root.name : root.text;
+        enabled: root.enabled;
+        pressed => { root.pressed(); }
+    }
+    Text {
+        x: 38px;
+        height: parent.height;
+        text: root.text;
+        color: Theme.fg;
+        font-size: 11.5px;
+        font-weight: Theme.weight-label;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}

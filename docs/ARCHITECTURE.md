@@ -314,8 +314,10 @@ window shows example data and does not talk to the service or the interface yet.
   and the wording of numbers; `mixer.py` holds the channels, their sends to every output and
   what a control may ask of them, and says how a strip reads afterwards. `board.py` is the
   one object the window talks to: the mixer with its history (`history.py`: undo and redo,
-  one step per gesture), groups, snapshots, layouts and view options. `panels.py` says what
-  the toolbar and the side column show. The window's files (`ui/*.slint`) draw that
+  one step per gesture), groups, snapshots, layouts and view options; what a hand asks of
+  the effects, the control room, the matrix and the windows is written in `boardparts.py`,
+  as classes the board inherits from. `panels.py` says what the toolbar and the side column
+  show, and `meters.py` what every meter shows frame by frame, with its held peak. The window's files (`ui/*.slint`) draw that
   and ask for changes through one global (`ui/actions.slint`); they change nothing
   themselves. Colours and measures live in `ui/tokens.slint` alone.
 - **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
@@ -345,6 +347,13 @@ window shows example data and does not talk to the service or the interface yet.
   the strips show those to the output the mix is made for. The window draws the cells from
   one list, line after line, and one area takes the pointer for all of them, so a cell stays
   the same element while its value changes.
+- **The windows.** The effects, the device and the preferences open as windows inside the
+  main window (`ui/window.slint`, `ui/windows.slint`), over everything below the toolbar.
+  The board keeps which of them are open and in what order; where a window stands is the
+  window's own business. `windowviews.py` says what each shows. A control that stands in a
+  panel and in a window is the same value twice, with the same name. What the preferences
+  hold is no part of the mix and no step of the history, except the output of the phones,
+  which belongs to the control room.
 - **Starting.** `startup.py` settles the display before the toolkit is loaded: without a
   Wayland or X11 display Slint would draw straight on the console's screen, so the app
   refuses to start there and names its window backend.

@@ -32,20 +32,23 @@ ALLOWED = {
     "knobs": {"values"},
     "processing": {"curves", "knobs", "values"},
     "effects": {"knobs"},
-    "controlroom": {"values"},
+    "controlroom": {"knobs", "values"},
     "handles": {"curves", "processing"},
     "mixer": {"controlroom", "effects", "processing", "values"},
     "history": {"mixer"},
     "matrix": {"mixer", "values"},
-    "board": {"controlroom", "effects", "handles", "history", "knobs", "matrix", "mixer",
-              "processing", "values"},
+    "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer"},
+    "board": {"boardparts", "handles", "history", "mixer", "processing", "values"},
+    "meters": {"board", "mixer"},
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
     "quickviews": {"board", "controlroom", "effects", "knobs", "mixer", "values"},
     "matrixviews": {"board", "controlroom", "matrix", "mixer", "values"},
+    "windowviews": {"board", "boardparts", "controlroom", "effects", "knobs", "mixer",
+                    "values"},
     "panels": {"board", "channelviews", "mixer", "quickviews"},
     "demo": {"board", "controlroom", "curves", "effects", "mixer", "processing", "values"},
-    "adapter": {"board", "channelviews", "effects", "matrixviews", "mixer", "panels",
-                "processing", "quickviews"},
+    "adapter": {"board", "channelviews", "effects", "matrixviews", "meters", "mixer",
+                "panels", "processing", "quickviews", "windowviews"},
     "__main__": {"adapter", "demo", "startup"},
 }
 
@@ -115,10 +118,11 @@ def slint_files() -> list[Path]:
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
         "actions.slint", "app.slint", "cellbar.slint", "chooser.slint", "dynamics.slint",
-        "effects.slint", "eq.slint", "eqplot.slint", "fader.slint", "key.slint", "knob.slint",
-        "matrix.slint", "meter.slint", "panel.slint", "plot.slint", "room.slint",
-        "row.slint", "settings.slint", "sidebar.slint", "strip.slint", "tokens.slint",
-        "toolbar.slint", "transfer.slint"]
+        "effects.slint", "effectswindow.slint", "eq.slint", "eqplot.slint", "fader.slint",
+        "key.slint", "knob.slint", "matrix.slint", "meter.slint", "panel.slint", "plot.slint",
+        "room.slint", "row.slint", "settings.slint", "settingswindows.slint", "sidebar.slint",
+        "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint", "window.slint",
+        "windows.slint"]
     assert (UI / "slint-project.json").is_file()
 
 

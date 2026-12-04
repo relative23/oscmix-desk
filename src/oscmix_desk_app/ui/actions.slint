@@ -72,6 +72,20 @@ export global Desk {
     callback room-pressed(key: string);
     callback room-picked(choice: int);
 
+    // The windows over the mixer ("effects", "device", "preferences"): a
+    // key opens one or closes it, a press on one brings it to the front.
+    callback window-toggled(name: string);
+    callback window-raised(name: string);
+    callback window-closed(name: string);
+    // The control room's settings in the device window ("dimreduction",
+    // "recallvolume"), and the lists of the preferences: the output of
+    // the phones (the last choice is none) and how long a meter holds
+    // its peak.
+    callback room-turned(knob: string, place: float);
+    callback room-stepped(knob: string, steps: int, fine: bool);
+    callback phones-picked(choice: int);
+    callback hold-picked(choice: int);
+
     // What stands left of the side column: "mixer" or "matrix".
     callback view-chosen(view: string);
     // The matrix. A cell is named by its line (the inputs, then the

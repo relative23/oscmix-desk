@@ -1,6 +1,7 @@
 """Everything around the mixer that the window shows and a hand can use:
 undo and redo, the output the mix is made for, groups, snapshots,
-layouts, the effects, the control room and the view options.
+layouts and the view options. The effects, the control room, the matrix
+and the windows are parts of it, written in ``boardparts``.
 
 The board is the one object the window talks to. Every request ends in a
 method here; what changed the mix becomes one step of the history, so it
@@ -12,7 +13,14 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import controlroom, effects, handles, knobs, matrix, processing, values
+from . import handles, processing, values
+from .boardparts import (
+    HOLD_CHOICES,
+    EffectRequests,
+    MatrixRequests,
+    RoomRequests,
+    WindowRequests,
+)
 from .history import History
 from .mixer import KEYS, Channel, Mixer, State
 from .values import SILENT
@@ -24,8 +32,6 @@ SNAPSHOT_NAMES = ("Tracking", "Mixing", "Podcast", "Snapshot 4", "Snapshot 5",
 LAYOUT_NAMES = ("All channels", "Tracking", "Podcast", "Layout 4", "Layout 5", "Layout 6")
 #: The panels that open beside a strip, in the order they stand.
 PANELS = ("settings", "eq", "dynamics")
-#: What the window shows left of the side column.
-VIEWS = ("mixer", "matrix")
 
 Member = tuple[str, int]
 
@@ -57,8 +63,13 @@ class Groups:
         return found
 
 
-class Board:
-    """The mixer with its history, groups, snapshots, layouts and options."""
+class Board(EffectRequests, RoomRequests, MatrixRequests, WindowRequests):
+    """The mixer with its history, groups, snapshots, layouts and options.
+
+    What a hand asks of the effects, the control room, the matrix and the
+    windows is written in ``boardparts``; the board gives those parts the
+    mixer and the step of the history.
+    """
 
     def __init__(self, mixer: Mixer, clock: Callable[[], float] = time.monotonic) -> None:
         self.mixer = mixer
@@ -77,8 +88,9 @@ class Board:
         #: The channel whose phantom power waits for a yes or a no.
         self.confirming: Member | None = None
         self.view = "mixer"
-        #: The cell of the matrix that is chosen, once one was.
-        self.cell: matrix.Cell | None = None
+        self.cell = None
+        self.windows = []
+        self.hold_seconds = HOLD_CHOICES[1]
         self._base: State | None = None
 
     # -- the mix, one step of the history per change --------------------
@@ -215,105 +227,6 @@ class Board:
             channel.phantom = not channel.phantom
         self.confirming = None
 
-    # -- the effects and the control room ----------------------------------
-
-    def turn_effect(self, knob: str, place: float) -> None:
-        spec = _effect(knob)
-        self._step(effects.name(knob), ("effect", knob),
-                   lambda: knobs.turn(self.mixer, spec, place))
-
-    def step_effect(self, knob: str, steps: int, fine: bool) -> None:
-        spec = _effect(knob)
-        self._step(effects.name(knob), ("effect", knob),
-                   lambda: knobs.step(self.mixer, spec, steps, fine))
-
-    def switch_effect(self, effect: str) -> None:
-        self._step(effects.name(effect), None, lambda: effects.switch(self.mixer, effect))
-
-    def pick_effect(self, what: str, choice: int) -> None:
-        """Take one of an effect's lists: a type, the echo's high cut."""
-        self._step(effects.name(what), None,
-                   lambda: effects.choose(self.mixer, what, choice))
-
-    def press_room(self, key: str) -> None:
-        """A key of the control room. Recall is no switch: it sets the main
-        out to the recall volume, and the faders grouped with it follow."""
-        if key != "recall":
-            self._step(controlroom.SWITCHES.get(key, key), None,
-                       lambda: controlroom.switch(self.mixer, key))
-            return
-        main = self.mixer.main_out()
-        if main is not None:
-            self._step("Recall %s volume" % main.name, None,
-                       lambda: self._set_fader(main, self.mixer.room.recallvolume))
-
-    def pick_main(self, choice: int) -> None:
-        """Make an output the main out; the choice after the last output
-        is none of them."""
-        outputs = len(self.mixer.row("output"))
-        self._step("Main out", None, lambda: controlroom.choose_main(
-            self.mixer, choice if 0 <= choice < outputs else None))
-
-    # -- the matrix: every send in a cell of its own -------------------------
-
-    def show(self, view: str) -> None:
-        """Show the mixer or the matrix."""
-        if view not in VIEWS:
-            raise ValueError("no such view: %s" % view)
-        self.view = view
-
-    def choose_column(self, column: int) -> None:
-        """A click on a column's head: make the mix for that output and
-        show it in the mixer."""
-        self.mixer.mix_for(column)
-        self.view = "mixer"
-
-    def chosen_cell(self) -> matrix.Cell | None:
-        """The cell the bar above the matrix shows: the one that was
-        chosen, or the first source's send to the output mixed for."""
-        if self.cell is None and matrix.sources(self.mixer) and self.mixer.row("output"):
-            return matrix.at(self.mixer, 0, self.mixer.submix)
-        return self.cell
-
-    def choose_cell(self, line: int, column: int) -> None:
-        self.cell = matrix.at(self.mixer, line, column)
-
-    def step_cell(self, line: int, column: int, steps: int) -> None:
-        """The wheel on a cell: it becomes the chosen one and moves."""
-        self.choose_cell(line, column)
-        self._cell_step("level", lambda cell: matrix.step(self.mixer, cell, steps), joins=True)
-
-    def toggle_cell(self, line: int, column: int) -> None:
-        """A double-click on a cell: 0 dB where it was off, off otherwise."""
-        self.choose_cell(line, column)
-        self._cell_step("level", lambda cell: matrix.toggle(self.mixer, cell))
-
-    def turn_cell(self, knob: str, place: float) -> None:
-        self._cell_step(knob, lambda cell: matrix.turn(self.mixer, cell, knob, place),
-                        joins=True)
-
-    def step_cell_knob(self, knob: str, steps: int, fine: bool) -> None:
-        self._cell_step(knob, lambda cell: matrix.step_knob(self.mixer, cell, knob, steps, fine),
-                        joins=True)
-
-    def reset_cell_knob(self, knob: str) -> None:
-        self._cell_step(knob, lambda cell: matrix.reset(self.mixer, cell, knob))
-
-    def press_cell(self, key: str) -> None:
-        """A key of the bar above the matrix, for the chosen cell."""
-        self._cell_step("level", lambda cell: matrix.press(self.mixer, cell, key))
-
-    def _cell_step(self, knob: str, change: Callable[[matrix.Cell], None],
-                   joins: bool = False) -> None:
-        """One step of the history for the chosen cell. The requests of a
-        wheel or a drag on one knob of one cell join; a key or a
-        double-click stands alone."""
-        cell = self.chosen_cell()
-        if cell is None:
-            return
-        label = matrix.name(self.mixer, cell) + (" pan" if knob == "pan" else "")
-        self._step(label, ("cell", cell, knob) if joins else None, lambda: change(cell))
-
     def clear_solo(self) -> None:
         def clear() -> None:
             for channel in self.mixer.channels():
@@ -413,13 +326,6 @@ class Board:
             self.two_rows = not self.two_rows
         else:
             raise ValueError("no such option: %s" % option)
-
-
-def _effect(knob: str) -> knobs.Parameter:
-    spec = effects.PARAMETERS.get(knob)
-    if spec is None:
-        raise ValueError("no such knob: %s" % knob)
-    return spec
 
 
 def _fader_word(row: str) -> str:
