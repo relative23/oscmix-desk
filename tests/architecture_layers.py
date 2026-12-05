@@ -169,6 +169,9 @@ ALLOWED_IMPORTS = {
     # Shared read-only identity below every command; connection/lease ownership
     # above it. Diagnostics never imports this transport or a write command.
     "backend": {"constants", "diagnostics", "discovery", "errors", "model", "osc", "protocol"},
+    # A mixer window's kind of connection: the checked connection in the
+    # GUI role. Nothing of the service uses it; the desktop app does.
+    "guiclient": {"backend", "model", "osc", "protocol"},
     # Pure: config + the message shapes + the register table. No
     # socket, no clock -- which is what lets it be tested against
     # recordings instead of hardware.

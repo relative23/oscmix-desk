@@ -26,8 +26,9 @@ import urllib.error
 import urllib.request
 import zlib
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 
 from support import PROJECT_ROOT
 
@@ -126,6 +127,8 @@ class Window:
         self.width = int(properties["size"]["width"])
         self.height = int(properties["size"]["height"])
         self._known: dict[str, list[dict[str, str]]] = {}
+        #: The app's process, for a test that ends it.
+        self.process: subprocess.Popen[bytes] | None = None
 
     def _rpc(self, method: str, params: dict[str, object]) -> dict[str, object]:
         self._request += 1
@@ -253,6 +256,15 @@ class Window:
             len(found), part.label, label)
         return found[0]
 
+    def in_row(self, row: str, label: str) -> Element:
+        """The one element with this accessible name that stands in a row
+        of the mixer: an interface names an input and an output alike."""
+        frame = self.named(row)
+        found = [element for element in self._read()
+                 if element.label == label and frame.y <= element.y <= frame.bottom]
+        assert len(found) == 1, "%d elements in %r are named %r" % (len(found), row, label)
+        return found[0]
+
     def has(self, label: str) -> bool:
         """Whether an element with this accessible name is shown now."""
         return any(element.label == label for element in self._read()) or bool(
@@ -319,16 +331,33 @@ def _element(handle: dict[str, str], found: dict[str, object]) -> Element:
                    width=float(size.get("width", 0.0)), height=float(size.get("height", 0.0)))
 
 
-@contextmanager
-def running(width: int = 1440, height: int = 900, moment: float = 1.0) -> Iterator[Window]:
+def running(width: int = 1440, height: int = 900, moment: float = 1.0
+            ) -> AbstractContextManager[Window]:
     """The app with its example desk, its signal held at one moment."""
+    return started(["-m", "oscmix_desk_app", "--demo", "--demo-time", str(moment),
+                    "--size", "%dx%d" % (width, height)])
+
+
+def live(endpoint: Path, holder: int, width: int = 1440, height: int = 900
+         ) -> AbstractContextManager[Window]:
+    """The app behind a control socket: the backend there belongs to the
+    process ``holder``."""
+    return started([str(PROJECT_ROOT / "tests" / "app_live.py"), str(endpoint), str(holder),
+                    "%dx%d" % (width, height)])
+
+
+@contextmanager
+def started(arguments: list[str], environment: dict[str, str] | None = None
+            ) -> Iterator[Window]:
+    """The app as a process of its own, started with these arguments."""
     port = _free_port()
     process = subprocess.Popen(
-        [sys.executable, "-m", "oscmix_desk_app", "--demo", "--demo-time", str(moment),
-         "--size", "%dx%d" % (width, height)],
-        env=headless_environment(port), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        [sys.executable, *arguments], env={**headless_environment(port), **(environment or {})},
+        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
-        yield _connect(port, process)
+        shown = _connect(port, process)
+        shown.process = process
+        yield shown
     finally:
         process.terminate()
         try:

@@ -79,7 +79,8 @@ def _input(index: int, name: str, kind: str, gain: int | None, gain_max: int,
         reflevels=("+13dBu", "+19dBu") if kind in ("Inst", "Line") else ())
     return Channel("input", index, name, kind, level=level, gain=gain, gain_max=gain_max,
                    settings=settings, eq=Eq(), lowcut=LowCut(), dynamics=Dynamics(),
-                   autolevel=AutoLevel(), phantom=False if kind == "Mic" else None)
+                   autolevel=AutoLevel(), phantom=False if kind == "Mic" else None,
+                   width=1 if kind in ("Mic", "Inst") else 2)
 
 
 def _output(index: int, name: str, kind: str, level: float) -> Channel:

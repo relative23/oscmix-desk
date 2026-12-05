@@ -3,8 +3,10 @@
 The service runs on the standard library alone and must stay that way,
 so the app is a package of its own that the service never imports.
 Inside it the toolkit is confined to one module: Slint's Python API is a
-beta, and what changes with it should change in one file. The window's
-own files keep their colours in one place and compile without a remark.
+beta, and what changes with it should change in one file. The service is
+confined to one module as well, the line to the interface, and to the
+modules of it that are listed here. The window's own files keep their
+colours in one place and compile without a remark.
 """
 
 import ast
@@ -22,6 +24,11 @@ CORE = PROJECT_ROOT / "src" / "oscmix_desk"
 UI = APP / "ui"
 #: The one module that may import the toolkit.
 TOOLKIT_MODULE = "adapter"
+#: The one module that may import the service, and what it may use of it:
+#: the checked connection of a window, the desk's configuration and where
+#: it lies, and the reading of what the backend delivers.
+SERVICE_MODULE = "link"
+SERVICE_PARTS = {"backend", "config", "errors", "guiclient", "osc", "paths", "protocol"}
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
 ALLOWED = {
@@ -37,6 +44,10 @@ ALLOWED = {
     "handles": {"curves", "processing", "roomeq"},
     "mixer": {"controlroom", "effects", "knobs", "processing", "roomeq", "values"},
     "monitoring": {"controlroom", "mixer", "values"},
+    "wire": {"effects", "mixer", "monitoring", "processing", "roomeq", "values"},
+    "reports": {"controlroom", "effects", "mixer", "processing", "roomeq", "values", "wire"},
+    "link": set(),
+    "session": {"board", "link", "mixer", "reports", "values", "wire"},
     "history": {"mixer"},
     "matrix": {"mixer", "values"},
     "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer", "monitoring",
@@ -44,9 +55,8 @@ ALLOWED = {
     "board": {"boardparts", "handles", "history", "mixer", "processing", "roomeq", "values"},
     "meters": {"board", "mixer"},
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
-    "quickviews": {"board", "controlroom", "effects", "knobs", "mixer", "monitoring",
-                   "values"},
-    "matrixviews": {"board", "controlroom", "matrix", "mixer", "values"},
+    "quickviews": {"board", "effects", "knobs", "mixer", "monitoring", "values"},
+    "matrixviews": {"board", "matrix", "mixer", "values"},
     "windowviews": {"board", "boardparts", "controlroom", "effects", "knobs", "mixer",
                     "values"},
     "roomviews": {"board", "channelviews", "curves", "knobs", "mixer", "roomeq"},
@@ -55,8 +65,9 @@ ALLOWED = {
     "demo": {"board", "controlroom", "curves", "effects", "mixer", "processing", "roomeq",
              "values"},
     "adapter": {"board", "channelviews", "commands", "effects", "matrixviews", "meters",
-                "mixer", "panels", "processing", "quickviews", "roomviews", "windowviews"},
-    "__main__": {"adapter", "demo", "startup"},
+                "mixer", "panels", "processing", "quickviews", "roomviews", "session",
+                "windowviews"},
+    "__main__": {"adapter", "board", "demo", "link", "reports", "session", "startup"},
 }
 
 
@@ -92,19 +103,44 @@ def test_a_module_imports_only_its_declared_layer(path):
             path.name, sorted(own), sorted(ALLOWED[path.stem])))
 
 
+def service_parts(path: Path) -> set[str]:
+    """The modules of the service a file imports; the package alone counts
+    as a part with no name."""
+    parts: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text())):
+        names: list[str] = []
+        if isinstance(node, ast.ImportFrom) and not node.level and node.module:
+            names = [node.module]
+            if node.module == "oscmix_desk":
+                names = ["oscmix_desk.%s" % alias.name for alias in node.names]
+        elif isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        for name in names:
+            if name.split(".")[0] == "oscmix_desk":
+                parts.add(".".join(name.split(".")[1:]))
+    return parts
+
+
 @pytest.mark.parametrize("path", modules(APP), ids=lambda path: path.stem)
 def test_only_the_adapter_knows_the_toolkit(path):
     _, other = imports(path)
     foreign = {name for name in other if name not in sys.stdlib_module_names}
-    assert foreign == ({"slint"} if path.stem == TOOLKIT_MODULE else set())
+    assert foreign - {"oscmix_desk"} == ({"slint"} if path.stem == TOOLKIT_MODULE else set())
 
 
 @pytest.mark.parametrize("path", modules(APP), ids=lambda path: path.stem)
-def test_the_app_does_not_reach_into_the_service_yet(path):
-    # The window shows example data so far. When it talks to the interface,
-    # the modules it may use of the service are listed here, one by one.
-    _, other = imports(path)
-    assert "oscmix_desk" not in other
+def test_only_the_line_to_the_interface_uses_the_service(path):
+    # A part of the service the app comes to need is an edit here.
+    assert service_parts(path) == (SERVICE_PARTS if path.stem == SERVICE_MODULE else set())
+
+
+def test_a_use_of_the_service_is_seen_however_it_is_written(tmp_path):
+    written = tmp_path / "module.py"
+    written.write_text("import oscmix_desk\nimport oscmix_desk.status as s\n"
+                       "from oscmix_desk import verify, desk\nfrom oscmix_desk.osc import x\n"
+                       "def late():\n    from oscmix_desk.reload import y\n"
+                       "from . import link\nimport os.path\n")
+    assert service_parts(written) == {"", "status", "verify", "desk", "osc", "reload"}
 
 
 @pytest.mark.parametrize("path", modules(CORE), ids=lambda path: path.stem)

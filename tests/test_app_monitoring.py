@@ -37,6 +37,38 @@ def test_with_none_of_the_four_on_an_output_carries_its_mix_as_it_is_kept(board)
     assert [monitoring.on(board.mixer, key) for key in monitoring.KEYS] == [False] * 4
 
 
+def test_a_solo_leaves_only_the_soloed_channels_in_every_mix(board):
+    mixer = board.mixer
+    board.press("input", 0, "solo")
+    feeds = monitoring.feeds(mixer)
+    assert feeds[0] == Feed((Source("input", 0, -6.0, 0),), -6.0)
+    assert feeds[3] == Feed((Source("input", 0, -3.0, 0),), -10.0)
+    assert feeds[1] == Feed()
+    # A second solo is heard beside the first; the mix as it is kept stays whole.
+    board.press("playback", 3, "solo")
+    feeds = monitoring.feeds(mixer)
+    assert feeds[0] == Feed((Source("input", 0, -6.0, 0), Source("playback", 3, -10.0, 0)), -6.0)
+    assert feeds[3].sources == (Source("input", 0, -3.0, 0), Source("playback", 3, 0.0, 0))
+    kept = monitoring.kept(mixer)
+    assert (kept[0], kept[3]) == (Feed(MAIN_MIX, -6.0), Feed(PHONES_MIX, -10.0))
+    board.press("input", 0, "solo")
+    board.press("playback", 3, "solo")
+    feeds = monitoring.feeds(mixer)
+    assert (feeds[0], feeds[1], feeds[3]) == (kept[0], kept[1], kept[3])
+
+
+def test_talkback_and_the_external_input_are_heard_beside_a_solo(board):
+    mixer = board.mixer
+    board.press("playback", 0, "solo")
+    board.press_room("talkback")
+    phones = monitoring.feeds(mixer)[3]
+    assert phones.sources == (Source("playback", 0, -24.0, 0), Source("input", 1, 0.0, 0))
+    board.press_room("extinput")
+    assert monitoring.feeds(mixer)[0].sources == (Source("input", 6, 0.0, 0),)
+    # What the four do is no part of the mix as it is kept.
+    assert monitoring.kept(mixer)[3] == Feed(PHONES_MIX, -10.0)
+
+
 def test_the_output_of_speaker_b_is_silent_until_it_plays_the_main_mix(board):
     mixer = board.mixer
     # What was mixed for the output itself counts for nothing while it is

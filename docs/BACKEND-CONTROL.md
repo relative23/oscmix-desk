@@ -1,8 +1,10 @@
 # Coordinated backend wire contract (ODK1)
 
-The local protocol between the patched oscmix backend, the desk and the GTK
-mixer. It uses one Linux `AF_UNIX/SOCK_SEQPACKET` connection; each packet
-contains one frame. It is not an additional hardware protocol.
+The local protocol between the patched oscmix backend, the desk and a mixer
+window: the GTK mixer, and the desktop app in development, which takes the
+same role (`oscmix_desk/guiclient.py`). It uses one Linux
+`AF_UNIX/SOCK_SEQPACKET` connection; each packet contains one frame. It is
+not an additional hardware protocol.
 
 All integers are unsigned big-endian. The 24-byte header is:
 
@@ -54,6 +56,10 @@ is lost, a submitted write may already have reached the device.
 GTK edits are never queued for later execution. During a desk operation
 they are rejected. Release advances the generation so an old edit also fails
 when the backend becomes free. Readers cannot write or acquire leases.
+The desktop app is a client of the GTK role and is held to the same rule by
+the backend; it keeps a refused edit itself and sends its newest value once
+the lease event says the interface is free. A REFRESH from that role that
+cannot run at once is remembered by the backend and run after the operation.
 Every connection learns the lease state right after HELLO and on each change
 (event 16); with `[desk] enforce = watch` the service keeps one reader that
 subscribes to device reports only and judges none that arrive while a lease
@@ -127,8 +133,13 @@ python3 scripts/prepare-backend.py --upstream /path/to/upstream-checkout \
     --destination /path/to/new-build
 make -C /path/to/new-build 'CC=cc -std=c11' oscmix alsaseqio gtk
 OSCMIX_CONTROL_BINARY=/path/to/new-build/oscmix \
-    python3 -m pytest tests/backend_control.py tests/backend_mixer.py tests/backend_writes.py
+    python3 -m pytest tests/backend_control.py tests/backend_mixer.py tests/backend_writes.py \
+        tests/backend_gui.py tests/backend_app.py
 ```
+
+`tests/backend_gui.py` qualifies a mixer window's connection, and
+`tests/backend_app.py` the desktop app's window in front of it (headless;
+skipped without `slint` and `slint-dev` of `requirements-dev.txt`).
 
 `tests/gtk_control.py` runs the actual GTK executable against the same
 backend with simulated MIDI. It requires `OSCMIX_QUALIFY_DESKTOP=1`,

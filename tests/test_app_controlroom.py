@@ -45,8 +45,11 @@ def test_the_switches_are_those_the_service_declares():
 def test_the_output_pairs_are_counted_as_the_service_names_the_main_out():
     names = next(row.choices for row in UCX2.registers
                  if row.template == "/controlroom/mainout")
-    assert [controlroom.pair(index) for index in range(10)] == list(names[:10])
+    outputs = demo.demo_mixer().row("output")
+    assert [channel.numbers for channel in outputs] == list(names[:10])
     assert names[10] == "None"
+    assert [channel.numbers for channel in demo.demo_mixer().row("input")] == [
+        "1", "2", "3", "4", "5/6", "7/8", "9/10", "11/12", "13/14", "15/16", "17/18", "19/20"]
 
 
 def test_a_switch_turns_on_and_off_again(board):

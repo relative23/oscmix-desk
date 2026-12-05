@@ -1,0 +1,307 @@
+"""The interface's reports, taken into the mixer.
+
+``absorb`` puts one report where the mixer keeps that value, ``desk``
+builds the mixer of an interface from everything it has reported, and
+``reshapes`` tells a report that links or parts two channels, after
+which the strips are no longer the interface's; ``carry`` takes what the
+interface never says over to the desk that is built then. A report is the
+interface's word, not the app's: one the app cannot place changes
+nothing. A report of either channel of a pair is the strip's (the
+interface tells a change of a pair by its partner channel); where the
+two say different things at once, ``fill`` lets the first channel speak.
+The paths and their values are those ``wire.py`` writes. Nothing here
+knows the toolkit.
+"""
+
+from collections.abc import Mapping
+from dataclasses import replace
+from typing import Any
+
+from . import effects, processing, roomeq
+from .controlroom import ControlRoom
+from .mixer import ROWS, Channel, Mixer
+from .values import SILENT
+from .wire import (
+    DELAY_UNIT,
+    ECHO,
+    FLOOR,
+    PARTS,
+    REVERB,
+    ROOM,
+    ROOM_LEVELS,
+    Args,
+    at,
+    strips,
+)
+
+
+def desk(seen: Mapping[str, Args]) -> Mixer:
+    """The mixer of an interface that reports ``seen``: its strips as
+    the channels are linked, and every reported value taken in."""
+    mixer = Mixer(strips(seen))
+    fill(mixer, seen)
+    return mixer
+
+
+def fill(mixer: Mixer, said: Mapping[str, Args]) -> None:
+    """Take many values in at once. Where the two channels of a pair
+    say different things the strip takes the first channel's."""
+    leading = []
+    for path, args in said.items():
+        absorb(mixer, path, args)
+        parts = path.split("/")
+        if len(parts) > 3 and parts[1] in ROWS and parts[2].isdigit():
+            strip = _beginning(mixer, parts[1], int(parts[2]))
+            if strip is not None and strip.width == 2:
+                leading.append((path, args))
+    for path, args in leading:
+        absorb(mixer, path, args)
+
+
+def carry(old: Mixer, new: Mixer) -> None:
+    """Take over from a desk the interface had before what it never
+    says: the names, and the playback channels' mutes and sends, wherever
+    a strip is still the same channels."""
+    same: dict[tuple[str, int], Channel] = {}
+    for row in ROWS:
+        was = {(strip.first, strip.width): strip for strip in old.row(row)}
+        for strip in new.row(row):
+            before = was.get((strip.first, strip.width))
+            if before is not None:
+                same[row, before.index] = strip
+                strip.name = before.name
+    for (row, index), strip in same.items():
+        if row != "playback":
+            continue
+        strip.mute = old.channel(row, index).mute
+        for output in old.row("output"):
+            target = same.get(("output", output.index))
+            if target is not None:
+                level, pan = old.send(row, index, output.index)
+                new.set_send(row, strip.index, target.index, level=level, pan=pan)
+
+
+def reshapes(mixer: Mixer, path: str, args: Args) -> bool:
+    """Whether a report links or parts two channels in a way the strips
+    do not show. Then the desk is to be built anew."""
+    parts = path.split("/")
+    if len(parts) != 4 or parts[3] != "stereo" or parts[1] not in ROWS or not args:
+        return False
+    channel = int(parts[2]) if parts[2].isdigit() else 0
+    strip = at(mixer, parts[1], channel)
+    return strip is not None and (strip.width == 2) != bool(args[0])
+
+
+def _beginning(mixer: Mixer, row: str, channel: int) -> Channel | None:
+    """The strip that begins at a channel: a pair's second channel has
+    no cell of its own in the mix."""
+    strip = at(mixer, row, channel)
+    return strip if strip is not None and strip.first == channel else None
+
+
+def _float(value: object) -> float:
+    """A reported number. A word where a number belongs is no value."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("not a number: %r" % (value,))
+    return float(value)
+
+
+def _whole(value: object) -> int:
+    """A reported count, switch or place in a list."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError("not a whole number: %r" % (value,))
+    return value
+
+
+def _choice(words: tuple[str, ...], value: object) -> str:
+    """The word at a reported place of a list. A place before the list's
+    first is none: Python would count it from the end."""
+    place = _whole(value)
+    if place < 0:
+        raise LookupError("no such choice: %d" % place)
+    return words[place]
+
+
+def _heard(level: object) -> float:
+    """A level as it arrives: at the floor and below it is silence."""
+    value = _float(level)
+    return SILENT if value <= FLOOR else round(value, 1)
+
+
+def _like(held: object, value: object) -> float | int:
+    """A reported number in the form the kept one has."""
+    number = _float(value)
+    return round(number) if isinstance(held, int) else round(number, 3)
+
+
+def _take(holder: object, part: str, field: str, value: object) -> bool:
+    """Put a number into one of a strip's or the desk's parts."""
+    held = getattr(holder, part)
+    if held is None:
+        return False
+    if field == "on":
+        setattr(holder, part, replace(held, on=bool(_whole(value))))
+    else:
+        setattr(holder, part, replace(held, **{field: _like(getattr(held, field), value)}))
+    return True
+
+
+def _band(strip: Channel, part: str, kinds: tuple[tuple[str, ...], ...], word: str,
+          value: object) -> bool:
+    """A value of one band of the equalizer or of the room correction:
+    ``word`` is such as "band2gain"."""
+    held = getattr(strip, part)
+    number, field = int(word[4]) - 1, word[5:]
+    if held is None or not word.startswith("band") or not 0 <= number < len(held.bands):
+        return False
+    bands = list(held.bands)
+    if field == "type":
+        bands[number] = replace(bands[number], kind=_choice(kinds[number], value))
+    elif field in ("freq", "gain", "q"):
+        bands[number] = replace(bands[number], **{
+            field: _like(getattr(bands[number], field), value)})
+    else:
+        return False
+    setattr(strip, part, replace(held, bands=tuple(bands)))
+    return True
+
+
+def _setting(strip: Channel, **changes: Any) -> bool:
+    strip.settings = replace(strip.settings, **changes)
+    return True
+
+
+def _channel(strip: Channel, what: list[str], args: Args) -> bool:
+    """A report of one channel's value. ``what`` is the path after the
+    channel, in its parts."""
+    value, settings = args[0], strip.settings
+    head = what[0]
+    if len(what) == 2:
+        if head == "eq":
+            return _band(strip, "eq", processing.BAND_KINDS, what[1], value)
+        if head == "roomeq" and what[1] == "delay":
+            return _setting(strip, roomdelay=round(_float(value) * DELAY_UNIT, 2))
+        if head == "roomeq":
+            return _band(strip, "roomeq", roomeq.KINDS, what[1], value)
+        return head in PARTS and what[1] in dict(PARTS[head]) and _take(
+            strip, head, what[1], value)
+    if len(what) != 1:
+        return False
+    if head in ("mute", "phase"):
+        setattr(strip, head, bool(_whole(value)))
+    elif head == "eq" or head in PARTS:
+        return _take(strip, head, "on", value)
+    elif strip.row == "playback":
+        return False
+    elif head == "fx":
+        return _setting(strip, fx=_heard(value))
+    elif head == "reflevel":
+        return _setting(strip, reflevel=_choice(settings.reflevels, value))
+    elif strip.row == "input":
+        return _input_value(strip, head, value)
+    else:
+        return _output_value(strip, head, value)
+    return True
+
+
+def _input_value(strip: Channel, head: str, value: object) -> bool:
+    settings = strip.settings
+    if head == "gain" and strip.gain is not None:
+        # The interface has tenths of a dB, the strip whole ones.
+        strip.gain = int(_float(value) + 0.5)
+    elif head == "48v" and strip.phantom is not None:
+        strip.phantom = bool(_whole(value))
+    elif head == "autoset" and settings.autoset is not None:
+        return _setting(strip, autoset=bool(_whole(value)))
+    elif head == "hi-z" and settings.hiz is not None:
+        return _setting(strip, hiz=bool(_whole(value)))
+    elif head == "msproc":
+        return _setting(strip, msproc=bool(_whole(value)))
+    else:
+        return False
+    return True
+
+
+def _output_value(strip: Channel, head: str, value: object) -> bool:
+    if head == "volume":
+        strip.level = _heard(value)
+    elif head == "pan":
+        strip.pan = _whole(value)
+    elif head == "crossfeed":
+        return _setting(strip, crossfeed=_whole(value))
+    elif head == "volumecal":
+        return _setting(strip, volumecal=round(_float(value), 2))
+    elif head == "roomeq":
+        return _setting(strip, roomeq=bool(_whole(value)))
+    else:
+        return False
+    return True
+
+
+def _global(mixer: Mixer, head: str, what: list[str], args: Args) -> bool:
+    """A report of an effect's or the control room's value."""
+    value = args[0]
+    if head in ("reverb", "echo"):
+        if not what:
+            return _take(mixer, head, "on", value)
+        if what == ["type"]:
+            kinds = effects.REVERB_TYPES if head == "reverb" else effects.ECHO_TYPES
+            setattr(mixer, head, replace(getattr(mixer, head), kind=_choice(kinds, value)))
+            return True
+        if head == "echo" and what == ["highcut"]:
+            mixer.echo = replace(mixer.echo, highcut=_choice(effects.ECHO_HIGHCUTS, value))
+            return True
+        return (len(what) == 1 and what[0] in dict(REVERB if head == "reverb" else ECHO)
+                and _take(mixer, head, what[0], value))
+    if head != "controlroom" or len(what) != 1:
+        return False
+    name = what[0]
+    if name == "mainout":
+        pair = _whole(value)
+        main = None if pair == -1 else at(mixer, "output", 2 * pair + 1)
+        if pair < -1 or (pair >= 0 and main is None):
+            return False
+        mixer.room = replace(mixer.room, mainout=None if main is None else main.index)
+    elif name in dict(ROOM):
+        mixer.room = _room(mixer, **{dict(ROOM)[name]: bool(_whole(value))})
+    elif name in ROOM_LEVELS:
+        mixer.room = _room(mixer, **{name: round(max(FLOOR, _float(value)), 1)})
+    else:
+        return False
+    return True
+
+
+def _room(mixer: Mixer, **changes: Any) -> ControlRoom:
+    return replace(mixer.room, **changes)
+
+
+def _absorb(mixer: Mixer, parts: list[str], args: Args) -> bool:
+    head = parts[0]
+    if head == "mix" and len(parts) == 4 and len(args) == 2:
+        # A row that does not send has no place: the mixer refuses it.
+        output = _beginning(mixer, "output", int(parts[1]))
+        source = _beginning(mixer, parts[2], int(parts[3]))
+        if output is None or source is None:
+            return False
+        mixer.set_send(source.row, source.index, output.index, level=_heard(args[0]),
+                       pan=max(-100, min(100, _whole(args[1]))))
+        return True
+    if not args:
+        return False
+    if head in ROWS and len(parts) >= 3:
+        strip = at(mixer, head, int(parts[1]))
+        return strip is not None and _channel(strip, parts[2:], args)
+    return _global(mixer, head, parts[1:], args)
+
+
+def absorb(mixer: Mixer, path: str, args: Args) -> bool:
+    """Take one report of the interface into the mixer.
+
+    False for a path the app keeps no value of and for a value that is
+    none of the path's: a report is the interface's word, not the app's,
+    and one the app cannot place changes nothing.
+    """
+    try:
+        return _absorb(mixer, path.split("/")[1:], args)
+    except (LookupError, TypeError, ValueError):
+        return False

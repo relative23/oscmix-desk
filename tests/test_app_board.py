@@ -337,3 +337,39 @@ def test_the_example_board_has_groups_three_snapshots_and_two_layouts():
     board.press_layout(1)
     assert len(board.hidden) == 6
     assert sum(1 for view in panels.strip_views(board, "input") if view["shown"]) == 6
+
+
+def test_another_desk_takes_the_place_of_the_one_before():
+    board = demo.demo_board()
+    board.press_layout(1)
+    board.toggle_panel("input", 0, "eq")
+    board.choose_cell(0, 0)
+    board.ask_menu("input", 2)
+    board.copy_settings()
+    board.name_selected()
+    board.choose_room_output(2)
+    board.open_window("effects")
+    board.pick_hold(2)
+    board.press("input", 0, "mute")
+    # Naming a channel opens its settings, where the name is typed.
+    assert (len(board.hidden), board.open, board.room_output) == (
+        6, {("input", 0): {"eq"}, ("input", 2): {"settings"}}, 2)
+    assert None not in (board.cell, board.clipboard, board.naming)
+    assert board.history.undo_label == "Vocal Mic mute"
+    hold = board.hold_seconds
+    other = demo.demo_mixer()
+    board.load(other)
+    assert board.mixer is other
+    # What belonged to the channels of the desk before went with it.
+    assert (board.history.undo_label, board.history.redo_label) == ("", "")
+    assert [board.groups.badges((channel.row, channel.index))
+            for channel in other.channels()] == [""] * 32
+    assert (board.snapshots, board.snapshot_selected, board.storing) == ([None] * 8, None, False)
+    assert (board.layouts, board.layout_selected, board.hidden) == ([set()] * 6, 0, set())
+    assert (board.open, board.confirming) == ({}, None)
+    assert (board.cell, board.clipboard, board.naming, board.room_output) == (None, None, None, 0)
+    board.reset_fader("output", 0)
+    assert board.history.undo_label == "Monitors volume to 0 dB"
+    # What belongs to the window stays.
+    assert (board.windows, board.hold_seconds, board.view, board.example) == (
+        ["effects"], hold, "mixer", True)

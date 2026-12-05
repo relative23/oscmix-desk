@@ -73,8 +73,29 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
     """
 
     def __init__(self, mixer: Mixer, clock: Callable[[], float] = time.monotonic) -> None:
-        self.mixer = mixer
         self.history = History(clock)
+        self.show_rms = True
+        self.two_rows = False
+        self.view = "mixer"
+        self.windows = []
+        self.hold_seconds = HOLD_CHOICES[1]
+        #: What the app said last, for the status bar, and how often it
+        #: has spoken: the same words said again are news again.
+        self.message = ""
+        self.said = 0
+        #: Whether the desk is one of invented values, with no interface.
+        self.example = False
+        #: What the status bar says of the interface.
+        self.interface = "No interface connected"
+        self.load(mixer)
+
+    def load(self, mixer: Mixer) -> None:
+        """Take a desk: at the start, and the one an interface turns out
+        to have. What belonged to the channels of the desk before goes
+        with it: the steps of the history, the groups, the snapshots, the
+        layouts and what stood open or was chosen."""
+        self.mixer = mixer
+        self.history.clear()
         self.groups = Groups()
         self.snapshots: list[State | None] = [None] * len(SNAPSHOT_NAMES)
         self.snapshot_selected: int | None = None
@@ -82,25 +103,14 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
         self.layouts: list[set[Member]] = [set() for _ in LAYOUT_NAMES]
         self.layout_selected = 0
         self.hidden: set[Member] = set()
-        self.show_rms = True
-        self.two_rows = False
         #: The panels that stand open beside each strip.
         self.open: dict[Member, set[str]] = {}
         #: The channel whose phantom power waits for a yes or a no.
         self.confirming: Member | None = None
-        self.view = "mixer"
         self.cell = None
-        self.windows = []
-        self.hold_seconds = HOLD_CHOICES[1]
         self.room_output = 0
         self.clipboard = None
         self.naming = None
-        #: What the app said last, for the status bar, and how often it
-        #: has spoken: the same words said again are news again.
-        self.message = ""
-        self.said = 0
-        #: Whether the desk is one of invented values, with no interface.
-        self.example = False
         self._base: State | None = None
 
     def say(self, message: str) -> None:

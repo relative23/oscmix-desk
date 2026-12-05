@@ -83,11 +83,6 @@ _.menu_asked                     # noqa: F821  -- the window's request for a str
 _.strip_menu_x                   # noqa: F821  -- where in the window that menu opens
 _.strip_menu_y                   # noqa: F821  -- likewise
 
-# What every output carries while one of the four that the app does itself
-# is on (oscmix_desk_app.monitoring). Its reader is the connection to an
-# interface, which is not built yet; until then its tests are.
-_.feeds                          # noqa: F821
-
 # The desktop app's channel values (oscmix_desk_app.processing): fields a
 # knob reads and writes by the name its row of PARAMETERS gives, which is
 # a string, so no use of the field itself is written anywhere.

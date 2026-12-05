@@ -2,9 +2,12 @@
 reads afterwards. No window is involved.
 """
 
+import sys
+
 import pytest
 
 from oscmix_desk_app import demo, startup
+from oscmix_desk_app.__main__ import main as start
 from oscmix_desk_app.mixer import (
     Channel,
     Hold,
@@ -30,6 +33,30 @@ def test_the_rows_keep_their_channels_in_order(mixer):
     assert [channel.name for channel in mixer.row("input")] == ["Vocal Mic", "SPDIF"]
     assert mixer.channel("output", 0).name == "Monitors"
     assert mixer.row("playback")[0].level == 0.0
+
+
+def test_a_strip_is_a_pair_of_the_interfaces_channels_unless_it_is_said_single():
+    mixer = Mixer([
+        Channel("input", 0, "Mic 1", "Mic", width=1), Channel("input", 1, "Mic 2", "Mic", width=1),
+        Channel("input", 2, "Line", "Line"), Channel("input", 3, "SPDIF", "SPDIF"),
+        Channel("output", 0, "Monitors", "Analog"),
+        Channel("output", 1, "Mono", "Analog", width=1), Channel("output", 2, "Phones", "Phones"),
+    ])
+    assert [channel.first for channel in mixer.row("input")] == [1, 2, 3, 5]
+    assert [channel.numbers for channel in mixer.row("input")] == ["1", "2", "3/4", "5/6"]
+    assert [channel.numbers for channel in mixer.row("output")] == ["1/2", "3", "4/5"]
+    assert Channel("playback", 0, "DAW", "Playback").width == 2
+
+
+def test_every_send_to_an_output_is_listed_the_silent_ones_too(mixer):
+    assert mixer.mix(0) == [("input", 0, -6.0, 0), ("input", 1, SILENT, 0),
+                            ("playback", 0, 0.0, 0)]
+    # What a strip shows is the send to the output the mix is made for.
+    mixer.channel("input", 1).level = -20.0
+    mixer.channel("input", 1).pan = 40
+    assert mixer.mix(0)[1] == ("input", 1, -20.0, 40)
+    with pytest.raises(IndexError):
+        mixer.mix(1)
 
 
 def test_a_fader_takes_the_level_of_the_place_it_is_moved_to(mixer):
@@ -180,6 +207,24 @@ def test_the_window_is_refused_where_no_display_is(environment, refused):
     if refused:
         assert "WAYLAND_DISPLAY" in said
         assert "DISPLAY" in said
+
+
+def test_the_moment_of_the_example_is_no_option_of_a_real_desk(capsys):
+    with pytest.raises(SystemExit) as stopped:
+        start(["--demo-time", "1"])
+    assert stopped.value.code == 2
+    assert "--demo-time holds the example signal: it needs --demo" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("arguments", [[], ["--demo"]])
+def test_without_a_display_neither_the_desk_nor_the_example_is_started(
+        arguments, monkeypatch, capsys):
+    for name in ("WAYLAND_DISPLAY", "DISPLAY", "SLINT_BACKEND"):
+        monkeypatch.delenv(name, raising=False)
+    assert start(arguments) == 1
+    assert "oscmix-desk-app: no display" in capsys.readouterr().err
+    # The toolkit was not loaded: it would draw on the console's screen.
+    assert "slint" not in sys.modules
 
 
 def test_the_window_backend_is_named_unless_one_is_named_already():

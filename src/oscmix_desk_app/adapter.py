@@ -28,6 +28,7 @@ from .board import Board
 from .commands import Commands, key_lines, mouse_lines
 from .meters import Levels, Meters
 from .mixer import ROWS, scale_marks
+from .session import Session
 
 #: The directory of the window's files; its project file names the main one.
 UI = Path(__file__).parent / "ui"
@@ -99,13 +100,16 @@ class Values:
 
 
 class MixerWindow:
-    """The main window, bound to a board and to a source of levels."""
+    """The main window, bound to a board and to a source of levels. With
+    a session, what the board holds is kept the same as an interface."""
 
     def __init__(self, board: Board, levels: Levels,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+                 clock: Callable[[], float] = time.monotonic,
+                 session: Session | None = None) -> None:
         self._ui = slint.load_file(UI)
         self.window: Any = self._ui.AppWindow()
         self._board = board
+        self._session = session
         self._levels = Meters(board, levels, clock)
         self.window.marks = slint.ListModel(
             [self._ui.ScaleMark(**mark) for mark in scale_marks()])
@@ -229,8 +233,11 @@ class MixerWindow:
         return taken
 
     def _draw(self) -> None:
-        """Write everything the board shows; only what changed reaches the window."""
+        """Write everything the board shows; only what changed reaches the
+        window. What a request changed in the mix goes to the interface first."""
         board, window = self._board, self.window
+        if self._session is not None:
+            self._session.flush()
         for row in ROWS:
             views = panels.strip_views(board, row)
             self._strips[row].show(views)
@@ -284,7 +291,10 @@ class MixerWindow:
             setattr(window, name, value)
 
     def _tick(self) -> None:
-        """One frame: every meter whose picture changed is written again."""
+        """One frame: what the interface had to tell is drawn, and every
+        meter whose picture changed is written again."""
+        if self._session is not None and self._session.tick():
+            self._draw()
         for row, views in self._levels.frame().items():
             self._meters[row].show(views)
 
@@ -295,3 +305,7 @@ class MixerWindow:
 
     def run(self) -> None:
         self.window.run()
+
+    def close(self) -> None:
+        """End the run, as the Quit command does."""
+        slint.quit_event_loop()

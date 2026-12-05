@@ -114,6 +114,18 @@
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).
+- The desktop app talks to the interface. Started without `--demo` it connects to the
+  backend the service runs, as a client of its own kind beside the desk and the GTK mixer
+  (`oscmix_desk.guiclient`: writes single values without a lease, is refused while a desk
+  operation owns the interface, and is told the interface's state after every operation).
+  It builds its desk from what the interface reports (linked channels become one strip),
+  writes what a hand changes, value by value and only the newest of a control that is
+  still moving, takes in what the interface or another program changes, shows the
+  interface's meters, and says in the status bar which interface it stands before or why
+  there is none. Nothing is written at the connection. Solo and what the app does in the
+  control room reach the interface as levels of the mix and are taken back when the app
+  closes or is asked to end. Not tried on a real interface yet; the playback mix and the
+  names, which the interface never reports, start as the app assumes them.
 
 ### Fixed
 

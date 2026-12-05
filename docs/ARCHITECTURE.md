@@ -101,6 +101,7 @@ acyclic graph.
 | `observation` | latest decoded classification for a fixed expectation set and one observation window; matches are revocable, and no observation performs a write |
 | `dump` | the other direction: what the device reports, recovered as routes and settings and rendered as a `routing.conf` |
 | `backend` | checked ODK1 connections, bounded leases/queues and provenance; shared read-only identity from `diagnostics` before connecting |
+| `guiclient` | a mixer window's kind of checked connection: the GUI role, which writes single values with the free generation, takes BUSY as a refusal that leaves the connection usable and never holds a lease; used by the desktop app, by nothing of the service |
 | `streams` | observe the exact interface's active ALSA/USB playback mode and enforce measured playback limits before write phases; no PCM or clock changes |
 | `diagnostics` | read-only socket, exact backend/bridge/device identity and service inspection, shared by commands, status and launcher; never opens the control protocol |
 | `hostservice` | root-owned OpenRC/runit registration, exact native-supervisor child identity, persistent maintenance fences and pidfd-scoped reload; no device transport or alternate supervision loop |
@@ -303,13 +304,45 @@ monitoring check report healthy silence while the backend is down.
 
 ## The desktop app
 
-A second package, `src/oscmix_desk_app/`, holds a mixer window. It is in development: the
-window shows example data and does not talk to the service or the interface yet.
+A second package, `src/oscmix_desk_app/`, holds a mixer window. It is in development: it
+shows the interface behind the service's backend, or a desk of example data, and no
+package installs it yet.
 
 - **The boundary.** Nothing in `oscmix_desk` imports the app or its toolkit, so the service
   and the command line keep running on the standard library alone. Inside the app only
   `adapter.py` imports the toolkit ([Slint](https://slint.dev), through its Python API, a
-  beta pinned in `requirements-app.txt`). `tests/test_app_architecture.py` holds both.
+  beta pinned in `requirements-app.txt`), and only `link.py` imports the service: the
+  checked connection, the desk's configuration and the reading of what the backend
+  delivers, module by module as `tests/test_app_architecture.py` lists them. That test
+  holds all three rules.
+- **The interface behind the window.** Four modules stand between the board and the
+  backend, and each does one thing. `wire.py` says the mixer as the values the interface
+  takes (`render`: a path and its arguments per value). A strip is one channel or a linked
+  pair, and a pair's values are said for both of its channels: the interface keeps them
+  per channel and carries a write over to the partner for some values only. `reports.py`
+  puts a report of the interface where the mixer keeps that value (`absorb`; either
+  channel of a pair speaks for the strip, because the interface tells a change of a pair
+  by its partner channel) and builds the mixer of an interface from everything it said
+  (`desk`: linked channels are one strip, and where the two differ the first one speaks).
+  Both are pure and are each other's inverse, which a test holds for every value. `link.py` is a thread with one connection in the GUI role
+  (`oscmix_desk/guiclient.py`, no second implementation of the protocol): it looks for the
+  backend until there is one, asks it to read the interface, hands reports and meters on,
+  and writes one value at a time, of a path asked twice only the newer value; while a desk
+  operation owns the interface the writes wait. The window never waits for it.
+  `session.py` runs in the window's thread and keeps the two the same: after every request
+  of a hand it writes what `render` says now and the interface does not hold (`flush`),
+  and every frame it takes what the line has to tell (`tick`). A report is weighed by four
+  rules: of a value that is still settling after the app wrote it, it is an echo and
+  passed over; saying again what its path said last, it is no news (so a value the app
+  shows rounded, or a pair whose channels differ, does not look new at every reading);
+  saying what the app wrote or knew last, it is no news either, which is how a solo and
+  the control room's own doing are not taken for the kept mix; anything else is taken
+  into the mixer, and if the kept mix reads another way afterwards the history ends
+  there. Nothing is written when a desk is built. What the interface never reports (the
+  playback sends, names, loopback) starts as assumed and is handed on when the channels
+  are linked another way and the desk is built anew. A value that had not gone out when
+  the line was lost goes out when it stands again. On the way out `leave` writes the mix
+  as it is kept, so what the app did itself does not stay on the interface.
 - **Who decides what.** `values.py` holds the laws between a level and a place on a control
   and the wording of numbers; `mixer.py` holds the channels, their sends to every output and
   what a control may ask of them, and says how a strip reads afterwards. `board.py` is the
@@ -346,7 +379,8 @@ window shows example data and does not talk to the service or the interface yet.
   what each is given; `monitoring.py` says what follows from them. The mix a hand has set
   stays as it is kept, and `monitoring.feeds` tells what every output carries now: the
   channels that reach it with level and pan, and the level of the effects' return. That
-  list, not the kept mix, is what a connection to an interface has to send. A switch
+  list, not the kept mix, is what `wire.render` sends to an interface; a solo is part of
+  it, as silence on every other channel. A switch
   that lacks something (an output for Speaker B, an input to talk back with) is at work
   only once it has it, and `monitoring.needs` words what is missing for the hand that
   pressed its key.
@@ -382,7 +416,10 @@ window shows example data and does not talk to the service or the interface yet.
 - **The status bar.** The board says in words what it did where the window does not show
   it by itself, and why a command did nothing (`Board.say`); a control that shows its own
   change says nothing. `panels.py` says what the bar shows (`ui/statusbar.slint`). A
-  count goes with the words, so the same words said again are news again.
+  count goes with the words, so the same words said again are news again. The session
+  keeps the bar's first field: the interface's name (without its serial number) and
+  sample rate, that it is being read, that a desk operation is setting it, or why there
+  is none, in the service's own words.
 - **The room correction.** `roomeq.py` holds an output's nine bands with a knob table of
   its own (the ranges and types of `oscmix_desk/devices.py`), the curve they make and what
   a handle does; `roomviews.py` says what its window shows. Its knobs, type keys and
@@ -392,11 +429,19 @@ window shows example data and does not talk to the service or the interface yet.
   (`oscmix_desk/limits.py`).
 - **Starting.** `startup.py` settles the display before the toolkit is loaded: without a
   Wayland or X11 display Slint would draw straight on the console's screen, so the app
-  refuses to start there and names its window backend.
+  refuses to start there and names its window backend. Started plainly the window opens
+  at once with a desk as the interface leaves the factory, and the line looks for the
+  backend beside it; `--demo` starts the example desk and no line. A request to end the
+  process (`SIGINT`, `SIGTERM`, `SIGHUP`) closes the window, so the app leaves the
+  interface as it does on Quit.
 - **Testing.** The plain modules are tested as functions. The window is tested as a running
   process on Slint's headless backend: `tests/app_window.py` reads the elements with their
   place, role, name and value, takes screenshots, and sends pointer and key events, so a
-  test does what a hand does.
+  test does what a hand does. With an interface behind it the window is tested twice:
+  before a scripted backend that says what an interface says and keeps what the app
+  writes (`tests/test_app_liveui.py`), and before the built backend with simulated MIDI,
+  where a hand on a fader ends as a register on the MIDI side (`tests/backend_app.py`,
+  beside `tests/backend_gui.py` for the connection alone).
 
 ## Design constraints
 

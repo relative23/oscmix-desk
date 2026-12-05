@@ -6,7 +6,7 @@ The cells come as one list, line after line, so the window can lay them
 out by their number. Nothing here knows the toolkit.
 """
 
-from . import controlroom, matrix, values
+from . import matrix, values
 from .board import Board
 from .mixer import PAN_LIMIT
 from .values import SILENT
@@ -14,7 +14,7 @@ from .values import SILENT
 
 def heads(board: Board) -> list[dict[str, object]]:
     """The columns: the outputs, with the one the mix is made for marked."""
-    return [{"name": channel.name, "pair": controlroom.pair(channel.index),
+    return [{"name": channel.name, "pair": channel.numbers,
              "target": channel.index == board.mixer.submix}
             for channel in board.mixer.row("output")]
 
@@ -23,7 +23,7 @@ def lines(board: Board) -> list[dict[str, object]]:
     """The lines: the inputs with their kind, then the playback channels
     with the pair they play."""
     return [{"name": channel.name,
-             "detail": channel.kind if channel.row == "input" else controlroom.pair(channel.index)}
+             "detail": channel.kind if channel.row == "input" else channel.numbers}
             for channel in matrix.sources(board.mixer)]
 
 

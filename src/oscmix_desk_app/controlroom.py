@@ -119,9 +119,3 @@ def assign(holder: Holder, what: str, place: int | None) -> None:
         holder.room = replace(holder.room, talksource=place)
     else:
         raise ValueError("no such place of the control room: %s" % what)
-
-
-def pair(index: int) -> str:
-    """The two channels of an output pair as the interface counts them:
-    1/2 for the first pair, 19/20 for the tenth."""
-    return "%d/%d" % (2 * index + 1, 2 * index + 2)

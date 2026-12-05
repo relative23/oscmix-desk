@@ -132,4 +132,4 @@ def _named(channel: Channel | None) -> str:
     """An output as a list names it: Monitors (1/2), or None."""
     if channel is None:
         return "None"
-    return "%s (%s)" % (channel.name, controlroom.pair(channel.index))
+    return "%s (%s)" % (channel.name, channel.numbers)

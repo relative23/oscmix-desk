@@ -7,7 +7,7 @@ Nothing here knows the toolkit.
 
 import math
 
-from . import controlroom, effects, knobs, monitoring, values
+from . import effects, knobs, monitoring, values
 from .board import Board
 from .mixer import Channel
 
@@ -73,7 +73,7 @@ def _volume(channel: Channel | None, name: str) -> dict[str, object]:
 
 def _named(channel: Channel) -> str:
     """An output as a list of the control room names it: Monitors (1/2)."""
-    return "%s (%s)" % (channel.name, controlroom.pair(channel.index))
+    return "%s (%s)" % (channel.name, channel.numbers)
 
 
 def _short(level: float) -> str:

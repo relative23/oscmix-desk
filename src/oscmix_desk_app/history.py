@@ -38,6 +38,13 @@ class History:
         #: The step of the gesture in hand, once it has changed something.
         self._gesture: Step | None = None
 
+    def clear(self) -> None:
+        """Forget every step: the mix they led to and from is no longer
+        the one that stands."""
+        self._done.clear()
+        self._undone.clear()
+        self._gesture = None
+
     def hold(self, held: bool) -> None:
         """A hand takes a control or lets it go.
 

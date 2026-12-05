@@ -1,0 +1,224 @@
+"""The app's window with an interface behind it, without a display.
+
+The backend is a scripted peer on a socket of its own: it says what an
+interface says and keeps what the app writes. The window, the session,
+the line and the connection are the app's own, driven by pointer and key
+events. The built backend stands behind the same window in backend_gui.py.
+"""
+
+import contextlib
+import os
+import signal
+import time
+import urllib.error
+
+import pytest
+from app_window import AVAILABLE, REASON, live, started
+from control_peer import DERIVED, DEVICE, GUI, METERS, OBSERVATION, ScriptedControl, wait_for
+from support import fake_proc, osc_bundle, short_directory, write_config
+
+from oscmix_desk.osc import decode_osc, encode_osc
+
+pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
+
+MINUS = "\u2212"
+
+
+def dump():
+    """What the interface says of itself when it is read: the four front
+    inputs single, pairs everywhere else, and a few values."""
+    said = [("/%s/%d/stereo" % (row, channel), "i", (int(row != "input" or channel > 4),))
+            for row in ("input", "output", "playback") for channel in range(1, 21)]
+    said += [("/input/1/gain", "f", (30.0,)), ("/output/1/volume", "f", (-12.0,)),
+             ("/output/2/volume", "f", (-12.0,)), ("/mix/1/input/1", "fi", (-6.0, 0)),
+             ("/controlroom/mainout", "is", (0, "1/2")), ("/clock/samplerate", "i", (48000,))]
+    return osc_bundle([encode_osc(path, tags, *args) for path, tags, args in said])
+
+
+class Desk:
+    """The scripted backend of one test, and what it was asked to write."""
+
+    def __init__(self, path):
+        self.path = path
+        self.peer = ScriptedControl(path, reports=(dump(),))
+
+    def written(self):
+        return [decode_osc(payload) for payload in list(self.peer.writes)]
+
+    def say(self, path, tags, *args, origin=DEVICE):
+        self.peer.sequence += 1
+        self.peer.emit(OBSERVATION, code=origin, sequence=self.peer.sequence,
+                       payload=osc_bundle([encode_osc(path, tags, *args)]))
+
+    def close(self):
+        self.peer.close()
+        assert self.peer.error is None
+
+
+@pytest.fixture
+def desk():
+    backend = Desk(short_directory() / "control")
+    yield backend
+    backend.close()
+
+
+@pytest.fixture
+def window(desk):
+    with live(desk.path, os.getpid()) as shown:
+        reads(shown, "Interface", "Fireface UCX II \u00b7 48 kHz")
+        yield shown
+
+
+@pytest.fixture
+def wide(desk):
+    # Tall enough for the tag that says which output is the main one.
+    with live(desk.path, os.getpid(), 1920, 1080) as shown:
+        reads(shown, "Interface", "Fireface UCX II \u00b7 48 kHz")
+        yield shown
+
+
+def leave(window):
+    """Press the key that ends the app; it may be gone before it answers."""
+    with contextlib.suppress(urllib.error.URLError, ConnectionError, OSError):
+        window.key("q", control=True)
+    return window.process.wait(timeout=10)
+
+
+def reads(window, name, value):
+    """Wait until a part of the window says a value; what it says at last."""
+    wait_for(lambda: window.named(name).value == value)
+    return window.named(name).value
+
+
+def test_the_window_shows_the_interface_it_stands_before_and_writes_nothing(desk, wide):
+    window = wide
+    # The serial number in the interface's name is no part of the bar.
+    assert window.named("Interface").value == "Fireface UCX II \u00b7 48 kHz"
+    assert window.has("Kind of data") is False
+    assert len(window.of_kind("Strip")) == 32
+    assert window.named("Mic 1 gain").value == "30"
+    assert window.named("Mic 1 send").value == MINUS + "6.0"
+    assert window.named("Mic 2 send").value == MINUS + "\u221e"
+    assert window.named("Analog 1/2 volume").value == MINUS + "12.0"
+    assert window.named("Analog 1/2 role").value == "MAIN"
+    assert desk.peer.role == GUI
+    time.sleep(0.3)
+    assert desk.written() == []
+
+
+def test_a_hand_on_a_control_reaches_the_interface(desk, window):
+    # The output is a pair: its volume goes to both of its channels.
+    window.scroll(window.named("Analog 1/2 volume"), up=True)
+    assert window.named("Analog 1/2 volume").value == MINUS + "11.5"
+    wait_for(lambda: len(desk.written()) == 2)
+    window.click(window.named("Mic 2 mute"))
+    wait_for(lambda: len(desk.written()) == 3)
+    assert desk.written() == [("/output/1/volume", "f", (-11.5,)),
+                              ("/output/2/volume", "f", (-11.5,)),
+                              ("/input/2/mute", "i", (1,))]
+    # Undo is a change like any other.
+    window.key("z", control=True)
+    wait_for(lambda: len(desk.written()) == 4)
+    assert desk.written()[3] == ("/input/2/mute", "i", (0,))
+
+
+def test_what_the_interface_says_moves_the_controls_and_is_not_written_back(desk, window):
+    desk.say("/output/1/volume", "f", -30.0)
+    assert reads(window, "Analog 1/2 volume", MINUS + "30.0")
+    desk.say("/input/1/gain", "f", 45.5)
+    assert reads(window, "Mic 1 gain", "46")
+    desk.say("/mix/1/input/3", "fi", -9.0, 0, origin=DERIVED)
+    assert reads(window, "Inst 3 send", MINUS + "9.0")
+    time.sleep(0.3)
+    assert desk.written() == []
+
+
+def test_the_meters_show_what_the_interface_measures(desk, window):
+    # A meter spans 60 dB: -6 dBFS stands at 0.9 of its height, -20 at
+    # two thirds, -30 at half.
+    def stands(read, place):
+        wait_for(lambda: abs(float(read().value) - place) < 0.005)
+
+    assert float(window.named("Mic 1 level").value) == 0.0
+    desk.say("/input/1/level", "ffffi", -6.0, -12.0, 0.0, 0.0, 0, origin=METERS)
+    stands(lambda: window.named("Mic 1 level"), 0.9)
+    assert float(window.named("Mic 2 level").value) == 0.0
+    # A pair shows the louder of its two channels. An interface names an
+    # input and an output alike, so the meter is read inside its row.
+    meter = window.in_row("Inputs", "Analog 5/6 level")
+    desk.say("/input/5/level", "ffffi", -30.0, -40.0, 0.0, 0.0, 0, origin=METERS)
+    stands(lambda: window.element(meter.handle), 0.5)
+    desk.say("/input/6/level", "ffffi", -20.0, -30.0, 0.0, 0.0, 0, origin=METERS)
+    stands(lambda: window.element(meter.handle), 0.667)
+    assert float(window.in_row("Outputs", "Analog 5/6 level").value) == 0.0
+
+
+def test_channels_the_interface_links_become_one_strip(desk, window):
+    window.click(window.named("Mic 2 mute"))
+    wait_for(lambda: len(desk.written()) == 1)
+    desk.say("/input/1/stereo", "i", 1)
+    desk.say("/input/2/stereo", "i", 1)
+    assert reads(window, "Status message",
+                 "The interface links its channels in another way: the desk was read anew")
+    assert len(window.of_kind("Strip")) == 31
+    assert window.named("Mic 1/2 gain").value == "30"
+    assert window.has("Mic 2 gain") is False
+    # The second microphone was muted: the pair is, and its first channel is told so.
+    assert window.named("Mic 1/2 mute").checked is True
+    wait_for(lambda: desk.written()[1:] == [("/input/1/mute", "i", (1,))])
+
+
+def test_closing_the_window_takes_back_what_the_app_did_itself(desk, window):
+    # A solo is the app's doing: the other channels fall silent in the mix.
+    window.click(window.named("Mic 2 solo"))
+    wait_for(lambda: len(desk.written()) == 1)
+    assert desk.written() == [("/mix/1/input/1", "fi", (-65.0, 0))]
+    assert leave(window) == 0
+    assert desk.written()[1:] == [("/mix/1/input/1", "fi", (-6.0, 0))]
+
+
+@pytest.mark.parametrize("request_to_end", [signal.SIGTERM, signal.SIGINT, signal.SIGHUP])
+def test_a_process_asked_to_end_leaves_the_interface_the_same_way(desk, window, request_to_end):
+    window.click(window.named("Mic 2 solo"))
+    wait_for(lambda: len(desk.written()) == 1)
+    window.process.send_signal(request_to_end)
+    assert window.process.wait(timeout=10) == 0
+    assert desk.written()[1:] == [("/mix/1/input/1", "fi", (-6.0, 0))]
+
+
+def test_a_backend_that_goes_and_comes_back_is_said_and_the_desk_stays(desk, window):
+    window.click(window.named("Mic 2 mute"))
+    wait_for(lambda: len(desk.written()) == 1)
+    desk.peer.close()
+    # The loss is said, and after the next look what stands in the way now.
+    assert reads(window, "Interface", "No interface: Connection refused")
+    # A hand goes on meanwhile.
+    window.scroll(window.named("Analog 1/2 volume"), up=True)
+    desk.path.unlink()
+    desk.peer = ScriptedControl(desk.path, reports=(dump(),))
+    assert reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
+    # The interface says its mute is off again; what the hand changed
+    # while it was away goes out.
+    assert reads(window, "Analog 1/2 volume", MINUS + "11.5")
+    wait_for(lambda: desk.written() == [("/output/1/volume", "f", (-11.5,)),
+                                        ("/output/2/volume", "f", (-11.5,))])
+    assert window.named("Mic 2 mute").checked is True
+    assert ("/input/2/mute", "i", (1,)) not in desk.written()
+
+
+def test_started_plainly_without_a_backend_the_window_opens_and_says_why():
+    directory = short_directory()
+    conf = write_config(directory / "desk.conf", "[device]\nserial=12345678\n")
+    environment = {"OSCMIX_CONFIG": str(conf),
+                   "OSCMIX_PROC_ROOT": str(fake_proc(directory / "proc")),
+                   "XDG_RUNTIME_DIR": str(directory)}
+    with started(["-m", "oscmix_desk_app", "--size", "1440x900"], environment) as window:
+        assert reads(window, "Interface", "No interface: no coordinated backend endpoint")
+        assert window.has("Kind of data") is False
+        assert len(window.of_kind("Strip")) == 32
+        assert window.named("Mic 1 gain").value == "0"
+        # A hand may move what it likes: there is nobody to write to.
+        assert window.named("Analog 1/2 volume").value == MINUS + "\u221e"
+        window.scroll(window.named("Analog 1/2 volume"), up=True)
+        assert window.named("Analog 1/2 volume").value == MINUS + "65.0"
+        assert leave(window) == 0

@@ -1,0 +1,325 @@
+"""The app's line to the interface: a thread that keeps the connection,
+hands on reports, writes what is asked and looks for the backend again
+when it is gone. The connection is a double here; the built backend is
+behind the same line in backend_gui.py. No window is involved.
+"""
+
+import errno
+import queue
+import threading
+import time
+
+import pytest
+from control_peer import wait_for
+from support import osc_bundle
+
+from oscmix_desk.backend import Delivery
+from oscmix_desk.errors import BackendControlError, ConfigError
+from oscmix_desk.osc import encode_osc
+from oscmix_desk.protocol import Source
+from oscmix_desk_app import link
+from oscmix_desk_app.link import Event, Link
+
+NAME = "Fireface UCX II (12345678)"
+A1 = ("/output/1/volume", "f", (-20.0,))
+A2 = ("/output/1/volume", "f", (-10.0,))
+B = ("/output/1/pan", "i", (30,))
+C = ("/input/1/gain", "f", (30.0,))
+
+
+class Connection:
+    """A connection as the service's GuiControl behaves."""
+
+    device_name = NAME
+
+    def __init__(self):
+        self.lease_held = False
+        self.deliveries = queue.SimpleQueue()
+        self.written = []
+        self.refreshes = 0
+        self.closed = False
+        self.invalid = set()
+        self.lost = False
+        #: How many writes the backend still answers BUSY to.
+        self.busy_answers = 0
+        #: Set while a write is under way, and held until it may end.
+        self.writing = threading.Event()
+        self.release = threading.Event()
+        self.release.set()
+
+    def write(self, path, tags, args):
+        if self.lost:
+            raise BackendControlError(errno.ECONNRESET, "backend disconnected")
+        if path in self.invalid:
+            raise ValueError("backend refused the write to %s (code 2)" % path)
+        if self.lease_held or self.busy_answers:
+            self.busy_answers = max(0, self.busy_answers - 1)
+            return False
+        self.writing.set()
+        assert self.release.wait(3)
+        self.written.append((path, tags, args))
+        return True
+
+    def refresh(self):
+        self.refreshes += 1
+        return not self.lease_held
+
+    def next_delivery(self, timeout):
+        if self.lost:
+            raise BackendControlError(errno.ECONNRESET, "backend disconnected")
+        try:
+            return self.deliveries.get(timeout=max(timeout, 0.001))
+        except queue.Empty:
+            return None
+
+    def close(self):
+        self.closed = True
+
+    def say(self, origin, *messages):
+        """One delivery: a bundle of messages, as the backend sends a batch."""
+        payload = osc_bundle([encode_osc(path, tags, *args) for path, tags, args in messages])
+        self.deliveries.put(Delivery(origin, 1, b"e" * 16, payload))
+
+
+class Backend:
+    """What a look for the backend finds: a refusal, or connections one after another."""
+
+    def __init__(self):
+        self.reason = None
+        self.connections = []
+        self.looks = 0
+
+    def __call__(self, _should_stop):
+        self.looks += 1
+        if self.reason is not None:
+            # As the service refuses: a number of the system's, and the words.
+            raise OSError(errno.ENOTCONN, self.reason)
+        self.connections.append(Connection())
+        return self.connections[-1]
+
+
+@pytest.fixture
+def backend():
+    return Backend()
+
+
+@pytest.fixture
+def line(backend):
+    started = Link(backend, retry=0.01)
+    started.start()
+    try:
+        yield started
+    finally:
+        started.stop(0.0)
+
+
+def events(line, count, kept):
+    """Take events until ``count`` are there."""
+    def enough():
+        kept.extend(line.take())
+        return len(kept) >= count
+    wait_for(enough)
+    return kept
+
+
+def connected(line, backend):
+    assert events(line, 1, []) == [Event("connected", NAME)]
+    return backend.connections[-1]
+
+
+def test_a_backend_that_is_not_there_is_said_once_and_looked_for_again(backend, request):
+    backend.reason = "no backend runs for this desk"
+    line = Link(backend, retry=0.01)
+    line.start()
+    request.addfinalizer(lambda: line.stop(0.0))
+    assert events(line, 1, []) == [Event("absent", "no backend runs for this desk")]
+    wait_for(lambda: backend.looks >= 4)
+    assert line.take() == []
+    backend.reason = "the interface is not connected"
+    assert events(line, 1, []) == [Event("absent", "the interface is not connected")]
+    backend.reason = None
+    assert events(line, 1, []) == [Event("connected", NAME)]
+
+
+def test_the_interface_is_read_as_soon_as_the_line_stands(backend, line):
+    connection = connected(line, backend)
+    wait_for(lambda: connection.refreshes == 1)
+    time.sleep(0.05)
+    assert connection.refreshes == 1
+
+
+def test_what_the_interface_reports_is_handed_on_in_order(backend, line):
+    connection = connected(line, backend)
+    connection.say(Source.DEVICE, ("/output/1/volume", "f", (-20.0,)),
+                   ("/reverb/type", "is", (5, "Attack")))
+    connection.say(Source.DERIVED, ("/playback/1/stereo", "i", (1,)))
+    assert events(line, 3, []) == [
+        Event("report", "/output/1/volume", (-20.0,)),
+        Event("report", "/reverb/type", (5, "Attack")),
+        Event("report", "/playback/1/stereo", (1,))]
+
+
+def test_the_meters_are_kept_as_their_last_word_and_are_no_events(backend, line):
+    connection = connected(line, backend)
+    assert line.level("/input/1/level") is None
+    connection.say(Source.METERS, ("/input/1/level", "ffffi", (-12.0, -18.0, -30.0, -36.0, 0)),
+                   ("/output/2/level", "ffffi", (float("-inf"), float("-inf"), 0.0, 0.0, 1)),
+                   ("/input/1/dynamics/meter", "i", (3,)),
+                   # Neither is a channel's level: another meter of two
+                   # numbers, and a level that says no two numbers.
+                   ("/input/2/autolevel/meter", "ff", (1.5, 2.5)),
+                   ("/input/3/level", "i", (0,)))
+    connection.say(Source.METERS, ("/input/1/level", "ffffi", (-6.0, -9.0, -30.0, -36.0, 0)))
+    wait_for(lambda: line.level("/input/1/level") == (-6.0, -9.0))
+    assert line.level("/output/2/level") == (float("-inf"), float("-inf"))
+    for other in ("/input/1/dynamics/meter", "/input/2/autolevel/meter", "/input/3/level"):
+        assert line.level(other) is None
+    assert line.take() == []
+
+
+def test_values_go_out_in_the_order_asked_and_each_is_said(backend, line):
+    connection = connected(line, backend)
+    for message in (A1, B, C):
+        line.write(*message)
+    assert events(line, 3, []) == [Event("wrote", A1[0], A1[2]), Event("wrote", B[0], B[2]),
+                                   Event("wrote", C[0], C[2])]
+    assert connection.written == [A1, B, C]
+
+
+def test_a_busy_interface_makes_the_writes_wait_and_only_the_newest_goes(backend, line):
+    connection = connected(line, backend)
+    wait_for(lambda: connection.refreshes == 1)
+    connection.lease_held = True
+    assert events(line, 1, []) == [Event("busy")]
+    for message in (A1, B, A2):
+        line.write(*message)
+    time.sleep(0.1)
+    assert connection.written == []
+    connection.lease_held = False
+    assert events(line, 3, []) == [Event("free"), Event("wrote", A2[0], A2[2]),
+                                   Event("wrote", B[0], B[2])]
+    assert connection.written == [A2, B]
+    # What the operation left is read when it is over.
+    assert connection.refreshes == 2
+
+
+def test_a_write_the_backend_answers_busy_stays_and_goes_at_the_next_turn(backend, line):
+    # An operation took the interface and left it between the last word
+    # about the lease and the write: nothing was written, and nothing is said.
+    connection = connected(line, backend)
+    connection.busy_answers = 2
+    line.write(*A1)
+    assert events(line, 1, []) == [Event("wrote", A1[0], A1[2])]
+    assert (connection.written, connection.busy_answers) == ([A1], 0)
+
+
+def test_a_newer_value_asked_while_the_older_goes_out_still_goes(backend, line):
+    connection = connected(line, backend)
+    connection.release.clear()
+    line.write(*A1)
+    assert connection.writing.wait(3)
+    line.write(*A2)
+    connection.release.set()
+    assert events(line, 2, []) == [Event("wrote", A1[0], A1[2]), Event("wrote", A2[0], A2[2])]
+    assert connection.written == [A1, A2]
+
+
+def test_a_value_the_backend_refuses_is_said_and_not_tried_again(backend, line):
+    connection = connected(line, backend)
+    connection.invalid = {A1[0]}
+    line.write(*A1)
+    line.write(*B)
+    assert events(line, 2, []) == [
+        Event("refused", A1[0], ("backend refused the write to /output/1/volume (code 2)",)),
+        Event("wrote", B[0], B[2])]
+    time.sleep(0.05)
+    assert connection.written == [B]
+
+
+def test_a_lost_connection_is_said_closed_and_looked_for_again(backend, line):
+    first = connected(line, backend)
+    first.say(Source.METERS, ("/input/1/level", "ffffi", (-12.0, -18.0, 0.0, 0.0, 0)))
+    wait_for(lambda: line.level("/input/1/level") is not None)
+    first.lease_held = True
+    assert events(line, 1, []) == [Event("busy")]
+    line.write(*A1)
+    first.lost = True
+    assert events(line, 2, []) == [
+        Event("absent", "the connection to the backend was lost: backend disconnected"),
+        Event("connected", NAME)]
+    assert first.closed is True
+    second = backend.connections[-1]
+    assert second is not first
+    # What waited belonged to the state before the loss, and so did the meters.
+    time.sleep(0.05)
+    assert (second.written, line.level("/input/1/level")) == ([], None)
+    wait_for(lambda: second.refreshes == 1)
+
+
+def test_what_is_no_osc_ends_the_connection(backend, line):
+    connection = connected(line, backend)
+    connection.deliveries.put(Delivery(Source.DEVICE, 1, b"e" * 16, b"not osc"))
+    told = events(line, 2, [])
+    assert told[0].kind == "absent"
+    assert told[0].path.startswith("the connection to the backend was lost: "
+                                   "the backend sent what is no OSC")
+    assert told[1] == Event("connected", NAME)
+    assert connection.closed is True
+
+
+def test_the_values_that_wait_go_out_before_the_line_ends(backend):
+    line = Link(backend, retry=0.01)
+    line.start()
+    connection = connected(line, backend)
+    for message in (A1, B, C):
+        line.write(*message)
+    line.stop(2.0)
+    assert connection.written == [A1, B, C]
+    assert connection.closed is True
+    assert backend.looks == 1
+
+
+def test_a_line_that_ends_does_not_wait_for_a_busy_interface_for_ever(backend):
+    line = Link(backend, retry=0.01)
+    line.start()
+    connection = connected(line, backend)
+    connection.lease_held = True
+    assert events(line, 1, []) == [Event("busy")]
+    line.write(*A1)
+    started = time.monotonic()
+    line.stop(0.2)
+    assert 0.15 <= time.monotonic() - started < 2.0
+    assert (connection.written, connection.closed) == ([], True)
+
+
+def test_a_line_that_never_found_a_backend_ends_at_once(backend):
+    backend.reason = "no backend runs for this desk"
+    line = Link(backend, retry=5.0)
+    line.start()
+    assert events(line, 1, []) == [Event("absent", "no backend runs for this desk")]
+    started = time.monotonic()
+    line.stop()
+    assert time.monotonic() - started < 1.0
+
+
+def test_the_backend_is_the_one_of_the_users_desk(monkeypatch, tmp_path):
+    asked = []
+    config = object()
+    monkeypatch.setattr(link, "discover_config_path", lambda: tmp_path / "routing.conf")
+    monkeypatch.setattr(link, "load_config", lambda path: asked.append(path) or config)
+    monkeypatch.setattr(link, "connect_gui",
+                        lambda *given, **named: asked.append((given, named)) or "connection")
+
+    def stop():
+        return False
+
+    assert link.backend(stop) == "connection"
+    assert asked == [tmp_path / "routing.conf",
+                     ((config, tmp_path / "routing.conf"), {"should_stop": stop})]
+
+    def broken(path):
+        raise ConfigError("line 3: no such output")
+
+    monkeypatch.setattr(link, "load_config", broken)
+    with pytest.raises(OSError, match="the desk's configuration cannot be read: line 3"):
+        link.backend(stop)

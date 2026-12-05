@@ -24,7 +24,9 @@ class Meters:
         self._levels = levels
         self._clock = clock
         self._last = clock()
-        self._holds = {row: [Hold() for _ in board.mixer.row(row)] for row in ROWS}
+        #: The held peaks, and the desk they are of.
+        self._holds: dict[str, list[Hold]] = {}
+        self._desk: object = None
 
     def frame(self) -> dict[str, list[dict[str, object]]]:
         """What the meters of each row show at this moment. The time
@@ -33,6 +35,11 @@ class Meters:
         passed, self._last = now - self._last, now
         hold = self._board.hold_seconds
         shown: dict[str, list[dict[str, object]]] = {}
+        mixer = self._board.mixer
+        if mixer is not self._desk:
+            # Another desk was loaded: its meters start anew.
+            self._desk = mixer
+            self._holds = {row: [Hold() for _ in mixer.row(row)] for row in ROWS}
         for row in ROWS:
             views = []
             for index, kept in enumerate(self._holds[row]):

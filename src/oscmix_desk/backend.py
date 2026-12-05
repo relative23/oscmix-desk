@@ -140,6 +140,7 @@ class Control:
     """
 
     traits = OSCMIX
+    role: Role | None = None  # what a subclass always is; None: as ``reader`` says
 
     def __init__(self, path: Path, expected_pid: int, *,
                  expected_uid: int | None = None,
@@ -194,7 +195,7 @@ class Control:
                 or (expected_gid is not None and self.gid != expected_gid)):
             raise OSError(errno.EPERM,
                           "control socket peer does not match the checked backend")
-        role = Role.READER if reader else Role.DESK
+        role = self.role or (Role.READER if reader else Role.DESK)
         code, generation, payload = self._request(Request.HELLO, code=role,
                                                    payload=struct.pack(">I", self._sources))
         name = payload[HELLO_REPLY.size:-1]
@@ -469,7 +470,8 @@ def connect_backend(config: Config, config_path: Path | None = None, *,
                     reader: bool = False,
                     sources: Source = Source.DEVICE | Source.DERIVED,
                     should_stop: Callable[[], bool] | None = None,
-                    expected_pid: int | None = None) -> Control:
+                    expected_pid: int | None = None,
+                    client: type[Control] | None = None) -> Control:
     """Pin a read-only identity check to the actual kernel peer connection.
 
     Connecting never acquires writing permission. The operation takes its
@@ -483,9 +485,9 @@ def connect_backend(config: Config, config_path: Path | None = None, *,
         raise OSError(errno.ENOTCONN, before.detail)
     if expected_pid is not None and before.pid != expected_pid:
         raise OSError(errno.EPERM, "control endpoint is not owned by the started backend")
-    connection = Control(Path(before.endpoint), before.pid,
-                         expected_uid=before.uid, expected_gid=before.gid,
-                         reader=reader, sources=sources, should_stop=should_stop)
+    connection = (client or Control)(Path(before.endpoint), before.pid,
+                                     expected_uid=before.uid, expected_gid=before.gid,
+                                     reader=reader, sources=sources, should_stop=should_stop)
     try:
         unchanged = (serial_in(connection.device_name) == before.device.serial
                      and backend_status(config, proc_root, config_path) == before)

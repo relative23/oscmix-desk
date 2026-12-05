@@ -84,7 +84,9 @@ class Channel:
     dynamics and auto level are None on a channel that has none: the
     playback row; the room correction is an output's. ``phantom`` is
     None where there is no phantom power; it and the name are no part of
-    a kept mix.
+    a kept mix. ``width`` is 2 for a linked pair of the interface's
+    channels and 1 for a single one; ``first`` is the channel the strip
+    begins at as the interface counts them, which the mixer says.
     """
 
     row: str
@@ -105,6 +107,16 @@ class Channel:
     autolevel: AutoLevel | None = None
     roomeq: RoomEq | None = None
     phantom: bool | None = None
+    width: int = 2
+    first: int = field(default=1, init=False, compare=False)
+
+    @property
+    def numbers(self) -> str:
+        """The strip's channels as the interface counts them: 5/6 for a
+        pair, 5 for a single channel."""
+        if self.width == 1:
+            return "%d" % self.first
+        return "%d/%d" % (self.first, self.first + 1)
 
 
 class Mixer:
@@ -113,7 +125,9 @@ class Mixer:
     def __init__(self, channels: Iterable[Channel], sends: Sends | None = None) -> None:
         self._rows: dict[str, list[Channel]] = {row: [] for row in ROWS}
         for channel in channels:
-            self._rows[channel.row].append(channel)
+            placed = self._rows[channel.row]
+            channel.first = placed[-1].first + placed[-1].width if placed else 1
+            placed.append(channel)
         self.selected: tuple[str, int] | None = None
         #: The output the input and playback strips show their sends to.
         self.submix = 0
@@ -185,6 +199,13 @@ class Mixer:
         key = self._source(row, index, output)
         self._keep()
         return self._sends[key][output], self._pans[key][output]
+
+    def mix(self, output: int) -> list[tuple[str, int, float, int]]:
+        """Every send to one output, silent ones too: the row and the
+        place of the channel that sends, its level and its pan."""
+        self._keep()
+        return [(row, index, levels[output], self._pans[row, index][output])
+                for (row, index), levels in self._sends.items()]
 
     def set_send(self, row: str, index: int, output: int, level: float | None = None,
                  pan: int | None = None) -> None:
@@ -312,9 +333,10 @@ class Mixer:
         return channel
 
     def roomeq_channels(self) -> int:
-        """How many output channels the room correction runs on. Every
-        output of the desk is a pair."""
-        return 2 * sum(1 for channel in self._rows["output"] if channel.settings.roomeq)
+        """How many output channels the room correction runs on: two for
+        a pair, one for a single output."""
+        return sum(channel.width for channel in self._rows["output"]
+                   if channel.settings.roomeq)
 
     def roomeq_room(self) -> bool:
         """Whether one more output can have its room corrected."""

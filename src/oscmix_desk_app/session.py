@@ -1,0 +1,318 @@
+"""The desk and the interface, kept the same.
+
+A session stands between the board and the line to the interface, in the
+window's thread. ``tick`` takes what the line has to tell: it builds the
+desk once the interface has been read, takes later reports into the
+mixer and says in the status bar how things stand. ``flush`` follows
+every request of a hand: what the mixer holds now and the interface does
+not is written, value by value. ``levels`` reads the meters.
+
+What a report is worth is decided by four rules.
+
+- A value the app wrote is still settling for a while after it went out:
+  a report of it in that time speaks of an older state or is its echo,
+  and is passed over, so a fader in the hand is not pulled back.
+- A report that says again what its path said last is no news, unless
+  the app wrote there since. That keeps a pair whose two channels differ
+  on the interface, and a value the app shows rounded, from looking new
+  every time the interface is read.
+- A report that says what the app wrote or knew last is no news either.
+  That is how a solo and what the app does in the control room, which
+  reach the interface as levels of the mix, are not taken for the mix as
+  it is kept.
+- Everything else is taken into the mixer. If the mix as it is kept
+  reads another way afterwards, the interface has said something new:
+  the steps of the history end there, because taking one back would undo
+  what the interface or another program did.
+
+Nothing is written when a desk is built from an interface: the app
+starts from what the interface holds. What the interface never reports
+(the playback channels' sends, the names, loopback) starts as the app
+assumes it and is written when a hand changes it. A value that had not
+gone out when the line was lost goes out when it stands again. Nothing
+here knows the toolkit.
+"""
+
+import time
+from collections.abc import Callable, Iterable, Mapping
+from typing import Protocol
+
+from . import reports, wire
+from .board import Board
+from .link import Event
+from .mixer import Channel
+from .values import SILENT
+from .wire import Args, Value
+
+#: Seconds after a value went out in which a report of it is an echo.
+HOLD = 0.5
+#: Until when a value that was asked for and has not gone out is settling.
+NEVER = float("inf")
+#: An interface has been read when it has said how every channel is
+#: linked and then nothing for this long; or, at the latest, after
+#: PATIENCE seconds, with whatever it said.
+QUIET = 0.3
+PATIENCE = 5.0
+FLAGS = tuple("/%s/%d/stereo" % (row, channel)
+              for row in ("input", "playback", "output")
+              for channel in range(1, wire.CHANNELS + 1))
+#: How far a reported level of the mix may lie from the one written and
+#: still be the same: the interface keeps a cell as tenths of a dB per
+#: side, and a pan as a whole number that the two sides give back.
+MIX_LEVEL, MIX_PAN = 0.051, 1
+#: The same for every other number, which arrives as a 32-bit float.
+FLOAT = 0.0005
+RATE = "/clock/samplerate"
+RELINKED = "The interface links its channels in another way: the desk was read anew"
+CHANGED = "Changed at the interface: the steps before it cannot be taken back"
+
+
+class Line(Protocol):
+    """What a session needs of the line to the interface: the Link."""
+
+    def write(self, path: str, tags: str, args: Args) -> None: ...
+
+    def take(self) -> list[Event]: ...
+
+    def level(self, path: str) -> tuple[float, float] | None: ...
+
+
+def _same(path: str, known: Args, said: Args) -> bool:
+    """Whether a report says what the app knows already. A list's choice
+    is reported with its word after it, and silence in the mix as minus
+    infinity."""
+    mix = path.startswith("/mix/")
+    for place, (mine, theirs) in enumerate(zip(known, said, strict=False)):
+        if isinstance(mine, str) or isinstance(theirs, str):
+            if mine != theirs:
+                return False
+            continue
+        heard = max(float(theirs), wire.FLOOR) if mix and place == 0 else float(theirs)
+        if mix:
+            allowed = MIX_PAN if place else MIX_LEVEL
+        else:
+            allowed = FLOAT if isinstance(mine, float) else 0.0
+        if abs(float(mine) - heard) > allowed:
+            return False
+    return True
+
+
+def _widths(strips: Iterable[Channel]) -> list[tuple[str, int]]:
+    """How a desk's channels are linked: every strip's row and width."""
+    return [(strip.row, strip.width) for strip in strips]
+
+
+def _rate(seen: Mapping[str, Args]) -> str:
+    """The sample rate as the status bar says it: 48 kHz, 44.1 kHz."""
+    said = seen.get(RATE)
+    if not said or not isinstance(said[0], int) or said[0] <= 0:
+        return ""
+    return "%g kHz" % (said[0] / 1000.0)
+
+
+class Session:
+    """One board, kept the same as the interface behind a line."""
+
+    def __init__(self, board: Board, line: Line,
+                 clock: Callable[[], float] = time.monotonic) -> None:
+        self.board = board
+        self._line = line
+        self._clock = clock
+        #: "absent", "reading" or "ready"; and whether a desk operation
+        #: owns the interface.
+        self.state = "absent"
+        self.busy = False
+        self._name = ""
+        self._why = "looking for the backend"
+        #: Everything the interface said since the line stands, and the
+        #: last word of every path the app has not written since.
+        self._seen: dict[str, Args] = {}
+        self._heard: dict[str, Args] = {}
+        #: What the interface holds as far as the app knows: written or reported.
+        self._sent: dict[str, Value] = {}
+        #: The values that are settling, and until when; and every path
+        #: the app wrote since its desk was built.
+        self._held: dict[str, float] = {}
+        self._wrote: set[str] = set()
+        self._loaded = False
+        self._since = self._last = 0.0
+        self._say()
+
+    # -- what the line tells ---------------------------------------------
+
+    def tick(self) -> bool:
+        """Take what happened on the line. True when the board shows
+        something else afterwards."""
+        now = self._clock()
+        events = self._line.take()
+        fresh: list[tuple[str, Args]] = []
+        reshaped = False
+        for event in events:
+            if event.kind == "absent":
+                self.state, self.busy, self._why = "absent", False, event.path
+                self._lost()
+            elif event.kind == "connected":
+                self.state, self.busy = "reading", False
+                self._name = event.path.split(" (")[0]
+                self._seen = {}
+                self._since = self._last = now
+            elif event.kind in ("busy", "free"):
+                self.busy = event.kind == "busy"
+            elif event.kind == "wrote":
+                known = self._sent.get(event.path)
+                # Of a control that still moves only its last value settles.
+                if event.path in self._held and known is not None and known.args == event.args:
+                    self._held[event.path] = now + HOLD
+            elif event.kind == "refused":
+                self._held.pop(event.path, None)
+                self.board.say("The interface did not take %s" % event.path)
+            elif event.kind == "report":
+                self._seen[event.path] = event.args
+                if self.state == "reading":
+                    self._last = now
+                elif reports.reshapes(self.board.mixer, event.path, event.args):
+                    reshaped = True
+                elif self._worth(event.path, event.args, now):
+                    fresh.append((event.path, event.args))
+        read = self.state == "reading" and self._read(now)
+        if read:
+            self._take_desk(now)
+        elif reshaped:
+            self._build(RELINKED)
+        elif fresh:
+            self._take(fresh)
+        self._say()
+        return bool(events) or read
+
+    def _lost(self) -> None:
+        """The line is gone, and with it what had not gone out. Of those
+        values the app knows nothing any more: no report is weighed
+        against them, and they are written when the line stands again."""
+        for path, until in self._held.items():
+            if until == NEVER:
+                self._sent.pop(path, None)
+        self._seen = {}
+
+    def _read(self, now: float) -> bool:
+        """Whether the interface has said its state."""
+        if now - self._since >= PATIENCE:
+            return True
+        return now - self._last >= QUIET and all(flag in self._seen for flag in FLAGS)
+
+    def _worth(self, path: str, args: Args, now: float) -> bool:
+        """Whether a report may be news: not of a value that is settling,
+        not what its path said last, and not what the app knows."""
+        if self._held.get(path, 0.0) > now:
+            return False
+        again = self._heard.get(path) == args
+        self._heard[path] = args
+        known = self._sent.get(path)
+        return not again and known is not None and not _same(path, known.args, args)
+
+    def _take(self, fresh: list[tuple[str, Args]]) -> None:
+        """Take reports into the mixer. Where the mix as it is kept reads
+        another way afterwards, the interface holds that now, the history
+        ends, and what the app does itself is written again where the
+        news went over it."""
+        mixer = self.board.mixer
+        before = wire.render(mixer, plain=True)
+        reports.fill(mixer, dict(fresh))
+        after = wire.render(mixer, plain=True)
+        news = [path for path, value in after.items() if before.get(path) != value]
+        if not news:
+            return
+        for path in news:
+            self._sent[path] = after[path]
+        if self.board.history.undo_label or self.board.history.redo_label:
+            self.board.say(CHANGED)
+        self.board.history.clear()
+        self.flush()
+
+    def _take_desk(self, now: float) -> None:
+        """The interface has been read: build the desk from it, or, after
+        a line that was lost, take in what changed meanwhile and write
+        what a hand changed."""
+        self.state = "ready"
+        mixer = self.board.mixer
+        if not self._loaded or _widths(mixer.channels()) != _widths(wire.strips(self._seen)):
+            self._build(RELINKED if self._loaded else "")
+            return
+        self._take([(path, args) for path, args in self._seen.items()
+                    if self._worth(path, args, now)])
+        self.flush()
+
+    def _build(self, message: str) -> None:
+        """Build the desk the interface has. A desk that stood before
+        hands on what the interface never says and what the app wrote
+        since; whatever of that the interface does not hold is written."""
+        mixer = reports.desk(self._seen)
+        # The interface holds what it said, and the rest as the app assumes it.
+        held = wire.render(mixer, plain=True)
+        if self._loaded:
+            old = self.board.mixer
+            reports.carry(old, mixer)
+            kept = wire.render(old, plain=True)
+            reports.fill(mixer, {path: kept[path].args for path in kept if path in self._wrote})
+            # What the app sent is what the interface holds of those values.
+            held.update({path: self._sent[path] for path in self._wrote
+                         if path in self._sent and path in held})
+        self.board.load(mixer)
+        self._loaded = True
+        # A value on its way out goes on settling where the new desk has it too.
+        self._held = {path: until for path, until in self._held.items() if path in held}
+        # What the interface said to this desk is said: only another word is news.
+        self._heard = {path: args for path, args in self._seen.items()
+                       if path not in self._wrote}
+        self._sent = held
+        self._wrote &= held.keys()
+        if message:
+            self.board.say(message)
+        self.flush()
+
+    def _say(self) -> None:
+        """How things stand, for the status bar."""
+        if self.state == "absent":
+            self.board.interface = "No interface: %s" % self._why
+        elif self.state == "reading":
+            self.board.interface = "%s: reading its state" % self._name
+        elif self.busy:
+            self.board.interface = "%s: a desk operation is setting it, changes wait" % self._name
+        else:
+            rate = _rate(self._seen)
+            self.board.interface = "%s \u00b7 %s" % (self._name, rate) if rate else self._name
+
+    # -- what the window asks --------------------------------------------
+
+    def flush(self) -> None:
+        """Write what the mixer holds and the interface does not."""
+        if self.state == "ready":
+            self._write_all(wire.render(self.board.mixer))
+
+    def leave(self) -> None:
+        """Before the app closes: what it does itself ends, so the
+        interface is left with the mix as it is kept."""
+        if self.state == "ready":
+            self._write_all(wire.render(self.board.mixer, plain=True))
+
+    def _write_all(self, wanted: Mapping[str, Value]) -> None:
+        for path, value in wanted.items():
+            if self._sent.get(path) != value:
+                self._sent[path] = value
+                self._held[path] = NEVER
+                self._wrote.add(path)
+                self._heard.pop(path, None)
+                self._line.write(path, value.tags, value.args)
+
+    def levels(self, row: str, index: int, _seconds: float) -> tuple[float, float]:
+        """The peak and the RMS level of a strip now: of a pair, the
+        louder of its two channels."""
+        strips = self.board.mixer.row(row)
+        if not 0 <= index < len(strips):
+            return SILENT, SILENT
+        strip = strips[index]
+        said = [self._line.level("/%s/%d/level" % (row, strip.first + side))
+                for side in range(strip.width)]
+        heard = [level for level in said if level is not None]
+        if not heard:
+            return SILENT, SILENT
+        return max(peak for peak, _ in heard), max(rms for _, rms in heard)

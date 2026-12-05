@@ -9,6 +9,7 @@ import pytest
 from oscmix_desk.devices import UCX2
 from oscmix_desk_app import controlroom, demo, knobs, panels, quickviews, windowviews
 from oscmix_desk_app.meters import Meters
+from oscmix_desk_app.mixer import Mixer
 from oscmix_desk_app.values import SILENT
 
 
@@ -161,6 +162,29 @@ def test_the_meters_show_every_channel_of_every_row(board):
     assert frame["input"][1] == {"peak": 0.0, "rms": 0.0, "hold": 0.0, "over": False,
                                  "text": "\u2212\u221e"}
     assert frame["input"][0]["peak"] > 0.5
+
+
+def test_the_meters_of_another_desk_start_anew(board):
+    moment = [0.0]
+
+    def levels(row, index, seconds):
+        loud = (row, index) == ("input", 0) and seconds == 0.0
+        return (-3.0, -9.0) if loud else (-40.0, -46.0)
+
+    meters = Meters(board, levels, clock=lambda: moment[0])
+    assert meters.frame()["input"][0]["text"] == "\u22123.0"
+    # A desk of the same size: the peak that was held is not this desk's.
+    board.load(demo.demo_mixer())
+    moment[0] = 0.1
+    assert meters.frame()["input"][0]["text"] == "\u221240.0"
+    # A desk with fewer and one with more channels in a row.
+    small = demo.demo_mixer()
+    board.load(Mixer(small.row("input")[:3] + small.row("playback") + small.row("output")))
+    assert {row: len(views) for row, views in meters.frame().items()} == {
+        "input": 3, "playback": 10, "output": 10}
+    board.load(demo.demo_mixer())
+    assert {row: len(views) for row, views in meters.frame().items()} == {
+        "input": 12, "playback": 10, "output": 10}
 
 
 def test_the_effects_window_shows_every_value_of_both_effects(board):

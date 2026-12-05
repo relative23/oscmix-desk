@@ -16,6 +16,8 @@ from .values import FADER_FLOOR, SILENT
 
 #: The four, in the order their keys stand.
 KEYS = ("speakerb", "extinput", "mutefx", "talkback")
+#: The rows whose channels send to the outputs.
+SENDING = ("input", "playback")
 
 
 class Source(NamedTuple):
@@ -93,10 +95,21 @@ def second_pair_note(mixer: Mixer) -> str:
             "not heard" % second.name)
 
 
+def kept(mixer: Mixer) -> list[Feed]:
+    """What every output would carry with nothing switched: the mix as
+    it is kept, in the order of the output row."""
+    return [_kept(mixer, output) for output in range(len(mixer.row("output")))]
+
+
 def feeds(mixer: Mixer) -> list[Feed]:
     """What every output carries now, in the order of the output row."""
     room = mixer.room
-    carried = [_kept(mixer, output) for output in range(len(mixer.row("output")))]
+    carried = kept(mixer)
+    if any(channel.solo for row in SENDING for channel in mixer.row(row)):
+        # With a solo anywhere only the soloed channels are heard.
+        carried = [feed._replace(sources=tuple(
+            source for source in feed.sources if mixer.channel(source.row, source.at).solo))
+            for feed in carried]
     main, second = mixer.main_out(), second_pair(mixer)
     if main is not None:
         mix = carried[main.index]
@@ -151,13 +164,9 @@ def told(mixer: Mixer, key: str) -> str:
 
 def _kept(mixer: Mixer, output: int) -> Feed:
     """An output's mix as it is kept: every send to it that is not silent."""
-    sources = []
-    for row in ("input", "playback"):
-        for channel in mixer.row(row):
-            level, pan = mixer.send(row, channel.index, output)
-            if level != SILENT:
-                sources.append(Source(row, channel.index, level, pan))
-    return Feed(tuple(sources), mixer.channel("output", output).settings.fx)
+    sources = tuple(Source(row, index, level, pan)
+                    for row, index, level, pan in mixer.mix(output) if level != SILENT)
+    return Feed(sources, mixer.channel("output", output).settings.fx)
 
 
 def _input(mixer: Mixer, place: int | None) -> Channel | None:

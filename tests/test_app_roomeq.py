@@ -179,6 +179,18 @@ def test_a_snapshot_keeps_the_room_correction(board):
     assert board.mixer.channel("output", 0).roomeq.bands[1].gain == -4.5
 
 
+def test_a_single_output_counts_once_among_the_corrected_channels(board):
+    mixer = board.mixer
+    mixer.channel("output", 1).width = 1
+    board.press("output", 1, "roomeq")
+    assert mixer.roomeq_channels() == 3
+    for output in range(2, 8):
+        board.press("output", output, "roomeq")
+    assert mixer.roomeq_channels() == 15
+    # One channel is left: a pair no longer fits.
+    assert mixer.roomeq_room() is False
+
+
 def test_the_interface_corrects_sixteen_channels_and_no_more(board):
     mixer = board.mixer
     assert mixer.roomeq_channels() == 2
