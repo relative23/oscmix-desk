@@ -1,5 +1,6 @@
 // The device window, the preferences and the list of keys. The device
-// window holds the settings of the control room that describe the room;
+// window holds the settings of the control room that describe the room,
+// and what the four that the app does itself are given;
 // the preferences hold what the app itself keeps; the list of keys says
 // what the keyboard and the pointer do.
 
@@ -19,6 +20,17 @@ export struct DeviceData {
     muteenable: bool,
     dimreduction: EffectKnobData,
     recallvolume: EffectKnobData,
+    // What the app's four are given: the output of Speaker B, the input
+    // that is the external input and the one that talks back, each by
+    // its name and its place in its list; then the two knobs.
+    speakerb-name: string,
+    speakerb-at: int,
+    ext-name: string,
+    ext-at: int,
+    talk-name: string,
+    talk-at: int,
+    extgain: EffectKnobData,
+    talkdim: EffectKnobData,
 }
 
 export struct PreferencesData {
@@ -47,9 +59,10 @@ component RoomSetting inherits Knob {
 export component DeviceContent inherits Rectangle {
     in property <DeviceData> data;
     in property <[string]> outputs;
+    in property <[string]> inputs;
 
     out property <length> wide: 424px;
-    out property <length> high: 190px;
+    out property <length> high: 422px;
 
     room := Card {
         x: 12px;
@@ -114,6 +127,94 @@ export component DeviceContent inherits Rectangle {
             text: "Mute enable";
             on: root.data.muteenable;
             pressed => { Desk.room-pressed("muteenable"); }
+        }
+    }
+
+    // What the interface does not have and the app does through the
+    // mixer: each of the three that needs a place is given it here.
+    own := Card {
+        x: 12px;
+        y: 188px;
+        width: 400px;
+        height: 222px;
+        title: "Done by this app";
+
+        FieldLabel {
+            x: 0;
+            y: 0;
+            height: 22px;
+            text: "Speaker B";
+        }
+        Chooser {
+            x: 70px;
+            y: 0;
+            width: own.inner - 70px;
+            height: 22px;
+            name: "Speaker B output";
+            text: root.data.speakerb-name;
+            choices: root.outputs;
+            selected: root.data.speakerb-at;
+            text-size: 11.5px;
+            ground: Theme.lcd;
+            chosen(choice) => { Desk.room-assigned("speakerbout", choice); }
+        }
+        FieldLabel {
+            x: 0;
+            y: 28px;
+            height: 22px;
+            text: "Ext. input";
+        }
+        Chooser {
+            x: 70px;
+            y: 28px;
+            width: own.inner - 70px;
+            height: 22px;
+            name: "Ext. input source";
+            text: root.data.ext-name;
+            choices: root.inputs;
+            selected: root.data.ext-at;
+            text-size: 11.5px;
+            ground: Theme.lcd;
+            chosen(choice) => { Desk.room-assigned("extsource", choice); }
+        }
+        FieldLabel {
+            x: 0;
+            y: 56px;
+            height: 22px;
+            text: "Talkback";
+        }
+        Chooser {
+            x: 70px;
+            y: 56px;
+            width: own.inner - 70px;
+            height: 22px;
+            name: "Talkback input";
+            text: root.data.talk-name;
+            choices: root.inputs;
+            selected: root.data.talk-at;
+            text-size: 11.5px;
+            ground: Theme.lcd;
+            chosen(choice) => { Desk.room-assigned("talksource", choice); }
+        }
+        RoomSetting {
+            x: 8px;
+            y: 92px;
+            data: root.data.extgain;
+        }
+        RoomSetting {
+            x: 110px;
+            y: 92px;
+            data: root.data.talkdim;
+        }
+        Text {
+            x: 226px;
+            y: 92px;
+            width: own.inner - 226px;
+            text: "Talkback speaks to the output of the phones, which the preferences name.";
+            color: Theme.fg-3;
+            font-size: 11px;
+            wrap: word-wrap;
+            accessible-role: none;
         }
     }
 }

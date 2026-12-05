@@ -109,7 +109,7 @@ def test_the_phones_are_put_on_an_output_or_on_none(board):
     assert board.mixer.phones_out() is board.mixer.channel("output", 1)
     assert board.history.undo_label == "Phones output"
     assert [view["role"] for view in panels.strip_views(board, "output")][:4] == [
-        "MAIN", "PH", "", ""]
+        "MAIN", "PH", "SPK B", ""]
     board.pick_phones(10)
     assert board.mixer.room.phones is None
     assert quickviews.room_view(board)["has_phones"] is False
@@ -209,12 +209,20 @@ def test_the_device_window_shows_the_control_rooms_settings(board):
     assert windowviews.device_window(board) == {
         "has_main": True, "main_name": "Monitors (1/2)", "main_at": 0,
         "dim": False, "mono": False, "muteenable": True,
+        "speakerb_name": "Speakers B (5/6)", "speakerb_at": 2,
+        "ext_name": "SPDIF", "ext_at": 6, "talk_name": "Mic 2", "talk_at": 1,
         "dimreduction": {"path": "dimreduction", "name": "Dim reduction",
                          "caption": "Dim reduction", "unit": "dB", "text": "\u221220.0",
                          "value": "\u221220.0 dB", "position": pytest.approx(45 / 65)},
         "recallvolume": {"path": "recallvolume", "name": "Recall volume",
                          "caption": "Recall volume", "unit": "dB", "text": "\u221218.0",
                          "value": "\u221218.0 dB", "position": pytest.approx(47 / 65)},
+        "extgain": {"path": "extgain", "name": "Ext. input gain", "caption": "Ext. input gain",
+                    "unit": "dB", "text": "0.0", "value": "0.0 dB",
+                    "position": pytest.approx(65 / 71)},
+        "talkdim": {"path": "talkdim", "name": "Talkback dim", "caption": "Talkback dim",
+                    "unit": "dB", "text": "\u221220.0", "value": "\u221220.0 dB",
+                    "position": pytest.approx(45 / 65)},
     }
     board.pick_main(10)
     view = windowviews.device_window(board)

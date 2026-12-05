@@ -7,7 +7,7 @@ Nothing here knows the toolkit.
 
 import math
 
-from . import controlroom, effects, knobs, values
+from . import controlroom, effects, knobs, monitoring, values
 from .board import Board
 from .mixer import Channel
 
@@ -83,11 +83,13 @@ def _short(level: float) -> str:
 
 def room_view(board: Board) -> dict[str, object]:
     """The control room panel: the two volumes with their outputs, and
-    the keys. Recall is lit while the main out stands at its volume."""
+    the keys. Recall is lit while the main out stands at its volume. Each
+    of the four the app does itself is lit while it is at work, and says
+    what it lacks where it cannot be."""
     mixer = board.mixer
     room = mixer.room
     main, phones = mixer.main_out(), mixer.phones_out()
-    return {
+    view: dict[str, object] = {
         "has_main": main is not None,
         "main": _volume(main, "Control room main volume"),
         "main_name": _named(main) if main is not None else "None",
@@ -102,6 +104,10 @@ def room_view(board: Board) -> dict[str, object]:
         "mono": room.mono,
         "muteenable": room.muteenable,
     }
+    for key in monitoring.KEYS:
+        view[key] = monitoring.on(mixer, key)
+        view[key + "_needs"] = monitoring.needs(mixer, key)
+    return view
 
 
 def main_choices(board: Board) -> list[str]:
@@ -110,12 +116,21 @@ def main_choices(board: Board) -> list[str]:
 
 
 def role(board: Board, channel: Channel) -> str:
-    """What the control room uses an output for, as its strip is marked."""
+    """What the control room uses an output for, as its strip is marked:
+    the main out, the second pair of speakers, the phones."""
     if channel is board.mixer.main_out():
         return "MAIN"
+    if channel is monitoring.second_pair(board.mixer):
+        return "SPK B"
     if channel is board.mixer.phones_out():
         return "PH"
     return ""
+
+
+def role_silent(board: Board, channel: Channel) -> bool:
+    """Whether an output is the one of the two speaker pairs that plays
+    nothing now."""
+    return channel is monitoring.silenced(board.mixer)
 
 
 def volume_scale() -> dict[str, str]:

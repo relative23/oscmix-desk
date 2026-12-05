@@ -29,6 +29,8 @@ export component WindowLayer inherits Rectangle {
     in property <PreferencesData> preferences;
     // The outputs a list of the control room offers, and none as the last.
     in property <[string]> outputs;
+    // The inputs such a list offers, and none as the last.
+    in property <[string]> inputs;
     in property <[string]> hold-choices;
     in property <RoomEqData> roomeq;
     in property <[RoomOutput]> room-outputs;
@@ -93,6 +95,7 @@ export component WindowLayer inherits Rectangle {
         device-content := DeviceContent {
             data: root.device;
             outputs: root.outputs;
+            inputs: root.inputs;
         }
     }
     if root.order.preferences > 0: preferences-window := InnerWindow {

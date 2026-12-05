@@ -1,7 +1,7 @@
 // The control room panel at the end of the output row: the volume of the
 // main out and of the phones, each a knob with the output it sets below
 // it, and the keys in two groups: what the interface itself holds, and
-// what the app is to do through the mixer.
+// what the app does through the mixer.
 
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
@@ -32,6 +32,16 @@ export struct RoomData {
     recall-text: string,
     mono: bool,
     muteenable: bool,
+    // The four the app does itself: whether each is at work, and what it
+    // lacks where it cannot be (empty where it lacks nothing).
+    speakerb: bool,
+    speakerb-needs: string,
+    extinput: bool,
+    extinput-needs: string,
+    mutefx: bool,
+    mutefx-needs: string,
+    talkback: bool,
+    talkback-needs: string,
 }
 
 // A volume knob: the fader of its output once more, so it asks as the
@@ -127,15 +137,20 @@ component VolumeUnit inherits Rectangle {
     }
 }
 
-// A key of the control room in its place: two columns, four rows.
+// A key of the control room in its place: two columns, four rows. A key
+// of the app that lacks something stands dimmed and tells what; pressed,
+// it says so in the status bar.
 component RoomKey inherits ActionKey {
     in property <int> column;
     in property <int> line;
     in property <length> pitch;
     in property <length> top;
+    in property <string> needs;
 
     x: root.column * (self.width + 6px);
     y: root.top + root.line * root.pitch;
+    dimmed: root.needs != "";
+    accessible-description: root.needs;
 }
 
 export component RoomPanel inherits Panel {
@@ -298,8 +313,7 @@ export component RoomPanel inherits Panel {
         pressed => { Desk.room-pressed("muteenable"); }
     }
 
-    // What the app is to do through the mixer. None of it is built yet,
-    // so the keys stand in their places and take no press.
+    // What the app does through the mixer.
     RoomKey {
         column: 1;
         width: root.key-width;
@@ -308,7 +322,9 @@ export component RoomPanel inherits Panel {
         top: root.keys-top;
         text-size: root.key-text;
         text: "Speaker B";
-        enabled: false;
+        active: root.data.speakerb;
+        needs: root.data.speakerb-needs;
+        pressed => { Desk.room-pressed("speakerb"); }
     }
     RoomKey {
         column: 1;
@@ -319,7 +335,9 @@ export component RoomPanel inherits Panel {
         top: root.keys-top;
         text-size: root.key-text;
         text: "Ext. input";
-        enabled: false;
+        active: root.data.extinput;
+        needs: root.data.extinput-needs;
+        pressed => { Desk.room-pressed("extinput"); }
     }
     RoomKey {
         column: 1;
@@ -330,7 +348,9 @@ export component RoomPanel inherits Panel {
         top: root.keys-top;
         text-size: root.key-text;
         text: "Mute FX";
-        enabled: false;
+        active: root.data.mutefx;
+        needs: root.data.mutefx-needs;
+        pressed => { Desk.room-pressed("mutefx"); }
     }
     RoomKey {
         column: 1;
@@ -341,6 +361,8 @@ export component RoomPanel inherits Panel {
         top: root.keys-top;
         text-size: root.key-text;
         text: "Talkback";
-        enabled: false;
+        active: root.data.talkback;
+        needs: root.data.talkback-needs;
+        pressed => { Desk.room-pressed("talkback"); }
     }
 }

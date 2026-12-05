@@ -66,11 +66,17 @@ export global Desk {
     callback effect-stepped(knob: string, steps: int, fine: bool);
     callback effect-switched(effect: string);
     callback effect-picked(what: string, choice: int);
-    // The control room: a key ("dim", "recall", "mono", "muteenable"), and
-    // the output that becomes the main out; the last choice is none. Its
-    // volume knobs are the faders of their outputs and ask as a fader does.
+    // The control room: a key ("dim", "recall", "mono", "muteenable", and
+    // the four the app does itself: "speakerb", "extinput", "mutefx",
+    // "talkback"), and the output that becomes the main out; the last
+    // choice is none. Its volume knobs are the faders of their outputs
+    // and ask as a fader does.
     callback room-pressed(key: string);
     callback room-picked(choice: int);
+    // What one of the app's four is given: Speaker B its output
+    // ("speakerbout"), the external input and talkback their input
+    // ("extsource", "talksource"); the last choice is none.
+    callback room-assigned(what: string, choice: int);
 
     // The windows over the mixer ("effects", "device", "preferences"): a
     // key opens one or closes it, a press on one brings it to the front.
@@ -78,7 +84,8 @@ export global Desk {
     callback window-raised(name: string);
     callback window-closed(name: string);
     // The control room's settings in the device window ("dimreduction",
-    // "recallvolume"), and the lists of the preferences: the output of
+    // "recallvolume", "extgain", "talkdim"), and the lists of the
+    // preferences: the output of
     // the phones (the last choice is none) and how long a meter holds
     // its peak.
     callback room-turned(knob: string, place: float);

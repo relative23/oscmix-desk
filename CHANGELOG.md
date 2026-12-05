@@ -45,9 +45,22 @@
   out, and the keys Dim, Recall, Mono and Mute enable. A volume knob is the fader of its
   output, so the faders grouped with it follow, and Recall sets the main out to the
   recall volume and is lit while it stands there. The strips of the main out and of the
-  phones are marked MAIN and PH. Speaker B, external input, Mute FX and talkback stand
-  in their places and take no press yet. An undo step keeps effects and control room; a
-  snapshot keeps the effects and leaves the control room as it is.
+  phones are marked MAIN and PH. An undo step keeps effects and control room; a snapshot
+  keeps the effects and leaves the control room as it is.
+- Speaker B, Ext. input, Mute FX and Talkback in the control room panel: four things the
+  interface does not have and the app does through the mixer, as TotalMix FX does on its
+  side. Speaker B plays the main mix on a second pair of speakers and silences the main
+  out; the output chosen as that pair is silent while the key is off. Whoever makes a
+  mix for that pair is told that it is not heard. Ext. input lets one input take the
+  place of the main mix, at a gain of its own. Mute FX takes reverb and echo from the
+  main out. Talkback sends one input to the phones, lowers everything else there and
+  takes the effects' return from them meanwhile. The device window gives each its place
+  (an output to Speaker B, an input to the external input and to talkback) and holds the
+  gain and how far talkback lowers. A key that lacks something stands dimmed and says
+  what it needs in the status bar. The strips of the two speaker pairs are marked MAIN
+  and SPK B, the silent one in outline. The mix as it was set stays untouched; with no
+  interface connected the four change what the app would send, and the example's meters
+  do not follow them.
 - The matrix, a second view beside the mixer, chosen in the toolbar: every send of every
   input and playback channel to every output in a cell of its own. A click chooses a
   cell, the wheel steps its level by half a decibel, a double-click switches it between

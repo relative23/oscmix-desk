@@ -292,6 +292,7 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
 
     def mix_for(self, output: int) -> None:
         self.mixer.mix_for(output)
+        self.note_mix()
 
     # -- groups -----------------------------------------------------------
 

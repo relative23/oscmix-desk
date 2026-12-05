@@ -88,6 +88,8 @@ export component AppWindow inherits Window {
     in property <[FxLevel]> fx-sends;
     in property <[FxLevel]> fx-returns;
     in property <DeviceData> device-window;
+    // The inputs a list of the device window offers, and none as the last.
+    in property <[string]> input-choices;
     in property <PreferencesData> preferences-window;
     in property <[string]> hold-choices;
     in property <RoomEqData> roomeq-window;
@@ -290,6 +292,7 @@ export component AppWindow inherits Window {
             device: root.device-window;
             preferences: root.preferences-window;
             outputs: root.main-choices;
+            inputs: root.input-choices;
             hold-choices: root.hold-choices;
             roomeq: root.roomeq-window;
             room-outputs: root.room-outputs;

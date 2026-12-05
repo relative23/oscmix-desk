@@ -127,13 +127,16 @@ def demo_mixer() -> Mixer:
     _dress(channels)
     mixer = Mixer(channels, _SENDS)
     # A room on the vocal, an echo that waits switched off, and a control
-    # room with the monitors as its main out and the phones on 7/8.
+    # room with the monitors as its main out and the phones on 7/8. What
+    # the app does itself has all it needs: Speakers B as the second pair,
+    # SPDIF as the external input, and the second microphone for talkback.
     mixer.reverb = Reverb(True, "Medium Room", predelay=18, lowcut=100, highcut=9000,
                           highdamp=8000, attack=5, hold=40, release=400, smooth=50,
                           roomscale=1.0, time=1.2, width=1.0, volume=-6.0)
     mixer.echo = Echo(False, "Stereo Echo", delay=0.42, feedback=35, highcut="8kHz",
                       width=1.0, volume=-12.0)
-    mixer.room = ControlRoom(mainout=0, phones=3, dimreduction=-20.0, recallvolume=-18.0)
+    mixer.room = ControlRoom(mainout=0, phones=3, dimreduction=-20.0, recallvolume=-18.0,
+                             speakerbout=2, extsource=6, talksource=1, talkdim=-20.0)
     return mixer
 
 

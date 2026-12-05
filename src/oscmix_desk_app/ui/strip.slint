@@ -14,8 +14,11 @@ export struct StripData {
     index: int,
     name: string,
     kind: string,
-    // What the control room uses an output for: MAIN, PH or nothing.
+    // What the control room uses an output for: MAIN, SPK B, PH or
+    // nothing; and whether it is the one of the two speaker pairs that
+    // plays nothing now.
     role: string,
+    role-silent: bool,
     badges: string,
     target: bool,
     shown: bool,
@@ -226,9 +229,13 @@ export component Strip inherits Rectangle {
             alignment: start;
             spacing: 3px;
 
+            // The pair that plays wears its role filled, the silent one
+            // only its outline.
             if root.data.role != "": Rectangle {
                 border-radius: 3px;
-                background: Theme.accent;
+                border-width: 1px;
+                border-color: Theme.accent;
+                background: root.data.role-silent ? transparent : Theme.accent;
 
                 HorizontalLayout {
                     padding-left: 5px;
@@ -236,12 +243,13 @@ export component Strip inherits Rectangle {
 
                     Text {
                         text: root.data.role;
-                        color: Theme.on-light;
+                        color: root.data.role-silent ? Theme.accent : Theme.on-light;
                         font-size: 9px;
                         font-weight: Theme.weight-head;
                         vertical-alignment: center;
                         accessible-label: root.data.name + " role";
                         accessible-value: root.data.role;
+                        accessible-description: root.data.role-silent ? "silent" : "";
                     }
                 }
             }

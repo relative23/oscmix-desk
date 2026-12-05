@@ -66,6 +66,9 @@ def test_the_control_room_shows_both_volumes_and_its_keys(board):
         "phones_name": "Phones (7/8)",
         "dim": False, "dim_text": "Dim \u221220", "recalled": False,
         "recall_text": "Recall \u221218", "mono": False, "muteenable": True,
+        # The four the app does itself: off, and lacking nothing.
+        "speakerb": False, "speakerb_needs": "", "extinput": False, "extinput_needs": "",
+        "mutefx": False, "mutefx_needs": "", "talkback": False, "talkback_needs": "",
     }
 
 
@@ -108,12 +111,12 @@ def test_the_main_out_is_chosen_among_the_outputs_and_none(board):
 
 def test_the_strips_of_the_main_out_and_the_phones_are_marked(board):
     roles = [view["role"] for view in panels.strip_views(board, "output")]
-    assert roles == ["MAIN", "", "", "PH", "", "", "", "", "", ""]
+    assert roles == ["MAIN", "", "SPK B", "PH", "", "", "", "", "", ""]
     assert {view["role"] for row in ("input", "playback")
             for view in panels.strip_views(board, row)} == {""}
     board.pick_main(3)
     roles = [view["role"] for view in panels.strip_views(board, "output")]
-    assert roles == ["", "", "", "MAIN", "", "", "", "", "", ""]
+    assert roles == ["", "", "SPK B", "MAIN", "", "", "", "", "", ""]
 
 
 def test_a_volume_knob_wears_the_marks_of_a_fader_at_the_places_of_its_law():

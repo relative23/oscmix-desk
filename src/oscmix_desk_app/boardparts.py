@@ -10,7 +10,7 @@ both. Nothing here knows the toolkit.
 from collections.abc import Callable
 from dataclasses import replace
 
-from . import controlroom, effects, knobs, matrix
+from . import controlroom, effects, knobs, matrix, monitoring
 from .mixer import Channel, Mixer
 from .processing import AutoLevel, Dynamics, Eq, LowCut
 
@@ -34,6 +34,9 @@ class Part:
         raise NotImplementedError
 
     def say(self, message: str) -> None:
+        raise NotImplementedError
+
+    def note_mix(self) -> None:
         raise NotImplementedError
 
     def selected_place(self) -> tuple[str, int] | None:
@@ -71,11 +74,22 @@ class RoomRequests(Part):
 
     def press_room(self, key: str) -> None:
         """A key of the control room. Recall is no switch: it sets the main
-        out to the recall volume, and the faders grouped with it follow."""
-        if key != "recall":
+        out to the recall volume, and the faders grouped with it follow.
+        One of the four the app does itself says what it lacks and
+        switches nothing, or switches and says what it does now."""
+        own = key in monitoring.KEYS
+        lacks = monitoring.needs(self.mixer, key) if own else ""
+        if lacks:
+            self.say(lacks)
+        elif key != "recall":
             self._step(controlroom.SWITCHES.get(key, key), None,
                        lambda: controlroom.switch(self.mixer, key))
-            return
+            if own:
+                self.say(monitoring.told(self.mixer, key))
+        else:
+            self._recall()
+
+    def _recall(self) -> None:
         main = self.mixer.main_out()
         if main is not None:
             self._step("Recall %s volume" % main.name, None,
@@ -93,9 +107,31 @@ class RoomRequests(Part):
         self._step("Phones output", None, lambda: controlroom.choose_phones(
             self.mixer, self._output(choice)))
 
+    def assign_room(self, what: str, choice: int) -> None:
+        """Give one of the app's four its place: Speaker B an output, the
+        external input and talkback an input; the choice after the last
+        is none of them."""
+        if what not in controlroom.PLACES:
+            raise ValueError("no such place of the control room: %s" % what)
+        row = self.mixer.row("output" if what == "speakerbout" else "input")
+        place = choice if 0 <= choice < len(row) else None
+        self._step(controlroom.PLACES[what], None,
+                   lambda: controlroom.assign(self.mixer, what, place))
+        note = monitoring.second_pair_note(self.mixer)
+        if what == "speakerbout" and note:
+            self.say(note)
+
+    def note_mix(self) -> None:
+        """Where the mix is made for the second pair of speakers, say
+        that this mix of its own is not what it plays."""
+        second = monitoring.second_pair(self.mixer)
+        if second is not None and second.index == self.mixer.submix:
+            self.say(monitoring.second_pair_note(self.mixer))
+
     def turn_room(self, knob: str, place: float) -> None:
-        """A setting of the control room: how far Dim reduces, or the
-        volume Recall returns to."""
+        """A setting of the control room: how far Dim reduces, the volume
+        Recall returns to, the external input's gain, or how far talkback
+        lowers the rest."""
         spec = _room(knob)
         self._step(controlroom.NAMES[knob], ("room", knob),
                    lambda: knobs.turn(self.mixer, spec, place))
@@ -127,6 +163,7 @@ class MatrixRequests(Part):
         show it in the mixer."""
         self.mixer.mix_for(column)
         self.view = "mixer"
+        self.note_mix()
 
     def chosen_cell(self) -> matrix.Cell | None:
         """The cell the bar above the matrix shows: the one that was

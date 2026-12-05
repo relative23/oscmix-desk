@@ -71,17 +71,27 @@ def fx_levels(board: Board, row: str) -> list[dict[str, object]]:
 
 def device_window(board: Board) -> dict[str, object]:
     """The device window: the control room's settings that describe the
-    room. Its switches are the keys of the control room panel once more."""
+    room, and what the four the app does itself are given. Its switches
+    are the keys of the control room panel once more."""
     mixer = board.mixer
     room = mixer.room
     main = mixer.main_out()
+    outputs, inputs = mixer.row("output"), mixer.row("input")
+    second = _at_place(outputs, room.speakerbout)
+    external, mic = _at_place(inputs, room.extsource), _at_place(inputs, room.talksource)
     view: dict[str, object] = {
         "has_main": main is not None,
         "main_name": _named(main),
-        "main_at": main.index if main is not None else len(mixer.row("output")),
+        "main_at": main.index if main is not None else len(outputs),
         "dim": room.dim,
         "mono": room.mono,
         "muteenable": room.muteenable,
+        "speakerb_name": _named(second),
+        "speakerb_at": second.index if second is not None else len(outputs),
+        "ext_name": external.name if external is not None else "None",
+        "ext_at": external.index if external is not None else len(inputs),
+        "talk_name": mic.name if mic is not None else "None",
+        "talk_at": mic.index if mic is not None else len(inputs),
     }
     for path, spec in controlroom.PARAMETERS.items():
         view[path] = _knob(mixer, spec, path, controlroom.NAMES[path],
@@ -101,6 +111,16 @@ def preferences_window(board: Board) -> dict[str, object]:
         "phones_name": _named(channel),
         "phones_at": channel.index if channel is not None else len(outputs),
     }
+
+
+def input_choices(board: Board) -> list[str]:
+    """The inputs the external input or talkback can be, and none of them
+    as the last."""
+    return [channel.name for channel in board.mixer.row("input")] + ["None"]
+
+
+def _at_place(row: list[Channel], place: int | None) -> Channel | None:
+    return row[place] if place is not None and 0 <= place < len(row) else None
 
 
 def hold_choices() -> list[str]:

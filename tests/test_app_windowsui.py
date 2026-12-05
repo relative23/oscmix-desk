@@ -222,6 +222,76 @@ def test_the_device_window_chooses_the_main_out_as_the_panel_does(wide):
     assert wide.inside(wide.named("Device"), "Mute enable").enabled is True
 
 
+def test_the_device_window_gives_the_apps_four_what_they_work_on(wide):
+    frame = opened(wide, "Device", "Device")
+    room, own = wide.inside(frame, "Control room"), wide.named("Done by this app")
+    assert frame.y < room.y < room.bottom < own.y < own.bottom < frame.bottom
+    for name, value in (("Speaker B output", "Speakers B (5/6)"),
+                        ("Ext. input source", "SPDIF"), ("Talkback input", "Mic 2"),
+                        ("Ext. input gain", "0.0 dB"), ("Talkback dim", "\u221220.0 dB")):
+        part = wide.named(name)
+        assert part.value == value
+        assert own.x < part.x
+        assert part.right < own.right
+        assert own.y < part.y
+        assert part.bottom < own.bottom
+    # Another input for the external input: its key then plays that one.
+    wide.click(wide.named("Ext. input source"))
+    wide.click(wide.named("Ext. input source AES"))
+    assert wide.named("Ext. input source").value == "AES"
+    assert wide.named("Undo").description == "Undo Ext. input source"
+    wide.click(wide.named("Ext. input"))
+    assert wide.named("Status message").value == "Ext. input on: the main out plays AES alone"
+    wide.click(wide.named("Talkback input"))
+    wide.click(wide.named("Talkback input Vocal Mic"))
+    wide.click(wide.named("Talkback"))
+    assert wide.named("Status message").value == (
+        "Talkback on: Vocal Mic speaks to Phones, the rest 20 dB lower")
+
+
+def test_without_its_output_speaker_b_stays_off_and_says_what_it_needs(wide):
+    opened(wide, "Device", "Device")
+    assert wide.named("Speakers B role").value == "SPK B"
+    wide.click(wide.named("Speaker B output"))
+    wide.click(wide.named("Speaker B output None"))
+    assert wide.named("Speaker B output").value == "None"
+    assert wide.named("Undo").description == "Undo Speaker B output"
+    assert not wide.has("Speakers B role")
+    lacks = "Speaker B needs its output: choose it in the Device window"
+    assert wide.named("Speaker B").description == lacks
+    wide.click(wide.named("Speaker B"))
+    assert wide.named("Speaker B").checked is False
+    assert wide.named("Status message").value == lacks
+    # Given the main out's own output it is no second pair either.
+    wide.click(wide.named("Speaker B output"))
+    wide.click(wide.named("Speaker B output Monitors (1/2)"))
+    assert wide.named("Speaker B").description == (
+        "Speaker B needs an output other than the main out")
+
+
+def test_the_two_knobs_of_the_app_set_a_gain_and_how_far_talkback_lowers(window):
+    opened(window, "Device", "Device")
+    window.scroll(window.named("Ext. input gain"), up=False)
+    assert window.named("Ext. input gain").value == "\u22121.0 dB"
+    assert window.named("Undo").description == "Undo Ext. input gain"
+    window.scroll(window.named("Talkback dim"), up=True, shift=True)
+    assert window.named("Talkback dim").value == "\u221219.5 dB"
+    assert window.named("Undo").description == "Undo Talkback dim"
+    window.click(window.named("Talkback"))
+    assert window.named("Status message").value == (
+        "Talkback on: Mic 2 speaks to Phones, the rest 19.5 dB lower")
+
+
+def test_the_device_window_fits_the_smallest_window():
+    with running(width=960, height=744) as small:
+        frame = opened(small, "Device", "Device")
+        assert frame.x >= 0
+        assert frame.right <= small.width
+        assert frame.y >= small.named("Toolbar").bottom
+        assert frame.bottom <= small.named("Status bar").y
+        assert small.named("Done by this app").bottom < frame.bottom
+
+
 def test_the_preferences_put_the_phones_on_an_output(wide):
     frame = opened(wide, "Preferences", "Preferences")
     panel = wide.of_kind("RoomPanel")[0]

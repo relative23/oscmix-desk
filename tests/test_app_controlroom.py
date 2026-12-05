@@ -1,5 +1,5 @@
 """The control room: the main out and the phones, the switches the
-interface holds, and Recall. No window is involved.
+interface holds, those of the app, and Recall. No window is involved.
 """
 
 import pytest
@@ -22,6 +22,11 @@ def test_a_desk_starts_on_the_side_on_which_nothing_gets_loud():
     assert (room.mainout, room.phones) == (None, None)
     assert (room.dim, room.mono, room.muteenable) == (False, False, True)
     assert (room.dimreduction, room.recallvolume) == (0.0, -65.0)
+    # What the app does itself is off and has no place to work on.
+    assert (room.speakerb, room.extinput, room.mutefx, room.talkback) == (
+        False, False, False, False)
+    assert (room.speakerbout, room.extsource, room.talksource) == (None, None, None)
+    assert (room.extgain, room.talkdim) == (0.0, 0.0)
 
 
 def test_the_switches_are_those_the_service_declares():
@@ -29,8 +34,12 @@ def test_the_switches_are_those_the_service_declares():
                 if row.template.startswith("/controlroom/")}
     assert declared == {"mainout", "dimreduction", "recallvolume", "dim", "mainmono",
                         "muteenable"}
-    # The app's words for the three switches; mono is the service's mainmono.
-    assert set(controlroom.SWITCHES) == {"dim", "mono", "muteenable"}
+    # The app's words for the three switches the interface holds (mono is
+    # the service's mainmono), then the four the app does itself, of
+    # which the service knows nothing.
+    assert list(controlroom.SWITCHES) == ["dim", "mono", "muteenable", "speakerb", "extinput",
+                                          "mutefx", "talkback"]
+    assert not declared & {"speakerb", "extinput", "mutefx", "talkback"}
 
 
 def test_the_output_pairs_are_counted_as_the_service_names_the_main_out():
@@ -42,14 +51,14 @@ def test_the_output_pairs_are_counted_as_the_service_names_the_main_out():
 
 def test_a_switch_turns_on_and_off_again(board):
     mixer = board.mixer
-    for key in ("dim", "mono", "muteenable"):
+    for key in ("dim", "mono", "muteenable", "speakerb", "extinput", "mutefx", "talkback"):
         before = getattr(mixer.room, key)
         controlroom.switch(mixer, key)
         assert getattr(mixer.room, key) is not before
         controlroom.switch(mixer, key)
         assert getattr(mixer.room, key) is before
-    with pytest.raises(ValueError, match="no such key of the control room: talkback"):
-        controlroom.switch(mixer, "talkback")
+    with pytest.raises(ValueError, match="no such key of the control room: recall"):
+        controlroom.switch(mixer, "recall")
 
 
 def test_the_main_out_and_the_phones_are_outputs_of_the_desk(board):

@@ -32,6 +32,7 @@ def strip_views(board: Board, row: str) -> list[dict[str, object]]:
             slot=None if hidden else slot)
         view.update(side)
         view["role"] = quickviews.role(board, channel)
+        view["role_silent"] = quickviews.role_silent(board, channel)
         views.append(view)
         slot += 0 if hidden else 1
     return views

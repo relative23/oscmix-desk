@@ -341,6 +341,15 @@ window shows example data and does not talk to the service or the interface yet.
   fader of its output: it asks as the fader does, so grouped faders follow.
   `quickviews.py` says what the two panels show, which stand at the end of the playback
   and the output row.
+- **What the app does itself in the control room.** Speaker B, the external input, Mute FX
+  and talkback are no settings of the interface. `controlroom.py` keeps their switches and
+  what each is given; `monitoring.py` says what follows from them. The mix a hand has set
+  stays as it is kept, and `monitoring.feeds` tells what every output carries now: the
+  channels that reach it with level and pan, and the level of the effects' return. That
+  list, not the kept mix, is what a connection to an interface has to send. A switch
+  that lacks something (an output for Speaker B, an input to talk back with) is at work
+  only once it has it, and `monitoring.needs` words what is missing for the hand that
+  pressed its key.
 - **The matrix.** The window shows the mixer or the matrix. `matrix.py` holds what a hand
   may do to a cell, `matrixviews.py` what the matrix shows. A cell and a strip are two views
   of one send: the mixer keeps every send in one place (`Mixer.send`, `Mixer.set_send`), and

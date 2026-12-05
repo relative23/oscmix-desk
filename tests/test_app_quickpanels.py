@@ -15,6 +15,7 @@ GAP = 6
 THIS_APP = ("Speaker B", "Ext. input", "Mute FX", "Talkback")
 #: The ground of an open list, as the window's colours name it (panel-2).
 LIST_GROUND = (43, 48, 54)
+ACCENT = (106, 170, 240)
 
 
 @pytest.fixture
@@ -213,13 +214,63 @@ def test_the_keys_of_the_interface_switch_and_are_steps_of_the_history(window):
     assert window.named("Dim the main out").checked is True
 
 
-def test_what_the_app_is_to_do_itself_takes_no_press_yet(window):
+def test_the_four_keys_of_the_app_switch_and_say_what_they_do(window):
+    said = {"Speaker B": "Speaker B on: Speakers B plays the main mix, Monitors is silent",
+            "Ext. input": "Ext. input on: the main out plays SPDIF alone",
+            "Mute FX": "Mute FX on: no reverb and no echo on the main out",
+            "Talkback": "Talkback on: Mic 2 speaks to Phones, the rest 20 dB lower"}
     for name in THIS_APP:
         key = window.named(name)
-        assert key.enabled is False
+        assert (key.enabled, key.checked, key.description) == (True, False, "")
         window.click(key)
-        assert window.named(name).checked is False
-    assert window.named("Undo").enabled is False
+        assert window.named(name).checked is True
+        assert window.named("Status message").value == said[name]
+        assert window.named("Undo").description == "Undo %s" % name
+    window.click(window.named("Undo"))
+    assert window.named("Talkback").checked is False
+    assert window.named("Mute FX").checked is True
+
+
+def brightest(window, part):
+    """The lightest place of a part, as the sum of its three colours."""
+    picture = window.picture()
+    return max(sum(picture.pixel(x, y))
+               for y in range(int(part.y) + 2, int(part.bottom) - 2)
+               for x in range(int(part.x) + 2, int(part.right) - 2))
+
+
+def test_a_key_of_the_app_that_lacks_something_says_what_and_stays_off(wide):
+    # A key that has all it needs is printed in the light of the text
+    # (235, 239, 243).
+    assert brightest(wide, wide.named("Speaker B")) == 717
+    wide.click(wide.named("Main out"))
+    wide.click(wide.named("Main out None"))
+    key = wide.named("Speaker B")
+    assert (key.enabled, key.description) == (True, "Speaker B needs a main out")
+    # It stands dimmed (169, 177, 187) and still takes the press.
+    assert brightest(wide, key) == 533
+    wide.click(key)
+    assert wide.named("Speaker B").checked is False
+    assert wide.named("Status message").value == "Speaker B needs a main out"
+    assert wide.named("Undo").description == "Undo Main out"
+    # Talkback works on the phones and lacks nothing.
+    assert wide.named("Talkback").description == ""
+    assert brightest(wide, wide.named("Talkback")) == 717
+
+
+def test_the_strips_show_the_second_pair_and_which_of_the_two_plays(wide):
+    def filled(tag):
+        # Left of the word, inside the tag.
+        return wide.picture().pixel(int(tag.x) - 3, int(tag.y) + 7) == ACCENT
+
+    main, second = wide.named("Monitors role"), wide.named("Speakers B role")
+    assert (main.value, main.description) == ("MAIN", "")
+    assert (second.value, second.description) == ("SPK B", "silent")
+    assert (filled(main), filled(second)) == (True, False)
+    wide.click(wide.named("Speaker B"))
+    main, second = wide.named("Monitors role"), wide.named("Speakers B role")
+    assert (main.description, second.description) == ("silent", "")
+    assert (filled(main), filled(second)) == (False, True)
 
 
 def test_the_main_out_is_chosen_from_the_outputs_and_the_strips_show_it(wide):

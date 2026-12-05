@@ -181,6 +181,7 @@ class MixerWindow:
             "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
             "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
             "room_pressed": board.press_room, "room_picked": board.pick_main,
+            "room_assigned": board.assign_room,
             "view_chosen": board.show, "column_chosen": board.choose_column,
             "cell_chosen": board.choose_cell, "cell_stepped": board.step_cell,
             "cell_toggled": board.toggle_cell, "cell_knob_turned": board.turn_cell,
@@ -242,6 +243,7 @@ class MixerWindow:
         self._groups.show(panels.group_views(board))
         self._values.show("output_names", panels.output_names(board))
         self._values.show("main_choices", quickviews.main_choices(board))
+        self._values.show("input_choices", windowviews.input_choices(board))
         self._values.show("effects", quickviews.effects_view(board))
         self._values.show("room", quickviews.room_view(board))
         if board.view == "matrix":
