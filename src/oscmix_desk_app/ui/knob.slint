@@ -35,6 +35,9 @@ export component Knob inherits Rectangle {
     // after the first request of the drag.
     callback grabbed();
     callback released();
+    // A right press, at a place of the window: whoever holds the knob
+    // may answer it with a menu.
+    callback context(length, length);
 
     width: max(self.size, label.preferred-width);
     height: self.size + (root.caption != "" ? label.preferred-height + 1px : 0px);
@@ -163,10 +166,17 @@ export component Knob inherits Rectangle {
                 if ((event.kind == PointerEventKind.up && event.button == PointerEventButton.left) || event.kind == PointerEventKind.cancel) {
                     root.released();
                 }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
             }
             moved => {
                 // Up or to the right turns the knob up; 200 px is the whole way.
-                root.turned(clamp(self.from + ((self.mouse-x - self.pressed-x) - (self.mouse-y - self.pressed-y)) / 200px, 0, 1));
+                // Only the left button turns: a right press holds the
+                // pointer too, and must not take the knob with it.
+                if (self.pressed) {
+                    root.turned(clamp(self.from + ((self.mouse-x - self.pressed-x) - (self.mouse-y - self.pressed-y)) / 200px, 0, 1));
+                }
             }
             double-clicked => {
                 root.reset();

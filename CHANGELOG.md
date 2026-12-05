@@ -85,6 +85,19 @@
   keyboard keeps its own keys, and typing in a field stays typing. Help lists them all.
 - New commands for the selected channel: copy and paste its equalizer, low cut, dynamics
   and auto level, switch those three off at once, and hide the channel.
+- A menu on every strip, asked for with the right button anywhere on the strip: rename,
+  the channel's panels (a check marks an open one), solo and mute, its mute, solo and
+  fader groups as a line of four keys each, hide, copy, paste and reset of its settings,
+  and "Show in matrix", which chooses the channel's send in the matrix. The press selects
+  the strip and changes nothing else: on an output it leaves the mix where it is. The
+  menu stands where the pointer asked for it, takes the arrow keys, Return and Escape,
+  and goes with a press beside it.
+- A status bar at the window's foot: the interface (none is connected so far), the last
+  thing the app did where the window does not show it by itself, and a note that the
+  values are example data. It says what an undo or a redo took back, which snapshot or
+  layout was recalled or stored, what was copied, pasted, reset or hidden, and why a
+  command did nothing ("Select a channel first", "Nothing to undo"). A new message
+  stands out for a moment.
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).
@@ -93,10 +106,13 @@
 
 - In a row too wide for the window, a drag on a knob moved the row instead of turning the
   knob. A row no longer moves with a dragged pointer.
+- The right button dragged a knob, a fader, a window, a handle of the Room EQ and a row's
+  bar along as the left one does. Only the left button moves them now.
 
 ### Changed
 
-- The window is at least 720 pixels high, so that three rows still hold a panel's knobs.
+- The window is at least 744 pixels high, so that three rows still hold a panel's knobs
+  above the status bar.
 - The service and the command line are unchanged and still need nothing but the standard
   library. `requirements-dev.txt` now also installs the app's toolkit and its development
   binary, which need Python 3.12 or newer on x86-64 or ARM with glibc 2.35 or musl 1.2.

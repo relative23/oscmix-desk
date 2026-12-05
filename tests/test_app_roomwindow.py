@@ -182,7 +182,7 @@ def test_no_more_than_sixteen_channels_can_be_switched_on(window):
 
 
 def test_the_window_fits_the_smallest_app_window_and_its_parts_fit_it():
-    with running(width=960, height=720) as small:
+    with running(width=960, height=744) as small:
         small.click(small.named("Room EQ window"))
         frame = small.named("Room EQ")
         assert frame.x >= 0

@@ -33,6 +33,16 @@ class Part:
     def _set_fader(self, lead: Channel, level: float) -> None:
         raise NotImplementedError
 
+    def say(self, message: str) -> None:
+        raise NotImplementedError
+
+    def selected_place(self) -> tuple[str, int] | None:
+        """Where the selected channel stands; with none selected, the app
+        says so."""
+        if self.mixer.selected is None:
+            self.say("Select a channel first")
+        return self.mixer.selected
+
 
 class EffectRequests(Part):
     """The reverb and the echo."""
@@ -153,6 +163,16 @@ class MatrixRequests(Part):
         """A key of the bar above the matrix, for the chosen cell."""
         self._cell_step("level", lambda cell: matrix.press(self.mixer, cell, key))
 
+    def show_in_matrix(self) -> None:
+        """Show the matrix with the selected channel's send to the output
+        the mix is made for; for an output, with the first send to it."""
+        place = self.selected_place()
+        if place is None:
+            return
+        row, index = place
+        self.cell = ("input", 0, index) if row == "output" else (row, index, self.mixer.submix)
+        self.view = "matrix"
+
     def _cell_step(self, knob: str, change: Callable[[matrix.Cell], None],
                    joins: bool = False) -> None:
         """One step of the history for the chosen cell. The requests of a
@@ -188,6 +208,24 @@ class SelectedRequests(Part):
             return None
         return self.mixer.channel(*self.mixer.selected)
 
+    def ask_menu(self, row: str, index: int) -> None:
+        """A strip is asked for its menu: the menu is about that channel,
+        so it becomes the selected one. Unlike a click, this leaves the
+        output alone that the mix is made for."""
+        self.mixer.select(row, index)
+
+    def _needs_settings(self) -> Channel | None:
+        """The selected channel, if it has settings to copy or to take;
+        without one, the app says why not."""
+        place = self.selected_place()
+        if place is None:
+            return None
+        channel = self.mixer.channel(*place)
+        if channel.eq is None:
+            self.say("%s is a playback channel: it has no equalizer or dynamics" % channel.name)
+            return None
+        return channel
+
     def can_copy(self) -> bool:
         """Whether the selected channel has settings to copy or to take:
         an input or an output, not a playback channel."""
@@ -197,38 +235,47 @@ class SelectedRequests(Part):
     def copy_settings(self) -> None:
         """Keep the selected channel's equalizer, low cut, dynamics and
         auto level, to paste them onto another channel."""
-        channel = self.selected()
+        channel = self._needs_settings()
         if (channel is not None and channel.eq is not None and channel.lowcut is not None
                 and channel.dynamics is not None and channel.autolevel is not None):
             self.clipboard = (channel.eq, channel.lowcut, channel.dynamics, channel.autolevel)
+            self.say("Copied the settings of %s" % channel.name)
 
     def paste_settings(self) -> None:
         """Give the selected channel the settings that were copied."""
-        channel = self.selected()
+        channel = self._needs_settings()
         kept = self.clipboard
-        if channel is None or kept is None or not self.can_copy():
+        if channel is None:
+            return
+        if kept is None:
+            self.say("No settings were copied yet")
             return
 
         def paste() -> None:
             channel.eq, channel.lowcut, channel.dynamics, channel.autolevel = kept
         self._step("Paste settings to %s" % channel.name, None, paste)
+        self.say("Pasted the copied settings onto %s" % channel.name)
 
     def reset_channel(self) -> None:
         """Switch the selected channel's equalizer, low cut and dynamics
         off. What they were set to stays, to switch them on again."""
-        channel = self.selected()
-        if channel is None or not self.can_copy():
+        channel = self._needs_settings()
+        if channel is None:
             return
 
         def switch_off() -> None:
             for part in ("eq", "lowcut", "dynamics"):
                 setattr(channel, part, replace(getattr(channel, part), on=False))
         self._step("Reset %s" % channel.name, None, switch_off)
+        self.say("%s: equalizer, low cut and dynamics are off" % channel.name)
 
     def hide_selected(self) -> None:
         """Take the selected channel out of its row; Show all brings it back."""
-        if self.mixer.selected is not None:
-            self.hidden.add(self.mixer.selected)
+        place = self.selected_place()
+        if place is not None:
+            self.hidden.add(place)
+            self.say("%s is hidden; Mixer \u203a Show all channels brings it back"
+                     % self.mixer.channel(*place).name)
 
     def select_beside(self, steps: int) -> None:
         """Select the shown channel some places further in the row of the
@@ -246,9 +293,10 @@ class SelectedRequests(Part):
     def name_selected(self) -> None:
         """Ask for the selected channel's name: its settings panel opens,
         and its name field takes the keyboard."""
-        if self.mixer.selected is not None:
-            self.open.setdefault(self.mixer.selected, set()).add("settings")
-            self.naming = self.mixer.selected
+        place = self.selected_place()
+        if place is not None:
+            self.open.setdefault(place, set()).add("settings")
+            self.naming = place
 
     def naming_done(self) -> None:
         """The name field has the keyboard."""

@@ -230,8 +230,9 @@ A mixer window of oscmix-desk's own is being built in `src/oscmix_desk_app/` wit
 output the mix is made for, snapshots, groups and layouts, panels for a channel's
 settings, equalizer and dynamics, panels for the reverb and the echo and for the control
 room, a matrix of every send, windows for the effects, the room correction, the device
-and the preferences, and a menu bar with keys for the commands. It shows a desk of example data so far and talks to no interface, and no
-package installs it yet. To look at it from a checkout:
+and the preferences, a menu bar with keys for the commands, a menu on every strip (right
+button) and a status bar. It shows a desk of example data so far and talks to no
+interface, and no package installs it yet. To look at it from a checkout:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt

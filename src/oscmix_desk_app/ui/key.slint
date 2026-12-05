@@ -10,6 +10,8 @@ export component Key inherits Rectangle {
     in property <color> lit: Theme.accent;
 
     callback pressed();
+    // A right press, at a place of the window.
+    callback context(length, length);
 
     height: Theme.key-height;
     min-width: 22px;
@@ -52,6 +54,11 @@ export component Key inherits Rectangle {
             clicked => {
                 scope.focus();
                 root.pressed();
+            }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
             }
         }
     }

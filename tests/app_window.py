@@ -170,12 +170,13 @@ class Window:
 
         One read of the tree stops at 1000 elements and the window has
         more, so the tree is read where its parts begin: the toolbar, the
-        side column, each row (the row alone), each strip and each panel
+        side column, the status bar, each row (the row alone), each strip and each panel
         of a row, the parts of the matrix while it is shown, and each
         window that stands open over the mixer.
         """
         elements: list[Element] = []
         for name, limit in (("AppWindow::bar", 1000), ("AppWindow::side", 1000),
+                            ("AppWindow::status", 1000),
                             ("AppWindow::first", 1), ("AppWindow::second", 1),
                             ("AppWindow::third", 1), ("Row::strip-of-row", 1000),
                             ("Row::settings-of-row", 1000), ("Row::eq-of-row", 1000),
@@ -261,14 +262,20 @@ class Window:
         """Every shown element of a component, such as ``Strip`` or ``Fader``."""
         return [element for element in self._read() if element.kind == kind]
 
-    def click(self, element: Element, double: bool = False) -> None:
+    def click(self, element: Element, double: bool = False, right: bool = False) -> None:
+        """Press and release on the element's centre: once or twice with
+        the left button, or once with the right one."""
         self._tool("click_element", elementHandle=element.handle,
-                   action="DoubleClick" if double else "SingleClick")
+                   action="DoubleClick" if double else "SingleClick",
+                   button="Right" if right else "Left")
 
-    def drag(self, element: Element, x: float, y: float, shift: bool = False) -> None:
-        """Press on the element's centre, move to a place in the window, release."""
+    def drag(self, element: Element, x: float, y: float, shift: bool = False,
+             right: bool = False) -> None:
+        """Press on the element's centre, move to a place in the window,
+        release: with the left button, or with the right one."""
         self._tool("drag_element", elementHandle=element.handle,
-                   target={"x": x, "y": y}, modifiers={"shift": shift})
+                   target={"x": x, "y": y}, modifiers={"shift": shift},
+                   button="Right" if right else "Left")
 
     def scroll(self, element: Element, up: bool, shift: bool = False) -> None:
         self._tool("scroll_element", elementHandle=element.handle, deltaX=0,

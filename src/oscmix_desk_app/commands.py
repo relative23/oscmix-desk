@@ -10,7 +10,7 @@ toolkit.
 
 from collections.abc import Callable
 
-from .board import LAYOUT_NAMES, SNAPSHOT_NAMES, Board
+from .board import GROUP_KINDS, GROUPS_PER_KIND, LAYOUT_NAMES, PANELS, SNAPSHOT_NAMES, Board
 from .boardparts import WINDOWS
 
 #: Keys without a letter, as a key event names them, and the words the
@@ -73,6 +73,7 @@ MOUSE_LINES = (
     ("Double-click a cell of the matrix", "0 dB, or off"),
     ("Wheel on a row", "Move a row that is wider than the window"),
     ("Drag a window's title", "Move the window"),
+    ("Right-click a strip", "The channel's menu"),
 )
 
 
@@ -89,7 +90,7 @@ def chord(text: str, control: bool, shift: bool) -> str:
 
 #: How high a line of each kind stands in a menu, in pixels, and the
 #: padding above and below the lines.
-LINE_HEIGHTS = {"item": 26, "separator": 9, "heading": 22}
+LINE_HEIGHTS = {"item": 26, "separator": 9, "heading": 22, "choices": 26}
 MENU_PADDING = 5
 
 
@@ -100,6 +101,14 @@ def _item(label: str, command: str, argument: int = 0, checked: bool = False,
     return {"kind": "item", "label": label, "name": name or label,
             "key": _key_of(command, argument) if key is None else key,
             "checked": checked, "enabled": enabled, "command": command, "argument": argument}
+
+
+def _choices(label: str, command: str, argument: int, marks: list[bool]) -> dict[str, object]:
+    """A line of small keys under one word: the first key is the command
+    with this argument, each further one with the next. ``marks`` says
+    which of them are lit."""
+    return {"kind": "choices", "label": label, "name": label, "key": "", "checked": False,
+            "enabled": True, "command": command, "argument": argument, "marks": marks}
 
 
 def _plain(kind: str, label: str = "") -> dict[str, object]:
@@ -167,6 +176,10 @@ class Commands:
             "layout": board.press_layout,
             "show-all": lambda _: board.show_all(),
             "hide-selected": lambda _: board.hide_selected(),
+            "panel": lambda which: board.toggle_selected_panel(PANELS[which]),
+            "group": lambda which: board.toggle_selected_group(
+                GROUP_KINDS[which // GROUPS_PER_KIND], which % GROUPS_PER_KIND),
+            "show-in-matrix": lambda _: board.show_in_matrix(),
             "mute": lambda _: self._strip_key("mute"),
             "solo": lambda _: self._strip_key("solo"),
             "select": board.select_beside,
@@ -183,12 +196,12 @@ class Commands:
             self.board.close_window(self.board.windows[-1])
 
     def _strip_key(self, key: str) -> None:
-        selected = self.board.mixer.selected
+        selected = self.board.selected_place()
         if selected is not None:
             self.board.press(*selected, key)
 
     def _strip_fader(self, steps: int) -> None:
-        selected = self.board.mixer.selected
+        selected = self.board.selected_place()
         if selected is not None:
             self.board.step_fader(*selected, steps)
 
@@ -297,13 +310,45 @@ class Commands:
     def _help(self) -> list[dict[str, object]]:
         return [_item("Keyboard and mouse", "window", WINDOWS.index("keys"))]
 
+    def strip_menu(self) -> dict[str, object]:
+        """The menu of a strip: what a right press on it offers for its
+        channel, which that press has selected."""
+        board = self.board
+        place = board.mixer.selected
+        if place is None:
+            return _laid_out("Channel", [])
+        channel = board.mixer.channel(*place)
+        shown = board.open.get(place, set())
+        has = board.can_copy()
+        return _laid_out("Channel", [
+            _item("Rename\u2026", "rename"),
+            _plain("separator"),
+            # A playback channel has its settings panel only.
+            *[_item(word, "panel", which, checked=PANELS[which] in shown)
+              for which, word in enumerate(("Settings", "EQ", "Dynamics")) if has or which == 0],
+            _plain("separator"),
+            _item("Solo", "solo", checked=channel.solo),
+            _item("Mute", "mute", checked=channel.mute),
+            _plain("separator"),
+            *[_choices("%s group" % kind.capitalize(), "group", which * GROUPS_PER_KIND,
+                       [place in members for members in board.groups.members[kind]])
+              for which, kind in enumerate(GROUP_KINDS)],
+            _item("Hide channel", "hide-selected"),
+            _plain("separator"),
+            _item("Copy settings", "copy", enabled=has),
+            _item("Paste settings", "paste", enabled=has and board.clipboard is not None),
+            _item("Reset channel", "reset-channel", enabled=has),
+            _plain("separator"),
+            _item("Show in matrix", "show-in-matrix"),
+        ])
+
 
 def _laid_out(title: str, items: list[dict[str, object]]) -> dict[str, object]:
     """A menu as the window lays it out: where each line stands, and for
     the arrow keys which line that can be chosen comes before and after
     each one, round and round."""
     ready = [place for place, item in enumerate(items)
-             if item["kind"] == "item" and item["enabled"]]
+             if item["kind"] in ("item", "choices") and item["enabled"]]
     top = MENU_PADDING
     for place, item in enumerate(items):
         item["top"] = top

@@ -348,7 +348,8 @@ window shows example data and does not talk to the service or the interface yet.
   one list, line after line, and one area takes the pointer for all of them, so a cell stays
   the same element while its value changes.
 - **The windows.** The effects, the room correction, the device and the preferences open
-  as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over everything below the toolbar.
+  as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over
+  everything between the toolbar and the status bar.
   The board keeps which of them are open and in what order; where a window stands is the
   window's own business. `windowviews.py` says what each shows. A control that stands in a
   panel and in a window is the same value twice, with the same name. What the preferences
@@ -361,6 +362,18 @@ window shows example data and does not talk to the service or the interface yet.
   that has the keyboard keeps its arrow keys and a text field its letters. The two
   commands that reach beyond the board (leaving the app, the full screen) are told to the
   adapter.
+- **A strip's menu.** It is one more menu of the same table (`Commands.strip_menu`), made
+  for the selected channel and drawn by the list the menu bar uses (`MenuList` in
+  `ui/menubar.slint`); a line of small keys is one kind of line more. A touch area takes
+  the press of every button, so a right press on a knob never reaches the strip around
+  it: every control of a strip passes its right press up, and the strip asks with the
+  place in the window. The board selects the channel, the adapter tells the window where
+  to open the list. The list was opened by a press, so it stays through the release and
+  goes when a line is chosen or a press falls beside it.
+- **The status bar.** The board says in words what it did where the window does not show
+  it by itself, and why a command did nothing (`Board.say`); a control that shows its own
+  change says nothing. `panels.py` says what the bar shows (`ui/statusbar.slint`). A
+  count goes with the words, so the same words said again are news again.
 - **The room correction.** `roomeq.py` holds an output's nine bands with a knob table of
   its own (the ranges and types of `oscmix_desk/devices.py`), the curve they make and what
   a handle does; `roomviews.py` says what its window shows. Its knobs, type keys and

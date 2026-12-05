@@ -18,14 +18,15 @@ import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
 import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
 import { RoomEqData, RoomOutput, RoomMarks, KeyLine } from "windows.slint";
-import { MenuBar, MenuData, MenuLine } from "menubar.slint";
+import { MenuBar, MenuList, MenuData, MenuLine } from "menubar.slint";
+import { StatusBar, StatusData } from "statusbar.slint";
 
 export { StripData, ScaleMark, Level, Desk, ToolbarData, SlotData, GroupData }
 export { KnobData, PlotMark, SettingsData, EqData, BandData, DynamicsData }
 export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCount, PlotMarks }
 export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
-export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine }
+export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine, StatusData }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -102,6 +103,13 @@ export component AppWindow inherits Window {
     // the window again, so that the arrow keys move on from that strip.
     in property <int> selection;
     in property <bool> wants-full-screen;
+    // The menu of a strip: its lines, the place of the window where it
+    // was asked for, and a number that changes with every asking.
+    in property <MenuData> strip-menu;
+    in property <length> strip-menu-x;
+    in property <length> strip-menu-y;
+    in property <int> strip-menu-asked;
+    in property <StatusData> status;
     // How far each row of the mixer is moved to the left: kept here, so
     // that the rows stand where they stood after a look at the matrix.
     property <length> inputs-at;
@@ -127,11 +135,17 @@ export component AppWindow inherits Window {
     changed selection => {
         keys.focus();
     }
+    changed strip-menu-asked => {
+        // The keys are the window's again once the menu is gone.
+        keys.focus();
+        strip-list.show();
+    }
     preferred-width: self.start-width;
     preferred-height: self.start-height;
     min-width: 960px;
-    // Three rows of this height still hold a panel's grid of knobs.
-    min-height: 720px;
+    // Three rows of this height still hold a panel's grid of knobs,
+    // between the toolbar and the status bar.
+    min-height: 744px;
     background: Theme.ground;
 
     // The keys that no control wanted come here: the app's own keys.
@@ -254,14 +268,18 @@ export component AppWindow inherits Window {
                     two-rows: root.two-rows;
                 }
             }
+            status := StatusBar {
+                data: root.status;
+            }
         }
 
-        // The windows stand over everything below the toolbar.
+        // The windows stand over everything between the toolbar and the
+        // status bar.
         WindowLayer {
             x: 0;
             y: menu.height + bar.height;
             width: root.width;
-            height: root.height - menu.height - bar.height;
+            height: root.height - menu.height - bar.height - status.height;
             order: root.window-order;
             effects: root.effects-window;
             reverb-types: root.reverb-types;
@@ -279,6 +297,22 @@ export component AppWindow inherits Window {
             room-marks: root.room-marks;
             key-lines: root.key-lines;
             mouse-lines: root.mouse-lines;
+        }
+    }
+
+    // The menu of a strip, where the pointer asked for it. It was opened
+    // by a press, so the release that follows must not close it: it goes
+    // when a line is chosen or a press falls beside it.
+    strip-list := PopupWindow {
+        x: root.strip-menu-x;
+        y: root.strip-menu-y;
+        width: 236px;
+        height: root.strip-menu.height * 1px;
+        close-policy: close-on-click-outside;
+
+        MenuList {
+            menu: root.strip-menu;
+            done => { strip-list.close(); }
         }
     }
 }

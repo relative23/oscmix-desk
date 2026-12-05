@@ -1,0 +1,106 @@
+// The key at a strip's side that opens one of its panels.
+
+import { Theme } from "tokens.slint";
+
+// A key at a strip's side that opens a panel beside it. A lamp tells
+// whether what the panel holds is switched on.
+export component SideKey inherits Rectangle {
+    in property <string> text;
+    in property <string> name;
+    // A drawn sign in place of the text.
+    in property <string> sign;
+    in property <bool> open;
+    in property <bool> has-lamp;
+    in property <bool> lit;
+    in property <color> lamp: Theme.accent;
+    // The equalizer's curve, shown where the key is tall enough for it.
+    in property <string> curve;
+
+    callback pressed();
+    // A right press, at a place of the window: the strip's menu is asked for.
+    callback context(length, length);
+
+    property <bool> drawn: root.curve != "" && root.height >= 26px;
+
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.open || scope.has-focus ? Theme.accent : Theme.edge;
+    background: root.open
+        ? Theme.accent-soft
+        : @linear-gradient(180deg, Theme.panel.brighter(touch.has-hover ? 0.28 : 0.12), Theme.panel-2.brighter(touch.has-hover ? 0.14 : 0));
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-description: root.has-lamp ? (root.lit ? "on" : "off") : "";
+    accessible-checkable: true;
+    accessible-checked: root.open;
+    accessible-action-default => { root.pressed(); }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        if root.sign != "": Path {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 14px;
+            height: 14px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: root.open ? Theme.fg : Theme.fg-2;
+            stroke-width: 1.1px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: root.sign;
+        }
+        if root.sign == "": Text {
+            x: root.drawn ? 4px : 0px;
+            y: root.drawn ? 3px : (parent.height - self.height) / 2;
+            width: root.drawn ? self.preferred-width : parent.width;
+            text: root.text;
+            color: root.lit || root.open ? Theme.fg : Theme.fg-3;
+            font-size: root.drawn ? 9px : 10px;
+            font-weight: Theme.weight-head;
+            horizontal-alignment: center;
+            accessible-role: none;
+        }
+        if root.drawn: Path {
+            x: 3px;
+            y: parent.height - self.height - 3px;
+            width: parent.width - 6px;
+            height: (parent.width - 6px) / 2;
+            viewbox-width: 40;
+            viewbox-height: 20;
+            clip: true;
+            stroke: root.lamp;
+            stroke-width: 1.4px;
+            commands: root.curve;
+        }
+        if root.has-lamp: Rectangle {
+            x: parent.width - 8px;
+            y: 3px;
+            width: 5px;
+            height: 5px;
+            border-radius: 2.5px;
+            background: root.lit ? root.lamp : Theme.lamp-off;
+            drop-shadow-color: root.lit ? root.lamp : transparent;
+            drop-shadow-blur: root.lit ? 5px : 0px;
+        }
+
+        touch := TouchArea {
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+        }
+    }
+}

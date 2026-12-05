@@ -288,7 +288,10 @@ export component Row inherits Rectangle {
                 }
             }
             moved => {
-                root.move-to(self.from + (self.mouse-x - self.pressed-x) * flick.content-width / self.width);
+                // Only the left button moves the row.
+                if (self.pressed) {
+                    root.move-to(self.from + (self.mouse-x - self.pressed-x) * flick.content-width / self.width);
+                }
             }
             // The wheel moves the row from its bar as it does from the row.
             scroll-event(event) => {

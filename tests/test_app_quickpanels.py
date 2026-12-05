@@ -249,7 +249,7 @@ def test_without_a_main_out_its_knob_and_its_keys_wait(wide):
     assert not wide.has("Monitors role")
 
 
-@pytest.mark.parametrize(("width", "height"), [(960, 720), (1440, 900), (1920, 1080),
+@pytest.mark.parametrize(("width", "height"), [(960, 744), (1440, 900), (1920, 1080),
                                                (2400, 1350)])
 def test_the_panels_hold_their_parts_at_every_size(width, height):
     with running(width=width, height=height) as shown:
@@ -276,7 +276,7 @@ def test_the_panels_hold_their_parts_at_every_size(width, height):
 def test_a_long_list_stands_in_two_columns_and_opens_away_from_the_lower_edge():
     # An element of an open list tells its place within the list, not in
     # the window: where the list stands is read from the picture.
-    with running(width=960, height=720) as small:
+    with running(width=960, height=744) as small:
         to_the_end(small, "Playback")
         to_the_end(small, "Outputs")
         types = small.named("Reverb type")
@@ -301,7 +301,7 @@ def test_a_long_list_stands_in_two_columns_and_opens_away_from_the_lower_edge():
 
 
 def test_the_wheel_moves_a_row_from_its_bar():
-    with running(width=960, height=720) as small:
+    with running(width=960, height=744) as small:
         assert value(small, "Playback row position") == "0"
         small.scroll(small.named("Playback row position"), up=False)
         assert value(small, "Playback row position") == "120"

@@ -79,6 +79,9 @@ _.echo_types                     # noqa: F821  -- the choices of the echo's type
 _.echo_highcuts                  # noqa: F821  -- the choices of the echo's high cut
 _.room_marks                     # noqa: F821  -- the lines of the room correction's plot
 _.key_pressed_anywhere           # noqa: F821  -- the window's request for a key no control took
+_.menu_asked                     # noqa: F821  -- the window's request for a strip's menu
+_.strip_menu_x                   # noqa: F821  -- where in the window that menu opens
+_.strip_menu_y                   # noqa: F821  -- likewise
 
 # The desktop app's channel values (oscmix_desk_app.processing): fields a
 # knob reads and writes by the name its row of PARAMETERS gives, which is

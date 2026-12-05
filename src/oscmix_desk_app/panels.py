@@ -52,6 +52,14 @@ def toolbar_view(board: Board) -> dict[str, object]:
     }
 
 
+def status_view(board: Board) -> dict[str, object]:
+    """The status bar: the interface, what the app said last (with a
+    number that tells the same words said again from words that stay),
+    and what kind of values the window shows."""
+    return {"interface": "No interface connected", "message": board.message or "Ready",
+            "said": board.said, "notice": "Example data" if board.example else ""}
+
+
 def output_names(board: Board) -> list[str]:
     """The outputs a mix can be made for, in their order."""
     return [channel.name for channel in board.mixer.row("output")]

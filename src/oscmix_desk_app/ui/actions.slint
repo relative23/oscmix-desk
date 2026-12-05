@@ -94,6 +94,8 @@ export global Desk {
     // kind. And a key that no control wanted, with Control and Shift:
     // true if the app took it.
     callback menu-chosen(command: string, argument: int);
+    // A strip is asked for its channel's menu, at a place of the window.
+    callback menu-asked(row: string, index: int, x: length, y: length);
     callback key-pressed-anywhere(text: string, control: bool, shift: bool) -> bool;
     // The name field of the channel that is being renamed has the keyboard.
     callback naming-done();

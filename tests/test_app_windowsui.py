@@ -96,12 +96,13 @@ def test_a_window_moves_by_its_title_and_stays_in_reach(window):
     window.drag(title, title.centre[0] + 150, title.centre[1] + 90)
     moved = window.named("Preferences")
     assert (moved.x, moved.y) == (frame.x + 150, frame.y + 90)
-    # Dragged far out to the left and below, its title stays where a hand finds it.
+    # Dragged far out to the left and below, its title stays where a hand
+    # finds it: above the status bar.
     title = window.named("Preferences title bar")
     window.drag(title, -900, window.height + 400)
     far = window.named("Preferences")
     assert far.right == 120
-    assert far.y == window.height - 32
+    assert far.y == window.named("Status bar").y - 32
     # And far up, the title does not slip under the toolbar.
     title = window.named("Preferences title bar")
     window.drag(title, title.centre[0] + 600, -300)
@@ -109,7 +110,7 @@ def test_a_window_moves_by_its_title_and_stays_in_reach(window):
 
 
 def test_a_window_takes_the_pointer_from_what_lies_below():
-    with running(width=960, height=720) as small:
+    with running(width=960, height=744) as small:
         frame = opened(small, "Effects", EFFECTS)
         assert frame.x >= 0
         assert frame.right <= small.width

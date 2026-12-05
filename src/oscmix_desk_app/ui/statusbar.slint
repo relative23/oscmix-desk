@@ -1,0 +1,136 @@
+// The status bar at the window's foot: the interface, what the app said
+// last, and what kind of values the window shows. A new message wears
+// the accent for a moment, so that it is seen.
+
+import { Theme } from "tokens.slint";
+
+export struct StatusData {
+    interface: string,
+    message: string,
+    // Counts what was said: the same words said again are news again.
+    said: int,
+    notice: string,
+}
+
+export component StatusBar inherits Rectangle {
+    in property <StatusData> data;
+
+    property <int> said: root.data.said;
+    // Whether the message is news.
+    property <bool> fresh;
+
+    changed said => {
+        self.fresh = true;
+        // The time counts from now, whether it was running or not.
+        if (cooling.running) {
+            cooling.restart();
+        } else {
+            cooling.start();
+        }
+    }
+
+    height: 24px;
+    background: Theme.chrome-low;
+    accessible-role: groupbox;
+    accessible-label: "Status bar";
+
+    cooling := Timer {
+        interval: 2.4s;
+        running: false;
+        triggered => {
+            root.fresh = false;
+            self.stop();
+        }
+    }
+
+    Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.edge;
+    }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+
+        // The interface: its lamp is red while none is connected.
+        Rectangle {
+            width: 13px + interface.preferred-width;
+            accessible-role: text;
+            accessible-label: "Interface";
+            accessible-value: root.data.interface;
+
+            Rectangle {
+                x: 0;
+                y: (parent.height - self.height) / 2;
+                width: 7px;
+                height: 7px;
+                border-radius: 3.5px;
+                background: Theme.bad;
+                drop-shadow-color: Theme.bad;
+                drop-shadow-blur: 5px;
+            }
+            interface := Text {
+                x: 13px;
+                height: parent.height;
+                text: root.data.interface;
+                color: Theme.fg-2;
+                font-size: 11.5px;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+        Rectangle {
+            width: 1px;
+
+            Rectangle {
+                y: 5px;
+                height: parent.height - 10px;
+                background: Theme.edge;
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            accessible-role: text;
+            accessible-label: "Status message";
+            accessible-value: root.data.message;
+            accessible-description: root.fresh ? "new" : "";
+
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.data.message;
+                color: root.fresh ? Theme.accent : Theme.fg;
+                font-size: 11.5px;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        if root.data.notice != "": Rectangle {
+            width: notice.preferred-width + 12px;
+            accessible-role: text;
+            accessible-label: "Kind of data";
+            accessible-value: root.data.notice;
+
+            Rectangle {
+                y: 3px;
+                height: parent.height - 6px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: Theme.edge;
+            }
+            notice := Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.data.notice;
+                color: Theme.fg-3;
+                font-size: 11px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+    }
+}

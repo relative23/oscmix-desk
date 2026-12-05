@@ -226,7 +226,10 @@ component RoomPlot inherits Rectangle {
                 moved => {
                     // The handle follows the hand, so its own place and
                     // the pointer's place on it give the place on the screen.
-                    Desk.handle-moved("output", root.data.index, parent.handle, (parent.x + self.mouse-x - self.grip-x) / root.across, (parent.y + self.mouse-y - self.grip-y) / root.down);
+                    // Only the left button takes it along.
+                    if (self.pressed) {
+                        Desk.handle-moved("output", root.data.index, parent.handle, (parent.x + self.mouse-x - self.grip-x) / root.across, (parent.y + self.mouse-y - self.grip-y) / root.down);
+                    }
                 }
                 double-clicked => {
                     Desk.handle-reset("output", root.data.index, parent.handle);

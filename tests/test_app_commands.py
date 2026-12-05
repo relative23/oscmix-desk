@@ -61,7 +61,8 @@ def test_every_key_of_the_app_is_listed_once_in_the_window_of_keys(app):
     assert len(lines) == 16
     gestures = commands.mouse_lines()
     assert gestures[1] == {"keys": "Double-click a fader", "text": "0 dB"}
-    assert len(gestures) == 10
+    assert gestures[10] == {"keys": "Right-click a strip", "text": "The channel's menu"}
+    assert len(gestures) == 11
 
 
 def test_the_menu_bar_has_seven_menus_with_their_lines(app):

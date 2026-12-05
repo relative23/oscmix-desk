@@ -429,7 +429,7 @@ def test_a_knob_is_turned_by_a_drag_in_a_row_that_is_wider_than_its_room(window)
 
 
 def test_the_panels_hold_their_parts_in_the_smallest_window():
-    with running(width=1280, height=720) as small:
+    with running(width=1280, height=744) as small:
         for panel in ("EQ", "dynamics", "settings"):
             frame = opened(small, "Vocal Mic", panel)
             knobs = small.of_kind("ParamKnob") + small.of_kind("LooseKnob")
@@ -451,4 +451,5 @@ def test_a_plot_keeps_its_shape_and_stops_growing_in_a_tall_window():
         opened(usual, "Guitar DI", "EQ")
         screen = usual.named("Guitar DI EQ response")
         assert screen.width == pytest.approx(screen.height * 1.5, abs=0.01)
-        assert 150 < screen.height < 220
+        # It follows the room it has, between its least height and its most.
+        assert 80 < screen.height < 220

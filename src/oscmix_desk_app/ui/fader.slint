@@ -30,6 +30,8 @@ export component Fader inherits Rectangle {
     // pointer event, before the first request of the drag.
     callback grabbed();
     callback released();
+    // A right press, at a place of the window.
+    callback context(length, length);
 
     // Half a cap above and below the way, so the cap stays inside.
     out property <length> pad: self.cap-height / 2 + 1px;
@@ -141,9 +143,15 @@ export component Fader inherits Rectangle {
                         root.moved(clamp(1 - (self.mouse-y - root.pad) / root.way, 0, 1));
                     }
                 }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
             }
             moved => {
-                root.moved(clamp(1 - (self.mouse-y - self.grip - root.pad) / root.way, 0, 1));
+                // Only the left button moves the cap.
+                if (self.pressed) {
+                    root.moved(clamp(1 - (self.mouse-y - self.grip - root.pad) / root.way, 0, 1));
+                }
             }
             double-clicked => {
                 root.reset();

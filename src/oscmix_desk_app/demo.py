@@ -140,6 +140,7 @@ def demo_mixer() -> Mixer:
 def demo_board() -> Board:
     """The example desk with groups, three snapshots and two layouts."""
     board = Board(demo_mixer())
+    board.example = True
     board.groups.members["mute"][0] = {("playback", 0), ("playback", 3)}
     board.groups.members["fader"][0] = {("input", 0), ("input", 2)}
     board.groups.members["fader"][1] = {("output", 0), ("output", 2)}

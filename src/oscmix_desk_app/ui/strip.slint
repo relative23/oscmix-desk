@@ -6,6 +6,7 @@ import { Knob } from "knob.slint";
 import { Key } from "key.slint";
 import { Fader, ScaleMark } from "fader.slint";
 import { Meter, Level } from "meter.slint";
+import { SideKey } from "sidekeys.slint";
 import { Desk } from "actions.slint";
 
 // What a strip shows. The texts are final: the app's logic words them.
@@ -51,102 +52,6 @@ export struct StripData {
     dynamics-before: int,
 }
 
-// A key at a strip's side that opens a panel beside it. A lamp tells
-// whether what the panel holds is switched on.
-component SideKey inherits Rectangle {
-    in property <string> text;
-    in property <string> name;
-    // A drawn sign in place of the text.
-    in property <string> sign;
-    in property <bool> open;
-    in property <bool> has-lamp;
-    in property <bool> lit;
-    in property <color> lamp: Theme.accent;
-    // The equalizer's curve, shown where the key is tall enough for it.
-    in property <string> curve;
-
-    callback pressed();
-
-    property <bool> drawn: root.curve != "" && root.height >= 26px;
-
-    border-radius: 4px;
-    border-width: 1px;
-    border-color: root.open || scope.has-focus ? Theme.accent : Theme.edge;
-    background: root.open
-        ? Theme.accent-soft
-        : @linear-gradient(180deg, Theme.panel.brighter(touch.has-hover ? 0.28 : 0.12), Theme.panel-2.brighter(touch.has-hover ? 0.14 : 0));
-    accessible-role: button;
-    accessible-label: root.name;
-    accessible-description: root.has-lamp ? (root.lit ? "on" : "off") : "";
-    accessible-checkable: true;
-    accessible-checked: root.open;
-    accessible-action-default => { root.pressed(); }
-
-    scope := FocusScope {
-        key-pressed(event) => {
-            if (event.text == " " || event.text == Key.Return) {
-                root.pressed();
-                return accept;
-            }
-            return reject;
-        }
-
-        if root.sign != "": Path {
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            width: 14px;
-            height: 14px;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            stroke: root.open ? Theme.fg : Theme.fg-2;
-            stroke-width: 1.1px;
-            stroke-line-cap: round;
-            stroke-line-join: round;
-            commands: root.sign;
-        }
-        if root.sign == "": Text {
-            x: root.drawn ? 4px : 0px;
-            y: root.drawn ? 3px : (parent.height - self.height) / 2;
-            width: root.drawn ? self.preferred-width : parent.width;
-            text: root.text;
-            color: root.lit || root.open ? Theme.fg : Theme.fg-3;
-            font-size: root.drawn ? 9px : 10px;
-            font-weight: Theme.weight-head;
-            horizontal-alignment: center;
-            accessible-role: none;
-        }
-        if root.drawn: Path {
-            x: 3px;
-            y: parent.height - self.height - 3px;
-            width: parent.width - 6px;
-            height: (parent.width - 6px) / 2;
-            viewbox-width: 40;
-            viewbox-height: 20;
-            clip: true;
-            stroke: root.lamp;
-            stroke-width: 1.4px;
-            commands: root.curve;
-        }
-        if root.has-lamp: Rectangle {
-            x: parent.width - 8px;
-            y: 3px;
-            width: 5px;
-            height: 5px;
-            border-radius: 2.5px;
-            background: root.lit ? root.lamp : Theme.lamp-off;
-            drop-shadow-color: root.lit ? root.lamp : transparent;
-            drop-shadow-blur: root.lit ? 5px : 0px;
-        }
-
-        touch := TouchArea {
-            clicked => {
-                scope.focus();
-                root.pressed();
-            }
-        }
-    }
-}
-
 // The three keys of a strip's side: settings, equalizer and dynamics.
 // A playback channel has settings only.
 component SideKeys inherits Rectangle {
@@ -154,6 +59,8 @@ component SideKeys inherits Rectangle {
     in property <string> tray;
     // Below each other beside the fader, or side by side in a row.
     in property <bool> upright;
+
+    callback context(length, length);
 
     property <length> step: root.upright ? 32px : (self.width + 3px) / 3;
     property <length> key-width: root.upright ? self.width : self.step - 3px;
@@ -168,6 +75,7 @@ component SideKeys inherits Rectangle {
         sign: "M 12 15.5 a 3.5 3.5 0 1 0 0 -7 a 3.5 3.5 0 0 0 0 7 Z M 19.4 13.5 a 7.6 7.6 0 0 0 0 -3 l 2 -1.6 l -2 -3.4 l -2.4 1 a 7.6 7.6 0 0 0 -2.6 -1.5 L 14 2.5 h -4 l -0.4 2.5 A 7.6 7.6 0 0 0 7 6.5 l -2.4 -1 l -2 3.4 l 2 1.6 a 7.6 7.6 0 0 0 0 3 l -2 1.6 l 2 3.4 l 2.4 -1 a 7.6 7.6 0 0 0 2.6 1.5 l 0.4 2.5 h 4 l 0.4 -2.5 a 7.6 7.6 0 0 0 2.6 -1.5 l 2.4 1 l 2 -3.4 Z";
         open: root.data.settings-open;
         pressed => { Desk.panel-toggled(root.tray, root.data.index, "settings"); }
+        context(x, y) => { root.context(x, y); }
     }
     if root.data.has-eq: SideKey {
         x: root.upright ? 0px : root.step;
@@ -182,6 +90,7 @@ component SideKeys inherits Rectangle {
         lamp: Theme.lamp-eq;
         curve: root.data.eq-curve;
         pressed => { Desk.panel-toggled(root.tray, root.data.index, "eq"); }
+        context(x, y) => { root.context(x, y); }
     }
     if root.data.has-eq: SideKey {
         x: root.upright ? 0px : root.step * 2;
@@ -195,6 +104,7 @@ component SideKeys inherits Rectangle {
         lit: root.data.dynamics-on;
         lamp: Theme.lamp-dynamics;
         pressed => { Desk.panel-toggled(root.tray, root.data.index, "dynamics"); }
+        context(x, y) => { root.context(x, y); }
     }
 }
 
@@ -213,6 +123,13 @@ export component Strip inherits Rectangle {
     // narrower one they stand in a row below the other keys.
     property <bool> wide: self.width >= 108px;
 
+    // A right press anywhere on the strip asks for the channel's menu,
+    // at the place of the window where the pointer is. Every control of
+    // the strip passes its own right press on to here.
+    function ask(x: length, y: length) {
+        Desk.menu-asked(root.tray, root.index, x, y);
+    }
+
     border-radius: 7px;
     border-width: root.data.selected ? 1.5px : 1px;
     border-color: root.data.selected ? Theme.accent : Theme.edge;
@@ -220,8 +137,13 @@ export component Strip inherits Rectangle {
     accessible-role: groupbox;
     accessible-label: root.data.name;
 
-    TouchArea {
+    ground := TouchArea {
         clicked => { Desk.chosen(root.tray, root.index); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.ask(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
     }
 
     VerticalLayout {
@@ -245,6 +167,11 @@ export component Strip inherits Rectangle {
 
             TouchArea {
                 clicked => { Desk.chosen(root.tray, root.index); }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                        root.ask(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                    }
+                }
             }
 
             // The groups the channel belongs to. On a narrow strip the name
@@ -351,6 +278,7 @@ export component Strip inherits Rectangle {
                 reset => { Desk.knob-reset(root.tray, root.index, "gain"); }
                 grabbed => { Desk.held(true); }
                 released => { Desk.held(false); }
+                context(x, y) => { root.ask(x, y); }
             }
             Knob {
                 position: root.data.pan-position;
@@ -365,6 +293,7 @@ export component Strip inherits Rectangle {
                 reset => { Desk.knob-reset(root.tray, root.index, "pan"); }
                 grabbed => { Desk.held(true); }
                 released => { Desk.held(false); }
+                context(x, y) => { root.ask(x, y); }
             }
         }
 
@@ -377,6 +306,7 @@ export component Strip inherits Rectangle {
                 on: root.data.mute;
                 lit: Theme.bad;
                 pressed => { Desk.key-pressed(root.tray, root.index, "mute"); }
+                context(x, y) => { root.ask(x, y); }
             }
             Key {
                 text: "S";
@@ -384,12 +314,14 @@ export component Strip inherits Rectangle {
                 on: root.data.solo;
                 lit: Theme.wait;
                 pressed => { Desk.key-pressed(root.tray, root.index, "solo"); }
+                context(x, y) => { root.ask(x, y); }
             }
             if root.data.has-phase: Key {
                 text: "Ø";
                 name: root.data.name + " phase";
                 on: root.data.phase;
                 pressed => { Desk.key-pressed(root.tray, root.index, "phase"); }
+                context(x, y) => { root.ask(x, y); }
             }
         }
 
@@ -397,6 +329,7 @@ export component Strip inherits Rectangle {
             height: 21px;
             data: root.data;
             tray: root.tray;
+            context(x, y) => { root.ask(x, y); }
         }
 
         // Meter and fader share the height that is left.
@@ -440,12 +373,14 @@ export component Strip inherits Rectangle {
                 reset => { Desk.fader-reset(root.tray, root.index); }
                 grabbed => { Desk.held(true); }
                 released => { Desk.held(false); }
+                context(x, y) => { root.ask(x, y); }
             }
             if root.wide: SideKeys {
                 width: 27px;
                 data: root.data;
                 tray: root.tray;
                 upright: true;
+                context(x, y) => { root.ask(x, y); }
             }
         }
 

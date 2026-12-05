@@ -115,8 +115,11 @@ export component InnerWindow inherits Rectangle {
                 }
             }
             moved => {
-                root.moved = true;
-                root.settle(root.x + self.mouse-x - self.pressed-x, root.y + self.mouse-y - self.pressed-y);
+                // Only the left button moves the window.
+                if (self.pressed) {
+                    root.moved = true;
+                    root.settle(root.x + self.mouse-x - self.pressed-x, root.y + self.mouse-y - self.pressed-y);
+                }
             }
         }
 

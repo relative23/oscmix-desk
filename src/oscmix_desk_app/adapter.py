@@ -117,8 +117,10 @@ class MixerWindow:
         self.window.key_lines = shaped(key_lines())
         self.window.mouse_lines = shaped(mouse_lines())
         self._commands = Commands(board, leave=slint.quit_event_loop)
-        #: Counts the strips that were chosen, so the window can tell.
+        #: Counts the strips that were chosen, so the window can tell, and
+        #: the menus of strips that were asked for.
         self._chosen = 0
+        self._asked = 0
         self.window.volume_scale = quickviews.volume_scale()
         self._values = Values(self.window)
         self._strips = {row: Rows(self._ui.StripData, panels.strip_views(board, row))
@@ -193,6 +195,7 @@ class MixerWindow:
         for name, request in requests.items():
             setattr(self.window.Desk, name, self._answering(request))
         self.window.Desk.chosen = self._choosing
+        self.window.Desk.menu_asked = self._asking
         self.window.Desk.key_pressed_anywhere = self._pressing
 
     def _answering(self, request: Callable[..., None]) -> Callable[..., None]:
@@ -206,6 +209,15 @@ class MixerWindow:
         from that strip."""
         self._chosen += 1
         self._board.choose(row, index)
+        self._draw()
+
+    def _asking(self, row: str, index: int, x: float, y: float) -> None:
+        """A strip is asked for its menu: the window is told where, and
+        that it was asked."""
+        self._asked += 1
+        self._board.ask_menu(row, index)
+        self.window.strip_menu_x = x
+        self.window.strip_menu_y = y
         self._draw()
 
     def _pressing(self, text: str, control: bool, shift: bool) -> bool:
@@ -252,6 +264,9 @@ class MixerWindow:
         self._values.show("preferences_window", windowviews.preferences_window(board))
         self._values.show("window_order", windowviews.order(board))
         self._values.show("menus", self._commands.menus())
+        self._values.show("strip_menu", self._commands.strip_menu())
+        self._values.show("strip_menu_asked", self._asked)
+        self._values.show("status", panels.status_view(board))
         self._values.show("selection", self._chosen)
         self._values.show("wants_full_screen", self._commands.full_screen)
         shown: dict[str, object] = {

@@ -127,26 +127,27 @@ def test_the_help_menu_opens_the_list_of_keys(window):
     keyboard, pointer = window.inside(frame, "Keyboard"), window.inside(frame, "Pointer")
     assert keyboard.bottom < pointer.y
     assert pointer.bottom < frame.bottom
-    # Sixteen lines of keys in one card, ten of the pointer in the other.
+    # Sixteen lines of keys in one card, eleven of the pointer in the other.
     rows = window.of_kind("KeyRow")
-    for card, count in ((keyboard, 16), (pointer, 10)):
+    for card, count in ((keyboard, 16), (pointer, 11)):
         inside = [row for row in rows if card.y < row.y and row.bottom < card.bottom]
         assert len(inside) == count
         assert [row.y for row in inside] == sorted(row.y for row in inside)
         for row in inside:
             assert card.x < row.x
             assert row.right < card.right
-    assert len(rows) == 26
+    assert len(rows) == 27
 
 
 def test_the_list_of_keys_fits_the_smallest_window():
-    with running(width=960, height=720) as small:
+    with running(width=960, height=744) as small:
         choose(small, "Help", "Keyboard and mouse")
         frame = small.named("Keyboard and mouse")
         assert frame.x >= 0
         assert frame.y >= small.named("Toolbar").bottom
         assert frame.right <= small.width
-        assert frame.bottom <= small.height
+        # Its room ends above the status bar.
+        assert frame.bottom <= small.named("Status bar").y
 
 
 def test_an_open_menu_takes_the_arrow_keys_return_and_escape(window):

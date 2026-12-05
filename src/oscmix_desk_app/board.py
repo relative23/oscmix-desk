@@ -95,7 +95,18 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
         self.room_output = 0
         self.clipboard = None
         self.naming = None
+        #: What the app said last, for the status bar, and how often it
+        #: has spoken: the same words said again are news again.
+        self.message = ""
+        self.said = 0
+        #: Whether the desk is one of invented values, with no interface.
+        self.example = False
         self._base: State | None = None
+
+    def say(self, message: str) -> None:
+        """Tell what was done, where the window does not show it by itself."""
+        self.message = message
+        self.said += 1
 
     # -- the mix, one step of the history per change --------------------
 
@@ -182,6 +193,12 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
         if panel == "settings" and self.confirming == (row, index):
             self.confirming = None
 
+    def toggle_selected_panel(self, panel: str) -> None:
+        """Open one of the selected channel's panels, or close it."""
+        place = self.selected_place()
+        if place is not None:
+            self.toggle_panel(*place, panel)
+
     def pick(self, row: str, index: int, what: str, choice: int) -> None:
         """Take one of a list: an EQ preset, a reference level, a crossfeed."""
         channel = self.mixer.channel(row, index)
@@ -232,6 +249,7 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
         if self.confirming is not None and switch:
             channel = self.mixer.channel(*self.confirming)
             channel.phantom = not channel.phantom
+            self.say("48V %s for %s" % ("on" if channel.phantom else "off", channel.name))
         self.confirming = None
 
     def clear_solo(self) -> None:
@@ -240,19 +258,24 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
                 channel.solo = False
             self.groups.on["solo"] = [False] * GROUPS_PER_KIND
         self._step("Clear solo", None, clear)
+        self.say("Solo cleared")
 
     def solo_count(self) -> int:
         return sum(channel.solo for channel in self.mixer.channels())
 
     def undo(self) -> None:
+        label = self.history.undo_label
         state = self.history.undo()
         if state is not None:
             self.mixer.restore(state)
+        self.say("Undid: %s" % label if state is not None else "Nothing to undo")
 
     def redo(self) -> None:
+        label = self.history.redo_label
         state = self.history.redo()
         if state is not None:
             self.mixer.restore(state)
+        self.say("Redid: %s" % label if state is not None else "Nothing to redo")
 
     # -- choosing: a strip, the output the mix is made for --------------
 
@@ -291,25 +314,43 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
     def edit_groups(self) -> None:
         """Start or end choosing the members of a group."""
         self.groups.editing = None if self.groups.editing is not None else ("fader", 0)
+        self.say("Choose a group, then click the strips that belong to it"
+                 if self.groups.editing is not None else "The groups keep their members")
 
     def clear_groups(self) -> None:
         self.groups = Groups(editing=self.groups.editing)
+
+    def toggle_selected_group(self, kind: str, number: int) -> None:
+        """Put the selected channel into a group, or take it out."""
+        place = self.selected_place()
+        if place is None:
+            return
+        members = self.groups.members[kind][number]
+        members ^= {place}
+        self.say("%s %s %s group %d" % (
+            self.mixer.channel(*place).name, "joins" if place in members else "leaves",
+            kind, number + 1))
 
     # -- snapshots and layouts ---------------------------------------------
 
     def store_mode(self) -> None:
         """The next snapshot slot that is pressed takes the mix."""
         self.storing = not self.storing
+        self.say("Press the snapshot that is to take the mix" if self.storing
+                 else "Nothing was stored")
 
     def press_snapshot(self, slot: int) -> None:
         if self.storing:
             self.snapshots[slot] = self.mixer.state()
             self.snapshot_selected, self.storing = slot, False
+            self.say("Stored the mix in %s" % _called("snapshot", SNAPSHOT_NAMES[slot]))
             return
         kept = self.snapshots[slot]
         if kept is None:
+            self.say("%s is empty" % _called("Snapshot", SNAPSHOT_NAMES[slot]))
             return
         self.snapshot_selected = slot
+        self.say("Recalled %s" % _called("snapshot", SNAPSHOT_NAMES[slot]))
         # A snapshot is a mix. The control room is how the room listens
         # to it, and stays as it is.
         self._step("Recall snapshot %s" % SNAPSHOT_NAMES[slot], None,
@@ -318,13 +359,18 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
     def press_layout(self, slot: int) -> None:
         self.layout_selected = slot
         self.hidden = set(self.layouts[slot])
+        self.say("%s: %s" % (_called("Layout", LAYOUT_NAMES[slot]),
+                             _hidden_words(len(self.hidden))))
 
     def store_layout(self) -> None:
         self.layouts[self.layout_selected] = set(self.hidden)
+        self.say("%s now has %s" % (_called("Layout", LAYOUT_NAMES[self.layout_selected]),
+                                    _hidden_words(len(self.hidden))))
 
     def show_all(self) -> None:
         self.hidden = set()
         self.layout_selected = 0
+        self.say("Every channel is shown")
 
     def switch_option(self, option: str) -> None:
         if option == "rms":
@@ -337,6 +383,19 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
 
 def _fader_word(row: str) -> str:
     return "volume" if row == "output" else "send"
+
+
+def _called(kind: str, name: str) -> str:
+    """A slot by its kind and its name; a name that says the kind itself
+    stands alone: snapshot Mixing, but Snapshot 5."""
+    return name if name.lower().startswith(kind.lower()) else "%s %s" % (kind, name)
+
+
+def _hidden_words(count: int) -> str:
+    """How many channels a layout hides, in words."""
+    if count == 0:
+        return "every channel shown"
+    return "%d channel%s hidden" % (count, "" if count == 1 else "s")
 
 
 def _floor(level: float) -> float:

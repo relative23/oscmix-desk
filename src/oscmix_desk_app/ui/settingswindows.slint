@@ -207,7 +207,9 @@ component KeyRow inherits Rectangle {
     // Where the words begin, after the key or the gesture.
     in property <length> lead;
 
-    height: 18px;
+    // Sixteen pixels a line: both lists stand in the smallest window,
+    // between the toolbar and the status bar.
+    height: 16px;
     accessible-role: text;
     accessible-label: root.line.keys;
     accessible-value: root.line.text;
@@ -216,7 +218,7 @@ component KeyRow inherits Rectangle {
         x: 0;
         y: 1px;
         width: plate.preferred-width + 12px;
-        height: 16px;
+        height: 14px;
         border-radius: 4px;
         border-width: 1px;
         border-color: Theme.edge;
@@ -268,11 +270,11 @@ export component KeysContent inherits Rectangle {
         x: 12px;
         y: 12px;
         width: root.wide - 24px;
-        height: 58px + root.keys.length * 18px;
+        height: 58px + root.keys.length * 16px;
         title: "Keyboard";
 
         for line[index] in root.keys: KeyRow {
-            y: index * 18px;
+            y: index * 16px;
             width: keyboard.inner;
             line: line;
             plated: true;
@@ -283,11 +285,11 @@ export component KeysContent inherits Rectangle {
         x: 12px;
         y: 24px + keyboard.height;
         width: root.wide - 24px;
-        height: 58px + root.gestures.length * 18px;
+        height: 58px + root.gestures.length * 16px;
         title: "Pointer";
 
         for line[index] in root.gestures: KeyRow {
-            y: index * 18px;
+            y: index * 16px;
             width: pointer.inner;
             line: line;
             lead: 214px;
