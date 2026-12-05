@@ -17,6 +17,7 @@ from .controlroom import ControlRoom
 from .effects import Echo, Reverb
 from .mixer import Channel, Mixer
 from .processing import AutoLevel, Band, Dynamics, Eq, LowCut, Settings
+from .roomeq import RoomEq
 from .values import SILENT
 
 _INPUTS = (
@@ -86,7 +87,7 @@ def _output(index: int, name: str, kind: str, level: float) -> Channel:
     settings = Settings(reflevel=levels[0] if levels else "", reflevels=levels)
     return Channel("output", index, name, kind, level=level, settings=settings, eq=Eq(),
                    lowcut=LowCut(freq=40, slope=0), dynamics=Dynamics(),
-                   autolevel=AutoLevel())
+                   autolevel=AutoLevel(), roomeq=RoomEq())
 
 
 def _dress(channels: list[Channel]) -> None:
@@ -107,6 +108,13 @@ def _dress(channels: list[Channel]) -> None:
     synth.settings = replace(synth.settings, reflevel="+19dBu")
     monitors, phones = channels[22], channels[25]
     monitors.settings = replace(monitors.settings, fx=-6.0, roomeq=True, roomdelay=0.6)
+    # A room with a mode at 80 Hz and a little too much in the low mids.
+    monitors.roomeq = RoomEq((
+        Band(curves.LOW_SHELF, 45, -3.0, 0.7), Band(curves.PEAK, 80, -4.5, 4.0),
+        Band(curves.PEAK, 125, 2.0, 3.0), Band(curves.PEAK, 200, -2.0, 2.5),
+        Band(curves.PEAK, 320, 0.0, 2.0), Band(curves.PEAK, 600, -1.5, 2.0),
+        Band(curves.PEAK, 1500, 0.0, 1.5), Band(curves.PEAK, 4000, 1.0, 1.0),
+        Band(curves.HIGH_SHELF, 12000, -1.0, 0.7)))
     phones.settings = replace(phones.settings, fx=-10.0, crossfeed=2)
 
 

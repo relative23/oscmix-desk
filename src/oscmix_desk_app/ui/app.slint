@@ -17,12 +17,14 @@ import { RoomData, VolumeData, KnobScale } from "room.slint";
 import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
 import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
+import { RoomEqData, RoomOutput, RoomMarks } from "windows.slint";
 
 export { StripData, ScaleMark, Level, Desk, ToolbarData, SlotData, GroupData }
 export { KnobData, PlotMark, SettingsData, EqData, BandData, DynamicsData }
 export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCount, PlotMarks }
 export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
+export { RoomEqData, RoomOutput, RoomMarks }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -86,6 +88,10 @@ export component AppWindow inherits Window {
     in property <DeviceData> device-window;
     in property <PreferencesData> preferences-window;
     in property <[string]> hold-choices;
+    in property <RoomEqData> roomeq-window;
+    in property <[RoomOutput]> room-outputs;
+    in property <[BandData]> room-bands;
+    in property <RoomMarks> room-marks;
     // How far each row of the mixer is moved to the left: kept here, so
     // that the rows stand where they stood after a look at the matrix.
     property <length> inputs-at;
@@ -243,5 +249,9 @@ export component AppWindow inherits Window {
         preferences: root.preferences-window;
         outputs: root.main-choices;
         hold-choices: root.hold-choices;
+        roomeq: root.roomeq-window;
+        room-outputs: root.room-outputs;
+        room-bands: root.room-bands;
+        room-marks: root.room-marks;
     }
 }

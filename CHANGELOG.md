@@ -66,6 +66,12 @@
   settings: the main out, how far Dim reduces and the volume Recall returns to. The
   preferences hold how long a meter holds its peak (1, 2, 5 or 10 seconds), the RMS bars,
   and which output carries the phones. The preferences last for the session so far.
+- The Room EQ window: the nine bands of an output's room correction, with the output
+  chosen in a row of keys. The curve carries a handle per band (drag, arrow keys, the
+  wheel for its width, a double-click for 0 dB), and a grid holds each band's type, gain,
+  frequency and width as knobs, beside the delay. Ranges and types are those of the
+  service's device table. The window counts the channels in use: the interface corrects
+  sixteen at most, and the switch of a further output waits until one is switched off.
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).

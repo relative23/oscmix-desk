@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import handles, processing, values
+from . import handles, processing, roomeq, values
 from .boardparts import (
     HOLD_CHOICES,
     EffectRequests,
@@ -91,6 +91,7 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, WindowRequests):
         self.cell = None
         self.windows = []
         self.hold_seconds = HOLD_CHOICES[1]
+        self.room_output = 0
         self._base: State | None = None
 
     # -- the mix, one step of the history per change --------------------
@@ -158,7 +159,10 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, WindowRequests):
     def _label(self, row: str, index: int, what: str) -> str:
         """A step's name: the channel and what was touched on it."""
         plain = what in KEYS or what in ("pan", "gain")
-        word = what if plain else processing.name(what, row)
+        if what in roomeq.PARAMETERS or what in roomeq.KEYS:
+            word = roomeq.name(what)
+        else:
+            word = what if plain else processing.name(what, row)
         return "%s %s" % (self.mixer.channel(row, index).name, word)
 
     # -- the panels beside a strip ------------------------------------------

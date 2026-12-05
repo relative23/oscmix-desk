@@ -151,6 +151,10 @@ export component Card inherits Rectangle {
     in property <string> title;
     in property <bool> has-switch;
     in property <bool> on;
+    // What the switch is called, where the title alone does not say it,
+    // and whether it can be pressed.
+    in property <string> switch-name: self.title + " on";
+    in property <bool> switch-enabled: true;
 
     callback switched();
 
@@ -187,7 +191,8 @@ export component Card inherits Rectangle {
         x: parent.width - self.width - 12px;
         y: 10px;
         on: root.on;
-        name: root.title + " on";
+        name: root.switch-name;
+        enabled: root.switch-enabled;
         pressed => { root.switched(); }
     }
     Rectangle {

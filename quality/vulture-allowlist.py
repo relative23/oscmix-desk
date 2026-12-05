@@ -77,6 +77,7 @@ _.presets                        # noqa: F821  -- the names in a panel's preset 
 _.reverb_types                   # noqa: F821  -- the choices of the reverb's type list
 _.echo_types                     # noqa: F821  -- the choices of the echo's type list
 _.echo_highcuts                  # noqa: F821  -- the choices of the echo's high cut
+_.room_marks                     # noqa: F821  -- the lines of the room correction's plot
 
 # The desktop app's channel values (oscmix_desk_app.processing): fields a
 # knob reads and writes by the name its row of PARAMETERS gives, which is

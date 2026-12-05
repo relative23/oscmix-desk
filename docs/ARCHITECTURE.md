@@ -347,13 +347,20 @@ window shows example data and does not talk to the service or the interface yet.
   the strips show those to the output the mix is made for. The window draws the cells from
   one list, line after line, and one area takes the pointer for all of them, so a cell stays
   the same element while its value changes.
-- **The windows.** The effects, the device and the preferences open as windows inside the
-  main window (`ui/window.slint`, `ui/windows.slint`), over everything below the toolbar.
+- **The windows.** The effects, the room correction, the device and the preferences open
+  as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over everything below the toolbar.
   The board keeps which of them are open and in what order; where a window stands is the
   window's own business. `windowviews.py` says what each shows. A control that stands in a
   panel and in a window is the same value twice, with the same name. What the preferences
   hold is no part of the mix and no step of the history, except the output of the phones,
   which belongs to the control room.
+- **The room correction.** `roomeq.py` holds an output's nine bands with a knob table of
+  its own (the ranges and types of `oscmix_desk/devices.py`), the curve they make and what
+  a handle does; `roomviews.py` says what its window shows. Its knobs, type keys and
+  handles ask as an equalizer's do, so they are steps of the history like those. Whether a
+  correction is on, and its delay, stay settings of the channel. The mixer refuses a
+  switch that would correct more than the sixteen channels the interface has room for
+  (`oscmix_desk/limits.py`).
 - **Starting.** `startup.py` settles the display before the toolkit is loaded: without a
   Wayland or X11 display Slint would draw straight on the console's screen, so the app
   refuses to start there and names its window backend.

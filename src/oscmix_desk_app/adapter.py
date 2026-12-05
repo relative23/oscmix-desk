@@ -14,7 +14,16 @@ from typing import Any
 
 import slint
 
-from . import channelviews, effects, matrixviews, panels, processing, quickviews, windowviews
+from . import (
+    channelviews,
+    effects,
+    matrixviews,
+    panels,
+    processing,
+    quickviews,
+    roomviews,
+    windowviews,
+)
 from .board import Board
 from .meters import Levels, Meters
 from .mixer import ROWS, scale_marks
@@ -103,6 +112,7 @@ class MixerWindow:
         self.window.echo_types = slint.ListModel(list(effects.ECHO_TYPES))
         self.window.echo_highcuts = slint.ListModel(list(effects.ECHO_HIGHCUTS))
         self.window.hold_choices = slint.ListModel(windowviews.hold_choices())
+        self.window.room_marks = shaped(roomviews.marks())
         self.window.volume_scale = quickviews.volume_scale()
         self._values = Values(self.window)
         self._strips = {row: Rows(self._ui.StripData, panels.strip_views(board, row))
@@ -134,6 +144,9 @@ class MixerWindow:
         self._fx = {part: Rows(lambda **view: shaped(view), []) for part in ("sends", "returns")}
         for part, rows in self._fx.items():
             setattr(self.window, "fx_%s" % part, rows.model)
+        self._room = {part: Rows(lambda **view: shaped(view), []) for part in ("outputs", "bands")}
+        for part, rows in self._room.items():
+            setattr(self.window, "room_%s" % part, rows.model)
         self._bind()
         self._draw()
         self._timer = slint.Timer()
@@ -168,7 +181,7 @@ class MixerWindow:
             "window_toggled": board.toggle_window, "window_raised": board.raise_window,
             "window_closed": board.close_window, "room_turned": board.turn_room,
             "room_stepped": board.step_room, "phones_picked": board.pick_phones,
-            "hold_picked": board.pick_hold,
+            "hold_picked": board.pick_hold, "room_output_chosen": board.choose_room_output,
         }
         for name, request in requests.items():
             setattr(self.window.Desk, name, self._answering(request))
@@ -208,6 +221,10 @@ class MixerWindow:
             self._values.show("effects_window", windowviews.effects_window(board))
             self._fx["sends"].show(windowviews.fx_levels(board, "input"))
             self._fx["returns"].show(windowviews.fx_levels(board, "output"))
+        if "roomeq" in board.windows:
+            self._room["outputs"].show(roomviews.outputs(board))
+            self._room["bands"].show(roomviews.bands(board))
+            self._values.show("roomeq_window", roomviews.window(board))
         self._values.show("device_window", windowviews.device_window(board))
         self._values.show("preferences_window", windowviews.preferences_window(board))
         self._values.show("window_order", windowviews.order(board))

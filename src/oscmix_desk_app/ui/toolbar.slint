@@ -115,6 +115,16 @@ export component Toolbar inherits Rectangle {
             alignment: center;
 
             ActionKey {
+                text: "Room EQ";
+                name: "Room EQ window";
+                active: root.windows.roomeq > 0;
+                pressed => { Desk.window-toggled("roomeq"); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+
+            ActionKey {
                 text: "Device";
                 name: "Device window";
                 active: root.windows.device > 0;

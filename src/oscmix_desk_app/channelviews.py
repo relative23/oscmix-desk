@@ -30,15 +30,17 @@ EQ_LEVELS = ((12, False), (6, True), (0, False), (-6, True), (-12, False))
 DYNAMICS_LEVELS = (-48, -36, -24, -12)
 
 
-def _trace(level_at: Callable[[float], float], box: tuple[int, int]) -> str:
-    """A response as a path across a box: a point every two units. A level
-    beyond the box is not bent to its edge; the plot clips it."""
+def trace(level_at: Callable[[float], float], box: tuple[int, int],
+          reach: float = handles.EQ_RANGE) -> str:
+    """A response as a path across a box: a point every two units. The
+    box shows ``reach`` dB above and below its middle; a level beyond it
+    is not bent to its edge, the plot clips it."""
     width, height = box
     points = []
     for step in range(width // 2 + 1):
         x = step * 2.0
         level = level_at(curves.place_frequency(x / width))
-        y = height / 2.0 * (1.0 - level / handles.EQ_RANGE)
+        y = height / 2.0 * (1.0 - level / reach)
         points.append("%.1f %.1f" % (x, max(-height, min(2.0 * height, y))))
     return "M " + " L ".join(points)
 
@@ -67,9 +69,9 @@ def eq_paths(eq: Eq, lowcut: LowCut | None) -> tuple[str, str, tuple[str, str, s
     and the area of each band that acts."""
     width, height = EQ_BOX
     close = " L %d %d L 0 %d Z" % (width, height // 2, height // 2)
-    curve = _trace(_Curve(eq, lowcut), EQ_BOX)
+    curve = trace(_Curve(eq, lowcut), EQ_BOX)
     first, second, third = (
-        _trace(_Curve(eq, None, band), EQ_BOX) + close if eq.on and _acts(eq, band) else ""
+        trace(_Curve(eq, None, band), EQ_BOX) + close if eq.on and _acts(eq, band) else ""
         for band in range(3))
     return curve, curve + close, (first, second, third)
 
@@ -79,7 +81,7 @@ def mini_curve(eq: Eq, lowcut: LowCut | None) -> str:
     """The curve as a strip's EQ key shows it while something of it is on."""
     if not (eq.on or (lowcut is not None and lowcut.on)):
         return ""
-    return _trace(_Curve(eq, lowcut), MINI_BOX)
+    return trace(_Curve(eq, lowcut), MINI_BOX)
 
 
 def plot_marks() -> dict[str, list[dict[str, object]]]:

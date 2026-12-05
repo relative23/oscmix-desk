@@ -85,6 +85,10 @@ export global Desk {
     callback room-stepped(knob: string, steps: int, fine: bool);
     callback phones-picked(choice: int);
     callback hold-picked(choice: int);
+    // The output whose room correction its window shows. Its bands are
+    // knobs, type keys ("roomband1type") and handles ("room1") of that
+    // output, as an equalizer's are.
+    callback room-output-chosen(output: int);
 
     // What stands left of the side column: "mixer" or "matrix".
     callback view-chosen(view: string);

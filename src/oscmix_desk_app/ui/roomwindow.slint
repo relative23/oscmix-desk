@@ -1,0 +1,369 @@
+// The room correction's window: the outputs to choose from, the chosen
+// output's curve with a handle per band, and a grid with a column per
+// band. A handle and a column are two ways to the same three values.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { KnobData, PlotMark, ParamKnob, RowLabel } from "panel.slint";
+import { Handle } from "plot.slint";
+import { BandData } from "eqplot.slint";
+import { BandColumn } from "eq.slint";
+import { Card } from "window.slint";
+
+// An output, and whether its room is corrected.
+export struct RoomOutput { name: string, on: bool }
+
+// What the window shows of the chosen output. The curve is a path in a
+// box 840 wide and 180 high, the shape of the plot's screen.
+export struct RoomEqData {
+    has-output: bool,
+    index: int,
+    channel: string,
+    on: bool,
+    curve: string,
+    area: string,
+    delay: KnobData,
+    used: string,
+    // The interface corrects no more channels: this one cannot come on.
+    full: bool,
+}
+
+// The lines and numbers of the plot.
+export struct RoomMarks { frequencies: [PlotMark], levels: [PlotMark] }
+
+// The key of an output in the row above the card. A lamp tells whether
+// the output's room is corrected.
+component OutputKey inherits Rectangle {
+    in property <RoomOutput> output;
+    in property <bool> chosen;
+
+    callback pressed();
+
+    height: 24px;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: root.chosen || scope.has-focus ? Theme.accent : Theme.edge;
+    background: root.chosen
+        ? Theme.accent-soft
+        : @linear-gradient(180deg, Theme.panel.brighter(touch.has-hover ? 0.28 : 0.12), Theme.panel-2.brighter(touch.has-hover ? 0.14 : 0));
+    accessible-role: button;
+    accessible-label: "Room EQ of " + root.output.name;
+    accessible-description: root.output.on ? "on" : "off";
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.pressed(); }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        // The name shrinks before it is cut, as a strip's does.
+        full := Text {
+            visible: false;
+            text: root.output.name;
+            font-size: 11px;
+            font-weight: Theme.weight-value;
+        }
+        Text {
+            x: 5px;
+            width: parent.width - 18px;
+            height: parent.height;
+            text: root.output.name;
+            color: Theme.fg;
+            font-size: max(9px, 11px * min(1, self.width / full.preferred-width));
+            font-weight: Theme.weight-value;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Rectangle {
+            x: parent.width - 10px;
+            y: (parent.height - self.height) / 2;
+            width: 5px;
+            height: 5px;
+            border-radius: 2.5px;
+            background: root.output.on ? Theme.lamp-dynamics : Theme.lamp-off;
+        }
+
+        touch := TouchArea {
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+        }
+    }
+}
+
+// The plot: the curve on its screen, a handle per band on it, and the
+// scales beside the screen. Each handle takes the pointer itself, so a
+// hand that lands on it keeps the place where it took it.
+component RoomPlot inherits Rectangle {
+    in property <RoomEqData> data;
+    in property <[BandData]> bands;
+    in property <RoomMarks> marks;
+
+    property <length> across: 840px;
+    property <length> down: 180px;
+
+    width: self.across + 24px;
+    height: self.down + 14px;
+
+    for mark in root.marks.levels: Text {
+        x: 0;
+        y: mark.place * root.down - self.height / 2;
+        width: 19px;
+        text: mark.label;
+        color: Theme.fg-2;
+        font-size: 10px;
+        font-weight: Theme.weight-label;
+        horizontal-alignment: right;
+        accessible-role: none;
+    }
+    for mark in root.marks.frequencies: Text {
+        x: 24px + mark.place * root.across - self.width / 2;
+        y: root.down + 3px;
+        text: mark.label;
+        color: Theme.fg-2;
+        font-size: 10px;
+        font-weight: Theme.weight-label;
+        accessible-role: none;
+    }
+
+    Rectangle {
+        x: 24px;
+        y: 0;
+        width: root.across;
+        height: root.down;
+        background: Theme.lcd;
+        border-width: 1px;
+        border-color: Theme.edge;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: root.data.channel + " Room EQ response";
+
+        for mark in root.marks.frequencies: Rectangle {
+            x: Math.round(mark.place * root.across / 1px) * 1px;
+            width: 1px;
+            background: Theme.plot-line;
+        }
+        for mark in root.marks.levels: Rectangle {
+            y: Math.round(mark.place * root.down / 1px) * 1px;
+            height: 1px;
+            background: mark.place == 0.5 ? Theme.plot-zero : Theme.plot-line;
+        }
+        Path {
+            viewbox-width: 840;
+            viewbox-height: 180;
+            fill: Theme.plot-area;
+            commands: root.data.area;
+        }
+        Path {
+            viewbox-width: 840;
+            viewbox-height: 180;
+            stroke: Theme.fg;
+            stroke-width: 2px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            opacity: root.data.on ? 1 : 0.5;
+            commands: root.data.curve;
+        }
+
+        for band[index] in root.bands: Rectangle {
+            // A handle stays whole on the screen at the ends of its way.
+            property <length> at-x: clamp(band.x * root.across, 9px, root.across - 9px);
+            property <length> at-y: clamp(band.y * root.down, 9px, root.down - 9px);
+            property <string> handle: "room" + (index + 1);
+
+            x: self.at-x - 10px;
+            y: self.at-y - 10px;
+            width: 20px;
+            height: 20px;
+
+            // The width of a peak, as whiskers of its handle.
+            Rectangle {
+                visible: band.whisker > 0;
+                x: 10px - band.whisker * root.across;
+                y: 9px;
+                width: band.whisker * root.across * 2;
+                height: 2px;
+                border-radius: 1px;
+                background: Theme.accent;
+                opacity: root.data.on ? 0.85 : 0.4;
+            }
+            disc := Handle {
+                sign: index + 1;
+                colour: Theme.accent;
+                name: root.data.channel + " Room EQ band " + (index + 1);
+                value: band.value;
+                faint: !root.data.on;
+                hovered: hand.has-hover;
+                at-x: 10px;
+                at-y: 10px;
+                stepped(axis, steps, fine) => { Desk.handle-stepped("output", root.data.index, parent.handle, axis, steps, fine); }
+            }
+            hand := TouchArea {
+                property <length> grip-x;
+                property <length> grip-y;
+
+                mouse-cursor: self.pressed ? grabbing : grab;
+
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        self.grip-x = self.mouse-x - 10px;
+                        self.grip-y = self.mouse-y - 10px;
+                        disc.take-keys();
+                        Desk.held(true);
+                    }
+                    if ((event.kind == PointerEventKind.up && event.button == PointerEventButton.left) || event.kind == PointerEventKind.cancel) {
+                        Desk.held(false);
+                    }
+                }
+                moved => {
+                    // The handle follows the hand, so its own place and
+                    // the pointer's place on it give the place on the screen.
+                    Desk.handle-moved("output", root.data.index, parent.handle, (parent.x + self.mouse-x - self.grip-x) / root.across, (parent.y + self.mouse-y - self.grip-y) / root.down);
+                }
+                double-clicked => {
+                    Desk.handle-reset("output", root.data.index, parent.handle);
+                }
+                scroll-event(event) => {
+                    Desk.handle-stepped("output", root.data.index, parent.handle, "z", event.delta-y > 0 ? 1 : -1, event.modifiers.shift);
+                    return accept;
+                }
+            }
+        }
+    }
+}
+
+export component RoomEqContent inherits Rectangle {
+    in property <RoomEqData> data;
+    in property <[RoomOutput]> outputs;
+    in property <[BandData]> bands;
+    in property <RoomMarks> marks;
+
+    out property <length> wide: 940px;
+    out property <length> high: 492px;
+
+    property <length> knob: 38px;
+    property <length> column: 84px;
+
+    for output[index] in root.outputs: OutputKey {
+        x: 12px + index * 77px;
+        y: 12px;
+        width: 74px;
+        output: output;
+        chosen: root.data.has-output && index == root.data.index;
+        pressed => { Desk.room-output-chosen(index); }
+    }
+    Rectangle {
+        x: root.width - self.width - 12px;
+        y: 12px;
+        width: used.preferred-width + 18px;
+        height: 24px;
+        border-radius: 12px;
+        background: root.data.full ? Theme.wait-soft : Theme.well;
+
+        used := Text {
+            text: root.data.used;
+            color: root.data.full ? Theme.wait : Theme.fg-2;
+            font-size: 11px;
+            font-weight: Theme.weight-label;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-label: "Room EQ channels";
+            accessible-value: self.text;
+        }
+    }
+
+    card := Card {
+        x: 12px;
+        y: 46px;
+        width: root.width - 24px;
+        height: 434px;
+        title: root.data.channel;
+        has-switch: root.data.has-output;
+        on: root.data.on;
+        switch-name: root.data.channel + " Room EQ on";
+        switch-enabled: !root.data.full;
+        switched => { Desk.key-pressed("output", root.data.index, "roomeq"); }
+
+        RoomPlot {
+            x: (card.inner - self.width) / 2;
+            y: 0;
+            data: root.data;
+            bands: root.bands;
+            marks: root.marks;
+        }
+
+        // The grid: a label per row, a column per band, and the delay.
+        Rectangle {
+            x: 0;
+            y: 204px;
+            width: card.inner;
+            height: 58px + root.knob * 3;
+
+            RowLabel {
+                y: 23px;
+                height: 20px;
+                text: "Type";
+            }
+            RowLabel {
+                y: 48px;
+                height: root.knob;
+                text: "Gain dB";
+            }
+            RowLabel {
+                y: 53px + root.knob;
+                height: root.knob;
+                text: "Freq Hz";
+            }
+            RowLabel {
+                y: 58px + root.knob * 2;
+                height: root.knob;
+                text: "Q";
+            }
+            for band[index] in root.bands: BandColumn {
+                x: 52px + index * root.column;
+                y: 0;
+                width: root.column - 4px;
+                band: band;
+                number: index + 1;
+                tray: "output";
+                channel: root.data.index;
+                channel-name: root.data.channel;
+                knob: root.knob;
+                family: "Room EQ";
+                key: "roomband";
+                colour: Theme.accent;
+            }
+            Text {
+                x: 52px + 9 * root.column;
+                y: 0;
+                width: root.column - 4px;
+                height: 18px;
+                text: "Delay";
+                color: Theme.fg-2;
+                font-size: 10.5px;
+                font-weight: Theme.weight-label;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            if root.data.has-output: ParamKnob {
+                x: 52px + 9 * root.column + (root.column - 4px - self.width) / 2;
+                y: 48px;
+                data: root.data.delay;
+                tray: "output";
+                channel: root.data.index;
+                size: root.knob;
+                caption: "ms";
+                arc: Theme.arc-pan;
+            }
+        }
+    }
+}

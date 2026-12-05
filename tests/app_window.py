@@ -179,6 +179,7 @@ class Window:
                             ("MatrixView::bar", 1000), ("MatrixView::heads", 1000),
                             ("MatrixView::sources", 1000), ("MatrixView::cells", 1000),
                             ("WindowLayer::effects-window", 1000),
+                            ("WindowLayer::roomeq-window", 1000),
                             ("WindowLayer::device-window", 1000),
                             ("WindowLayer::preferences-window", 1000)):
             for handle in self._part(name):

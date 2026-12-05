@@ -229,8 +229,8 @@ A mixer window of oscmix-desk's own is being built in `src/oscmix_desk_app/` wit
 [Slint](https://slint.dev): channel strips in three rows, a toolbar with undo and the
 output the mix is made for, snapshots, groups and layouts, panels for a channel's
 settings, equalizer and dynamics, panels for the reverb and the echo and for the control
-room, a matrix of every send, and windows for the effects, the device and the
-preferences. It shows a desk of example data so far and talks to no interface, and no
+room, a matrix of every send, and windows for the effects, the room correction, the
+device and the preferences. It shows a desk of example data so far and talks to no interface, and no
 package installs it yet. To look at it from a checkout:
 
 ```sh

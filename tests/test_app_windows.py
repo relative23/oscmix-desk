@@ -18,18 +18,18 @@ def board():
 
 
 def test_a_key_opens_a_window_in_front_brings_it_there_and_closes_it(board):
-    assert windowviews.order(board) == {"effects": 0, "device": 0, "preferences": 0}
+    assert windowviews.order(board) == {"effects": 0, "roomeq": 0, "device": 0, "preferences": 0}
     board.toggle_window("effects")
     board.toggle_window("preferences")
-    assert windowviews.order(board) == {"effects": 1, "device": 0, "preferences": 2}
+    assert windowviews.order(board) == {"effects": 1, "roomeq": 0, "device": 0, "preferences": 2}
     board.toggle_window("device")
-    assert windowviews.order(board) == {"effects": 1, "device": 3, "preferences": 2}
+    assert windowviews.order(board) == {"effects": 1, "roomeq": 0, "device": 3, "preferences": 2}
     # A window that stands behind another comes to the front first: it
     # may lie wholly under a larger one, where no press reaches it.
     board.toggle_window("preferences")
-    assert windowviews.order(board) == {"effects": 1, "device": 2, "preferences": 3}
+    assert windowviews.order(board) == {"effects": 1, "roomeq": 0, "device": 2, "preferences": 3}
     board.toggle_window("preferences")
-    assert windowviews.order(board) == {"effects": 1, "device": 2, "preferences": 0}
+    assert windowviews.order(board) == {"effects": 1, "roomeq": 0, "device": 2, "preferences": 0}
 
 
 def test_a_press_brings_a_window_to_the_front_and_its_key_closes_it(board):

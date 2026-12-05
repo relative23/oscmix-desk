@@ -16,10 +16,11 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
-from . import processing, values
+from . import knobs, processing, roomeq, values
 from .controlroom import ControlRoom
 from .effects import Echo, Reverb
 from .processing import AutoLevel, Dynamics, Eq, LowCut, Settings
+from .roomeq import RoomEq
 from .values import SILENT
 
 ROWS = ("input", "playback", "output")
@@ -61,6 +62,7 @@ class Kept(NamedTuple):
     lowcut: LowCut | None
     dynamics: Dynamics | None
     autolevel: AutoLevel | None
+    roomeq: RoomEq | None
 
 
 class State(NamedTuple):
@@ -80,8 +82,9 @@ class Channel:
     For an input or a playback channel ``level`` and ``pan`` are the send
     and the pan to the output the mix is made for. Equalizer, low cut,
     dynamics and auto level are None on a channel that has none: the
-    playback row. ``phantom`` is None where there is no phantom power;
-    it and the name are no part of a kept mix.
+    playback row; the room correction is an output's. ``phantom`` is
+    None where there is no phantom power; it and the name are no part of
+    a kept mix.
     """
 
     row: str
@@ -100,6 +103,7 @@ class Channel:
     lowcut: LowCut | None = None
     dynamics: Dynamics | None = None
     autolevel: AutoLevel | None = None
+    roomeq: RoomEq | None = None
     phantom: bool | None = None
 
 
@@ -210,7 +214,7 @@ class Mixer:
                  channel.phase, tuple(self._sends.get((channel.row, channel.index), ())),
                  tuple(self._pans.get((channel.row, channel.index), ())),
                  channel.settings, channel.eq, channel.lowcut, channel.dynamics,
-                 channel.autolevel)
+                 channel.autolevel, channel.roomeq)
             for channel in self.channels())
         return State(channels, self.reverb, self.echo, self.room)
 
@@ -222,6 +226,7 @@ class Mixer:
             channel.mute, channel.solo, channel.phase = kept.mute, kept.solo, kept.phase
             channel.settings, channel.eq, channel.lowcut = kept.settings, kept.eq, kept.lowcut
             channel.dynamics, channel.autolevel = kept.dynamics, kept.autolevel
+            channel.roomeq = kept.roomeq
             key = (channel.row, channel.index)
             if key in self._sends:
                 self._sends[key] = list(kept.sends)
@@ -259,7 +264,7 @@ class Mixer:
             if channel.gain is not None:
                 channel.gain = round(place * channel.gain_max)
         elif has_knob(channel, knob):
-            processing.turn(channel, knob, place)
+            knobs.turn(channel, _spec(knob), place)
         return channel
 
     def step_knob(self, row: str, index: int, knob: str, steps: int,
@@ -272,7 +277,7 @@ class Mixer:
             if channel.gain is not None:
                 channel.gain = max(0, min(channel.gain_max, channel.gain + steps))
         elif has_knob(channel, knob):
-            processing.step(channel, knob, steps, fine)
+            knobs.step(channel, _spec(knob), steps, fine)
         return channel
 
     def reset_knob(self, row: str, index: int, knob: str) -> Channel:
@@ -284,7 +289,7 @@ class Mixer:
             if channel.gain is not None:
                 channel.gain = 0
         elif has_knob(channel, knob):
-            processing.reset(channel, knob)
+            knobs.reset(channel, _spec(knob))
         return channel
 
     def press(self, row: str, index: int, key: str) -> Channel:
@@ -293,12 +298,27 @@ class Mixer:
         if key in KEYS:
             setattr(channel, key, not getattr(channel, key))
         elif key in processing.SWITCHES:
-            processing.switch(channel, key)
+            # The interface corrects no more channels than it has room for:
+            # a switch that asks for one more changes nothing.
+            if key != "roomeq" or channel.settings.roomeq or self.roomeq_room():
+                processing.switch(channel, key)
         elif key in BAND_KEYS:
             processing.next_kind(channel, BAND_KEYS.index(key))
+        elif key in roomeq.KEYS:
+            if channel.roomeq is not None:
+                roomeq.next_kind(channel, roomeq.KEYS.index(key))
         else:
             raise ValueError("no such key: %s" % key)
         return channel
+
+    def roomeq_channels(self) -> int:
+        """How many output channels the room correction runs on. Every
+        output of the desk is a pair."""
+        return 2 * sum(1 for channel in self._rows["output"] if channel.settings.roomeq)
+
+    def roomeq_room(self) -> bool:
+        """Whether one more output can have its room corrected."""
+        return self.roomeq_channels() + 2 <= roomeq.CHANNELS
 
     def rename(self, row: str, index: int, name: str) -> Channel:
         """Give a channel a name: printable ASCII, eleven characters at
@@ -310,12 +330,18 @@ class Mixer:
         return channel
 
 
-def has_knob(channel: Channel, knob: str) -> bool:
-    """Whether a panel's knob exists on this channel."""
-    spec = processing.PARAMETERS.get(knob)
+def _spec(knob: str) -> knobs.Parameter:
+    """The row of a knob: one of a channel's panels, or of an output's
+    room correction."""
+    spec = processing.PARAMETERS.get(knob) or roomeq.PARAMETERS.get(knob)
     if spec is None:
         raise ValueError("no such knob: %s" % knob)
-    return getattr(channel, spec.family) is not None
+    return spec
+
+
+def has_knob(channel: Channel, knob: str) -> bool:
+    """Whether a knob exists on this channel."""
+    return getattr(channel, _spec(knob).family) is not None
 
 
 def strip_view(channel: Channel, selected: bool = False, badges: str = "",

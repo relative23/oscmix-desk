@@ -15,7 +15,7 @@ from .mixer import Channel, Mixer
 #: What the window shows left of the side column.
 VIEWS = ("mixer", "matrix")
 #: The windows that open over the mixer, in the order their keys stand.
-WINDOWS = ("effects", "device", "preferences")
+WINDOWS = ("effects", "roomeq", "device", "preferences")
 #: How long a meter may hold its highest peak, in seconds.
 HOLD_CHOICES = (1.0, 2.0, 5.0, 10.0)
 
@@ -167,10 +167,13 @@ class WindowRequests:
     """The windows over the mixer, and what the preferences keep. None of
     it is part of the mix: no step of the history."""
 
+    mixer: Mixer
     #: The open windows, the one in front last.
     windows: list[str]
     #: How long a meter holds its highest peak.
     hold_seconds: float
+    #: The output whose room correction its window shows.
+    room_output: int
 
     def toggle_window(self, name: str) -> None:
         """A window's key: open the window in front of the others; bring
@@ -191,6 +194,13 @@ class WindowRequests:
     def close_window(self, name: str) -> None:
         if _window(name) in self.windows:
             self.windows.remove(name)
+
+    def choose_room_output(self, output: int) -> None:
+        """Show another output's room correction in its window."""
+        self.mixer.channel("output", output)
+        if output < 0:
+            raise IndexError("no such output: %d" % output)
+        self.room_output = output
 
     def pick_hold(self, choice: int) -> None:
         """Take one of the times a meter may hold its peak."""

@@ -30,7 +30,7 @@ export global EqSize {
 
 // The key that shows a band's type as the shape of its curve; a press
 // takes the next type the band offers.
-component TypeKey inherits Rectangle {
+export component TypeKey inherits Rectangle {
     in property <string> kind;
     in property <string> name;
     in property <color> colour;
@@ -93,17 +93,19 @@ component TypeKey inherits Rectangle {
 }
 
 // One column of the grid: the band's number as on its handle, its type
-// and its three knobs.
-component BandColumn inherits Rectangle {
+// and its three knobs. The room correction's bands use it too: they are
+// told apart by the word in their names and by the key their type sends.
+export component BandColumn inherits Rectangle {
     in property <BandData> band;
     in property <int> number;
     in property <string> tray;
     in property <int> channel;
     in property <string> channel-name;
     in property <length> knob;
+    in property <string> family: "EQ";
+    in property <string> key: "band";
+    in property <color> colour: Theme.band-colours[root.number - 1];
     out property <bool> touched: gain.has-hover || freq.has-hover || width.has-hover;
-
-    property <color> colour: Theme.band-colours[root.number - 1];
 
     Rectangle {
         x: (parent.width - 18px) / 2;
@@ -126,10 +128,10 @@ component BandColumn inherits Rectangle {
     TypeKey {
         y: 23px;
         kind: root.band.kind;
-        name: root.channel-name + " EQ band " + root.number + " type";
+        name: root.channel-name + " " + root.family + " band " + root.number + " type";
         colour: root.colour;
         steps: root.band.steps;
-        pressed => { Desk.key-pressed(root.tray, root.channel, "band" + root.number + "type"); }
+        pressed => { Desk.key-pressed(root.tray, root.channel, root.key + root.number + "type"); }
     }
     gain := TouchArea {
         y: 48px;
