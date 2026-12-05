@@ -265,8 +265,8 @@ export component Row inherits Rectangle {
         accessible-role: slider;
         accessible-label: root.title + " row position";
         accessible-value-minimum: 0;
-        accessible-value-maximum: root.furthest() / 1px;
-        accessible-value: Math.abs(flick.content-x / 1px);
+        accessible-value-maximum: Math.round(root.furthest() / 1px);
+        accessible-value: Math.round(Math.abs(flick.content-x / 1px));
         accessible-action-increment => { root.move-to(root.pitch - flick.content-x); }
         accessible-action-decrement => { root.move-to(-flick.content-x - root.pitch); }
 

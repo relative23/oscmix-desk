@@ -12,7 +12,6 @@ from app_window import AVAILABLE, REASON, running
 pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
 EFFECTS = "Effects: reverb and echo"
-BAR = 38
 
 
 @pytest.fixture
@@ -40,7 +39,7 @@ def test_a_key_of_the_toolbar_opens_a_window_and_closes_it(window):
     assert window.named("Effects window").checked is True
     # It stands in the room below the toolbar, wholly inside it.
     assert frame.x >= 0
-    assert frame.y >= BAR
+    assert frame.y >= window.named("Toolbar").bottom
     assert frame.right <= window.width
     assert frame.bottom <= window.height
     window.click(window.named("Effects window"))
@@ -106,7 +105,7 @@ def test_a_window_moves_by_its_title_and_stays_in_reach(window):
     # And far up, the title does not slip under the toolbar.
     title = window.named("Preferences title bar")
     window.drag(title, title.centre[0] + 600, -300)
-    assert window.named("Preferences").y == BAR
+    assert window.named("Preferences").y == window.named("Toolbar").bottom
 
 
 def test_a_window_takes_the_pointer_from_what_lies_below():

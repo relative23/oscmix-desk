@@ -25,6 +25,7 @@ from . import (
     windowviews,
 )
 from .board import Board
+from .commands import Commands, key_lines, mouse_lines
 from .meters import Levels, Meters
 from .mixer import ROWS, scale_marks
 
@@ -113,6 +114,11 @@ class MixerWindow:
         self.window.echo_highcuts = slint.ListModel(list(effects.ECHO_HIGHCUTS))
         self.window.hold_choices = slint.ListModel(windowviews.hold_choices())
         self.window.room_marks = shaped(roomviews.marks())
+        self.window.key_lines = shaped(key_lines())
+        self.window.mouse_lines = shaped(mouse_lines())
+        self._commands = Commands(board, leave=slint.quit_event_loop)
+        #: Counts the strips that were chosen, so the window can tell.
+        self._chosen = 0
         self.window.volume_scale = quickviews.volume_scale()
         self._values = Values(self.window)
         self._strips = {row: Rows(self._ui.StripData, panels.strip_views(board, row))
@@ -159,7 +165,7 @@ class MixerWindow:
             "fader_moved": board.move_fader, "fader_stepped": board.step_fader,
             "fader_reset": board.reset_fader, "knob_turned": board.turn,
             "knob_stepped": board.step_knob, "knob_reset": board.reset_knob,
-            "key_pressed": board.press, "chosen": board.choose, "held": board.hold,
+            "key_pressed": board.press, "held": board.hold,
             "undo": board.undo, "redo": board.redo, "mix_for": board.mix_for,
             "clear_solo": board.clear_solo, "snapshot_pressed": board.press_snapshot,
             "snapshot_store": board.store_mode, "group_pressed": board.press_group,
@@ -182,15 +188,32 @@ class MixerWindow:
             "window_closed": board.close_window, "room_turned": board.turn_room,
             "room_stepped": board.step_room, "phones_picked": board.pick_phones,
             "hold_picked": board.pick_hold, "room_output_chosen": board.choose_room_output,
+            "menu_chosen": self._commands.run, "naming_done": board.naming_done,
         }
         for name, request in requests.items():
             setattr(self.window.Desk, name, self._answering(request))
+        self.window.Desk.chosen = self._choosing
+        self.window.Desk.key_pressed_anywhere = self._pressing
 
     def _answering(self, request: Callable[..., None]) -> Callable[..., None]:
         def answer(*arguments: object) -> None:
             request(*arguments)
             self._draw()
         return answer
+
+    def _choosing(self, row: str, index: int) -> None:
+        """A strip was chosen: the window is told, so that its keys go on
+        from that strip."""
+        self._chosen += 1
+        self._board.choose(row, index)
+        self._draw()
+
+    def _pressing(self, text: str, control: bool, shift: bool) -> bool:
+        """A key that no control wanted: true if it was one of the app's."""
+        taken = self._commands.press(text, control, shift)
+        if taken:
+            self._draw()
+        return taken
 
     def _draw(self) -> None:
         """Write everything the board shows; only what changed reaches the window."""
@@ -228,6 +251,9 @@ class MixerWindow:
         self._values.show("device_window", windowviews.device_window(board))
         self._values.show("preferences_window", windowviews.preferences_window(board))
         self._values.show("window_order", windowviews.order(board))
+        self._values.show("menus", self._commands.menus())
+        self._values.show("selection", self._chosen)
+        self._values.show("wants_full_screen", self._commands.full_screen)
         shown: dict[str, object] = {
             "toolbar": self._ui.ToolbarData(**panels.toolbar_view(board)),
             "submix": board.mixer.submix,

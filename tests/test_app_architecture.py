@@ -38,7 +38,7 @@ ALLOWED = {
     "mixer": {"controlroom", "effects", "knobs", "processing", "roomeq", "values"},
     "history": {"mixer"},
     "matrix": {"mixer", "values"},
-    "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer"},
+    "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer", "processing"},
     "board": {"boardparts", "handles", "history", "mixer", "processing", "roomeq", "values"},
     "meters": {"board", "mixer"},
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
@@ -47,11 +47,12 @@ ALLOWED = {
     "windowviews": {"board", "boardparts", "controlroom", "effects", "knobs", "mixer",
                     "values"},
     "roomviews": {"board", "channelviews", "curves", "knobs", "mixer", "roomeq"},
+    "commands": {"board", "boardparts"},
     "panels": {"board", "channelviews", "mixer", "quickviews"},
     "demo": {"board", "controlroom", "curves", "effects", "mixer", "processing", "roomeq",
              "values"},
-    "adapter": {"board", "channelviews", "effects", "matrixviews", "meters", "mixer",
-                "panels", "processing", "quickviews", "roomviews", "windowviews"},
+    "adapter": {"board", "channelviews", "commands", "effects", "matrixviews", "meters",
+                "mixer", "panels", "processing", "quickviews", "roomviews", "windowviews"},
     "__main__": {"adapter", "demo", "startup"},
 }
 
@@ -122,7 +123,8 @@ def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
         "actions.slint", "app.slint", "cellbar.slint", "chooser.slint", "dynamics.slint",
         "effects.slint", "effectswindow.slint", "eq.slint", "eqplot.slint", "fader.slint",
-        "key.slint", "knob.slint", "matrix.slint", "meter.slint", "panel.slint", "plot.slint",
+        "key.slint", "knob.slint", "matrix.slint", "menubar.slint", "meter.slint",
+        "panel.slint", "plot.slint",
         "room.slint", "roomwindow.slint", "row.slint", "settings.slint",
         "settingswindows.slint", "sidebar.slint",
         "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint", "window.slint",

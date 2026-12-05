@@ -17,14 +17,15 @@ import { RoomData, VolumeData, KnobScale } from "room.slint";
 import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
 import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
-import { RoomEqData, RoomOutput, RoomMarks } from "windows.slint";
+import { RoomEqData, RoomOutput, RoomMarks, KeyLine } from "windows.slint";
+import { MenuBar, MenuData, MenuLine } from "menubar.slint";
 
 export { StripData, ScaleMark, Level, Desk, ToolbarData, SlotData, GroupData }
 export { KnobData, PlotMark, SettingsData, EqData, BandData, DynamicsData }
 export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCount, PlotMarks }
 export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
-export { RoomEqData, RoomOutput, RoomMarks }
+export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -92,6 +93,15 @@ export component AppWindow inherits Window {
     in property <[RoomOutput]> room-outputs;
     in property <[BandData]> room-bands;
     in property <RoomMarks> room-marks;
+    // The menu bar, and the two lists of the window that tells the keys:
+    // what the keyboard does and what the pointer does.
+    in property <[MenuData]> menus;
+    in property <[KeyLine]> key-lines;
+    in property <[KeyLine]> mouse-lines;
+    // A number that changes when a strip is chosen: the keys then go to
+    // the window again, so that the arrow keys move on from that strip.
+    in property <int> selection;
+    in property <bool> wants-full-screen;
     // How far each row of the mixer is moved to the left: kept here, so
     // that the rows stand where they stood after a look at the matrix.
     property <length> inputs-at;
@@ -112,6 +122,11 @@ export component AppWindow inherits Window {
     }
 
     title: "oscmix-desk";
+    full-screen: self.wants-full-screen;
+    forward-focus: keys;
+    changed selection => {
+        keys.focus();
+    }
     preferred-width: self.start-width;
     preferred-height: self.start-height;
     min-width: 960px;
@@ -119,139 +134,151 @@ export component AppWindow inherits Window {
     min-height: 720px;
     background: Theme.ground;
 
-    VerticalLayout {
-        bar := Toolbar {
-            data: root.toolbar;
-            outputs: root.output-names;
-            submix: root.submix;
-            view: root.view;
-            windows: root.window-order;
+    // The keys that no control wanted come here: the app's own keys.
+    keys := FocusScope {
+        key-pressed(event) => {
+            return Desk.key-pressed-anywhere(event.text, event.modifiers.control, event.modifiers.shift) ? accept : reject;
         }
-        HorizontalLayout {
-            vertical-stretch: 1;
 
-            if root.view != "matrix": rows := VerticalLayout {
-                // One width for every strip of the window: as wide as the
-                // fullest row allows, between a strip that still holds its
-                // controls and the design's widest. Below that the row
-                // scrolls sideways.
-                property <length> fullest: min(root.share(first.lane, root.inputs-shown, false), min(root.two-rows ? 1000px : root.share(first.lane, root.playback-shown, true), root.share(first.lane, root.outputs-shown, true)));
-                property <length> strip-width: clamp(Math.floor(self.fullest / 1px) * 1px - 6px, 88px, 128px);
-
-                padding: 8px;
-                spacing: 6px;
-                horizontal-stretch: 1;
-
-                first := Row {
-                    title: "Inputs";
-                    strip-width: rows.strip-width;
-                    at <=> root.inputs-at;
-                    id: "input";
-                    colour: Theme.row-input;
-                    strips: root.inputs;
-                    levels: root.input-levels;
-                    marks: root.marks;
-                    shown: root.inputs-shown;
-                    show-rms: root.show-rms;
-                    settings: root.input-settings;
-                    equalizers: root.input-equalizers;
-                    dynamics: root.input-dynamics;
-                    open: root.input-open;
-                    plot-marks: root.plot-marks;
-                    presets: root.presets;
-                    settings-knobs: 2;
-                }
-                if !root.two-rows: second := Row {
-                    title: "Playback";
-                    strip-width: rows.strip-width;
-                    at <=> root.playback-at;
-                    id: "playback";
-                    colour: Theme.row-playback;
-                    strips: root.playback;
-                    levels: root.playback-levels;
-                    marks: root.marks;
-                    shown: root.playback-shown;
-                    show-rms: root.show-rms;
-                    settings: root.playback-settings;
-                    open: root.playback-open;
-                    last: "effects";
-                    effects: root.effects;
-                    reverb-types: root.reverb-types;
-                    echo-types: root.echo-types;
-                    effects-window-open: root.window-order.effects > 0;
-                }
-                third := Row {
-                    title: "Outputs";
-                    strip-width: rows.strip-width;
-                    at <=> root.outputs-at;
-                    id: "output";
-                    colour: Theme.row-output;
-                    strips: root.outputs;
-                    levels: root.output-levels;
-                    marks: root.marks;
-                    shown: root.outputs-shown;
-                    show-rms: root.show-rms;
-                    fader-line: Theme.arc;
-                    settings: root.output-settings;
-                    equalizers: root.output-equalizers;
-                    dynamics: root.output-dynamics;
-                    open: root.output-open;
-                    plot-marks: root.plot-marks;
-                    presets: root.presets;
-                    settings-knobs: 4;
-                    last: "room";
-                    room: root.room;
-                    main-choices: root.main-choices;
-                    volume-scale: root.volume-scale;
-                }
+        VerticalLayout {
+            menu := MenuBar {
+                menus: root.menus;
             }
-            if root.view == "matrix": VerticalLayout {
-                padding: 8px;
-                horizontal-stretch: 1;
-
-                matrix := MatrixView {
-                    heads: root.matrix-heads;
-                    lines: root.matrix-lines;
-                    cells: root.matrix-cells;
-                    bar: root.matrix-bar;
-                    inputs: root.matrix-inputs;
-                    input-levels: root.input-levels;
-                    playback-levels: root.playback-levels;
-                }
+            bar := Toolbar {
+                data: root.toolbar;
+                outputs: root.output-names;
+                submix: root.submix;
+                view: root.view;
+                windows: root.window-order;
             }
-            side := Sidebar {
-                snapshots: root.snapshots;
-                storing: root.storing;
-                groups: root.groups;
-                group-editing: root.group-editing;
-                layouts: root.layouts;
-                hidden-count: root.hidden-count;
-                show-rms: root.show-rms;
-                two-rows: root.two-rows;
+            HorizontalLayout {
+                vertical-stretch: 1;
+
+                if root.view != "matrix": rows := VerticalLayout {
+                    // One width for every strip of the window: as wide as the
+                    // fullest row allows, between a strip that still holds its
+                    // controls and the design's widest. Below that the row
+                    // scrolls sideways.
+                    property <length> fullest: min(root.share(first.lane, root.inputs-shown, false), min(root.two-rows ? 1000px : root.share(first.lane, root.playback-shown, true), root.share(first.lane, root.outputs-shown, true)));
+                    property <length> strip-width: clamp(Math.floor(self.fullest / 1px) * 1px - 6px, 88px, 128px);
+
+                    padding: 8px;
+                    spacing: 6px;
+                    horizontal-stretch: 1;
+
+                    first := Row {
+                        title: "Inputs";
+                        strip-width: rows.strip-width;
+                        at <=> root.inputs-at;
+                        id: "input";
+                        colour: Theme.row-input;
+                        strips: root.inputs;
+                        levels: root.input-levels;
+                        marks: root.marks;
+                        shown: root.inputs-shown;
+                        show-rms: root.show-rms;
+                        settings: root.input-settings;
+                        equalizers: root.input-equalizers;
+                        dynamics: root.input-dynamics;
+                        open: root.input-open;
+                        plot-marks: root.plot-marks;
+                        presets: root.presets;
+                        settings-knobs: 2;
+                    }
+                    if !root.two-rows: second := Row {
+                        title: "Playback";
+                        strip-width: rows.strip-width;
+                        at <=> root.playback-at;
+                        id: "playback";
+                        colour: Theme.row-playback;
+                        strips: root.playback;
+                        levels: root.playback-levels;
+                        marks: root.marks;
+                        shown: root.playback-shown;
+                        show-rms: root.show-rms;
+                        settings: root.playback-settings;
+                        open: root.playback-open;
+                        last: "effects";
+                        effects: root.effects;
+                        reverb-types: root.reverb-types;
+                        echo-types: root.echo-types;
+                        effects-window-open: root.window-order.effects > 0;
+                    }
+                    third := Row {
+                        title: "Outputs";
+                        strip-width: rows.strip-width;
+                        at <=> root.outputs-at;
+                        id: "output";
+                        colour: Theme.row-output;
+                        strips: root.outputs;
+                        levels: root.output-levels;
+                        marks: root.marks;
+                        shown: root.outputs-shown;
+                        show-rms: root.show-rms;
+                        fader-line: Theme.arc;
+                        settings: root.output-settings;
+                        equalizers: root.output-equalizers;
+                        dynamics: root.output-dynamics;
+                        open: root.output-open;
+                        plot-marks: root.plot-marks;
+                        presets: root.presets;
+                        settings-knobs: 4;
+                        last: "room";
+                        room: root.room;
+                        main-choices: root.main-choices;
+                        volume-scale: root.volume-scale;
+                    }
+                }
+                if root.view == "matrix": VerticalLayout {
+                    padding: 8px;
+                    horizontal-stretch: 1;
+
+                    matrix := MatrixView {
+                        heads: root.matrix-heads;
+                        lines: root.matrix-lines;
+                        cells: root.matrix-cells;
+                        bar: root.matrix-bar;
+                        inputs: root.matrix-inputs;
+                        input-levels: root.input-levels;
+                        playback-levels: root.playback-levels;
+                    }
+                }
+                side := Sidebar {
+                    snapshots: root.snapshots;
+                    storing: root.storing;
+                    groups: root.groups;
+                    group-editing: root.group-editing;
+                    layouts: root.layouts;
+                    hidden-count: root.hidden-count;
+                    show-rms: root.show-rms;
+                    two-rows: root.two-rows;
+                }
             }
         }
-    }
 
-    // The windows stand over everything below the toolbar.
-    WindowLayer {
-        x: 0;
-        y: bar.height;
-        width: root.width;
-        height: root.height - bar.height;
-        order: root.window-order;
-        effects: root.effects-window;
-        reverb-types: root.reverb-types;
-        echo-types: root.echo-types;
-        echo-highcuts: root.echo-highcuts;
-        sends: root.fx-sends;
-        returns: root.fx-returns;
-        device: root.device-window;
-        preferences: root.preferences-window;
-        outputs: root.main-choices;
-        hold-choices: root.hold-choices;
-        roomeq: root.roomeq-window;
-        room-outputs: root.room-outputs;
-        room-bands: root.room-bands;
-        room-marks: root.room-marks;
+        // The windows stand over everything below the toolbar.
+        WindowLayer {
+            x: 0;
+            y: menu.height + bar.height;
+            width: root.width;
+            height: root.height - menu.height - bar.height;
+            order: root.window-order;
+            effects: root.effects-window;
+            reverb-types: root.reverb-types;
+            echo-types: root.echo-types;
+            echo-highcuts: root.echo-highcuts;
+            sends: root.fx-sends;
+            returns: root.fx-returns;
+            device: root.device-window;
+            preferences: root.preferences-window;
+            outputs: root.main-choices;
+            hold-choices: root.hold-choices;
+            roomeq: root.roomeq-window;
+            room-outputs: root.room-outputs;
+            room-bands: root.room-bands;
+            room-marks: root.room-marks;
+            key-lines: root.key-lines;
+            mouse-lines: root.mouse-lines;
+        }
     }
 }

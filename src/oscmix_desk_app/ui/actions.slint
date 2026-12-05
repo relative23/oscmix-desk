@@ -90,6 +90,14 @@ export global Desk {
     // output, as an equalizer's are.
     callback room-output-chosen(output: int);
 
+    // A line of a menu: the command it stands for, and which one of its
+    // kind. And a key that no control wanted, with Control and Shift:
+    // true if the app took it.
+    callback menu-chosen(command: string, argument: int);
+    callback key-pressed-anywhere(text: string, control: bool, shift: bool) -> bool;
+    // The name field of the channel that is being renamed has the keyboard.
+    callback naming-done();
+
     // What stands left of the side column: "mixer" or "matrix".
     callback view-chosen(view: string);
     // The matrix. A cell is named by its line (the inputs, then the

@@ -72,6 +72,19 @@
   frequency and width as knobs, beside the delay. Ranges and types are those of the
   service's device table. The window counts the channels in use: the interface corrects
   sixteen at most, and the switch of a further output waits until one is switched off.
+- A menu bar above the toolbar: File, Edit, View, Mixer, Device, Window and Help. A line
+  shows its key and whether it is chosen, and waits dimmed while it cannot be done; Undo
+  and Redo say what they would do; the Window menu lists the open windows. An open menu
+  takes the arrow keys, Return and Escape.
+- Keys for the whole window, taken when no control wants them: Ctrl+Z, Ctrl+Shift+Z and
+  Ctrl+Y for undo and redo, X for mixer and matrix, Ctrl+1 to Ctrl+8 for the snapshots,
+  Ctrl+C and Ctrl+V for a channel's settings, F2 to rename the selected channel, Ctrl+, for
+  the preferences, F11 for the full screen, Ctrl+W and Escape to close a window, Ctrl+Q to
+  quit. With a strip selected in the mixer, M and S mute and solo it, the arrow keys left
+  and right select its neighbour, and up and down move its fader. A control that has the
+  keyboard keeps its own keys, and typing in a field stays typing. Help lists them all.
+- New commands for the selected channel: copy and paste its equalizer, low cut, dynamics
+  and auto level, switch those three off at once, and hide the channel.
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).

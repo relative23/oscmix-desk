@@ -8,14 +8,16 @@ both. Nothing here knows the toolkit.
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 
 from . import controlroom, effects, knobs, matrix
 from .mixer import Channel, Mixer
+from .processing import AutoLevel, Dynamics, Eq, LowCut
 
 #: What the window shows left of the side column.
 VIEWS = ("mixer", "matrix")
 #: The windows that open over the mixer, in the order their keys stand.
-WINDOWS = ("effects", "roomeq", "device", "preferences")
+WINDOWS = ("effects", "roomeq", "device", "preferences", "keys")
 #: How long a meter may hold its highest peak, in seconds.
 HOLD_CHOICES = (1.0, 2.0, 5.0, 10.0)
 
@@ -163,6 +165,96 @@ class MatrixRequests(Part):
         self._step(label, ("cell", cell, knob) if joins else None, lambda: change(cell))
 
 
+#: What a channel's settings are when they are copied: its equalizer,
+#: its low cut, its dynamics and its auto level.
+Copied = tuple[Eq, LowCut, Dynamics, AutoLevel]
+
+
+class SelectedRequests(Part):
+    """What is asked of the selected channel as a whole: by a menu or by
+    a key, with no control of the channel under the hand."""
+
+    hidden: set[tuple[str, int]]
+    #: The panels that stand open beside each strip.
+    open: dict[tuple[str, int], set[str]]
+    #: The settings that were copied last, to paste them elsewhere.
+    clipboard: Copied | None
+    #: The channel whose name field waits for the keyboard.
+    naming: tuple[str, int] | None
+
+    def selected(self) -> Channel | None:
+        """The channel that is selected, where one is."""
+        if self.mixer.selected is None:
+            return None
+        return self.mixer.channel(*self.mixer.selected)
+
+    def can_copy(self) -> bool:
+        """Whether the selected channel has settings to copy or to take:
+        an input or an output, not a playback channel."""
+        channel = self.selected()
+        return channel is not None and channel.eq is not None
+
+    def copy_settings(self) -> None:
+        """Keep the selected channel's equalizer, low cut, dynamics and
+        auto level, to paste them onto another channel."""
+        channel = self.selected()
+        if (channel is not None and channel.eq is not None and channel.lowcut is not None
+                and channel.dynamics is not None and channel.autolevel is not None):
+            self.clipboard = (channel.eq, channel.lowcut, channel.dynamics, channel.autolevel)
+
+    def paste_settings(self) -> None:
+        """Give the selected channel the settings that were copied."""
+        channel = self.selected()
+        kept = self.clipboard
+        if channel is None or kept is None or not self.can_copy():
+            return
+
+        def paste() -> None:
+            channel.eq, channel.lowcut, channel.dynamics, channel.autolevel = kept
+        self._step("Paste settings to %s" % channel.name, None, paste)
+
+    def reset_channel(self) -> None:
+        """Switch the selected channel's equalizer, low cut and dynamics
+        off. What they were set to stays, to switch them on again."""
+        channel = self.selected()
+        if channel is None or not self.can_copy():
+            return
+
+        def switch_off() -> None:
+            for part in ("eq", "lowcut", "dynamics"):
+                setattr(channel, part, replace(getattr(channel, part), on=False))
+        self._step("Reset %s" % channel.name, None, switch_off)
+
+    def hide_selected(self) -> None:
+        """Take the selected channel out of its row; Show all brings it back."""
+        if self.mixer.selected is not None:
+            self.hidden.add(self.mixer.selected)
+
+    def select_beside(self, steps: int) -> None:
+        """Select the shown channel some places further in the row of the
+        selected one. The ends of the row are where the way ends."""
+        if self.mixer.selected is None:
+            return
+        row, index = self.mixer.selected
+        shown = [channel.index for channel in self.mixer.row(row)
+                 if (row, channel.index) not in self.hidden]
+        if not shown:
+            return
+        place = shown.index(index) if index in shown else 0
+        self.mixer.select(row, shown[max(0, min(len(shown) - 1, place + steps))])
+
+    def name_selected(self) -> None:
+        """Ask for the selected channel's name: its settings panel opens,
+        and its name field takes the keyboard."""
+        if self.mixer.selected is not None:
+            self.open.setdefault(self.mixer.selected, set()).add("settings")
+            self.naming = self.mixer.selected
+
+    def naming_done(self) -> None:
+        """The name field has the keyboard."""
+        self.naming = None
+
+
 class WindowRequests:
     """The windows over the mixer, and what the preferences keep. None of
     it is part of the mix: no step of the history."""
@@ -184,6 +276,13 @@ class WindowRequests:
             self.windows.remove(name)
         if not in_front:
             self.windows.append(name)
+
+    def open_window(self, name: str) -> None:
+        """A window's line in a menu: open the window, or bring it to the
+        front if it stands open."""
+        if _window(name) in self.windows:
+            self.windows.remove(name)
+        self.windows.append(name)
 
     def raise_window(self, name: str) -> None:
         """Bring an open window in front of the others."""

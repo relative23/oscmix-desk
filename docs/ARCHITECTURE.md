@@ -354,6 +354,13 @@ window shows example data and does not talk to the service or the interface yet.
   panel and in a window is the same value twice, with the same name. What the preferences
   hold is no part of the mix and no step of the history, except the output of the phones,
   which belongs to the control room.
+- **Menus and keys.** `commands.py` holds every command once: its word, its key, whether it
+  can be done now, and what it does to the board. The menu bar, the keys and the window
+  that lists the keys are built from it, so they cannot disagree. A key reaches it only
+  when no control wanted it: the window's own scope is the last to be asked, so a knob
+  that has the keyboard keeps its arrow keys and a text field its letters. The two
+  commands that reach beyond the board (leaving the app, the full screen) are told to the
+  adapter.
 - **The room correction.** `roomeq.py` holds an output's nine bands with a knob table of
   its own (the ranges and types of `oscmix_desk/devices.py`), the curve they make and what
   a handle does; `roomviews.py` says what its window shows. Its knobs, type keys and

@@ -205,6 +205,7 @@ def settings_views(board: Board, row: str) -> list[dict[str, object]]:
             "has_crossfeed": output,
             "crossfeed": processing.CROSSFEEDS[settings.crossfeed],
             "crossfeed_at": settings.crossfeed,
+            "naming": board.naming == (row, channel.index),
             "asking": asking,
             "question": "Switch 48V phantom power %s for %s?" % (
                 "off" if channel.phantom else "on", channel.name) if asking else "",

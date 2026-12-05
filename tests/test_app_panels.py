@@ -187,7 +187,10 @@ def test_the_rms_option_takes_the_bright_core_out_of_the_meters(window):
     low = int(meter.bottom) - 8
 
     def brightness():
-        return sum(window.picture().pixel(column, low - (low % 3)))
+        # The brightest of a few rows: one of them lies on a segment,
+        # wherever the meter stands in the window.
+        picture = window.picture()
+        return max(sum(picture.pixel(column, low - row)) for row in range(6))
 
     with_rms = brightness()
     window.click(window.named("Show the RMS level in the meters"))

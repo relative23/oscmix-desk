@@ -44,6 +44,11 @@ RIGHT = "\uf703"
 END = "\uf72b"
 BACKSPACE = "\u0008"
 RETURN = "\n"
+ESCAPE = "\u001b"
+F2 = "\uf705"
+F11 = "\uf70e"
+_SHIFT = "\u0010"
+_CONTROL = "\u0011"
 
 
 def headless_environment(port: int | None = None) -> dict[str, str]:
@@ -181,7 +186,8 @@ class Window:
                             ("WindowLayer::effects-window", 1000),
                             ("WindowLayer::roomeq-window", 1000),
                             ("WindowLayer::device-window", 1000),
-                            ("WindowLayer::preferences-window", 1000)):
+                            ("WindowLayer::preferences-window", 1000),
+                            ("WindowLayer::keys-window", 1000)):
             for handle in self._part(name):
                 tree = self._tool("get_element_tree", elementHandle=handle, maxElements=limit)
                 entries = tree.get("elements") or []
@@ -268,8 +274,16 @@ class Window:
         self._tool("scroll_element", elementHandle=element.handle, deltaX=0,
                    deltaY=120 if up else -120, modifiers={"shift": shift})
 
-    def key(self, text: str) -> None:
+    def key(self, text: str, control: bool = False, shift: bool = False) -> None:
+        """Press and release a key, with Control or Shift held where asked."""
+        held = [name for name, wanted in ((_CONTROL, control), (_SHIFT, shift)) if wanted]
+        for name in held:
+            self._tool("dispatch_key_event", windowHandle=self._window, text=name,
+                       eventType="Press")
         self._tool("dispatch_key_event", windowHandle=self._window, text=text)
+        for name in reversed(held):
+            self._tool("dispatch_key_event", windowHandle=self._window, text=name,
+                       eventType="Release")
 
     def picture(self) -> Picture:
         for part in self._content("take_screenshot", {"windowHandle": self._window,

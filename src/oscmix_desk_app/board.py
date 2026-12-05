@@ -19,6 +19,7 @@ from .boardparts import (
     EffectRequests,
     MatrixRequests,
     RoomRequests,
+    SelectedRequests,
     WindowRequests,
 )
 from .history import History
@@ -63,7 +64,7 @@ class Groups:
         return found
 
 
-class Board(EffectRequests, RoomRequests, MatrixRequests, WindowRequests):
+class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, WindowRequests):
     """The mixer with its history, groups, snapshots, layouts and options.
 
     What a hand asks of the effects, the control room, the matrix and the
@@ -92,6 +93,8 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, WindowRequests):
         self.windows = []
         self.hold_seconds = HOLD_CHOICES[1]
         self.room_output = 0
+        self.clipboard = None
+        self.naming = None
         self._base: State | None = None
 
     # -- the mix, one step of the history per change --------------------

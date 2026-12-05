@@ -1,6 +1,7 @@
-// The device window and the preferences. The device window holds the
-// settings of the control room that describe the room; the preferences
-// hold what the app itself keeps.
+// The device window, the preferences and the list of keys. The device
+// window holds the settings of the control room that describe the room;
+// the preferences hold what the app itself keeps; the list of keys says
+// what the keyboard and the pointer do.
 
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
@@ -192,6 +193,104 @@ export component PreferencesContent inherits Rectangle {
             color: Theme.fg-3;
             font-size: 10.5px;
             wrap: word-wrap;
+        }
+    }
+}
+
+// A line of the list of keys: a key or a gesture, and what it does.
+export struct KeyLine { keys: string, text: string }
+
+component KeyRow inherits Rectangle {
+    in property <KeyLine> line;
+    // A key stands on a plate; a gesture of the pointer is written out.
+    in property <bool> plated;
+    // Where the words begin, after the key or the gesture.
+    in property <length> lead;
+
+    height: 18px;
+    accessible-role: text;
+    accessible-label: root.line.keys;
+    accessible-value: root.line.text;
+
+    if root.plated: Rectangle {
+        x: 0;
+        y: 1px;
+        width: plate.preferred-width + 12px;
+        height: 16px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: Theme.well;
+
+        plate := Text {
+            text: root.line.keys;
+            color: Theme.fg;
+            font-size: 10.5px;
+            font-weight: Theme.weight-value;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    if !root.plated: Text {
+        x: 0;
+        width: root.lead - 8px;
+        height: parent.height;
+        text: root.line.keys;
+        color: Theme.fg;
+        font-size: 11px;
+        font-weight: Theme.weight-label;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    Text {
+        x: root.lead;
+        width: parent.width - root.lead;
+        height: parent.height;
+        text: root.line.text;
+        color: Theme.fg-2;
+        font-size: 11px;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+}
+
+export component KeysContent inherits Rectangle {
+    in property <[KeyLine]> keys;
+    in property <[KeyLine]> gestures;
+
+    out property <length> wide: 600px;
+    out property <length> high: 12px + keyboard.height + 12px + pointer.height + 12px;
+
+    keyboard := Card {
+        x: 12px;
+        y: 12px;
+        width: root.wide - 24px;
+        height: 58px + root.keys.length * 18px;
+        title: "Keyboard";
+
+        for line[index] in root.keys: KeyRow {
+            y: index * 18px;
+            width: keyboard.inner;
+            line: line;
+            plated: true;
+            lead: 154px;
+        }
+    }
+    pointer := Card {
+        x: 12px;
+        y: 24px + keyboard.height;
+        width: root.wide - 24px;
+        height: 58px + root.gestures.length * 18px;
+        title: "Pointer";
+
+        for line[index] in root.gestures: KeyRow {
+            y: index * 18px;
+            width: pointer.inner;
+            line: line;
+            lead: 214px;
         }
     }
 }
