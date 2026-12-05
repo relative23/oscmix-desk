@@ -85,8 +85,10 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
         self.said = 0
         #: Whether the desk is one of invented values, with no interface.
         self.example = False
-        #: What the status bar says of the interface.
+        #: What the status bar says of the interface, and how the app
+        #: stands before it: "absent", "waiting" or "ready".
         self.interface = "No interface connected"
+        self.presence = "absent"
         self.load(mixer)
 
     def load(self, mixer: Mixer) -> None:

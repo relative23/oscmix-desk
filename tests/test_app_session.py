@@ -25,12 +25,14 @@ def ready(scene):
 
 
 def test_without_a_line_the_bar_says_so_and_nothing_is_written(scene):
-    assert scene.board.interface == "No interface: looking for the backend"
+    assert (scene.board.interface, scene.board.presence) == (
+        "No interface: looking for the backend", "absent")
     scene.board.move_fader("output", 0, 0.5)
     scene.session.flush()
     scene.line.events.append(Event("absent", "no backend runs for this desk"))
     assert scene.session.tick() is True
-    assert scene.board.interface == "No interface: no backend runs for this desk"
+    assert (scene.board.interface, scene.board.presence) == (
+        "No interface: no backend runs for this desk", "absent")
     scene.session.flush()
     scene.session.leave()
     assert scene.line.written == []
@@ -44,7 +46,8 @@ def test_an_interface_is_read_before_its_desk_is_built(scene):
     scene.line.say(said)
     scene.session.tick()
     # The serial number is no part of what the window shows.
-    assert scene.board.interface == "Fireface UCX II: reading its state"
+    assert (scene.board.interface, scene.board.presence) == (
+        "Fireface UCX II: reading its state", "waiting")
     assert scene.session.state == "reading"
     # Quiet, but it has not said how every channel is linked.
     scene.pass_time(1.0)
@@ -56,7 +59,8 @@ def test_an_interface_is_read_before_its_desk_is_built(scene):
     assert len(scene.board.mixer.row("input")) == 12
     scene.pass_time(0.02)
     assert scene.session.state == "ready"
-    assert scene.board.interface == "Fireface UCX II \u00b7 48 kHz"
+    assert (scene.board.interface, scene.board.presence) == (
+        "Fireface UCX II \u00b7 48 kHz", "ready")
 
 
 def test_a_desk_is_built_from_what_the_interface_said_and_nothing_is_written(ready):
@@ -88,7 +92,8 @@ def test_an_interface_that_stays_silent_gets_its_desk_after_a_while(scene):
     scene.pass_time(0.2)
     assert scene.session.state == "ready"
     assert scene.board.mixer.channel("output", 0).level == -30.0
-    assert scene.board.interface == "Fireface UCX II"
+    assert (scene.board.interface, scene.board.presence) == (
+        "Fireface UCX II", "ready")
 
 
 def test_what_a_hand_changes_is_written_and_nothing_else(ready):
@@ -317,7 +322,8 @@ def test_a_desk_operation_is_said_in_the_bar_and_the_writes_are_left_to_the_line
     board, session, line = ready.board, ready.session, ready.line
     line.events.append(Event("busy"))
     assert session.tick() is True
-    assert board.interface == "Fireface UCX II: a desk operation is setting it, changes wait"
+    assert (board.interface, board.presence) == (
+        "Fireface UCX II: a desk operation is setting it, changes wait", "waiting")
     board.press("input", 1, "mute")
     session.flush()
     assert line.written == [("/input/2/mute", "i", (1,))]
@@ -329,7 +335,8 @@ def test_a_desk_operation_is_said_in_the_bar_and_the_writes_are_left_to_the_line
     assert board.mixer.channel("output", 0).level == -40.0
     line.events.append(Event("free"))
     session.tick()
-    assert board.interface == "Fireface UCX II \u00b7 48 kHz"
+    assert (board.interface, board.presence) == (
+        "Fireface UCX II \u00b7 48 kHz", "ready")
 
 
 def test_a_value_the_interface_did_not_take_is_said(ready):

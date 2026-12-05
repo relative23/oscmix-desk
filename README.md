@@ -247,7 +247,9 @@ desk from what it reports, writes what a hand changes, follows what the interfac
 another program changes, shows the interface's meters, and waits while a desk operation
 (a start, a reload, a profile switch) owns the interface; its changes go out afterwards.
 Nothing is written when it connects. The status bar says which interface it stands
-before, or why there is none; the app looks again by itself.
+before, or why there is none; the app looks again by itself. The lamp beside it is red
+without an interface, amber while the interface is read or set by a desk operation, and
+green when the app is ready.
 
 What to know before using it on a real interface:
 

@@ -419,7 +419,9 @@ package installs it yet.
   count goes with the words, so the same words said again are news again. The session
   keeps the bar's first field: the interface's name (without its serial number) and
   sample rate, that it is being read, that a desk operation is setting it, or why there
-  is none, in the service's own words.
+  is none, in the service's own words. The lamp before it says the same at a glance: red
+  without an interface, amber while it is read or set by a desk operation, green when
+  the app stands before it.
 - **The room correction.** `roomeq.py` holds an output's nine bands with a knob table of
   its own (the ranges and types of `oscmix_desk/devices.py`), the curve they make and what
   a handle does; `roomviews.py` says what its window shows. Its knobs, type keys and

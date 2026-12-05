@@ -270,7 +270,10 @@ class Session:
         self.flush()
 
     def _say(self) -> None:
-        """How things stand, for the status bar."""
+        """How things stand, for the status bar and its lamp."""
+        waiting = self.state == "reading" or self.busy
+        self.board.presence = "absent" if self.state == "absent" else (
+            "waiting" if waiting else "ready")
         if self.state == "absent":
             self.board.interface = "No interface: %s" % self._why
         elif self.state == "reading":

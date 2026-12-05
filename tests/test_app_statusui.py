@@ -45,6 +45,12 @@ def test_it_tells_the_interface_the_last_message_and_the_kind_of_data(window):
     interface, said, kind = (window.named("Interface"), message(window),
                              window.named("Kind of data"))
     assert interface.value == "No interface connected"
+    # Its lamp, at the left of the words, is red, and so is the glow around it.
+    picture, row = window.picture(), int(interface.y + interface.height / 2)
+    assert picture.pixel(int(interface.x) + 3, row) == (255, 95, 85)
+    red, green, blue = picture.pixel(int(interface.x) - 1, row)
+    assert red > green
+    assert red > blue
     assert said.value == "Ready"
     assert kind.value == "Example data"
     assert bar.x < interface.x

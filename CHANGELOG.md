@@ -122,10 +122,12 @@
   writes what a hand changes, value by value and only the newest of a control that is
   still moving, takes in what the interface or another program changes, shows the
   interface's meters, and says in the status bar which interface it stands before or why
-  there is none. Nothing is written at the connection. Solo and what the app does in the
-  control room reach the interface as levels of the mix and are taken back when the app
-  closes or is asked to end. Not tried on a real interface yet; the playback mix and the
-  names, which the interface never reports, start as the app assumes them.
+  there is none, with a lamp that is red without an interface, amber while it is read or
+  set by a desk operation, and green when the app is ready. Nothing is written at the
+  connection. Solo and what the app does in the control room reach the interface as
+  levels of the mix and are taken back when the app closes or is asked to end. Not tried
+  on a real interface yet; the playback mix and the names, which the interface never
+  reports, start as the app assumes them.
 
 ### Fixed
 

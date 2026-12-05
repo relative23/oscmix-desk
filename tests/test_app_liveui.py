@@ -3,7 +3,7 @@
 The backend is a scripted peer on a socket of its own: it says what an
 interface says and keeps what the app writes. The window, the session,
 the line and the connection are the app's own, driven by pointer and key
-events. The built backend stands behind the same window in backend_gui.py.
+events. The built backend stands behind the same window in backend_app.py.
 """
 
 import contextlib
@@ -38,9 +38,9 @@ def dump():
 class Desk:
     """The scripted backend of one test, and what it was asked to write."""
 
-    def __init__(self, path):
+    def __init__(self, path, reports=None):
         self.path = path
-        self.peer = ScriptedControl(path, reports=(dump(),))
+        self.peer = ScriptedControl(path, reports=(dump(),) if reports is None else reports)
 
     def written(self):
         return [decode_osc(payload) for payload in list(self.peer.writes)]
@@ -204,6 +204,34 @@ def test_a_backend_that_goes_and_comes_back_is_said_and_the_desk_stays(desk, win
                                         ("/output/2/volume", "f", (-11.5,))])
     assert window.named("Mic 2 mute").checked is True
     assert ("/input/2/mute", "i", (1,)) not in desk.written()
+
+
+def lamp(window):
+    """The colour in the middle of the lamp beside the interface's name,
+    and the colour of its glow, one place to its left."""
+    part = window.named("Interface")
+    picture, row = window.picture(), int(part.y + part.height / 2)
+    return picture.pixel(int(part.x) + 3, row), picture.pixel(int(part.x) - 1, row)
+
+
+def test_the_lamp_is_amber_while_the_interface_is_read_and_green_when_it_is_ready():
+    # An interface that says nothing of itself is read for as long as the
+    # app's patience lasts, and has its desk then.
+    backend = Desk(short_directory() / "control", reports=())
+    try:
+        with live(backend.path, os.getpid()) as window:
+            reads(window, "Interface", "Fireface UCX II: reading its state")
+            colour, (red, green, blue) = lamp(window)
+            assert colour == (242, 193, 78)
+            assert red > blue
+            assert green > blue
+            wait_for(lambda: window.named("Interface").value == "Fireface UCX II", timeout=10)
+            colour, (red, green, blue) = lamp(window)
+            assert colour == (87, 201, 143)
+            assert green > red
+            assert green > blue
+    finally:
+        backend.close()
 
 
 def test_started_plainly_without_a_backend_the_window_opens_and_says_why():

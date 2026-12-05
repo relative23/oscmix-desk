@@ -57,7 +57,8 @@ def status_view(board: Board) -> dict[str, object]:
     """The status bar: the interface, what the app said last (with a
     number that tells the same words said again from words that stay),
     and what kind of values the window shows."""
-    return {"interface": board.interface, "message": board.message or "Ready",
+    return {"interface": board.interface, "presence": board.presence,
+            "message": board.message or "Ready",
             "said": board.said, "notice": "Example data" if board.example else ""}
 
 
