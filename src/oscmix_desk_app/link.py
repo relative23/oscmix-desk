@@ -200,6 +200,10 @@ class Link:
                 if delivery is None:
                     break
                 self._deliver(delivery)
+                if self._pending:
+                    # A value waits. An interface that never pauses would
+                    # keep it waiting for the whole batch.
+                    break
             if write is not None:
                 self._send(connection, *write)
 

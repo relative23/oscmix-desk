@@ -123,11 +123,13 @@
   still moving, takes in what the interface or another program changes, shows the
   interface's meters, and says in the status bar which interface it stands before or why
   there is none, with a lamp that is red without an interface, amber while it is read or
-  set by a desk operation, and green when the app is ready. Nothing is written at the
+  set by a desk operation, and green when the app is ready. The app writes nothing at the
   connection. Solo and what the app does in the control room reach the interface as
-  levels of the mix and are taken back when the app closes or is asked to end. Not tried
-  on a real interface yet; the playback mix and the names, which the interface never
-  reports, start as the app assumes them.
+  levels of the mix and are taken back when the app closes or is asked to end. Tried on
+  one UCX II: the window showed what the interface reported, and a mute and a volume
+  step on one pair reached the interface within a few hundredths of a second and were
+  taken back by Undo. The playback mix and the names, which the interface never reports,
+  start as the app assumes them.
 
 ### Fixed
 

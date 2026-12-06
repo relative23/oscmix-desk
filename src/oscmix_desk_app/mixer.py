@@ -436,7 +436,8 @@ class Hold:
         if self._age > hold:
             self.level = max(peak, self.level - HOLD_FALL * seconds)
             if self.level < values.METER_FLOOR:
-                self.level = SILENT
+                # Under the scale no line is left to fall: the hold joins the signal.
+                self.level = peak
         return self.level
 
 
@@ -447,5 +448,6 @@ def level_view(peak: float, rms: float, hold: float) -> dict[str, object]:
         "rms": values.meter_position(rms),
         "hold": values.meter_position(hold),
         "over": hold >= 0.0,
-        "text": values.format_level(hold),
+        # Five places are the room above a meter: from -100 dB on, whole numbers.
+        "text": values.format_level(hold, 0 if hold <= -99.95 else 1),
     }

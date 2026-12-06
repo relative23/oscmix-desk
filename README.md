@@ -246,8 +246,10 @@ third client beside the desk and the GTK mixer. It reads the interface and build
 desk from what it reports, writes what a hand changes, follows what the interface or
 another program changes, shows the interface's meters, and waits while a desk operation
 (a start, a reload, a profile switch) owns the interface; its changes go out afterwards.
-Nothing is written when it connects. The status bar says which interface it stands
-before, or why there is none; the app looks again by itself. The lamp beside it is red
+The app writes nothing when it connects. The read it asks for is the backend's refresh,
+in which the backend itself writes back, at the level reported, every mix cell the
+interface reports and the backend has not confirmed. The status bar says which interface
+it stands before, or why there is none; the app looks again by itself. The lamp beside it is red
 without an interface, amber while the interface is read or set by a desk operation, and
 green when the app is ready.
 
@@ -257,14 +259,18 @@ What to know before using it on a real interface:
   as it assumes them (playback sends silent) and writes them only when a hand changes them.
 - Linked channels are one strip. What a hand sets on it is written to both channels; where
   the two differ on the interface the strip shows the first, and nothing is evened out
-  until a hand touches that value.
+  until a hand touches that value. The interface keeps a gain per channel in a linked
+  pair too (a UCX II was read with 45 dB and 0 dB in one pair): turning that strip's gain
+  sets both channels to the new value.
 - Solo, Speaker B, the external input, Mute FX and talkback are done by the app: they
   reach the interface as levels of the mix. When the app closes, or is asked to end, it
   writes the mix back as it is kept. A process that is killed cannot do that.
 - A change at the interface ends the steps Undo could take back: taking one back would
   undo what the interface or another program did.
-- Nothing has been tried on a real interface yet: the proof so far is the built backend
-  with simulated MIDI. The device window's clock and hardware options are not there yet.
+- It has been tried on one UCX II: the window showed what the interface reported, and a
+  mute and a volume step on one pair reached the interface and were taken back by Undo.
+  Meters with a signal, long runs and a second mixer window beside it were not tried.
+  The device window's clock and hardware options are not there yet.
 
 The service and the command line do not need the app: they stay on the standard library.
 

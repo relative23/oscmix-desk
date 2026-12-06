@@ -166,6 +166,11 @@ def test_a_meter_holds_its_highest_peak_and_then_lets_it_fall():
     assert hold.update(-30.0, 0.2) == pytest.approx(-10.0)   # falling at 20 dB/s
     assert hold.update(-30.0, 2.0) == -30.0         # never below the signal
     assert hold.update(SILENT, 5.0) == SILENT       # and gone below the floor
+    # The noise of an open input lies under the meter's scale: its number
+    # stays, and does not flash to silence when the hold time is over.
+    quiet = Hold()
+    assert quiet.update(-102.0, 0.016) == -102.0
+    assert quiet.update(-103.0, 2.0) == -103.0
 
 
 def test_a_meter_reads_peak_rms_and_hold_as_places_and_marks_an_over():
@@ -175,6 +180,12 @@ def test_a_meter_reads_peak_rms_and_hold_as_places_and_marks_an_over():
     assert level_view(0.0, -3.0, 0.0)["over"] is True
     assert level_view(SILENT, SILENT, SILENT) == {
         "peak": 0.0, "rms": 0.0, "hold": 0.0, "over": False, "text": "\u2212\u221e"}
+    # Five places are the room above a meter: from -100 dB on, whole numbers.
+    assert [level_view(SILENT, SILENT, level)["text"]
+            for level in (-76.7, -99.94, -99.96, -102.3, -120.0)] == [
+        "\u221276.7", "\u221299.9", "\u2212100", "\u2212102", "\u2212120"]
+    assert max(len(level_view(SILENT, SILENT, step / 100)["text"])
+               for step in range(-12100, 601)) == 5
 
 
 def test_the_example_desk_is_a_ucx_ii_at_single_speed():

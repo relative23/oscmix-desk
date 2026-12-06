@@ -42,6 +42,11 @@ class Connection:
         self.lost = False
         #: How many writes the backend still answers BUSY to.
         self.busy_answers = 0
+        #: An interface that never pauses: called with the number of the
+        #: wait for news, it gives the news that ends this wait.
+        self.stream = None
+        self.waits = 0
+        self.waits_when_written = []
         #: Set while a write is under way, and held until it may end.
         self.writing = threading.Event()
         self.release = threading.Event()
@@ -58,6 +63,7 @@ class Connection:
         self.writing.set()
         assert self.release.wait(3)
         self.written.append((path, tags, args))
+        self.waits_when_written.append(self.waits)
         return True
 
     def refresh(self):
@@ -67,6 +73,9 @@ class Connection:
     def next_delivery(self, timeout):
         if self.lost:
             raise BackendControlError(errno.ECONNRESET, "backend disconnected")
+        if self.stream is not None and timeout > 0:
+            self.waits += 1
+            return self.stream(self.waits)
         try:
             return self.deliveries.get(timeout=max(timeout, 0.001))
         except queue.Empty:
@@ -211,6 +220,26 @@ def test_a_write_the_backend_answers_busy_stays_and_goes_at_the_next_turn(backen
     line.write(*A1)
     assert events(line, 1, []) == [Event("wrote", A1[0], A1[2])]
     assert (connection.written, connection.busy_answers) == ([A1], 0)
+
+
+def test_a_value_asked_before_an_interface_that_never_pauses_goes_at_once(backend, line):
+    # A real interface reports without a pause, so every wait for news ends
+    # with news. A value asked during the fifth wait goes out after it, and
+    # not after the batch of 64 the line takes in one go.
+    connection = connected(line, backend)
+    wait_for(lambda: connection.refreshes == 1)
+    meter = Delivery(Source.METERS, 1, b"e" * 16, osc_bundle(
+        [encode_osc("/input/1/level", "ffffi", -12.0, -18.0, 0.0, 0.0, 0)]))
+
+    def never_pausing(wait):
+        if wait == 5:
+            line.write(*A1)
+        time.sleep(0.001)
+        return meter
+
+    connection.stream = never_pausing
+    assert events(line, 1, []) == [Event("wrote", A1[0], A1[2])]
+    assert connection.waits_when_written == [5]
 
 
 def test_a_newer_value_asked_while_the_older_goes_out_still_goes(backend, line):

@@ -339,6 +339,24 @@ def test_a_desk_operation_is_said_in_the_bar_and_the_writes_are_left_to_the_line
         "Fireface UCX II \u00b7 48 kHz", "ready")
 
 
+def test_a_tick_asks_for_a_new_picture_only_when_the_board_shows_something_else(ready):
+    board, session, line = ready.board, ready.session, ready.line
+    board.press("input", 1, "mute")
+    session.flush()
+    # A real interface says its dynamics meters some hundred times a second;
+    # the board shows them nowhere. Nor does it show that a value went out,
+    # or an echo of it.
+    line.went()
+    line.say({"/input/1/dynamics/meter": (112,), "/input/2/autolevel/meter": (0,),
+              "/input/2/mute": (1,)})
+    assert session.tick() is False
+    line.say({"/clock/samplerate": (44100,)})
+    assert session.tick() is True
+    assert board.interface == "Fireface UCX II \u00b7 44.1 kHz"
+    line.events.append(Event("refused", "/input/2/mute", ("code 2",)))
+    assert session.tick() is True
+
+
 def test_a_value_the_interface_did_not_take_is_said(ready):
     board, session, line = ready.board, ready.session, ready.line
     board.step_knob("input", 0, "gain", 2, False)

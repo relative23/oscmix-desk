@@ -328,17 +328,22 @@ package installs it yet.
   (`oscmix_desk/guiclient.py`, no second implementation of the protocol): it looks for the
   backend until there is one, asks it to read the interface, hands reports and meters on,
   and writes one value at a time, of a path asked twice only the newer value; while a desk
-  operation owns the interface the writes wait. The window never waits for it.
+  operation owns the interface the writes wait. A real interface reports without a pause
+  (its dynamics meters, some hundred a second): the line takes such news in batches, and a
+  value asked meanwhile ends the batch, so it goes out at once. The window never waits for it.
   `session.py` runs in the window's thread and keeps the two the same: after every request
   of a hand it writes what `render` says now and the interface does not hold (`flush`),
-  and every frame it takes what the line has to tell (`tick`). A report is weighed by four
+  and every frame it takes what the line has to tell (`tick`), asking for a new picture
+  only when the board shows something else afterwards. A report is weighed by four
   rules: of a value that is still settling after the app wrote it, it is an echo and
   passed over; saying again what its path said last, it is no news (so a value the app
   shows rounded, or a pair whose channels differ, does not look new at every reading);
   saying what the app wrote or knew last, it is no news either, which is how a solo and
   the control room's own doing are not taken for the kept mix; anything else is taken
   into the mixer, and if the kept mix reads another way afterwards the history ends
-  there. Nothing is written when a desk is built. What the interface never reports (the
+  there. Nothing is written when a desk is built (the read itself is the backend's
+  refresh, in which the backend writes back the mix cells it has not confirmed). What the
+  interface never reports (the
   playback sends, names, loopback) starts as assumed and is handed on when the channels
   are linked another way and the desk is built anew. A value that had not gone out when
   the line was lost goes out when it stands again. On the way out `leave` writes the mix

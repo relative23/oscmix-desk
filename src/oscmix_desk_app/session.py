@@ -146,7 +146,8 @@ class Session:
         now = self._clock()
         events = self._line.take()
         fresh: list[tuple[str, Args]] = []
-        reshaped = False
+        reshaped = told = False
+        bar = (self.board.interface, self.board.presence)
         for event in events:
             if event.kind == "absent":
                 self.state, self.busy, self._why = "absent", False, event.path
@@ -166,6 +167,7 @@ class Session:
             elif event.kind == "refused":
                 self._held.pop(event.path, None)
                 self.board.say("The interface did not take %s" % event.path)
+                told = True
             elif event.kind == "report":
                 self._seen[event.path] = event.args
                 if self.state == "reading":
@@ -182,7 +184,10 @@ class Session:
         elif fresh:
             self._take(fresh)
         self._say()
-        return bool(events) or read
+        # What an interface keeps saying and the board shows nowhere (its
+        # dynamics meters, some hundred a second) is no reason to draw.
+        return reshaped or told or bool(fresh) or bar != (
+            self.board.interface, self.board.presence)
 
     def _lost(self) -> None:
         """The line is gone, and with it what had not gone out. Of those
