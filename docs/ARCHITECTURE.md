@@ -356,7 +356,16 @@ package installs it yet.
   says so. `read_again` (F5) asks the line for the
   interface's state once more; what it says is weighed by the same rules as every report.
   On the way out `leave` writes the mix
-  as it is kept, so what the app did itself does not stay on the interface.
+  as it is kept, so what the app did itself does not stay on the interface. For an app that
+  is killed, `standins.py` keeps a note in the user's state folder, one file for each
+  interface: before a value goes out in the mix's place (`wire.instead` says which), the
+  session notes the kept value and the one standing there, and it drops an entry once the
+  kept value went out again (`ended` does that for the last writes after `leave`). At the
+  first read of a later start `_put_back` writes a kept value back where the interface
+  still reports the noted stand-in and where it never reports the value; if every value
+  it does report differs, nothing is put back. The note's lock (`flock`, released by the
+  kernel however the process ends) belongs to one app: a second window neither notes nor
+  puts back.
 - **Who decides what.** `values.py` holds the laws between a level and a place on a control
   and the wording of numbers; `mixer.py` holds the channels, their sends to every output and
   what a control may ask of them, and says how a strip reads afterwards. `board.py` is the

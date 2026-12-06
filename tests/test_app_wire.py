@@ -325,6 +325,31 @@ def test_what_the_app_does_in_the_control_room_goes_out_as_levels_of_the_mix(mix
     assert wire.render(mixer, plain=True)["/mix/7/input/2"] == OFF
 
 
+def test_where_the_outputs_carry_something_else_the_kept_value_is_said_beside_it():
+    mixer = Mixer(wire.strips({}))
+    assert wire.instead(mixer) == {}
+    mixer.set_send("input", 0, 0, level=-6.0, pan=20)
+    mixer.set_send("playback", 0, 0, level=-10.0)
+    mixer.set_send("playback", 0, 3, level=-20.0)
+    mixer.channel("output", 0).settings = replace(mixer.channel("output", 0).settings, fx=-12.0)
+    mixer.room = replace(mixer.room, mainout=0)
+    assert wire.instead(mixer) == {}
+    # A solo: every other channel's send that is not silent already.
+    mixer.press("input", 0, "solo")
+    assert wire.instead(mixer) == {
+        "/mix/1/playback/1": (Value("fi", (-10.0, 0)), OFF),
+        "/mix/7/playback/1": (Value("fi", (-20.0, 0)), OFF)}
+    # Mute FX: the return of the main out, said for both of its channels.
+    mixer.press("input", 0, "solo")
+    mixer.room = replace(mixer.room, mutefx=True)
+    assert wire.instead(mixer) == {
+        "/output/1/fx": (Value("f", (-12.0,)), Value("f", (-65.0,))),
+        "/output/2/fx": (Value("f", (-12.0,)), Value("f", (-65.0,)))}
+    # Everything said is a value that goes out, and the kept one beside it.
+    out, kept = wire.render(mixer), wire.render(mixer, plain=True)
+    assert all((kept[path], out[path]) == pair for path, pair in wire.instead(mixer).items())
+
+
 def _extremes():
     """The example, then every knob of every channel and of the desk at
     its lowest and at its highest."""

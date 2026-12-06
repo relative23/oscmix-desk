@@ -133,7 +133,9 @@
   yet`, and it says when the first read took the place of what a hand had set. F5 (Device
   menu) reads the interface again. Solo and what the app does in
   the control room reach the interface as
-  levels of the mix and are taken back when the app closes or is asked to end. Tried on
+  levels of the mix and are taken back when the app closes or is asked to end. For an app
+  that is killed, a note on disk holds what stands in the mix's place, and the next start
+  puts the kept mix back where the interface still holds the app's values. Tried on
   one UCX II: the window showed what the interface reported, and a mute and a volume
   step on one pair reached the interface within a few hundredths of a second and were
   taken back by Undo. The playback mix and the names, which the interface never reports,

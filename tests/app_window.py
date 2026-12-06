@@ -30,7 +30,7 @@ from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from support import PROJECT_ROOT
+from support import PROJECT_ROOT, short_directory
 
 AVAILABLE = (importlib.util.find_spec("slint") is not None
              and importlib.util.find_spec("slint_dev_native") is not None)
@@ -64,6 +64,8 @@ def headless_environment(port: int | None = None) -> dict[str, str]:
     environment["SLINT_MCP_PORT"] = str(port if port is not None else _free_port())
     environment["SLINT_EMIT_DEBUG_INFO"] = "1"
     environment["PYTHONPATH"] = str(PROJECT_ROOT / "src")
+    # What the app keeps on disk stays out of the folders of whoever runs the tests.
+    environment["XDG_STATE_HOME"] = str(short_directory())
     return environment
 
 
@@ -339,12 +341,12 @@ def running(width: int = 1440, height: int = 900, moment: float = 1.0
                     "--size", "%dx%d" % (width, height)])
 
 
-def live(endpoint: Path, holder: int, width: int = 1440, height: int = 900
-         ) -> AbstractContextManager[Window]:
+def live(endpoint: Path, holder: int, width: int = 1440, height: int = 900,
+         environment: dict[str, str] | None = None) -> AbstractContextManager[Window]:
     """The app behind a control socket: the backend there belongs to the
     process ``holder``."""
     return started([str(PROJECT_ROOT / "tests" / "app_live.py"), str(endpoint), str(holder),
-                    "%dx%d" % (width, height)])
+                    "%dx%d" % (width, height)], environment)
 
 
 @contextmanager

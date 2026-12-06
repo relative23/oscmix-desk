@@ -284,11 +284,33 @@ def render(mixer: Mixer, plain: bool = False) -> dict[str, Value]:
             _output(out, "/output/%d" % channel, strip)
             _one_name(out, "/output/%d" % channel, strip, channel)
             out["/output/%d/fx" % channel] = Value("f", (_db(feed.fx),))
-        heard = {(source.row, source.at): source for source in feed.sources}
-        for row, index, _level, pan in mixer.mix(strip.index):
-            source = heard.get((row, index))
-            level = FLOOR if source is None else _db(source.level)
-            path = "/mix/%d/%s/%d" % (strip.first, row, mixer.channel(row, index).first)
-            out[path] = Value("fi", (level, pan if source is None else source.pan))
+        out.update(_cells(mixer, strip, feed))
     _desk(out, mixer)
+    return out
+
+
+def _cells(mixer: Mixer, strip: Channel, feed: monitoring.Feed) -> dict[str, Value]:
+    """An output's cells of the mix, as it carries them."""
+    out = {}
+    heard = {(source.row, source.at): source for source in feed.sources}
+    for row, index, _level, pan in mixer.mix(strip.index):
+        source = heard.get((row, index))
+        level = FLOOR if source is None else _db(source.level)
+        path = "/mix/%d/%s/%d" % (strip.first, row, mixer.channel(row, index).first)
+        out[path] = Value("fi", (level, pan if source is None else source.pan))
+    return out
+
+
+def instead(mixer: Mixer) -> dict[str, tuple[Value, Value]]:
+    """Where the outputs carry something else than the mix as it is
+    kept: by path, the kept value and the one that stands in its place."""
+    out = {}
+    for strip, kept, feed in zip(mixer.row("output"), monitoring.kept(mixer),
+                                 monitoring.feeds(mixer), strict=True):
+        was, now = _cells(mixer, strip, kept), _cells(mixer, strip, feed)
+        for channel in _channels(strip):
+            was["/output/%d/fx" % channel] = Value("f", (_db(kept.fx),))
+            now["/output/%d/fx" % channel] = Value("f", (_db(feed.fx),))
+        out.update({path: (was[path], value) for path, value in now.items()
+                    if was[path] != value})
     return out

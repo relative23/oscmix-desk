@@ -29,8 +29,15 @@ Nothing is written when a desk is built from an interface: the app
 starts from what the interface holds. What the interface never reports
 (the playback channels' sends, the names, loopback) starts as the app
 assumes it and is written when a hand changes it. A value that had not
-gone out when the line was lost goes out when it stands again. Nothing
-here knows the toolkit.
+gone out when the line was lost goes out when it stands again.
+
+The one thing written at a first read is what an app that was killed
+left undone. While a solo or a key of the control room stands in the
+mix's place on the interface, the kept values are noted on disk
+(``standins.py``). The next app to read the interface finds the note and
+puts back each kept value where the interface still holds what the app
+had put there, and where it never says the value; a value somebody has
+set since stays. Nothing here knows the toolkit.
 """
 
 import time
@@ -38,6 +45,7 @@ from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
 from . import reports, wire
+from . import standins as notes
 from .board import Board
 from .link import Event
 from .mixer import Channel
@@ -66,6 +74,9 @@ RATE = "/clock/samplerate"
 RELINKED = "The interface links its channels in another way: the desk was read anew"
 CHANGED = "Changed at the interface: the steps before it cannot be taken back"
 REPLACED = "The interface was read: its state took the place of what was set before"
+PUT_BACK = ("The app last ended while a solo or a control room key was on: "
+            "the mix kept under it was put back")
+UNNOTED = "No note is kept of what a solo stands in place of: %s"
 
 
 class Line(Protocol):
@@ -116,16 +127,21 @@ def _rate(seen: Mapping[str, Args]) -> str:
 class Session:
     """One board, kept the same as the interface behind a line."""
 
-    def __init__(self, board: Board, line: Line,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, board: Board, line: Line, clock: Callable[[], float] = time.monotonic,
+                 noted: notes.Notes | None = None) -> None:
         self.board = board
         self._line = line
         self._clock = clock
+        #: Where the app notes what stands in the mix's place; what the
+        #: note holds now, and what stands there by the app's doing.
+        self._notes = noted
+        self._noted: dict[str, notes.Standin] = {}
+        self._instead: dict[str, notes.Standin] = {}
         #: "absent", "reading" or "ready"; and whether a desk operation
         #: owns the interface.
         self.state = "absent"
         self.busy = False
-        self._name = ""
+        self._name = self._device = ""
         self._why = "looking for the backend"
         #: Everything the interface said since the line stands, and the
         #: last word of every path the app has not written since.
@@ -157,16 +173,14 @@ class Session:
                 self._lost()
             elif event.kind == "connected":
                 self.state, self.busy = "reading", False
+                self._device = event.path
                 self._name = event.path.split(" (")[0]
                 self._seen = {}
                 self._since = self._last = now
             elif event.kind in ("busy", "free"):
                 self.busy = event.kind == "busy"
             elif event.kind == "wrote":
-                known = self._sent.get(event.path)
-                # Of a control that still moves only its last value settles.
-                if event.path in self._held and known is not None and known.args == event.args:
-                    self._held[event.path] = now + HOLD
+                self._went(event, now)
             elif event.kind == "refused":
                 self._held.pop(event.path, None)
                 self.board.say("The interface did not take %s" % event.path)
@@ -186,11 +200,19 @@ class Session:
             self._build(RELINKED)
         elif fresh:
             self._take(fresh)
+        self._settle()
         self._say()
         # What an interface keeps saying and the board shows nowhere (its
         # dynamics meters, some hundred a second) is no reason to draw.
         return reshaped or told or bool(fresh) or bar != (
             self.board.interface, self.board.presence)
+
+    def _went(self, event: Event, now: float) -> None:
+        """A value went out. Of a control that still moves only its last
+        value settles."""
+        known = self._sent.get(event.path)
+        if event.path in self._held and known is not None and known.args == event.args:
+            self._held[event.path] = now + HOLD
 
     def _lost(self) -> None:
         """The line is gone, and with it what had not gone out. Of those
@@ -246,7 +268,10 @@ class Session:
             # What a hand set on the assumed desk is not the interface's and
             # is not written: the first read takes its place, and says so.
             lost = REPLACED if self.board.history.undo_label else ""
+            first = not self._loaded
             self._build(RELINKED if self._loaded else lost)
+            if first:
+                self._put_back()
             return
         self._take([(path, args) for path, args in self._seen.items()
                     if self._worth(path, args, now)])
@@ -299,9 +324,15 @@ class Session:
     # -- what the window asks --------------------------------------------
 
     def flush(self) -> None:
-        """Write what the mixer holds and the interface does not."""
-        if self.state == "ready":
-            self._write_all(wire.render(self.board.mixer))
+        """Write what the mixer holds and the interface does not. What
+        goes out in the mix's place is noted before it goes."""
+        if self.state != "ready":
+            return
+        self._instead = {path: notes.Standin(now.tags, kept.args, now.args)
+                         for path, (kept, now) in wire.instead(self.board.mixer).items()}
+        self._note({**self._noted, **self._instead})
+        self._write_all(wire.render(self.board.mixer))
+        self._settle()
 
     def read_again(self) -> None:
         """Ask the interface for its state once more. What it says then
@@ -321,7 +352,69 @@ class Session:
         """Before the app closes: what it does itself ends, so the
         interface is left with the mix as it is kept."""
         if self.state == "ready":
+            self._instead = {}
             self._write_all(wire.render(self.board.mixer, plain=True))
+
+    def ended(self) -> None:
+        """After the line has ended: what still went out is on the
+        interface, and noted no longer."""
+        now = self._clock()
+        for event in self._line.take():
+            if event.kind == "wrote":
+                self._went(event, now)
+        self._settle()
+
+    # -- what stands in the mix's place ----------------------------------
+
+    def _note(self, standing: dict[str, notes.Standin]) -> None:
+        """Keep on disk what stands on the interface in the mix's place."""
+        if self._notes is None or standing == self._noted:
+            return
+        self._noted = standing
+        try:
+            self._notes.store(self._device, standing)
+        except OSError as exc:
+            self._unnoted(exc)
+
+    def _unnoted(self, failure: OSError) -> None:
+        """The note cannot be kept: the app goes on without one, and says so."""
+        self._notes = None
+        self.board.say(UNNOTED % (failure.strerror or failure))
+
+    def _settle(self) -> None:
+        """A kept value that is back on the interface is noted no longer."""
+        self._note({path: entry for path, entry in self._noted.items()
+                    if path in self._instead or self._held.get(path) == NEVER})
+
+    def _put_back(self) -> None:
+        """At the first read: finish what an app that was killed could
+        not. A kept value goes back where the interface still holds what
+        the app put there, and where it never says the value. Where it
+        says another, somebody has set it since; and when it says another
+        everywhere it can be asked, nothing is put back at all."""
+        if self._notes is None:
+            return
+        try:
+            mine = self._notes.claim(self._device)
+        except OSError as exc:
+            self._unnoted(exc)
+            return
+        if not mine:
+            # Another window of the app keeps this interface's note.
+            self._notes = None
+            return
+        left = self._notes.load(self._device)
+        said = {path for path in left if path in self._seen}
+        stands = {path for path in said if _same(path, left[path].standing, self._seen[path])}
+        back = {path: entry for path, entry in left.items()
+                if path in stands or (path not in said and (stands or not said))}
+        # What is not put back goes from the note with the next look at it.
+        self._noted = left
+        if not back:
+            return
+        reports.fill(self.board.mixer, {path: entry.kept for path, entry in back.items()})
+        self.board.say(PUT_BACK)
+        self.flush()
 
     def _write_all(self, wanted: Mapping[str, Value]) -> None:
         for path, value in wanted.items():

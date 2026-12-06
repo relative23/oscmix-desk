@@ -248,7 +248,9 @@ third client beside the desk and the GTK mixer. It reads the interface and build
 desk from what it reports, writes what a hand changes, follows what the interface or
 another program changes, shows the interface's meters, and waits while a desk operation
 (a start, a reload, a profile switch) owns the interface; its changes go out afterwards.
-The app writes nothing when it connects. The read it asks for is the backend's refresh,
+The app writes nothing when it connects, with one exception: where an app that was killed
+left a solo or a control room key on the interface, the next start puts the kept mix back
+(see below). The read it asks for is the backend's refresh,
 in which the backend itself writes back, at the level reported, every mix cell the
 interface reports and the backend has not confirmed. F5 (Device menu) asks for that read
 once more: what the interface holds and the app did not know shows afterwards. The status
@@ -275,7 +277,14 @@ What to know before using it on a real interface:
   brings both to zero.
 - Solo, Speaker B, the external input, Mute FX and talkback are done by the app: they
   reach the interface as levels of the mix. When the app closes, or is asked to end, it
-  writes the mix back as it is kept. A process that is killed cannot do that.
+  writes the mix back as it is kept. A process that is killed cannot do that, so the app
+  notes on disk what stands in the mix's place (`~/.local/state/oscmix-desk/app/`, or
+  under `XDG_STATE_HOME`), before the value goes out. The next start reads the interface,
+  finds the note and puts each kept value back where the interface still holds what the
+  app had put there, and where the interface never says the value (the playback mix); the
+  status bar says so. A value somebody has set since stays, and when every value the
+  interface can be asked for was set anew, nothing is put back. A second window of the app
+  on the same interface keeps no note and puts nothing back.
 - A change at the interface ends the steps Undo could take back: taking one back would
   undo what the interface or another program did.
 - It has been tried on one UCX II: the window showed what the interface reported, and a

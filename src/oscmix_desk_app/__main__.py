@@ -60,13 +60,13 @@ def live(line: "Link", size: tuple[int, int] | None = None) -> None:
     and nothing is written. When the window closes, what the app does
     itself ends on the interface and the writes that wait go out; a
     request to end the process closes the window, so it ends the same way."""
-    from . import reports
+    from . import reports, standins
     from .adapter import MixerWindow
     from .board import Board
     from .session import Session
 
     board = Board(reports.desk({}))
-    session = Session(board, line)
+    session = Session(board, line, noted=standins.Notes(standins.directory(os.environ)))
     window = MixerWindow(board, session.levels, session=session)
     if size:
         window.open_at(*size)
@@ -78,6 +78,7 @@ def live(line: "Link", size: tuple[int, int] | None = None) -> None:
     finally:
         session.leave()
         line.stop()
+        session.ended()
 
 
 if __name__ == "__main__":

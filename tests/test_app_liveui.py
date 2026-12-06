@@ -7,6 +7,7 @@ events. The built backend stands behind the same window in backend_app.py.
 """
 
 import contextlib
+import json
 import os
 import signal
 import time
@@ -304,3 +305,56 @@ def test_what_a_hand_set_before_the_interface_was_read_is_replaced_and_the_bar_s
             assert backend.written() == []
         finally:
             backend.close()
+
+
+def test_an_app_that_ends_properly_with_a_solo_on_leaves_no_note():
+    state = short_directory()
+    note = state / "oscmix-desk" / "app" / "standins-Fireface-UCX-II-00000000.json"
+    backend = Desk(short_directory() / "control")
+    try:
+        with live(backend.path, os.getpid(), environment={"XDG_STATE_HOME": str(state)}) as window:
+            reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
+            window.click(window.named("Mic 2 solo"))
+            wait_for(lambda: len(backend.written()) == 1)
+            assert note.exists()
+            assert leave(window) == 0
+    finally:
+        backend.close()
+    assert backend.written()[1:] == [("/mix/1/input/1", "fi", (-6.0, 0))]
+    assert note.exists() is False
+
+
+def test_killed_with_a_solo_on_the_next_start_puts_the_kept_mix_back():
+    state = short_directory()
+    note = state / "oscmix-desk" / "app" / "standins-Fireface-UCX-II-00000000.json"
+    first = Desk(short_directory() / "control")
+    try:
+        with live(first.path, os.getpid(), environment={"XDG_STATE_HOME": str(state)}) as window:
+            reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
+            window.click(window.named("Mic 2 solo"))
+            wait_for(lambda: first.written() == [("/mix/1/input/1", "fi", (-65.0, 0))])
+            assert json.loads(note.read_text())["values"] == {
+                "/mix/1/input/1": ["fi", [-6.0, 0], [-65.0, 0]]}
+            window.process.send_signal(signal.SIGKILL)
+            assert window.process.wait(timeout=10) == -signal.SIGKILL
+    finally:
+        first.close()
+    # The interface holds the solo's silence, and nothing took it back.
+    assert first.written() == [("/mix/1/input/1", "fi", (-65.0, 0))]
+    assert note.exists()
+    second = Desk(short_directory() / "control", reports=(
+        dump(("/mix/1/input/1", "fi", (float("-inf"), 0))),))
+    try:
+        with live(second.path, os.getpid(), environment={"XDG_STATE_HOME": str(state)}) as window:
+            reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
+            wait_for(lambda: second.written() == [("/mix/1/input/1", "fi", (-6.0, 0))])
+            assert window.named("Status message").value == (
+                "The app last ended while a solo or a control room key was on: "
+                "the mix kept under it was put back")
+            assert window.named("Mic 2 solo").checked is False
+            # The value is back on the interface: the note has done its work.
+            wait_for(lambda: not note.exists())
+            assert leave(window) == 0
+    finally:
+        second.close()
+    assert second.written() == [("/mix/1/input/1", "fi", (-6.0, 0))]
