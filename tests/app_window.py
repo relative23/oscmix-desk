@@ -65,7 +65,7 @@ def headless_environment(port: int | None = None) -> dict[str, str]:
     environment["SLINT_EMIT_DEBUG_INFO"] = "1"
     environment["PYTHONPATH"] = str(PROJECT_ROOT / "src")
     # What the app keeps on disk stays out of the folders of whoever runs the tests.
-    environment["XDG_STATE_HOME"] = str(short_directory())
+    environment["XDG_STATE_HOME"] = environment["XDG_CONFIG_HOME"] = str(short_directory())
     return environment
 
 

@@ -49,6 +49,7 @@ from . import standins as notes
 from .board import Board
 from .link import Event
 from .mixer import Channel
+from .preferences import Preferences
 from .values import SILENT
 from .wire import Args, Value
 
@@ -77,6 +78,7 @@ REPLACED = "The interface was read: its state took the place of what was set bef
 PUT_BACK = ("The app last ended while a solo or a control room key was on: "
             "the mix kept under it was put back")
 UNNOTED = "No note is kept of what a solo stands in place of: %s"
+UNKEPT = "The preferences cannot be kept: %s"
 
 
 class Line(Protocol):
@@ -128,10 +130,12 @@ class Session:
     """One board, kept the same as the interface behind a line."""
 
     def __init__(self, board: Board, line: Line, clock: Callable[[], float] = time.monotonic,
-                 noted: notes.Notes | None = None) -> None:
+                 noted: notes.Notes | None = None, kept: Preferences | None = None) -> None:
         self.board = board
         self._line = line
         self._clock = clock
+        #: What the app keeps between two runs, where it keeps anything.
+        self._kept = kept
         #: Where the app notes what stands in the mix's place; what the
         #: note holds now, and what stands there by the app's doing.
         self._notes = noted
@@ -292,6 +296,9 @@ class Session:
             # What the app sent is what the interface holds of those values.
             held.update({path: self._sent[path] for path in self._wrote
                          if path in self._sent and path in held})
+        if self._kept is not None:
+            # The places of the control room's own doing are the app's to know.
+            self._kept.apply_room(mixer, self._device)
         self.board.load(mixer)
         self._loaded = True
         # A value on its way out goes on settling where the new desk has it too.
@@ -325,7 +332,15 @@ class Session:
 
     def flush(self) -> None:
         """Write what the mixer holds and the interface does not. What
-        goes out in the mix's place is noted before it goes."""
+        goes out in the mix's place is noted before it goes. And what
+        the app keeps between two runs is kept: the window's look always,
+        the control room's places once they are an interface's."""
+        if self._kept is not None:
+            try:
+                self._kept.keep(self.board, self._device if self._loaded else "")
+            except OSError as exc:
+                self._kept = None
+                self.board.say(UNKEPT % (exc.strerror or exc))
         if self.state != "ready":
             return
         self._instead = {path: notes.Standin(now.tags, kept.args, now.args)

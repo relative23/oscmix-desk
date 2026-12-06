@@ -426,7 +426,14 @@ package installs it yet.
   window's own business. `windowviews.py` says what each shows. A control that stands in a
   panel and in a window is the same value twice, with the same name. What the preferences
   hold is no part of the mix and no step of the history, except the output of the phones,
-  which belongs to the control room.
+  which belongs to the control room. `preferences.py` keeps them between two runs in one
+  file of the user's configuration folder: the window's look for the app, and for each
+  interface the places of the control room's own doing, each as the channel its strip
+  begins at. The entry point gives the board its look before the window opens; the
+  session gives every desk it builds from an interface that interface's places
+  (`apply_room`, so they also outlast a desk read anew) and writes the file at `flush`
+  when the board says something else than the file. A value in the file that the app
+  could not have written is passed over, one by one.
 - **Menus and keys.** `commands.py` holds every command once: its word, its key, whether it
   can be done now, and what it does to the board. The menu bar, the keys and the window
   that lists the keys are built from it, so they cannot disagree. A key reaches it only

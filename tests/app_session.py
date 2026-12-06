@@ -57,11 +57,12 @@ def dump():
 
 
 class Scene:
-    def __init__(self, noted=None):
+    def __init__(self, noted=None, kept=None):
         self.now = 0.0
         self.line = Line()
         self.board = Board(desk({}), clock=lambda: self.now)
-        self.session = Session(self.board, self.line, clock=lambda: self.now, noted=noted)
+        self.session = Session(self.board, self.line, clock=lambda: self.now, noted=noted,
+                               kept=kept)
 
     def pass_time(self, seconds):
         self.now += seconds

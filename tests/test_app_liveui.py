@@ -358,3 +358,43 @@ def test_killed_with_a_solo_on_the_next_start_puts_the_kept_mix_back():
     finally:
         second.close()
     assert second.written() == [("/mix/1/input/1", "fi", (-6.0, 0))]
+
+
+def test_what_the_preferences_were_set_to_is_there_at_the_next_start():
+    config = short_directory()
+    kept = config / "oscmix-desk" / "app" / "preferences.json"
+    environment = {"XDG_CONFIG_HOME": str(config)}
+    first = Desk(short_directory() / "control")
+    try:
+        with live(first.path, os.getpid(), environment=environment) as window:
+            reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
+            window.click(window.named("Preferences window"))
+            assert window.named("Peak hold 2 s").checked is True
+            assert window.named("Phones output").value == "None"
+            assert kept.exists() is False
+            window.click(window.named("Peak hold 10 s"))
+            window.click(window.named("Show the RMS level with the peak"))
+            window.click(window.named("Phones output"))
+            window.click(window.named("Phones output Phones 7/8 (7/8)"))
+            assert window.named("Phones output").value == "Phones 7/8 (7/8)"
+            assert leave(window) == 0
+    finally:
+        first.close()
+    assert json.loads(kept.read_text()) == {
+        "version": 1,
+        "view": {"show_rms": False, "two_rows": False, "hold_seconds": 10.0},
+        "interfaces": {"Fireface UCX II (00000000)": {
+            "phones": 7, "speakerbout": None, "extsource": None, "talksource": None,
+            "extgain": 0.0, "talkdim": 0.0}}}
+    second = Desk(short_directory() / "control")
+    try:
+        with live(second.path, os.getpid(), environment=environment) as window:
+            reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
+            window.click(window.named("Preferences window"))
+            assert window.named("Peak hold 10 s").checked is True
+            assert window.named("Show the RMS level with the peak").checked is False
+            assert window.named("Phones output").value == "Phones 7/8 (7/8)"
+            assert leave(window) == 0
+    finally:
+        second.close()
+    assert first.written() == second.written() == []

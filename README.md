@@ -285,6 +285,15 @@ What to know before using it on a real interface:
   status bar says so. A value somebody has set since stays, and when every value the
   interface can be asked for was set anew, nothing is put back. A second window of the app
   on the same interface keeps no note and puts nothing back.
+- The app keeps its preferences between two runs in
+  `~/.config/oscmix-desk/app/preferences.json` (or under `XDG_CONFIG_HOME`): for itself the
+  peak hold, the RMS bars and whether the playback row is hidden; for each interface the
+  output of the phones, the second pair of speakers, the inputs of the external input and
+  of talkback, the external input's gain and talkback's dim. The file is written when one
+  of them changes. The four switches are not kept and start off. One thing follows: a
+  second pair of speakers that was kept rests again as soon as the interface has been
+  read, so a mix of its own on that pair is silenced then, without a hand asking, and
+  comes back when the app closes. The example desk (`--demo`) keeps nothing.
 - A change at the interface ends the steps Undo could take back: taking one back would
   undo what the interface or another program did.
 - It has been tried on one UCX II: the window showed what the interface reported, and a

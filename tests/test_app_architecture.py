@@ -50,7 +50,9 @@ ALLOWED = {
     "reports": {"controlroom", "effects", "mixer", "processing", "roomeq", "values", "wire"},
     "link": set(),
     "standins": set(),
-    "session": {"board", "link", "mixer", "reports", "standins", "values", "wire"},
+    "preferences": {"board", "boardparts", "controlroom", "knobs", "mixer"},
+    "session": {"board", "link", "mixer", "preferences", "reports", "standins", "values",
+                "wire"},
     "history": {"mixer"},
     "matrix": {"mixer", "values"},
     "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer", "monitoring",
@@ -70,8 +72,8 @@ ALLOWED = {
     "adapter": {"board", "channelviews", "commands", "effects", "matrixviews", "meters",
                 "mixer", "panels", "processing", "quickviews", "roomviews", "session",
                 "windowviews"},
-    "__main__": {"adapter", "board", "demo", "link", "reports", "session", "standins",
-                 "startup"},
+    "__main__": {"adapter", "board", "demo", "link", "preferences", "reports", "session",
+                 "standins", "startup"},
 }
 
 

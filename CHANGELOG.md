@@ -81,7 +81,11 @@
   effects and which outputs take them back. The device window holds the control room's
   settings: the main out, how far Dim reduces and the volume Recall returns to. The
   preferences hold how long a meter holds its peak (1, 2, 5 or 10 seconds), the RMS bars,
-  and which output carries the phones. The preferences last for the session so far.
+  and which output carries the phones. Started before an interface, the app keeps them
+  between two runs (`~/.config/oscmix-desk/app/preferences.json`, or under `XDG_CONFIG_HOME`):
+  the meters' look and the hidden playback row for the app, and for each interface the
+  phones' output and what Speaker B, the external input and talkback are given. The four
+  switches themselves start off.
 - The Room EQ window: the nine bands of an output's room correction, with the output
   chosen in a row of keys. The curve carries a handle per band (drag, arrow keys, the
   wheel for its width, a double-click for 0 dB), and a grid holds each band's type, gain,
