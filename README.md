@@ -261,6 +261,9 @@ green when the app is ready.
 
 What to know before using it on a real interface:
 
+- Until the interface has been read the window shows a desk as the app assumes it, and
+  the status bar marks it `Not read yet`. What a hand sets there is written nowhere; the
+  first read takes its place, and the bar says so.
 - The interface never reports its playback mix or a channel's name. The app starts both
   as it assumes them (playback sends silent) and writes them only when a hand changes them.
 - Linked channels are one strip. What a hand sets on it is written to both channels; where

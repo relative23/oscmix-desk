@@ -65,6 +65,7 @@ FLOAT = 0.0005
 RATE = "/clock/samplerate"
 RELINKED = "The interface links its channels in another way: the desk was read anew"
 CHANGED = "Changed at the interface: the steps before it cannot be taken back"
+REPLACED = "The interface was read: its state took the place of what was set before"
 
 
 class Line(Protocol):
@@ -242,7 +243,10 @@ class Session:
         self.state = "ready"
         mixer = self.board.mixer
         if not self._loaded or _widths(mixer.channels()) != _widths(wire.strips(self._seen)):
-            self._build(RELINKED if self._loaded else "")
+            # What a hand set on the assumed desk is not the interface's and
+            # is not written: the first read takes its place, and says so.
+            lost = REPLACED if self.board.history.undo_label else ""
+            self._build(RELINKED if self._loaded else lost)
             return
         self._take([(path, args) for path, args in self._seen.items()
                     if self._worth(path, args, now)])
@@ -279,6 +283,7 @@ class Session:
     def _say(self) -> None:
         """How things stand, for the status bar and its lamp."""
         waiting = self.state == "reading" or self.busy
+        self.board.unread = not self._loaded
         self.board.presence = "absent" if self.state == "absent" else (
             "waiting" if waiting else "ready")
         if self.state == "absent":

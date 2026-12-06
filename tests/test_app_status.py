@@ -24,8 +24,12 @@ def test_the_status_bar_starts_ready_and_tells_the_example_desk(app):
     assert panels.status_view(app.board) == {
         "interface": "No interface connected", "presence": "absent", "message": "Ready", "said": 0,
         "notice": "Example data"}
-    # A desk that is no example wears no notice.
-    assert panels.status_view(Board(Mixer([])))["notice"] == ""
+    # A desk that is no example wears no notice, unless it is the one
+    # assumed until an interface has been read.
+    plain = Board(Mixer([]))
+    assert panels.status_view(plain)["notice"] == ""
+    plain.unread = True
+    assert panels.status_view(plain)["notice"] == "Not read yet"
 
 
 def test_a_message_counts_so_that_the_same_words_are_news_again(app):

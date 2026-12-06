@@ -351,7 +351,9 @@ package installs it yet.
   interface never reports (the
   playback sends, names, loopback) starts as assumed and is handed on when the channels
   are linked another way and the desk is built anew. A value that had not gone out when
-  the line was lost goes out when it stands again. `read_again` (F5) asks the line for the
+  the line was lost goes out when it stands again. Before the first desk is built the board
+  is marked `unread` (the bar's tag), and a first read that replaces what a hand had set
+  says so. `read_again` (F5) asks the line for the
   interface's state once more; what it says is weighed by the same rules as every report.
   On the way out `leave` writes the mix
   as it is kept, so what the app did itself does not stay on the interface.

@@ -129,7 +129,9 @@
   there is none (the interface is not found, or it is found and `oscmix.service` is not
   running), with a lamp that is red without an interface, amber while it is read or
   set by a desk operation, and green when the app is ready. The app writes nothing at the
-  connection. F5 (Device menu) reads the interface again. Solo and what the app does in
+  connection: until the interface is read the bar marks the desk in the window `Not read
+  yet`, and it says when the first read took the place of what a hand had set. F5 (Device
+  menu) reads the interface again. Solo and what the app does in
   the control room reach the interface as
   levels of the mix and are taken back when the app closes or is asked to end. Tried on
   one UCX II: the window showed what the interface reported, and a mute and a volume

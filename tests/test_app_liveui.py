@@ -263,7 +263,8 @@ def test_started_plainly_without_a_backend_the_window_opens_and_says_why():
     with started(["-m", "oscmix_desk_app", "--size", "1440x900"], environment) as window:
         assert reads(window, "Interface", "No interface: Fireface UCX II not found "
                      "(connected, switched on, class-compliant mode?)")
-        assert window.has("Kind of data") is False
+        # The desk in the window is the one the app assumes, and it says so.
+        assert window.named("Kind of data").value == "Not read yet"
         assert len(window.of_kind("Strip")) == 32
         assert window.named("Mic 1 gain").value == "0"
         # A hand may move what it likes: there is nobody to write to.
@@ -283,3 +284,23 @@ def test_f5_reads_the_interface_again_and_the_window_shows_what_it_holds(desk, w
     assert window.named("Status message").value == "Reading the interface again"
     assert desk.peer.order.count("/refresh") == 2
     assert desk.written() == []
+
+
+def test_what_a_hand_set_before_the_interface_was_read_is_replaced_and_the_bar_says_so():
+    path = short_directory() / "control"
+    with live(path, os.getpid()) as window:
+        wait_for(lambda: window.named("Interface").value.startswith("No interface: "))
+        assert window.named("Kind of data").value == "Not read yet"
+        window.scroll(window.named("Analog 1/2 volume"), up=True)
+        assert window.named("Analog 1/2 volume").value == MINUS + "65.0"
+        # Now the backend comes, and with it the interface's own desk.
+        backend = Desk(path)
+        try:
+            reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
+            assert window.has("Kind of data") is False
+            assert window.named("Analog 1/2 volume").value == MINUS + "12.0"
+            assert window.named("Status message").value == (
+                "The interface was read: its state took the place of what was set before")
+            assert backend.written() == []
+        finally:
+            backend.close()

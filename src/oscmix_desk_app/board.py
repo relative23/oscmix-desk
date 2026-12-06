@@ -83,8 +83,10 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
         #: has spoken: the same words said again are news again.
         self.message = ""
         self.said = 0
-        #: Whether the desk is one of invented values, with no interface.
+        #: Whether the desk is one of invented values, with no interface;
+        #: and whether it is the one assumed until an interface is read.
         self.example = False
+        self.unread = False
         #: What the status bar says of the interface, and how the app
         #: stands before it: "absent", "waiting" or "ready".
         self.interface = "No interface connected"

@@ -7,6 +7,7 @@ and time is a number. No window and no socket is involved.
 import pytest
 from app_session import NAME, Scene, dump
 
+from oscmix_desk_app import panels
 from oscmix_desk_app.link import Event
 from oscmix_desk_app.values import SILENT, fader_position
 
@@ -435,3 +436,34 @@ def test_a_read_shows_what_the_interface_holds_where_it_did_not_take_a_value(rea
     assert session.tick() is True
     assert board.mixer.channel("output", 0).level == -12.0
     assert line.written == []
+
+
+def test_until_the_interface_is_read_the_window_says_so_and_then_what_it_replaced(scene):
+    board, session, line = scene.board, scene.session, scene.line
+
+    def notice():
+        return panels.status_view(board)["notice"]
+
+    assert notice() == "Not read yet"
+    # A hand sets something on the desk the app assumes: it goes nowhere.
+    board.step_fader("output", 0, 4)
+    session.flush()
+    line.events.append(Event("connected", NAME))
+    session.tick()
+    assert notice() == "Not read yet"
+    line.say(dump())
+    session.tick()
+    scene.pass_time(0.3)
+    assert (notice(), board.message) == (
+        "", "The interface was read: its state took the place of what was set before")
+    assert board.mixer.channel("output", 0).level == -12.0
+    assert (board.history.undo_label, line.written) == ("", [])
+    # The window keeps the interface's desk when the line is lost.
+    line.events.append(Event("absent", "gone"))
+    session.tick()
+    assert notice() == ""
+
+
+def test_a_first_read_that_replaces_nothing_says_nothing(scene):
+    scene.connect()
+    assert (panels.status_view(scene.board)["notice"], scene.board.message) == ("", "")

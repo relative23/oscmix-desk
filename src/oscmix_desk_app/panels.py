@@ -59,7 +59,8 @@ def status_view(board: Board) -> dict[str, object]:
     and what kind of values the window shows."""
     return {"interface": board.interface, "presence": board.presence,
             "message": board.message or "Ready",
-            "said": board.said, "notice": "Example data" if board.example else ""}
+            "said": board.said,
+            "notice": "Example data" if board.example else "Not read yet" if board.unread else ""}
 
 
 def output_names(board: Board) -> list[str]:
