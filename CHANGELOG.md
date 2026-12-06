@@ -19,7 +19,10 @@
   snapshots of the mix, four mute, solo and fader groups each (the faders of an active
   group move together and keep their distances), six layouts that hide channels, and the
   view options for the RMS bars and for two rows. Strips grow narrower before a row has
-  to scroll, and a name shrinks before it is cut.
+  to scroll, and a name shrinks before it is cut. In a low window the fader comes first:
+  a strip shows its knobs only where they leave the fader a way as long as its cap (and
+  on a wide strip the height of the three panel keys beside it), and the numbers of the
+  scale stand at least 11 px apart, the unity mark and the two ends before the others.
 - The panels beside a channel strip, opened by three keys at the strip: settings,
   equalizer and dynamics. The equalizer panel draws the curve of the three bands and the
   low cut with the formulas of oscmix-gtk; a band is set by its knobs or by its handle on

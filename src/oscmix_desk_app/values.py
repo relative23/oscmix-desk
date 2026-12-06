@@ -27,6 +27,13 @@ FADER_MARKS = (6.0, 3.0, 0.0, -3.0, -6.0, -9.0, -12.0, -18.0, -24.0, -36.0,
 #: unnumbered for want of room.
 FADER_NUMBERED = (6.0, 0.0, -6.0, -12.0, -24.0, -48.0, SILENT)
 FADER_MINOR = (-6.0, -24.0)
+#: The other numbers in the order a fader keeps them as it gets shorter:
+#: unity, the two ends, then the rest. A number stands only where it is
+#: this many px from every number before it in the order. The minor ones
+#: wait for a fader whose way is this long.
+FADER_NUMBER_ORDER = (0.0, SILENT, 6.0, -12.0, -48.0)
+FADER_NUMBER_GAP = 11.0
+FADER_ROOMY = 170.0
 
 
 def fader_position(level: float) -> float:

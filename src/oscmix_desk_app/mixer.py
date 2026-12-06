@@ -412,17 +412,24 @@ def strip_view(channel: Channel, selected: bool = False, badges: str = "",
 
 
 def scale_marks() -> list[dict[str, object]]:
-    """The marks of every fader's scale, top to bottom."""
-    marks: list[dict[str, object]] = []
-    for level in values.FADER_MARKS:
-        numbered = level in values.FADER_NUMBERED
-        marks.append({
-            "place": 1.0 - values.fader_position(level),
-            "label": values.format_level(level, 0) if numbered else "",
-            "unity": level == 0.0,
-            "minor": level in values.FADER_MINOR,
-        })
-    return marks
+    """The marks of every fader's scale, top to bottom.
+
+    ``room`` is the length of a fader's way, in px, from which a mark's
+    number is shown: two numbers never stand closer than a number is
+    high, and a short fader keeps the ones that say most.
+    """
+    place = {level: 1.0 - values.fader_position(level) for level in values.FADER_MARKS}
+    room = dict.fromkeys(values.FADER_MINOR, values.FADER_ROOMY)
+    for at, level in enumerate(values.FADER_NUMBER_ORDER):
+        near = min((abs(place[level] - place[other])
+                    for other in values.FADER_NUMBER_ORDER[:at]), default=0.0)
+        room[level] = values.FADER_NUMBER_GAP / near if near else 0.0
+    return [{
+        "place": place[level],
+        "label": values.format_level(level, 0) if level in values.FADER_NUMBERED else "",
+        "unity": level == 0.0,
+        "room": room.get(level, 0.0),
+    } for level in values.FADER_MARKS]
 
 
 def second_gain(channel: Channel) -> int:

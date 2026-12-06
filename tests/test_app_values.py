@@ -29,6 +29,11 @@ def test_the_scale_spans_the_whole_way_of_the_cap():
     assert set(values.FADER_NUMBERED) <= set(values.FADER_MARKS)
     assert values.FADER_NUMBERED[0] == 6.0
     assert values.FADER_NUMBERED[-1] == SILENT
+    # Every number either has its place in the order a short fader keeps
+    # them, the unity mark first, or waits for a roomy fader.
+    assert sorted(values.FADER_NUMBER_ORDER + values.FADER_MINOR) == sorted(
+        values.FADER_NUMBERED)
+    assert values.FADER_NUMBER_ORDER[0] == 0.0
 
 
 @pytest.mark.parametrize(("position", "level"), [

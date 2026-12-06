@@ -3,6 +3,7 @@ reads afterwards. No window is involved.
 """
 
 import sys
+from itertools import pairwise
 
 import pytest
 
@@ -180,7 +181,36 @@ def test_the_scale_runs_from_plus_six_at_the_top_to_silence_at_the_bottom():
     assert marks[-1]["place"] == 1.0
     assert [mark["unity"] for mark in marks].count(True) == 1
     assert marks[2]["unity"] is True
-    assert [mark["label"] for mark in marks if mark["minor"]] == ["\u22126", "\u221224"]
+    # The way a fader needs before a number stands beside it, in px: unity
+    # always, then the two ends, then the rest where they are 11 px from the
+    # ones before them. Worked out by hand from the cube root law (0 dB at
+    # 0.2063 of the way from the top, -12 at 0.4992, -48 at 0.8742).
+    assert [(mark["label"], pytest.approx(mark["room"], abs=0.05)) for mark in marks
+            if mark["label"]] == [
+        ("+6", 53.53), ("0", 0.0), ("\u22126", 170.0), ("\u221212", 37.55),
+        ("\u221224", 170.0), ("\u221248", 87.45), ("\u2212\u221e", 13.86)]
+    assert [mark["room"] for mark in marks if not mark["label"]] == [0.0] * 5
+
+
+def test_the_numbers_of_a_scale_never_touch_however_short_the_fader():
+    marks = [mark for mark in scale_marks() if mark["label"]]
+
+    def numbers(way):
+        return [mark["label"] for mark in marks if way >= mark["room"]]
+
+    for way in range(1, 601):
+        shown = [mark for mark in marks if way >= mark["room"]]
+        apart = [(below["place"] - above["place"]) * way
+                 for above, below in pairwise(shown)]
+        assert all(gap >= 10.999 for gap in apart), (way, numbers(way))
+    assert numbers(10) == ["0"]
+    assert numbers(34) == ["0", "\u2212\u221e"]
+    assert numbers(40) == ["0", "\u221212", "\u2212\u221e"]
+    assert numbers(60) == ["+6", "0", "\u221212", "\u2212\u221e"]
+    assert numbers(96) == numbers(169) == [
+        "+6", "0", "\u221212", "\u221248", "\u2212\u221e"]
+    assert numbers(170) == ["+6", "0", "\u22126", "\u221212", "\u221224", "\u221248",
+                            "\u2212\u221e"]
 
 
 def test_a_meter_holds_its_highest_peak_and_then_lets_it_fall():

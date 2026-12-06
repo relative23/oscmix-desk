@@ -6,9 +6,9 @@
 import { Theme } from "tokens.slint";
 
 // A mark of the scale: its place from the top of the way (0 to 1), its
-// number (empty for a plain mark), whether it is the unity mark, and
-// whether a short fader may leave its number out.
-export struct ScaleMark { place: float, label: string, unity: bool, minor: bool }
+// number (empty for a plain mark), whether it is the unity mark, and the
+// length of the way, in px, from which its number has room.
+export struct ScaleMark { place: float, label: string, unity: bool, room: float }
 
 export component Fader inherits Rectangle {
     // 0 at the bottom end (silent), 1 at the top end.
@@ -47,8 +47,7 @@ export component Fader inherits Rectangle {
     property <length> lane-x: self.scale-width;
     property <length> lane-width: self.width - self.scale-width;
     property <length> centre-x: self.lane-x + self.lane-width / 2;
-    // A short fader has no room for every number, a very short one none for the plain marks.
-    property <bool> roomy: self.way >= 170px;
+    // A short fader has no room for the plain marks; each number knows the room it needs.
     property <bool> tight: self.way < 96px;
 
     // The scale: numbers on the left, a pair of dashes beside the slot.
@@ -57,7 +56,7 @@ export component Fader inherits Rectangle {
         height: 12px;
         width: root.width;
 
-        if mark.label != "" && (root.roomy || !mark.minor): Text {
+        if mark.label != "" && root.way >= mark.room * 1px: Text {
             x: 0;
             width: root.scale-width - 4px;
             height: parent.height;

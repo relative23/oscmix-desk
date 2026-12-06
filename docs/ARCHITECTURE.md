@@ -360,7 +360,13 @@ package installs it yet.
   as classes the board inherits from. `panels.py` says what the toolbar and the side column
   show, and `meters.py` what every meter shows frame by frame, with its held peak. The window's files (`ui/*.slint`) draw that
   and ask for changes through one global (`ui/actions.slint`); they change nothing
-  themselves. Colours and measures live in `ui/tokens.slint` alone.
+  themselves. Colours and measures live in `ui/tokens.slint` alone. Room is shared the
+  same way: `mixer.scale_marks` says from which length of a fader's way each number of
+  the scale stands (11 px from every number before it in the order unity, the two ends,
+  the rest), and the fader only compares that with its own way; what depends on the
+  window's own measures is decided in the window: a strip (`ui/strip.slint`) shows its
+  knobs only where they leave the fader a way as long as its cap, and on a wide strip
+  the height of the three panel keys beside it.
 - **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
   auto level and settings as values that never change (a change makes a new one, so an
   undo step and a snapshot keep them by holding on to them), and one table with the range,

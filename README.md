@@ -232,8 +232,10 @@ settings, equalizer and dynamics, panels for the reverb and the echo and for the
 room (Speaker B, the external input, Mute FX and talkback are done by the app, since the
 interface has none of them), a matrix of every send, windows for the effects, the room
 correction, the device and the preferences, a menu bar with keys for the commands, a
-menu on every strip (right button) and a status bar. No package installs it yet. From a
-checkout:
+menu on every strip (right button) and a status bar. In a low window the fader comes
+first: a strip leaves out its knobs before its fader would have less way than its cap is
+long, and the scale beside it keeps only the numbers that have room. Two rows (View menu)
+give every strip more height. No package installs it yet. From a checkout:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt

@@ -126,6 +126,16 @@ export component Strip inherits Rectangle {
     // A wide strip has room for the panel keys beside its fader; on a
     // narrower one they stand in a row below the other keys.
     property <bool> wide: self.width >= 108px;
+    // The fader comes first: the knobs stand only where they leave it a
+    // way at least as long as its cap (34 px between the half caps at its
+    // ends, 70 px in all), and on a wide strip the 92 px its three panel
+    // keys stand high beside it. What the other parts take without the
+    // knobs: the paddings, the plate, the keys, the level's field, the
+    // gaps between them, and the row of panel keys on a strip that is not
+    // wide; the knobs take their size, their caption and one more gap.
+    property <length> knob-size: root.tight ? 38px : 44px;
+    property <length> parts: 2 * (root.tight ? 5px : 6px) + 20px + 22px + 24px + 3 * 5px + (root.wide ? 0px : 26px);
+    property <bool> knobbed: self.height - self.parts - (self.knob-size + 18px) >= (root.wide ? 92px : 70px);
 
     // A right press anywhere on the strip asks for the channel's menu,
     // at the place of the window where the pointer is. Every control of
@@ -273,14 +283,14 @@ export component Strip inherits Rectangle {
             }
         }
 
-        if root.height >= 210px: HorizontalLayout {
+        if root.knobbed: HorizontalLayout {
             alignment: space-around;
 
             if root.data.has-gain: Knob {
                 position: root.data.gain-position;
                 text: root.data.gain-text;
                 caption: root.data.gain-caption;
-                size: root.tight ? 38px : 44px;
+                size: root.knob-size;
                 name: root.data.gain-name;
                 turned(place) => { Desk.knob-turned(root.tray, root.index, "gain", place); }
                 stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.index, "gain", steps, fine); }
@@ -293,7 +303,7 @@ export component Strip inherits Rectangle {
                 position: root.data.pan-position;
                 text: root.data.pan-text;
                 caption: root.data.pan-caption;
-                size: root.tight ? 38px : 44px;
+                size: root.knob-size;
                 name: root.data.pan-name;
                 bipolar: true;
                 arc: Theme.arc-pan;
