@@ -235,6 +235,36 @@ def test_a_pair_with_two_gains_names_the_second_and_a_turn_moves_both():
         backend.close()
 
 
+def test_the_device_window_follows_what_the_interface_says_of_itself():
+    backend = Desk(short_directory() / "control", reports=(dump(
+        ("/clock/source", "is", (2, "SPDIF")), ("/clock/wckout", "i", (1,)),
+        ("/hardware/ccmix", "is", (0, "TotalMix App")), ("/hardware/dspvers", "i", (36,)),
+        ("/hardware/dspload", "i", (27,))),))
+    try:
+        with live(backend.path, os.getpid()) as window:
+            reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
+            window.click(window.named("Device window"))
+            said = {name: window.named(name).value for name in (
+                "Clock source", "Sample rate", "Word clock out", "Class-compliant mix",
+                "DSP version", "DSP load", "Word clock termination", "Lock keys")}
+            # What the interface has not said is not taken for off.
+            assert said == {
+                "Clock source": "SPDIF", "Sample rate": "48 kHz", "Word clock out": "On",
+                "Class-compliant mix": "TotalMix App", "DSP version": "36", "DSP load": "27 %",
+                "Word clock termination": "Not reported", "Lock keys": "Not reported"}
+            backend.say("/hardware/dspload", "i", 31)
+            backend.say("/clock/source", "is", 0, "Internal")
+            backend.say("/clock/samplerate", "i", 96000)
+            assert reads(window, "DSP load", "31 %") == "31 %"
+            assert reads(window, "Clock source", "Internal") == "Internal"
+            assert reads(window, "Sample rate", "96 kHz") == "96 kHz"
+            assert window.named("Interface").value == "Fireface UCX II \u00b7 96 kHz"
+            time.sleep(0.3)
+            assert backend.written() == []
+    finally:
+        backend.close()
+
+
 def test_the_lamp_is_amber_while_the_interface_is_read_and_green_when_it_is_ready():
     # An interface that says nothing of itself is read for as long as the
     # app's patience lasts, and has its desk then.

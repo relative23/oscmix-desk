@@ -5,12 +5,12 @@
 import { Desk } from "actions.slint";
 import { InnerWindow } from "window.slint";
 import { EffectsContent, EffectsWindowData, FxLevel } from "effectswindow.slint";
-import { DeviceContent, DeviceData, PreferencesContent, PreferencesData } from "settingswindows.slint";
+import { DeviceContent, DeviceData, DeviceFacts, PreferencesContent, PreferencesData } from "settingswindows.slint";
 import { KeysContent, KeyLine } from "settingswindows.slint";
 import { RoomEqContent, RoomEqData, RoomOutput, RoomMarks } from "roomwindow.slint";
 import { BandData } from "eqplot.slint";
 
-export { EffectsWindowData, FxLevel, DeviceData, PreferencesData, RoomEqData, RoomOutput, RoomMarks }
+export { EffectsWindowData, FxLevel, DeviceData, DeviceFacts, PreferencesData, RoomEqData, RoomOutput, RoomMarks }
 export { KeyLine }
 
 // Where each window stands: 0 while it is closed, else its place from
@@ -26,6 +26,8 @@ export component WindowLayer inherits Rectangle {
     in property <[FxLevel]> sends;
     in property <[FxLevel]> returns;
     in property <DeviceData> device;
+    // What the interface says of itself.
+    in property <DeviceFacts> device-facts;
     in property <PreferencesData> preferences;
     // The outputs a list of the control room offers, and none as the last.
     in property <[string]> outputs;
@@ -94,6 +96,7 @@ export component WindowLayer inherits Rectangle {
 
         device-content := DeviceContent {
             data: root.device;
+            facts: root.device-facts;
             outputs: root.outputs;
             inputs: root.inputs;
         }

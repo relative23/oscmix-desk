@@ -44,7 +44,7 @@ import time
 from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
-from . import reports, wire
+from . import device, reports, wire
 from . import standins as notes
 from .board import Board
 from .link import Event
@@ -71,7 +71,6 @@ FLAGS = tuple("/%s/%d/stereo" % (row, channel)
 MIX_LEVEL, MIX_PAN = 0.051, 1
 #: The same for every other number, which arrives as a 32-bit float.
 FLOAT = 0.0005
-RATE = "/clock/samplerate"
 RELINKED = "The interface links its channels in another way: the desk was read anew"
 CHANGED = "Changed at the interface: the steps before it cannot be taken back"
 REPLACED = "The interface was read: its state took the place of what was set before"
@@ -118,14 +117,6 @@ def _widths(strips: Iterable[Channel]) -> list[tuple[str, int]]:
     return [(strip.row, strip.width) for strip in strips]
 
 
-def _rate(seen: Mapping[str, Args]) -> str:
-    """The sample rate as the status bar says it: 48 kHz, 44.1 kHz."""
-    said = seen.get(RATE)
-    if not said or not isinstance(said[0], int) or said[0] <= 0:
-        return ""
-    return "%g kHz" % (said[0] / 1000.0)
-
-
 class Session:
     """One board, kept the same as the interface behind a line."""
 
@@ -170,7 +161,7 @@ class Session:
         events = self._line.take()
         fresh: list[tuple[str, Args]] = []
         reshaped = told = False
-        bar = (self.board.interface, self.board.presence)
+        shown = (self.board.interface, self.board.presence, self.board.device)
         for event in events:
             if event.kind == "absent":
                 self.state, self.busy, self._why = "absent", False, event.path
@@ -208,8 +199,8 @@ class Session:
         self._say()
         # What an interface keeps saying and the board shows nowhere (its
         # dynamics meters, some hundred a second) is no reason to draw.
-        return reshaped or told or bool(fresh) or bar != (
-            self.board.interface, self.board.presence)
+        return reshaped or told or bool(fresh) or shown != (
+            self.board.interface, self.board.presence, self.board.device)
 
     def _went(self, event: Event, now: float) -> None:
         """A value went out. Of a control that still moves only its last
@@ -313,9 +304,11 @@ class Session:
         self.flush()
 
     def _say(self) -> None:
-        """How things stand, for the status bar and its lamp."""
+        """How things stand, for the status bar and its lamp, and what
+        the interface says of itself."""
         waiting = self.state == "reading" or self.busy
         self.board.unread = not self._loaded
+        self.board.device = device.said(self._seen)
         self.board.presence = "absent" if self.state == "absent" else (
             "waiting" if waiting else "ready")
         if self.state == "absent":
@@ -325,7 +318,7 @@ class Session:
         elif self.busy:
             self.board.interface = "%s: a desk operation is setting it, changes wait" % self._name
         else:
-            rate = _rate(self._seen)
+            rate = device.rate(self.board.device)
             self.board.interface = "%s \u00b7 %s" % (self._name, rate) if rate else self._name
 
     # -- what the window asks --------------------------------------------

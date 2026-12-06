@@ -144,6 +144,12 @@
   step on one pair reached the interface within a few hundredths of a second and were
   taken back by Undo. The playback mix and the names, which the interface never reports,
   start as the app assumes them.
+- The device window shows what the interface says of itself, in three cards beside the
+  control room's: the clock (source, sample rate, word clock out, termination and single
+  speed), the hardware options (optical out, SPDIF format, class-compliant mode and mix,
+  standalone ARC and MIDI, lock keys, remap keys) and the DSP (version and load). The
+  lines follow the interface; the app sets none of them, and a value the interface has
+  not said reads `Not reported`.
 
 ### Fixed
 

@@ -63,6 +63,16 @@ _SENDS = {
     ("playback", 0, 2): 0.0, ("playback", 3, 2): -10.0,
 }
 #: The channels two example layouts hide.
+#: What an interface says of itself, invented like the rest.
+_DEVICE = {
+    "/clock/source": (0, "Internal"), "/clock/samplerate": (48000,), "/clock/wckout": (0,),
+    "/clock/wckterm": (0,), "/clock/wcksingle": (0,),
+    "/hardware/opticalout": (0, "ADAT"), "/hardware/spdifout": (0, "Consumer"),
+    "/hardware/ccmode": (1,), "/hardware/ccmix": (0, "TotalMix App"),
+    "/hardware/standalonearc": (2, "Normal"), "/hardware/standalonemidi": (1,),
+    "/hardware/lockkeys": (0, "Off"), "/hardware/remapkeys": (0,),
+    "/hardware/dspvers": (36,), "/hardware/dspload": (27,),
+}
 _TRACKING = (1, 3, 7, 9, 10, 11)
 _PODCAST = (4, 5, 6, 7, 8, 9, 10, 11)
 
@@ -145,6 +155,7 @@ def demo_board() -> Board:
     """The example desk with groups, three snapshots and two layouts."""
     board = Board(demo_mixer())
     board.example = True
+    board.device = dict(_DEVICE)
     board.groups.members["mute"][0] = {("playback", 0), ("playback", 3)}
     board.groups.members["fader"][0] = {("input", 0), ("input", 2)}
     board.groups.members["fader"][1] = {("output", 0), ("output", 2)}

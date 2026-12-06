@@ -434,6 +434,13 @@ package installs it yet.
   (`apply_room`, so they also outlast a desk read anew) and writes the file at `flush`
   when the board says something else than the file. A value in the file that the app
   could not have written is passed over, one by one.
+- **What the interface says of itself.** Its clock, the options of the box and its DSP
+  are no part of the mixer: `device.py` names them (path, word, how the value reads), the
+  session hands the board what the interface reported of them at every look
+  (`Board.device`), and the device window shows a line for each (`ui/devicefacts.slint`).
+  The app writes none of them; the service's table pins them for the desk's file. A value
+  that was not reported, or is none of its path's, reads `Not reported`: unknown is not
+  off. A test holds the lists of words against the service's table.
 - **Menus and keys.** `commands.py` holds every command once: its word, its key, whether it
   can be done now, and what it does to the board. The menu bar, the keys and the window
   that lists the keys are built from it, so they cannot disagree. A key reaches it only

@@ -299,7 +299,12 @@ What to know before using it on a real interface:
 - It has been tried on one UCX II: the window showed what the interface reported, and a
   mute and a volume step on one pair reached the interface and were taken back by Undo.
   Meters with a signal, long runs and a second mixer window beside it were not tried.
-  The device window's clock and hardware options are not there yet.
+- The device window shows what the interface says of itself: its clock (source, sample
+  rate, the three word clock switches), the options of the box (optical out, SPDIF
+  format, class-compliant mode and mix, standalone ARC and MIDI, the keys) and its DSP
+  (version, load). The app sets none of them: they describe the installation, and
+  `routing.conf` does, in `[clock]` and `[hardware]`. A value the interface has not said
+  reads `Not reported`.
 
 The service and the command line do not need the app: they stay on the standard library.
 

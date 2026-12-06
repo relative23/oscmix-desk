@@ -6,6 +6,8 @@ Every test starts from the example desk in a window of its own. A
 control that stands in a panel and in a window is read inside its part.
 """
 
+import itertools
+
 import pytest
 from app_window import AVAILABLE, REASON, running
 
@@ -67,26 +69,31 @@ def test_the_effects_panel_opens_the_window_with_every_value(window):
 
 def test_the_windows_open_one_before_the_other_and_a_press_brings_one_forward(window):
     effects = opened(window, "Effects", EFFECTS)
-    device = opened(window, "Device", "Device")
-    assert (window.named(EFFECTS).description, device.description) == ("", "in front")
-    # The device window's title lies over a card of the effects window.
-    spot = int(device.x) + 8, int(device.y) + 24
+    smaller = opened(window, "Preferences", "Preferences")
+    assert (window.named(EFFECTS).description, smaller.description) == ("", "in front")
+    # The smaller window stands wholly before the larger one, and its title
+    # lies over a card of the effects window, where the card is plain.
+    assert effects.x < smaller.x
+    assert smaller.right < effects.right
+    assert effects.y < smaller.y
+    assert smaller.bottom < effects.bottom
+    spot = int(smaller.x) + 70, int(smaller.y) + 16
     card = window.inside(effects, "Reverb")
     assert card.x + 100 < spot[0] < card.right - 60
     assert card.y + 8 < spot[1] < card.bottom
     title = sum(window.picture().pixel(*spot))
     window.click(window.named(EFFECTS + " title bar"))
-    assert (window.named(EFFECTS).description, window.named("Device").description) == (
+    assert (window.named(EFFECTS).description, window.named("Preferences").description) == (
         "in front", "")
     # The same spot now shows the card of the effects window, which is lighter.
     assert sum(window.picture().pixel(*spot)) > title + 60
-    # The device window lies wholly under the larger one: its key in the
+    # The smaller window lies wholly under the larger one: its key in the
     # toolbar brings it back to the front, and a second press closes it.
-    window.click(window.named("Device window"))
-    assert window.named("Device").description == "in front"
+    window.click(window.named("Preferences window"))
+    assert window.named("Preferences").description == "in front"
     assert sum(window.picture().pixel(*spot)) == title
-    window.click(window.named("Device window"))
-    assert not window.has("Device")
+    window.click(window.named("Preferences window"))
+    assert not window.has("Preferences")
     assert window.named(EFFECTS).description == "in front"
 
 
@@ -290,6 +297,34 @@ def test_the_device_window_fits_the_smallest_window():
         assert frame.y >= small.named("Toolbar").bottom
         assert frame.bottom <= small.named("Status bar").y
         assert small.named("Done by this app").bottom < frame.bottom
+        # Beside them stands what the interface says of itself, a line each.
+        own, last = small.named("Done by this app"), None
+        for title, lines in (("Clock", 5), ("Hardware options", 8), ("DSP", 2)):
+            card = small.named(title)
+            said = [part for part in small.of_kind("FactRow")
+                    if card.y < part.y and part.bottom < card.bottom]
+            assert len(said) == lines
+            assert all(card.x < part.x and part.right < card.right for part in said)
+            assert all(under.y >= over.bottom for over, under in itertools.pairwise(said))
+            assert card.x > own.right
+            assert card.right < frame.right
+            assert last is None or card.y > last.bottom
+            last = card
+        assert last.bottom < frame.bottom
+
+
+def test_the_device_window_says_what_an_interface_says_of_itself(window):
+    frame = opened(window, "Device", "Device")
+    assert [(part.label, part.value) for part in window.of_kind("FactRow")] == [
+        ("Clock source", "Internal"), ("Sample rate", "48 kHz"), ("Word clock out", "Off"),
+        ("Word clock termination", "Off"), ("Word clock single speed", "Off"),
+        ("Optical out", "ADAT"), ("SPDIF format", "Consumer"),
+        ("Class-compliant mode", "On"), ("Class-compliant mix", "TotalMix App"),
+        ("Standalone ARC", "Normal"), ("Standalone MIDI", "On"), ("Lock keys", "Off"),
+        ("Remap keys", "Off"), ("DSP version", "36"), ("DSP load", "27 %")]
+    # They are words: a press on one changes nothing.
+    window.click(window.inside(frame, "Word clock out"))
+    assert window.inside(frame, "Word clock out").value == "Off"
 
 
 def test_the_preferences_put_the_phones_on_an_output(wide):

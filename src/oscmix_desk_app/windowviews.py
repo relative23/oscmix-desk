@@ -6,7 +6,7 @@ Each function returns plain values for one window; the window draws
 them. Nothing here knows the toolkit.
 """
 
-from . import controlroom, effects, knobs, values
+from . import controlroom, device, effects, knobs, values
 from .board import Board
 from .boardparts import HOLD_CHOICES, WINDOWS
 from .mixer import Channel
@@ -97,6 +97,14 @@ def device_window(board: Board) -> dict[str, object]:
         view[path] = _knob(mixer, spec, path, controlroom.NAMES[path],
                            controlroom.NAMES[path])
     return view
+
+
+def device_facts(board: Board) -> dict[str, object]:
+    """What the interface says of itself, card by card: every line with
+    what it is called, the word before it and how its value reads."""
+    return {card: [{"name": fact.name or fact.label, "label": fact.label,
+                    "text": device.text(fact, board.device)} for fact in facts]
+            for card, facts in device.CARDS.items()}
 
 
 def preferences_window(board: Board) -> dict[str, object]:

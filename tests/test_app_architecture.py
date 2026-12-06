@@ -50,9 +50,10 @@ ALLOWED = {
     "reports": {"controlroom", "effects", "mixer", "processing", "roomeq", "values", "wire"},
     "link": set(),
     "standins": set(),
+    "device": set(),
     "preferences": {"board", "boardparts", "controlroom", "knobs", "mixer"},
-    "session": {"board", "link", "mixer", "preferences", "reports", "standins", "values",
-                "wire"},
+    "session": {"board", "device", "link", "mixer", "preferences", "reports", "standins",
+                "values", "wire"},
     "history": {"mixer"},
     "matrix": {"mixer", "values"},
     "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer", "monitoring",
@@ -62,8 +63,8 @@ ALLOWED = {
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
     "quickviews": {"board", "effects", "knobs", "mixer", "monitoring", "values"},
     "matrixviews": {"board", "matrix", "mixer", "values"},
-    "windowviews": {"board", "boardparts", "controlroom", "effects", "knobs", "mixer",
-                    "values"},
+    "windowviews": {"board", "boardparts", "controlroom", "device", "effects", "knobs",
+                    "mixer", "values"},
     "roomviews": {"board", "channelviews", "curves", "knobs", "mixer", "roomeq"},
     "commands": {"board", "boardparts"},
     "panels": {"board", "channelviews", "mixer", "quickviews"},
@@ -166,7 +167,8 @@ def slint_files() -> list[Path]:
 
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
-        "actions.slint", "app.slint", "cellbar.slint", "chooser.slint", "dynamics.slint",
+        "actions.slint", "app.slint", "cellbar.slint", "chooser.slint", "devicefacts.slint",
+        "dynamics.slint",
         "effects.slint", "effectswindow.slint", "eq.slint", "eqplot.slint", "fader.slint",
         "key.slint", "knob.slint", "matrix.slint", "menubar.slint", "meter.slint",
         "panel.slint", "plot.slint",

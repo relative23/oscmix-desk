@@ -1,6 +1,7 @@
 // The device window, the preferences and the list of keys. The device
 // window holds the settings of the control room that describe the room,
-// and what the four that the app does itself are given;
+// what the four that the app does itself are given, and beside them
+// what the interface says of itself (devicefacts.slint);
 // the preferences hold what the app itself keeps; the list of keys says
 // what the keyboard and the pointer do.
 
@@ -10,6 +11,9 @@ import { Knob } from "knob.slint";
 import { Chooser } from "chooser.slint";
 import { EffectKnobData } from "effects.slint";
 import { Card, FieldLabel, Segments, SwitchRow } from "window.slint";
+import { DeviceFacts, DeviceFactsColumn } from "devicefacts.slint";
+
+export { DeviceFacts }
 
 export struct DeviceData {
     has-main: bool,
@@ -58,11 +62,12 @@ component RoomSetting inherits Knob {
 
 export component DeviceContent inherits Rectangle {
     in property <DeviceData> data;
+    in property <DeviceFacts> facts;
     in property <[string]> outputs;
     in property <[string]> inputs;
 
-    out property <length> wide: 424px;
-    out property <length> high: 422px;
+    out property <length> wide: 736px;
+    out property <length> high: 24px + said.high;
 
     room := Card {
         x: 12px;
@@ -216,6 +221,23 @@ export component DeviceContent inherits Rectangle {
             wrap: word-wrap;
             accessible-role: none;
         }
+    }
+
+    Text {
+        x: 12px;
+        y: 422px;
+        width: 400px;
+        text: "The clock and the hardware options describe the installation. This app shows what the interface reports and sets none of them: the desk's file does, in its sections [clock] and [hardware].";
+        color: Theme.fg-3;
+        font-size: 11px;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+    said := DeviceFactsColumn {
+        x: 424px;
+        y: 12px;
+        width: 300px;
+        facts: root.facts;
     }
 }
 

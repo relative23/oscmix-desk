@@ -271,6 +271,7 @@ class MixerWindow:
             self._room["bands"].show(roomviews.bands(board))
             self._values.show("roomeq_window", roomviews.window(board))
         self._values.show("device_window", windowviews.device_window(board))
+        self._values.show("device_facts", windowviews.device_facts(board))
         self._values.show("preferences_window", windowviews.preferences_window(board))
         self._values.show("window_order", windowviews.order(board))
         self._values.show("menus", self._commands.menus())
