@@ -27,6 +27,7 @@ export struct StripData {
     gain-text: string,
     gain-name: string,
     gain-position: float,
+    gain-caption: string,
     pan-text: string,
     pan-position: float,
     pan-caption: string,
@@ -278,7 +279,7 @@ export component Strip inherits Rectangle {
             if root.data.has-gain: Knob {
                 position: root.data.gain-position;
                 text: root.data.gain-text;
-                caption: "Gain";
+                caption: root.data.gain-caption;
                 size: root.tight ? 38px : 44px;
                 name: root.data.gain-name;
                 turned(place) => { Desk.knob-turned(root.tray, root.index, "gain", place); }

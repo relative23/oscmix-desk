@@ -319,11 +319,14 @@ package installs it yet.
   backend, and each does one thing. `wire.py` says the mixer as the values the interface
   takes (`render`: a path and its arguments per value). A strip is one channel or a linked
   pair, and a pair's values are said for both of its channels: the interface keeps them
-  per channel and carries a write over to the partner for some values only. `reports.py`
+  per channel and carries a write over to the partner for some values only. An input gain
+  is each channel's own (`gain_offset`, how far the second channel's lies above the
+  first's), so a turn of the strip's knob moves both and evens nothing out. `reports.py`
   puts a report of the interface where the mixer keeps that value (`absorb`; either
   channel of a pair speaks for the strip, because the interface tells a change of a pair
   by its partner channel) and builds the mixer of an interface from everything it said
-  (`desk`: linked channels are one strip, and where the two differ the first one speaks).
+  (`desk`: linked channels are one strip, and where the two differ the first one speaks,
+  except for the gain, which each keeps).
   Both are pure and are each other's inverse, which a test holds for every value. `link.py` is a thread with one connection in the GUI role
   (`oscmix_desk/guiclient.py`, no second implementation of the protocol): it looks for the
   backend until there is one, asks it to read the interface, hands reports and meters on,

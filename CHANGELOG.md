@@ -118,7 +118,8 @@
   backend the service runs, as a client of its own kind beside the desk and the GTK mixer
   (`oscmix_desk.guiclient`: writes single values without a lease, is refused while a desk
   operation owns the interface, and is told the interface's state after every operation).
-  It builds its desk from what the interface reports (linked channels become one strip),
+  It builds its desk from what the interface reports (linked channels become one strip,
+  which keeps the input gain of each of its channels: a turn moves both by the same amount),
   writes what a hand changes, value by value and only the newest of a control that is
   still moving, takes in what the interface or another program changes, shows the
   interface's meters, and says in the status bar which interface it stands before or why

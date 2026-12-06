@@ -270,6 +270,10 @@ def test_the_settings_of_an_input_read_as_the_example_sets_them(board):
     assert view["fx"]["value"] == "\u221218.0 dB"
     assert (view["reflevels"], view["reflevel"], view["reflevel_at"]) == ([], "", -1)
     assert (view["asking"], view["question"], view["answer"]) == (False, "", "")
+    # Where the second channel of a pair stands elsewhere, the caption names it.
+    board.mixer.channel("input", 0).gain_offset = -12
+    assert one(channelviews.settings_views(board, "input"))["gain_caption"] == (
+        "Gain (AutoSet), R 20 dB")
 
 
 def test_the_settings_of_an_output_read_as_the_example_sets_them(board):

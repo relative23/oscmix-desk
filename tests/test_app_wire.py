@@ -183,6 +183,15 @@ def test_a_pair_says_its_values_for_both_channels_and_its_name_and_its_cell_once
     assert {"/mix/1/input/5", "/mix/1/input/2", "/mix/1/playback/1"} <= set(out)
     assert not {"/mix/1/input/6", "/mix/2/input/1", "/mix/2/input/5",
                 "/mix/1/playback/2"} & set(out)
+    # An input gain is each channel's own: the second stands where the
+    # strip's offset puts it, and never outside the range of its kind.
+    synth = wire.at(mixer, "input", 5)
+    synth.gain, synth.gain_offset = 10, 6
+    out = wire.render(mixer)
+    assert (out["/input/5/gain"], out["/input/6/gain"]) == (
+        Value("f", (10.0,)), Value("f", (16.0,)))
+    synth.gain_offset = 30
+    assert wire.render(mixer)["/input/6/gain"] == Value("f", (24.0,))
 
 
 def test_an_output_goes_out_with_its_volume_and_its_room_correction(mixer):

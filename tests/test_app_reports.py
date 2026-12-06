@@ -228,19 +228,45 @@ def test_a_desk_is_built_from_everything_an_interface_has_said():
 
 def test_where_the_two_channels_of_a_pair_differ_the_first_one_speaks():
     # The order the interface says them in is no matter.
-    for said in ({"/input/5/gain": (10.0,), "/input/6/gain": (20.0,),
+    for said in ({"/input/5/fx": (-10.0,), "/input/6/fx": (-20.0,),
                   "/output/2/volume": (-30.0,), "/output/1/volume": (-12.0,)},
-                 {"/input/6/gain": (20.0,), "/input/5/gain": (10.0,),
+                 {"/input/6/fx": (-20.0,), "/input/5/fx": (-10.0,),
                   "/output/1/volume": (-12.0,), "/output/2/volume": (-30.0,)}):
         mixer = reports.desk(said)
-        assert (mixer.channel("input", 4).gain, mixer.channel("output", 0).level) == (10, -12.0)
+        assert (mixer.channel("input", 4).settings.fx, mixer.channel("output", 0).level) == (
+            -10.0, -12.0)
     # The second channel alone is the strip's word too, and single
     # channels keep their own.
-    mixer = reports.desk({"/input/6/gain": (20.0,), "/input/1/gain": (30.0,),
-                          "/input/2/gain": (40.0,)})
-    assert [mixer.channel("input", index).gain for index in (0, 1, 4)] == [30, 40, 20]
-    reports.fill(mixer, {"/input/5/gain": (5.0,), "/input/6/gain": (6.0,)})
-    assert mixer.channel("input", 4).gain == 5
+    mixer = reports.desk({"/input/6/fx": (-20.0,), "/input/1/fx": (-30.0,),
+                          "/input/2/fx": (-40.0,)})
+    assert [mixer.channel("input", index).settings.fx for index in (0, 1, 4)] == [
+        -30.0, -40.0, -20.0]
+    reports.fill(mixer, {"/input/5/fx": (-5.0,), "/input/6/fx": (-6.0,)})
+    assert mixer.channel("input", 4).settings.fx == -5.0
+
+
+def test_a_pair_keeps_the_gain_of_each_of_its_channels():
+    # The interface carries no gain over to the partner channel: a UCX II
+    # was read with 45 dB and 0 dB in one linked pair.
+    for said in ({"/input/5/gain": (10.0,), "/input/6/gain": (20.0,)},
+                 {"/input/6/gain": (20.0,), "/input/5/gain": (10.0,)}):
+        pair = reports.desk(said).channel("input", 4)
+        assert (pair.gain, pair.gain_offset) == (10, 10)
+    mixer = reports.desk({"/input/5/gain": (10.0,), "/input/6/gain": (20.0,)})
+    pair = mixer.channel("input", 4)
+    # One channel's word leaves the other's where it is.
+    assert reports.absorb(mixer, "/input/5/gain", (4.0,)) is True
+    assert (pair.gain, pair.gain_offset) == (4, 16)
+    assert reports.absorb(mixer, "/input/6/gain", (4.0,)) is True
+    assert (pair.gain, pair.gain_offset) == (4, 0)
+    # What goes out comes back as the same two gains.
+    pair.gain, pair.gain_offset = 12, -7
+    back = reports.desk({path: value.args for path, value in wire.render(mixer).items()})
+    assert (back.channel("input", 4).gain, back.channel("input", 4).gain_offset) == (12, -7)
+    # Single channels have no second gain.
+    single = reports.desk({"/input/1/gain": (30.0,), "/input/2/gain": (40.0,)})
+    assert [(single.channel("input", index).gain, single.channel("input", index).gain_offset)
+            for index in (0, 1)] == [(30, 0), (40, 0)]
 
 
 def test_an_interface_that_says_nothing_gives_a_silent_desk():

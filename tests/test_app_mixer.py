@@ -14,6 +14,7 @@ from oscmix_desk_app.mixer import (
     Mixer,
     level_view,
     scale_marks,
+    second_gain,
     strip_view,
 )
 from oscmix_desk_app.values import SILENT
@@ -122,11 +123,36 @@ def test_an_input_strip_reads_with_gain_pan_and_send(mixer):
         "index": 0, "name": "Vocal Mic", "kind": "Mic", "badges": "", "target": False,
         "shown": True, "slot": 0, "has_gain": True, "gain_text": "32",
         "gain_name": "Vocal Mic gain", "gain_position": pytest.approx(32 / 75),
+        "gain_caption": "Gain",
         "pan_text": "C", "pan_position": 0.5, "pan_caption": "Pan",
         "pan_name": "Vocal Mic pan", "fader_position": pytest.approx(0.6305, abs=0.0001),
         "fader_text": "\u22126.0", "fader_name": "Vocal Mic send", "mute": False,
         "solo": False, "phase": False, "has_phase": True, "selected": True,
     }
+
+
+def test_a_pair_keeps_a_gain_for_each_channel_and_a_turn_moves_both():
+    # A UCX II was read with 45 dB and 0 dB in the linked pair Mic 1/2.
+    mixer = Mixer([Channel("input", 0, "Mic 1/2", "Mic", gain=45, gain_max=75, gain_offset=-45),
+                   Channel("output", 0, "Monitors", "Analog")])
+    pair = mixer.channel("input", 0)
+    assert (second_gain(pair), strip_view(pair)["gain_caption"]) == (0, "R 0 dB")
+    mixer.step_knob("input", 0, "gain", 3, False)
+    assert (pair.gain, second_gain(pair)) == (48, 3)
+    mixer.turn("input", 0, "gain", 0.8)
+    assert (pair.gain, second_gain(pair)) == (60, 15)
+    # The second never leaves the range of its kind.
+    mixer.step_knob("input", 0, "gain", -50, False)
+    assert (pair.gain, second_gain(pair), strip_view(pair)["gain_caption"]) == (10, 0, "R 0 dB")
+    pair.gain_offset = 70
+    assert second_gain(pair) == 75
+    pair.gain_offset = -45
+    # A kept mix holds both, and a double-click brings both to zero.
+    kept = mixer.state()
+    mixer.reset_knob("input", 0, "gain")
+    assert (pair.gain, pair.gain_offset, strip_view(pair)["gain_caption"]) == (0, 0, "Gain")
+    mixer.restore(kept)
+    assert (pair.gain, pair.gain_offset) == (10, -45)
 
 
 def test_an_output_strip_has_a_balance_and_a_volume(mixer):

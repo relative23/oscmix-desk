@@ -6,7 +6,9 @@ channels. The app knows strips: a strip is one channel or a linked pair.
 A pair's values are said for both of its channels: the interface keeps
 them per channel, and it carries a write over to the partner for some
 values and not for others (measured for an output's volume, mute and
-processing; gain, reference level and phase gave no sign of it). A
+processing; gain, reference level and phase gave no sign of it). An
+input gain is each channel's own: the second channel's is said where the
+strip's ``gain_offset`` puts it. A
 pair's name is its first channel's, and a pair has one cell in the mix,
 at its first channel, where oscmix keeps it. ``strips`` builds the
 strips an interface has, ``render`` says what the mixer holds in the
@@ -27,7 +29,7 @@ from collections.abc import Mapping
 from typing import NamedTuple
 
 from . import effects, monitoring, processing, roomeq
-from .mixer import ROWS, Channel, Mixer
+from .mixer import ROWS, Channel, Mixer, second_gain
 from .processing import AutoLevel, Band, Dynamics, Eq, LowCut, Settings
 from .roomeq import RoomEq
 from .values import SILENT
@@ -195,14 +197,14 @@ def _reflevel(out: dict[str, Value], base: str, settings: Settings) -> None:
         out[base + "/reflevel"] = Value("i", (settings.reflevels.index(settings.reflevel),))
 
 
-def _input(out: dict[str, Value], base: str, strip: Channel) -> None:
+def _input(out: dict[str, Value], base: str, strip: Channel, second: bool) -> None:
     settings = strip.settings
     out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _flag(strip.phase)
     out[base + "/fx"] = Value("f", (_db(settings.fx),))
     out[base + "/msproc"] = _flag(settings.msproc)
     out[base + "/name"] = Value("s", (strip.name,))
     if strip.gain is not None:
-        out[base + "/gain"] = Value("f", (float(strip.gain),))
+        out[base + "/gain"] = Value("f", (float(second_gain(strip) if second else strip.gain),))
     if strip.phantom is not None:
         out[base + "/48v"] = _flag(strip.phantom)
     if settings.autoset is not None:
@@ -271,7 +273,7 @@ def render(mixer: Mixer, plain: bool = False) -> dict[str, Value]:
     out: dict[str, Value] = {}
     for strip in mixer.row("input"):
         for channel in _channels(strip):
-            _input(out, "/input/%d" % channel, strip)
+            _input(out, "/input/%d" % channel, strip, channel != strip.first)
             _one_name(out, "/input/%d" % channel, strip, channel)
     for strip in mixer.row("playback"):
         for channel in _channels(strip):

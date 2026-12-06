@@ -272,10 +272,11 @@ def test_a_pair_whose_channels_differ_on_the_interface_is_left_as_it_is(scene):
     session.tick()
     assert board.mixer.channel("input", 4).gain == 10
     assert (board.history.undo_label, line.written) == ("Mic 2 mute", [])
-    # A hand on the gain sets both channels.
+    # A hand on the gain moves both channels by the same amount: the
+    # interface keeps a gain for each, and neither is brought to the other.
     board.step_knob("input", 4, "gain", 1, False)
     session.flush()
-    assert line.written == [("/input/5/gain", "f", (11.0,)), ("/input/6/gain", "f", (11.0,))]
+    assert line.written == [("/input/5/gain", "f", (11.0,)), ("/input/6/gain", "f", (21.0,))]
 
 
 def test_a_change_another_program_makes_is_told_by_the_partner_channel(ready):
@@ -355,6 +356,30 @@ def test_a_tick_asks_for_a_new_picture_only_when_the_board_shows_something_else(
     assert board.interface == "Fireface UCX II \u00b7 44.1 kHz"
     line.events.append(Event("refused", "/input/2/mute", ("code 2",)))
     assert session.tick() is True
+
+
+def test_a_pair_keeps_its_two_gains_apart_when_a_hand_turns_the_knob(scene):
+    # A UCX II was read with 45 dB and 0 dB in one linked pair: a turn of
+    # the strip's knob must not bring the second channel up to the first.
+    said = dump()
+    said.update({"/input/5/gain": (20.0,), "/input/6/gain": (3.0,)})
+    scene.connect(said)
+    board, session, line = scene.board, scene.session, scene.line
+    assert line.written == []
+    board.step_knob("input", 4, "gain", 2, False)
+    session.flush()
+    assert line.written == [("/input/5/gain", "f", (22.0,)), ("/input/6/gain", "f", (5.0,))]
+    scene.settle()
+    board.undo()
+    session.flush()
+    assert line.written == [("/input/5/gain", "f", (20.0,)), ("/input/6/gain", "f", (3.0,))]
+    scene.settle()
+    # The second channel's own word moves the second alone.
+    line.say({"/input/6/gain": (9.0,)})
+    session.tick()
+    board.step_knob("input", 4, "gain", -1, False)
+    session.flush()
+    assert line.written == [("/input/5/gain", "f", (19.0,)), ("/input/6/gain", "f", (8.0,))]
 
 
 def test_a_value_the_interface_did_not_take_is_said(ready):

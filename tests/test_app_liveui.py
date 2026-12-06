@@ -24,14 +24,15 @@ pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 MINUS = "\u2212"
 
 
-def dump():
+def dump(*more):
     """What the interface says of itself when it is read: the four front
-    inputs single, pairs everywhere else, and a few values."""
+    inputs single, pairs everywhere else, and a few values; ``more`` adds to them."""
     said = [("/%s/%d/stereo" % (row, channel), "i", (int(row != "input" or channel > 4),))
             for row in ("input", "output", "playback") for channel in range(1, 21)]
     said += [("/input/1/gain", "f", (30.0,)), ("/output/1/volume", "f", (-12.0,)),
              ("/output/2/volume", "f", (-12.0,)), ("/mix/1/input/1", "fi", (-6.0, 0)),
              ("/controlroom/mainout", "is", (0, "1/2")), ("/clock/samplerate", "i", (48000,))]
+    said += list(more)
     return osc_bundle([encode_osc(path, tags, *args) for path, tags, args in said])
 
 
@@ -212,6 +213,25 @@ def lamp(window):
     part = window.named("Interface")
     picture, row = window.picture(), int(part.y + part.height / 2)
     return picture.pixel(int(part.x) + 3, row), picture.pixel(int(part.x) - 1, row)
+
+
+def test_a_pair_with_two_gains_names_the_second_and_a_turn_moves_both():
+    # As a UCX II was read: two gains in one linked pair.
+    backend = Desk(short_directory() / "control", reports=(dump(
+        ("/input/5/gain", "f", (20.0,)), ("/input/6/gain", "f", (3.0,))),))
+    try:
+        with live(backend.path, os.getpid()) as window:
+            reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
+            assert window.named("Analog 5/6 gain").value == "20"
+            assert window.has("R 3 dB")
+            window.scroll(window.named("Analog 5/6 gain"), up=True)
+            wait_for(lambda: len(backend.written()) == 2)
+            assert backend.written() == [("/input/5/gain", "f", (21.0,)),
+                                         ("/input/6/gain", "f", (4.0,))]
+            assert window.named("Analog 5/6 gain").value == "21"
+            assert window.has("R 4 dB")
+    finally:
+        backend.close()
 
 
 def test_the_lamp_is_amber_while_the_interface_is_read_and_green_when_it_is_ready():

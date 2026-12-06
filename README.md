@@ -259,9 +259,11 @@ What to know before using it on a real interface:
   as it assumes them (playback sends silent) and writes them only when a hand changes them.
 - Linked channels are one strip. What a hand sets on it is written to both channels; where
   the two differ on the interface the strip shows the first, and nothing is evened out
-  until a hand touches that value. The interface keeps a gain per channel in a linked
-  pair too (a UCX II was read with 45 dB and 0 dB in one pair): turning that strip's gain
-  sets both channels to the new value.
+  until a hand touches that value. An input gain is the exception, because the interface
+  keeps one per channel in a linked pair too (a UCX II was read with 45 dB and 0 dB in one
+  pair): the strip's knob shows the first channel's gain and names the second's beneath it
+  where it differs (`R 0 dB`), a turn moves both by the same amount, and a double-click
+  brings both to zero.
 - Solo, Speaker B, the external input, Mute FX and talkback are done by the app: they
   reach the interface as levels of the mix. When the app closes, or is asked to end, it
   writes the mix back as it is kept. A process that is killed cannot do that.

@@ -63,6 +63,7 @@ class Kept(NamedTuple):
     dynamics: Dynamics | None
     autolevel: AutoLevel | None
     roomeq: RoomEq | None
+    gain_offset: int = 0
 
 
 class State(NamedTuple):
@@ -78,6 +79,9 @@ class State(NamedTuple):
 @dataclass
 class Channel:
     """One strip. ``gain`` is None where the channel has no input gain.
+    The interface keeps a gain for each channel of a linked pair: ``gain``
+    is the first one's, and ``gain_offset`` is how far the second one's
+    lies above it.
 
     For an input or a playback channel ``level`` and ``pan`` are the send
     and the pan to the output the mix is made for. Equalizer, low cut,
@@ -97,6 +101,7 @@ class Channel:
     pan: int = 0
     gain: int | None = None
     gain_max: int = 0
+    gain_offset: int = 0
     mute: bool = False
     solo: bool = False
     phase: bool = False
@@ -235,7 +240,7 @@ class Mixer:
                  channel.phase, tuple(self._sends.get((channel.row, channel.index), ())),
                  tuple(self._pans.get((channel.row, channel.index), ())),
                  channel.settings, channel.eq, channel.lowcut, channel.dynamics,
-                 channel.autolevel, channel.roomeq)
+                 channel.autolevel, channel.roomeq, channel.gain_offset)
             for channel in self.channels())
         return State(channels, self.reverb, self.echo, self.room)
 
@@ -247,7 +252,7 @@ class Mixer:
             channel.mute, channel.solo, channel.phase = kept.mute, kept.solo, kept.phase
             channel.settings, channel.eq, channel.lowcut = kept.settings, kept.eq, kept.lowcut
             channel.dynamics, channel.autolevel = kept.dynamics, kept.autolevel
-            channel.roomeq = kept.roomeq
+            channel.roomeq, channel.gain_offset = kept.roomeq, kept.gain_offset
             key = (channel.row, channel.index)
             if key in self._sends:
                 self._sends[key] = list(kept.sends)
@@ -308,7 +313,7 @@ class Mixer:
             channel.pan = 0
         elif knob == "gain":
             if channel.gain is not None:
-                channel.gain = 0
+                channel.gain, channel.gain_offset = 0, 0
         elif has_knob(channel, knob):
             knobs.reset(channel, _spec(knob))
         return channel
@@ -375,7 +380,7 @@ def strip_view(channel: Channel, selected: bool = False, badges: str = "",
     the shown strips of its row (None hides it).
     """
     has_gain = channel.gain is not None
-    gain = channel.gain or 0
+    gain, right = channel.gain or 0, second_gain(channel)
     output = channel.row == "output"
     return {
         "index": channel.index,
@@ -389,6 +394,8 @@ def strip_view(channel: Channel, selected: bool = False, badges: str = "",
         "gain_text": str(gain),
         "gain_name": "%s gain" % channel.name,
         "gain_position": gain / channel.gain_max if has_gain and channel.gain_max else 0.0,
+        # Where the second channel of a pair stands elsewhere, the knob says so.
+        "gain_caption": "Gain" if right == gain else "R %d dB" % right,
         "pan_text": values.format_pan(channel.pan),
         "pan_position": (channel.pan + PAN_LIMIT) / (2.0 * PAN_LIMIT),
         "pan_caption": "Balance" if output else "Pan",
@@ -416,6 +423,11 @@ def scale_marks() -> list[dict[str, object]]:
             "minor": level in values.FADER_MINOR,
         })
     return marks
+
+
+def second_gain(channel: Channel) -> int:
+    """The gain of a pair's second channel, inside the range of its kind."""
+    return max(0, min(channel.gain_max, (channel.gain or 0) + channel.gain_offset))
 
 
 class Hold:

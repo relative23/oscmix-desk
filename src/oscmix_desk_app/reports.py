@@ -9,6 +9,7 @@ interface's word, not the app's: one the app cannot place changes
 nothing. A report of either channel of a pair is the strip's (the
 interface tells a change of a pair by its partner channel); where the
 two say different things at once, ``fill`` lets the first channel speak.
+An input gain is the exception: each channel of a pair keeps its own.
 The paths and their values are those ``wire.py`` writes. Nothing here
 knows the toolkit.
 """
@@ -19,7 +20,7 @@ from typing import Any
 
 from . import effects, processing, roomeq
 from .controlroom import ControlRoom
-from .mixer import ROWS, Channel, Mixer
+from .mixer import ROWS, Channel, Mixer, second_gain
 from .values import SILENT
 from .wire import (
     DELAY_UNIT,
@@ -171,9 +172,9 @@ def _setting(strip: Channel, **changes: Any) -> bool:
     return True
 
 
-def _channel(strip: Channel, what: list[str], args: Args) -> bool:
+def _channel(strip: Channel, what: list[str], args: Args, second: bool) -> bool:
     """A report of one channel's value. ``what`` is the path after the
-    channel, in its parts."""
+    channel, in its parts; ``second`` tells a pair's second channel."""
     value, settings = args[0], strip.settings
     head = what[0]
     if len(what) == 2:
@@ -198,17 +199,24 @@ def _channel(strip: Channel, what: list[str], args: Args) -> bool:
     elif head == "reflevel":
         return _setting(strip, reflevel=_choice(settings.reflevels, value))
     elif strip.row == "input":
-        return _input_value(strip, head, value)
+        return _input_value(strip, head, value, second)
     else:
         return _output_value(strip, head, value)
     return True
 
 
-def _input_value(strip: Channel, head: str, value: object) -> bool:
+def _input_value(strip: Channel, head: str, value: object, second: bool) -> bool:
     settings = strip.settings
     if head == "gain" and strip.gain is not None:
-        # The interface has tenths of a dB, the strip whole ones.
-        strip.gain = int(_float(value) + 0.5)
+        # The interface has tenths of a dB, the strip whole ones. A pair's
+        # channels keep a gain each: one's word leaves the other's alone.
+        said, other = int(_float(value) + 0.5), second_gain(strip)
+        if strip.width == 1:
+            strip.gain = said
+        elif second:
+            strip.gain_offset = said - strip.gain
+        else:
+            strip.gain, strip.gain_offset = said, other - said
     elif head == "48v" and strip.phantom is not None:
         strip.phantom = bool(_whole(value))
     elif head == "autoset" and settings.autoset is not None:
@@ -290,7 +298,8 @@ def _absorb(mixer: Mixer, parts: list[str], args: Args) -> bool:
         return False
     if head in ROWS and len(parts) >= 3:
         strip = at(mixer, head, int(parts[1]))
-        return strip is not None and _channel(strip, parts[2:], args)
+        return strip is not None and _channel(
+            strip, parts[2:], args, int(parts[1]) != strip.first)
     return _global(mixer, head, parts[1:], args)
 
 
