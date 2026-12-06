@@ -72,6 +72,8 @@ class Line(Protocol):
 
     def write(self, path: str, tags: str, args: Args) -> None: ...
 
+    def read(self) -> None: ...
+
     def take(self) -> list[Event]: ...
 
     def level(self, path: str) -> tuple[float, float] | None: ...
@@ -295,6 +297,20 @@ class Session:
         """Write what the mixer holds and the interface does not."""
         if self.state == "ready":
             self._write_all(wire.render(self.board.mixer))
+
+    def read_again(self) -> None:
+        """Ask the interface for its state once more. What it says then
+        is weighed as every report is: only what the app does not know
+        is news."""
+        if self.state == "absent":
+            self.board.say("No interface to read")
+        elif self.state == "reading":
+            self.board.say("The interface is being read")
+        elif self.busy:
+            self.board.say("The interface is read when the desk operation is over")
+        else:
+            self._line.read()
+            self.board.say("Reading the interface again")
 
     def leave(self) -> None:
         """Before the app closes: what it does itself ends, so the

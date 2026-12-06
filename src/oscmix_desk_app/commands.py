@@ -17,7 +17,7 @@ from .boardparts import WINDOWS
 #: menus and the list of keys use for them.
 _NAMED = {
     "\uf700": "Up", "\uf701": "Down", "\uf702": "Left", "\uf703": "Right",
-    "\uf705": "F2", "\uf70e": "F11", "\u001b": "Esc",
+    "\uf705": "F2", "\uf708": "F5", "\uf70e": "F11", "\u001b": "Esc",
 }
 
 #: The windows by the words in their title bars.
@@ -32,7 +32,7 @@ SHORTCUTS: dict[str, tuple[str, int]] = {
     "Ctrl+Z": ("undo", 0), "Ctrl+Shift+Z": ("redo", 0), "Ctrl+Y": ("redo", 0),
     "Ctrl+C": ("copy", 0), "Ctrl+V": ("paste", 0), "F2": ("rename", 0),
     "Ctrl+,": ("window", WINDOWS.index("preferences")),
-    "X": ("toggle-view", 0), "F11": ("full-screen", 0),
+    "X": ("toggle-view", 0), "F11": ("full-screen", 0), "F5": ("read-again", 0),
     "Ctrl+W": ("close-window", 0), "Ctrl+Q": ("quit", 0), "Esc": ("escape", 0),
     **{"Ctrl+%d" % (slot + 1): ("snapshot", slot) for slot in range(len(SNAPSHOT_NAMES))},
     "M": ("mute", 0), "S": ("solo", 0), "Left": ("select", -1), "Right": ("select", 1),
@@ -55,6 +55,7 @@ KEY_LINES = (
     (("F2",), "Rename the selected channel"),
     (("Ctrl+C",), "Copy the selected channel's settings"),
     (("Ctrl+V",), "Paste them onto the selected channel"),
+    (("F5",), "Read the interface again"),
     (("Ctrl+,",), "Preferences"),
     (("F11",), "Full screen"),
     (("Ctrl+W",), "Close the window in front"),
@@ -125,9 +126,13 @@ def _key_of(command: str, argument: int) -> str:
 class Commands:
     """The commands of the app, for one board."""
 
-    def __init__(self, board: Board, leave: Callable[[], None] | None = None) -> None:
+    def __init__(self, board: Board, leave: Callable[[], None] | None = None,
+                 read: Callable[[], None] | None = None) -> None:
         self.board = board
         self._leave = leave
+        #: Asks the interface for its state once more; None where the
+        #: board stands before no interface.
+        self._read = read
         #: Whether the window is to fill the screen.
         self.full_screen = False
 
@@ -165,6 +170,7 @@ class Commands:
             "close-window": lambda _: self._close_front(),
             "close-windows": lambda _: board.windows.clear(),
             "quit": lambda _: self._leave() if self._leave is not None else None,
+            "read-again": lambda _: self._read() if self._read is not None else None,
             "view": lambda which: board.show(("mixer", "matrix")[which]),
             "toggle-view": lambda _: board.show("mixer" if board.view == "matrix" else "matrix"),
             "rows": lambda rows: self._option("two-rows", board.two_rows, rows == 2),
@@ -293,7 +299,9 @@ class Commands:
         ]
 
     def _device(self) -> list[dict[str, object]]:
-        return [_item("Control room settings\u2026", "window", WINDOWS.index("device"))]
+        return [_item("Control room settings\u2026", "window", WINDOWS.index("device")),
+                _plain("separator"),
+                _item("Read the interface again", "read-again", enabled=self._read is not None)]
 
     def _window(self) -> list[dict[str, object]]:
         board = self.board

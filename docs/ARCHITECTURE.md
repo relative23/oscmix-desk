@@ -351,7 +351,9 @@ package installs it yet.
   interface never reports (the
   playback sends, names, loopback) starts as assumed and is handed on when the channels
   are linked another way and the desk is built anew. A value that had not gone out when
-  the line was lost goes out when it stands again. On the way out `leave` writes the mix
+  the line was lost goes out when it stands again. `read_again` (F5) asks the line for the
+  interface's state once more; what it says is weighed by the same rules as every report.
+  On the way out `leave` writes the mix
   as it is kept, so what the app did itself does not stay on the interface.
 - **Who decides what.** `values.py` holds the laws between a level and a place on a control
   and the wording of numbers; `mixer.py` holds the channels, their sends to every output and

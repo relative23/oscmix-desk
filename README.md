@@ -250,7 +250,9 @@ another program changes, shows the interface's meters, and waits while a desk op
 (a start, a reload, a profile switch) owns the interface; its changes go out afterwards.
 The app writes nothing when it connects. The read it asks for is the backend's refresh,
 in which the backend itself writes back, at the level reported, every mix cell the
-interface reports and the backend has not confirmed. The status bar says which interface
+interface reports and the backend has not confirmed. F5 (Device menu) asks for that read
+once more: what the interface holds and the app did not know shows afterwards. The status
+bar says which interface
 it stands before, or why there is none (the interface is not found: not connected, switched
 off or not in class-compliant mode; or it is found and `oscmix.service` is not running); the
 app looks again by itself. The lamp beside it is red

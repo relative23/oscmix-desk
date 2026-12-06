@@ -120,7 +120,8 @@ class MixerWindow:
         self.window.room_marks = shaped(roomviews.marks())
         self.window.key_lines = shaped(key_lines())
         self.window.mouse_lines = shaped(mouse_lines())
-        self._commands = Commands(board, leave=slint.quit_event_loop)
+        self._commands = Commands(board, leave=slint.quit_event_loop,
+                                  read=session.read_again if session is not None else None)
         #: Counts the strips that were chosen, so the window can tell, and
         #: the menus of strips that were asked for.
         self._chosen = 0

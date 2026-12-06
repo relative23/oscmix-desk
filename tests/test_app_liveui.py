@@ -13,7 +13,7 @@ import time
 import urllib.error
 
 import pytest
-from app_window import AVAILABLE, REASON, live, started
+from app_window import AVAILABLE, F5, REASON, live, started
 from control_peer import DERIVED, DEVICE, GUI, METERS, OBSERVATION, ScriptedControl, wait_for
 from support import fake_proc, osc_bundle, short_directory, write_config
 
@@ -271,3 +271,15 @@ def test_started_plainly_without_a_backend_the_window_opens_and_says_why():
         window.scroll(window.named("Analog 1/2 volume"), up=True)
         assert window.named("Analog 1/2 volume").value == MINUS + "65.0"
         assert leave(window) == 0
+
+
+def test_f5_reads_the_interface_again_and_the_window_shows_what_it_holds(desk, window):
+    assert window.named("Analog 1/2 volume").value == MINUS + "12.0"
+    # The interface holds another level by now and has not said so.
+    desk.peer.reports = (dump(("/output/1/volume", "f", (-20.0,)),
+                              ("/output/2/volume", "f", (-20.0,))),)
+    window.key(F5)
+    assert reads(window, "Analog 1/2 volume", MINUS + "20.0")
+    assert window.named("Status message").value == "Reading the interface again"
+    assert desk.peer.order.count("/refresh") == 2
+    assert desk.written() == []

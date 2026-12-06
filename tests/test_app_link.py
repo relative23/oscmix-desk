@@ -382,3 +382,12 @@ def test_the_everyday_reasons_for_no_backend_are_said_in_a_users_words(monkeypat
     endpoint.parent.mkdir(parents=True, exist_ok=True)
     endpoint.write_text("")
     assert said(there) == "control endpoint is not a real socket"
+
+
+def test_the_interface_is_read_once_more_when_asked(backend, line):
+    connection = connected(line, backend)
+    wait_for(lambda: connection.refreshes == 1)
+    line.read()
+    wait_for(lambda: connection.refreshes == 2)
+    time.sleep(0.05)
+    assert connection.refreshes == 2

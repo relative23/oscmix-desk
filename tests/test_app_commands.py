@@ -12,7 +12,7 @@ from oscmix_desk_app.processing import Eq
 from oscmix_desk_app.values import SILENT
 
 UP, DOWN, LEFT, RIGHT = "\uf700", "\uf701", "\uf702", "\uf703"
-F2, F11, ESCAPE = "\uf705", "\uf70e", "\u001b"
+F2, F5, F11, ESCAPE = "\uf705", "\uf708", "\uf70e", "\u001b"
 CONTROL, SHIFT = "\u0011", "\u0010"
 
 
@@ -41,6 +41,7 @@ def labels(app, title):
     ("Z", True, True, "Ctrl+Shift+Z"),
     ("x", False, False, "X"), ("X", False, True, "X"), (",", True, False, "Ctrl+,"),
     ("3", True, False, "Ctrl+3"), (F2, False, False, "F2"), (F11, False, True, "F11"),
+    (F5, False, False, "F5"),
     (ESCAPE, False, False, "Esc"), (UP, False, False, "Up"), (LEFT, False, False, "Left"),
     (CONTROL, True, False, ""), (SHIFT, False, True, ""), ("", False, False, ""),
     ("\uf70f", False, False, ""),
@@ -58,7 +59,7 @@ def test_every_key_of_the_app_is_listed_once_in_the_window_of_keys(app):
     lines = commands.key_lines()
     assert lines[1] == {"keys": "Ctrl+Shift+Z / Ctrl+Y", "text": "Redo"}
     assert lines[3] == {"keys": "Ctrl+1 \u2026 Ctrl+8", "text": "Recall snapshot 1 to 8"}
-    assert len(lines) == 16
+    assert len(lines) == 17
     gestures = commands.mouse_lines()
     assert gestures[1] == {"keys": "Double-click a fader", "text": "0 dB"}
     assert gestures[10] == {"keys": "Right-click a strip", "text": "The channel's menu"}
@@ -78,7 +79,8 @@ def test_the_menu_bar_has_seven_menus_with_their_lines(app):
     assert labels(app, "Mixer")[:4] == ["Clear solo", "separator", "heading", "Tracking"]
     assert labels(app, "Mixer")[-3:] == ["separator", "Effects\u2026", "Room EQ\u2026"]
     assert len(labels(app, "Mixer")) == 25
-    assert labels(app, "Device") == ["Control room settings\u2026"]
+    assert labels(app, "Device") == ["Control room settings\u2026", "separator",
+                                     "Read the interface again"]
     assert labels(app, "Window") == ["No open windows", "separator", "Close all windows"]
     assert labels(app, "Help") == ["Keyboard and mouse"]
 
@@ -102,7 +104,8 @@ def test_a_line_shows_its_key_and_waits_while_it_cannot_be_done(app):
         "Close window", "Undo", "Redo", "Copy channel settings", "Paste channel settings",
         "Reset channel", "Rename channel\u2026", "Clear solo", "Snapshot 4", "Snapshot 5",
         "Snapshot 6", "Snapshot 7", "Snapshot 8", "Show all channels",
-        "Hide the selected channel", "No open windows", "Close all windows"]
+        "Hide the selected channel", "Read the interface again", "No open windows",
+        "Close all windows"]
 
 
 def test_a_menu_tells_where_its_lines_stand_and_where_the_arrow_keys_go(app):
@@ -363,3 +366,17 @@ def test_quit_is_told_to_whoever_owns_the_window():
     app.run("quit")
     assert left == [True, True]
     Commands(demo.demo_board()).run("quit")
+
+
+def test_reading_the_interface_again_is_asked_of_whoever_stands_before_one():
+    asked = []
+    app = Commands(demo.demo_board(), read=lambda: asked.append(True))
+    item = line(app, "Device", "Read the interface again")
+    assert (item["enabled"], item["key"]) == (True, "F5")
+    assert app.press(F5, False, False) is True
+    app.run("read-again")
+    assert asked == [True, True]
+    # A board that stands before no interface has nothing to read.
+    alone = Commands(demo.demo_board())
+    assert line(alone, "Device", "Read the interface again")["enabled"] is False
+    alone.run("read-again")

@@ -397,3 +397,41 @@ def test_a_value_the_interface_did_not_take_is_said(ready):
     line.say({"/input/1/gain": (20.0,)})
     session.tick()
     assert board.mixer.channel("input", 0).gain == 20
+
+
+def test_the_interface_is_read_again_when_asked_and_only_when_it_can_be(scene):
+    board, session, line = scene.board, scene.session, scene.line
+    session.read_again()
+    assert (line.reads, board.message) == (0, "No interface to read")
+    line.events.append(Event("connected", NAME))
+    session.tick()
+    session.read_again()
+    assert (line.reads, board.message) == (0, "The interface is being read")
+    line.say(dump())
+    session.tick()
+    scene.pass_time(0.3)
+    line.events.append(Event("busy"))
+    session.tick()
+    session.read_again()
+    assert (line.reads, board.message) == (
+        0, "The interface is read when the desk operation is over")
+    line.events.append(Event("free"))
+    session.tick()
+    session.read_again()
+    assert (line.reads, board.message) == (1, "Reading the interface again")
+
+
+def test_a_read_shows_what_the_interface_holds_where_it_did_not_take_a_value(ready):
+    board, session, line = ready.board, ready.session, ready.line
+    board.step_fader("output", 0, -4)
+    session.flush()
+    assert line.written == [("/output/1/volume", "f", (-14.0,)),
+                            ("/output/2/volume", "f", (-14.0,))]
+    ready.settle()
+    # The interface kept its level and said nothing. Read again, it says
+    # so: the strip shows it, and the app does not write its own once more.
+    session.read_again()
+    line.say(dump())
+    assert session.tick() is True
+    assert board.mixer.channel("output", 0).level == -12.0
+    assert line.written == []

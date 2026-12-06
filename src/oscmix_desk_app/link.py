@@ -137,6 +137,11 @@ class Link:
             self._thread.join(last_writes + 3.0)
             self._thread = None
 
+    def read(self) -> None:
+        """Ask the interface for its state once more."""
+        with self._lock:
+            self._asked = True
+
     def write(self, path: str, tags: str, args: Args) -> None:
         """Ask for a value to be written. A value of the same path that
         still waits is replaced and keeps its turn."""

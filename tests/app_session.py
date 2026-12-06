@@ -16,9 +16,14 @@ class Line:
         self.events = []
         self.written = []
         self.meters = {}
+        #: How often the interface was asked for its state once more.
+        self.reads = 0
 
     def write(self, path, tags, args):
         self.written.append((path, tags, args))
+
+    def read(self):
+        self.reads += 1
 
     def take(self):
         events, self.events = self.events, []

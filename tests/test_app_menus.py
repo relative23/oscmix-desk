@@ -127,16 +127,16 @@ def test_the_help_menu_opens_the_list_of_keys(window):
     keyboard, pointer = window.inside(frame, "Keyboard"), window.inside(frame, "Pointer")
     assert keyboard.bottom < pointer.y
     assert pointer.bottom < frame.bottom
-    # Sixteen lines of keys in one card, eleven of the pointer in the other.
+    # Seventeen lines of keys in one card, eleven of the pointer in the other.
     rows = window.of_kind("KeyRow")
-    for card, count in ((keyboard, 16), (pointer, 11)):
+    for card, count in ((keyboard, 17), (pointer, 11)):
         inside = [row for row in rows if card.y < row.y and row.bottom < card.bottom]
         assert len(inside) == count
         assert [row.y for row in inside] == sorted(row.y for row in inside)
         for row in inside:
             assert card.x < row.x
             assert row.right < card.right
-    assert len(rows) == 27
+    assert len(rows) == 28
 
 
 def test_the_list_of_keys_fits_the_smallest_window():
