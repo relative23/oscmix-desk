@@ -261,7 +261,8 @@ def test_started_plainly_without_a_backend_the_window_opens_and_says_why():
                    "OSCMIX_PROC_ROOT": str(fake_proc(directory / "proc")),
                    "XDG_RUNTIME_DIR": str(directory)}
     with started(["-m", "oscmix_desk_app", "--size", "1440x900"], environment) as window:
-        assert reads(window, "Interface", "No interface: no coordinated backend endpoint")
+        assert reads(window, "Interface", "No interface: Fireface UCX II not found "
+                     "(connected, switched on, class-compliant mode?)")
         assert window.has("Kind of data") is False
         assert len(window.of_kind("Strip")) == 32
         assert window.named("Mic 1 gain").value == "0"

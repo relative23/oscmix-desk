@@ -329,7 +329,9 @@ package installs it yet.
   except for the gain, which each keeps).
   Both are pure and are each other's inverse, which a test holds for every value. `link.py` is a thread with one connection in the GUI role
   (`oscmix_desk/guiclient.py`, no second implementation of the protocol): it looks for the
-  backend until there is one, asks it to read the interface, hands reports and meters on,
+  backend until there is one (where none is, it asks the service's `backend_status` and
+  says the two everyday reasons in a user's words: the interface is not found, or it is
+  and `oscmix.service` is not running), asks it to read the interface, hands reports and meters on,
   and writes one value at a time, of a path asked twice only the newer value; while a desk
   operation owns the interface the writes wait. A real interface reports without a pause
   (its dynamics meters, some hundred a second): the line takes such news in batches, and a

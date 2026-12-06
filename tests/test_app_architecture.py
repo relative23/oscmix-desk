@@ -26,9 +26,11 @@ UI = APP / "ui"
 TOOLKIT_MODULE = "adapter"
 #: The one module that may import the service, and what it may use of it:
 #: the checked connection of a window, the desk's configuration and where
-#: it lies, and the reading of what the backend delivers.
+#: it lies, the reading of what the backend delivers, and the look at why
+#: no backend is there, with the name of the unit that would run one.
 SERVICE_MODULE = "link"
-SERVICE_PARTS = {"backend", "config", "errors", "guiclient", "osc", "paths", "protocol"}
+SERVICE_PARTS = {"backend", "config", "constants", "diagnostics", "errors", "guiclient", "osc",
+                 "paths", "protocol"}
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
 ALLOWED = {

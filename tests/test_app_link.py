@@ -8,12 +8,15 @@ import errno
 import queue
 import threading
 import time
+from pathlib import Path
 
 import pytest
 from control_peer import wait_for
-from support import osc_bundle
+from support import fake_proc, osc_bundle, short_directory, signed, write_config
 
 from oscmix_desk.backend import Delivery
+from oscmix_desk.config import load_config
+from oscmix_desk.diagnostics import BackendStatus, backend_status
 from oscmix_desk.errors import BackendControlError, ConfigError
 from oscmix_desk.osc import encode_osc
 from oscmix_desk.protocol import Source
@@ -336,6 +339,8 @@ def test_the_backend_is_the_one_of_the_users_desk(monkeypatch, tmp_path):
     config = object()
     monkeypatch.setattr(link, "discover_config_path", lambda: tmp_path / "routing.conf")
     monkeypatch.setattr(link, "load_config", lambda path: asked.append(path) or config)
+    monkeypatch.setattr(link, "backend_status",
+                        signed(backend_status, BackendStatus("ready", "")))
     monkeypatch.setattr(link, "connect_gui",
                         lambda *given, **named: asked.append((given, named)) or "connection")
 
@@ -352,3 +357,28 @@ def test_the_backend_is_the_one_of_the_users_desk(monkeypatch, tmp_path):
     monkeypatch.setattr(link, "load_config", broken)
     with pytest.raises(OSError, match="the desk's configuration cannot be read: line 3"):
         link.backend(stop)
+
+
+def test_the_everyday_reasons_for_no_backend_are_said_in_a_users_words(monkeypatch):
+    directory = short_directory()
+    conf = write_config(directory / "desk.conf", "[device]\nserial=12345678\n")
+    monkeypatch.setenv("OSCMIX_CONFIG", str(conf))
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(directory))
+
+    def said(proc):
+        monkeypatch.setenv("OSCMIX_PROC_ROOT", str(proc))
+        with pytest.raises(OSError) as failure:  # noqa: PT011 -- the words are compared below
+            link.backend(lambda: False)
+        return failure.value.strerror or str(failure.value)
+
+    # No interface on the machine, then one without a backend.
+    assert said(fake_proc(directory / "none")) == (
+        "Fireface UCX II not found (connected, switched on, class-compliant mode?)")
+    there = fake_proc(directory / "one", boxes=((24, "12345678"),))
+    assert said(there) == "Fireface UCX II found, but oscmix.service is not running"
+    # Any other reason is the service's own: here a file that is no socket
+    # stands where the backend's endpoint would.
+    endpoint = Path(backend_status(load_config(conf), there, conf).endpoint)
+    endpoint.parent.mkdir(parents=True, exist_ok=True)
+    endpoint.write_text("")
+    assert said(there) == "control endpoint is not a real socket"

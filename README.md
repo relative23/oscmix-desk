@@ -251,7 +251,9 @@ another program changes, shows the interface's meters, and waits while a desk op
 The app writes nothing when it connects. The read it asks for is the backend's refresh,
 in which the backend itself writes back, at the level reported, every mix cell the
 interface reports and the backend has not confirmed. The status bar says which interface
-it stands before, or why there is none; the app looks again by itself. The lamp beside it is red
+it stands before, or why there is none (the interface is not found: not connected, switched
+off or not in class-compliant mode; or it is found and `oscmix.service` is not running); the
+app looks again by itself. The lamp beside it is red
 without an interface, amber while the interface is read or set by a desk operation, and
 green when the app is ready.
 

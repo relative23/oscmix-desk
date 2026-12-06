@@ -15,13 +15,17 @@ service's own checked connection: there is no second implementation of
 the protocol. Nothing here knows the toolkit.
 """
 
+import os
 import threading
 import time
 from collections.abc import Callable
+from pathlib import Path
 from typing import NamedTuple, Protocol
 
 from oscmix_desk.backend import Delivery
 from oscmix_desk.config import load_config
+from oscmix_desk.constants import SERVICE_UNIT
+from oscmix_desk.diagnostics import backend_status
 from oscmix_desk.errors import ConfigError
 from oscmix_desk.guiclient import connect_gui
 from oscmix_desk.osc import decode_delivery
@@ -76,12 +80,23 @@ Connect = Callable[[Callable[[], bool]], Connection]
 
 
 def backend(should_stop: Callable[[], bool]) -> Connection:
-    """Connect to the backend of the desk this user has set up."""
+    """Connect to the backend of the desk this user has set up.
+
+    The two everyday reasons for there being none are said in a user's
+    words: the interface is not there, or it is and its service does not
+    run. Any other reason is the service's own.
+    """
     path = discover_config_path()
     try:
         config = load_config(path)
     except ConfigError as exc:
         raise OSError("the desk's configuration cannot be read: %s" % exc) from exc
+    found = backend_status(config, Path(os.environ.get("OSCMIX_PROC_ROOT", "/proc")), path)
+    if found.state == "absent":
+        if getattr(found.device, "client", None) is None:
+            raise OSError("%s not found (connected, switched on, class-compliant mode?)"
+                          % config.device_name)
+        raise OSError("%s found, but %s is not running" % (config.device_name, SERVICE_UNIT))
     return connect_gui(config, path, should_stop=should_stop)
 
 
