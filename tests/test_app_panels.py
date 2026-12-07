@@ -215,7 +215,8 @@ def test_the_side_column_stands_right_of_the_rows_and_inside_the_window(window):
     assert rows.right <= column.x
     assert column.right <= window.width + 0.5
     assert column.bottom <= window.height + 0.5
-    sections = [window.named(name) for name in ("Snapshots", "Groups", "Layouts", "Options")]
+    sections = [window.named(name) for name in ("Snapshots", "Groups", "Layouts", "Options",
+                                                "Recorder")]
     for upper, lower in itertools.pairwise(sections):
         assert upper.bottom <= lower.y
     assert sections[-1].bottom <= column.bottom
@@ -223,3 +224,42 @@ def test_the_side_column_stands_right_of_the_rows_and_inside_the_window(window):
     strips = [s for s in window.of_kind("Strip") if rows.y <= s.y <= rows.bottom]
     assert len(strips) == 12
     assert max(s.right for s in strips) <= rows.right
+
+
+RECORDER = ("Recorder state", "Recorder position", "Recorder file", "Recorder medium")
+
+
+def test_the_side_column_says_what_the_interface_says_of_its_recorder(window):
+    section = window.named("Recorder")
+    assert {name: value(window, name) for name in (*RECORDER, "Recorder time")} == {
+        "Recorder state": "Stopped", "Recorder time": "0:00:00", "Recorder position": "0 %",
+        "Recorder file": "UCX_0007 · 0:58, 48 kHz · 8 ch",
+        "Recorder medium": "29.8 of 32.0 GB free, USB load 4 %"}
+    lines = [window.named(name) for name in RECORDER]
+    for line in lines:
+        assert section.x < line.x < line.right < section.right
+    # Under the section's heading and under each other, the last inside the section.
+    assert lines[0].y >= section.y + 30
+    for upper, lower in itertools.pairwise(lines):
+        assert upper.bottom <= lower.y
+    assert lines[-1].bottom < section.bottom
+    # The time stands at the right end of the state's line.
+    clock = window.named("Recorder time")
+    assert (clock.y, clock.bottom) == (lines[0].y, lines[0].bottom)
+    assert clock.right == lines[0].right
+    assert clock.width > 40
+    assert clock.x > lines[0].x + lines[0].width / 2
+
+
+def test_the_recorder_fits_the_smallest_window_under_a_note_of_hidden_channels():
+    with running(960, 744) as window:
+        window.click(window.named("Layout 2: Tracking"))
+        assert window.has("6 channels hidden")
+        column, section = window.named("Side column"), window.named("Recorder")
+        assert window.named("Options").bottom <= section.y
+        # A section too high would push the status bar out of the window.
+        assert column.bottom <= window.named("Status bar").y
+        assert window.named("Status bar").bottom <= window.height
+        assert section.bottom <= column.bottom - 7
+        assert window.named("Recorder medium").bottom < section.bottom
+

@@ -227,7 +227,8 @@ See [troubleshooting](docs/TROUBLESHOOTING.md) and
 
 A mixer window of oscmix-desk's own is being built in `src/oscmix_desk_app/` with
 [Slint](https://slint.dev): channel strips in three rows, a toolbar with undo and the
-output the mix is made for, snapshots, groups and layouts, panels for a channel's
+output the mix is made for, snapshots, groups and layouts, the interface's recorder as it
+reports it, panels for a channel's
 settings, equalizer and dynamics, panels for the reverb and the echo and for the control
 room (Speaker B, the external input, Mute FX and talkback are done by the app, since the
 interface has none of them), a matrix of every send, windows for the effects, the room
@@ -305,6 +306,13 @@ What to know before using it on a real interface:
   (version, load). The app sets none of them: they describe the installation, and
   `routing.conf` does, in `[clock]` and `[hardware]`. A value the interface has not said
   reads `Not reported`.
+- The side column shows the interface's recorder (DURec) as the interface reports it: its
+  state, the time, the chosen file with its length, sample rate and channels, the
+  medium's free space and the load or the errors of its USB connection. The app sets
+  nothing of it: no key starts, stops or deletes a recording yet. The interface reports
+  its recorder only when something changes, and the backend passes on only what differs
+  from what it holds: an app started after the last change reads `Not reported` until the
+  recorder's state changes again.
 
 The service and the command line do not need the app: they stay on the standard library.
 

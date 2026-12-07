@@ -62,7 +62,6 @@ _SENDS = {
     ("input", 0, 2): -6.0, ("input", 2, 2): -9.0, ("input", 4, 2): -14.0,
     ("playback", 0, 2): 0.0, ("playback", 3, 2): -10.0,
 }
-#: The channels two example layouts hide.
 #: What an interface says of itself, invented like the rest.
 _DEVICE = {
     "/clock/source": (0, "Internal"), "/clock/samplerate": (48000,), "/clock/wckout": (0,),
@@ -73,6 +72,7 @@ _DEVICE = {
     "/hardware/lockkeys": (0, "Off"), "/hardware/remapkeys": (0,),
     "/hardware/dspvers": (36,), "/hardware/dspload": (27,),
 }
+#: The channels two example layouts hide.
 _TRACKING = (1, 3, 7, 9, 10, 11)
 _PODCAST = (4, 5, 6, 7, 8, 9, 10, 11)
 
@@ -151,11 +151,27 @@ def demo_mixer() -> Mixer:
     return mixer
 
 
+#: A recorder that stands still before a medium with three takes on it.
+_RECORDER: dict[str, tuple[float | int | str, ...]] = {
+    "/durec/status": (5, "Stopped"), "/durec/position": (0,), "/durec/time": (0,),
+    "/durec/usbload": (4,), "/durec/usberrors": (0,),
+    "/durec/totalspace": (32.0,), "/durec/freespace": (29.8,),
+    "/durec/numfiles": (3,), "/durec/file": (2,),
+    "/durec/name 0": (0, "UCX_0005"), "/durec/length 0": (0, 222),
+    "/durec/samplerate 0": (0, 48000), "/durec/channels 0": (0, 12),
+    "/durec/name 1": (1, "UCX_0006"), "/durec/length 1": (1, 665),
+    "/durec/samplerate 1": (1, 48000), "/durec/channels 1": (1, 12),
+    "/durec/name 2": (2, "UCX_0007"), "/durec/length 2": (2, 58),
+    "/durec/samplerate 2": (2, 48000), "/durec/channels 2": (2, 8),
+}
+
+
 def demo_board() -> Board:
     """The example desk with groups, three snapshots and two layouts."""
     board = Board(demo_mixer())
     board.example = True
     board.device = dict(_DEVICE)
+    board.recorder = dict(_RECORDER)
     board.groups.members["mute"][0] = {("playback", 0), ("playback", 3)}
     board.groups.members["fader"][0] = {("input", 0), ("input", 2)}
     board.groups.members["fader"][1] = {("output", 0), ("output", 2)}

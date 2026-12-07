@@ -278,6 +278,7 @@ class MixerWindow:
         self._values.show("strip_menu", self._commands.strip_menu())
         self._values.show("strip_menu_asked", self._asked)
         self._values.show("status", panels.status_view(board))
+        self._values.show("recorder", panels.recorder_view(board))
         self._values.show("selection", self._chosen)
         self._values.show("wants_full_screen", self._commands.full_screen)
         shown: dict[str, object] = {

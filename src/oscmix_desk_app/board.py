@@ -94,6 +94,9 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
         #: What the interface says of itself (its clock, its options, its
         #: DSP), by path, as far as it has said it.
         self.device: dict[str, tuple[float | int | str, ...]] = {}
+        #: What the interface says of its recorder, by path, a file's
+        #: description by path and place (``recorder.place``).
+        self.recorder: dict[str, tuple[float | int | str, ...]] = {}
         self.load(mixer)
 
     def load(self, mixer: Mixer) -> None:

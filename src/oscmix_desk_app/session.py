@@ -44,7 +44,7 @@ import time
 from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
-from . import device, reports, wire
+from . import device, recorder, reports, wire
 from . import standins as notes
 from .board import Board
 from .link import Event
@@ -161,7 +161,8 @@ class Session:
         events = self._line.take()
         fresh: list[tuple[str, Args]] = []
         reshaped = told = False
-        shown = (self.board.interface, self.board.presence, self.board.device)
+        shown = (self.board.interface, self.board.presence, self.board.device,
+                 self.board.recorder)
         for event in events:
             if event.kind == "absent":
                 self.state, self.busy, self._why = "absent", False, event.path
@@ -181,7 +182,7 @@ class Session:
                 self.board.say("The interface did not take %s" % event.path)
                 told = True
             elif event.kind == "report":
-                self._seen[event.path] = event.args
+                self._seen[recorder.place(event.path, event.args)] = event.args
                 if self.state == "reading":
                     self._last = now
                 elif reports.reshapes(self.board.mixer, event.path, event.args):
@@ -200,7 +201,8 @@ class Session:
         # What an interface keeps saying and the board shows nowhere (its
         # dynamics meters, some hundred a second) is no reason to draw.
         return reshaped or told or bool(fresh) or shown != (
-            self.board.interface, self.board.presence, self.board.device)
+            self.board.interface, self.board.presence, self.board.device,
+            self.board.recorder)
 
     def _went(self, event: Event, now: float) -> None:
         """A value went out. Of a control that still moves only its last
@@ -305,10 +307,11 @@ class Session:
 
     def _say(self) -> None:
         """How things stand, for the status bar and its lamp, and what
-        the interface says of itself."""
+        the interface says of itself and of its recorder."""
         waiting = self.state == "reading" or self.busy
         self.board.unread = not self._loaded
         self.board.device = device.said(self._seen)
+        self.board.recorder = recorder.said(self._seen)
         self.board.presence = "absent" if self.state == "absent" else (
             "waiting" if waiting else "ready")
         if self.state == "absent":

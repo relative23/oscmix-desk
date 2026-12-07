@@ -7,7 +7,7 @@ import { ScaleMark } from "fader.slint";
 import { Level } from "meter.slint";
 import { Desk } from "actions.slint";
 import { Toolbar, ToolbarData } from "toolbar.slint";
-import { Sidebar, SlotData, GroupData } from "sidebar.slint";
+import { Sidebar, SlotData, GroupData, RecorderData } from "sidebar.slint";
 import { KnobData, PlotMark } from "panel.slint";
 import { SettingsData } from "settings.slint";
 import { EqData, BandData } from "eq.slint";
@@ -27,7 +27,7 @@ export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCoun
 export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
 export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine, StatusData }
-export { DeviceFacts }
+export { DeviceFacts, RecorderData }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -91,6 +91,8 @@ export component AppWindow inherits Window {
     in property <DeviceData> device-window;
     // What the interface says of itself: its clock, its options, its DSP.
     in property <DeviceFacts> device-facts;
+    // What the interface says of its recorder, for the side column.
+    in property <RecorderData> recorder;
     // The inputs a list of the device window offers, and none as the last.
     in property <[string]> input-choices;
     in property <PreferencesData> preferences-window;
@@ -271,6 +273,7 @@ export component AppWindow inherits Window {
                     hidden-count: root.hidden-count;
                     show-rms: root.show-rms;
                     two-rows: root.two-rows;
+                    recorder: root.recorder;
                 }
             }
             status := StatusBar {

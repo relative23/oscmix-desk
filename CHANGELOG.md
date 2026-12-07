@@ -151,6 +151,14 @@
   standalone ARC and MIDI, lock keys, remap keys) and the DSP (version and load). The
   lines follow the interface; the app sets none of them, and a value the interface has
   not said reads `Not reported`.
+- The side column has a recorder section: what the interface says of its recorder
+  (DURec). Its state with a lamp (red while it records, green while it plays, amber
+  while it is paused), the time, a bar for the position in the file that plays, the
+  chosen file with its length, sample rate and channels, the medium's free and whole
+  space, and the load of its USB connection or, once there are some, its errors. Nothing
+  there is a control. Without a medium only the state is said. Before the interface has
+  said a state the section reads `Not reported`; with the shipped backend that is so for
+  an app started after the recorder last changed.
 
 ### Fixed
 

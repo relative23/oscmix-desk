@@ -441,6 +441,17 @@ package installs it yet.
   The app writes none of them; the service's table pins them for the desk's file. A value
   that was not reported, or is none of its path's, reads `Not reported`: unknown is not
   off. A test holds the lists of words against the service's table.
+- **The recorder.** `recorder.py` reads what the interface says of its recorder
+  (`/durec/...`). The four reports that describe a file of the medium's list share their
+  path and carry the file's place as their first argument, so the session keeps them by
+  path and place (`recorder.place`) beside everything else it has heard, and hands the
+  board the recorder's part at every look (`Board.recorder`). `recorder.view` turns that
+  into the words of the side column's section (`ui/sidebar.slint`), which `panels.py`
+  passes on. The backend reads the interface's 16-bit words signed: a time above 32767 s
+  and a space from 2048 GB on arrive negative and are put right here. The app writes
+  nothing of the recorder. The backend passes on a recorder value only when it differs
+  from the one it holds, so an app that connects after the last change learns nothing
+  until the next one.
 - **Menus and keys.** `commands.py` holds every command once: its word, its key, whether it
   can be done now, and what it does to the board. The menu bar, the keys and the window
   that lists the keys are built from it, so they cannot disagree. A key reaches it only
