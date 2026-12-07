@@ -99,6 +99,10 @@ A cached playback stereo flag is never hardware confirmation
 merely because it arrived over this connection.
 
 A refresh reply precedes its window-start event and resulting reports.
+With a refresh the backend says by itself, as derived values, what it holds and the device
+does not report again: every playback stereo flag and, since patch 0021, the recorder's
+state as the device last reported it (the file list sixteen files a delivery and 1050 files
+at most; nothing of what the device has not reported).
 A refresh is not write-free on the wire. Upstream oscmix writes every input mix
 cell the device reports back as the coefficient it derives from the report
 (`newmix()` -> `setlevel()`): 800 words per refresh on a UCX II, each cell

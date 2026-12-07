@@ -71,6 +71,10 @@
     {
       "file": "0020-tolerate-durec-file-list-reports.patch",
       "sha256": "661c2a9f964ca748e1aafa90d09097dca8944f4681e1690d6edd68332cd04ff7"
+    },
+    {
+      "file": "0021-say-the-durec-state-again-at-a-refresh.patch",
+      "sha256": "53b4063995f93de082483e207b997e460ac976e379ad2390a5b41c1014c2aace"
     }
   ],
   "protocol": "ODK1",

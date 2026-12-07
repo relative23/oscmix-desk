@@ -449,9 +449,11 @@ package installs it yet.
   into the words of the side column's section (`ui/sidebar.slint`), which `panels.py`
   passes on. The backend reads the interface's 16-bit words signed: a time above 32767 s
   and a space from 2048 GB on arrive negative and are put right here. The app writes
-  nothing of the recorder. The backend passes on a recorder value only when it differs
-  from the one it holds, so an app that connects after the last change learns nothing
-  until the next one.
+  nothing of the recorder. The interface reports a recorder value when it changes, and the
+  backend passes it on only where it differs from the one it holds. At a refresh, which the
+  app asks for when it connects and when it reads the interface again, the backend says the
+  recorder's state again from what it holds (patch 0021). Before a backend without that
+  patch an app that connects after the last change learns nothing until the next one.
 - **Menus and keys.** `commands.py` holds every command once: its word, its key, whether it
   can be done now, and what it does to the board. The menu bar, the keys and the window
   that lists the keys are built from it, so they cannot disagree. A key reaches it only

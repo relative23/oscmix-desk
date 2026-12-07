@@ -1,0 +1,166 @@
+diff --git a/oscmix.c b/oscmix.c
+--- a/oscmix.c
++++ b/oscmix.c
+@@ -72,6 +72,13 @@ struct durecfile {
+ 	unsigned length;
+ };
+ 
++/* what no DURec report can say: the cache holds it until the device has reported */
++#define DUREC_UNKNOWN INT_MIN
++/* the files of the list one delivery says again at a refresh */
++#define DUREC_PART 16
++/* the files a refresh says again at most: some 146 KiB, which a client's queue takes */
++#define DUREC_SAID 1050
++
+ int dflag;
+ static const struct device *device;
+ static struct input *inputs;
+@@ -91,7 +98,22 @@ static struct {
+ 	int index;
+ 	int next;
+ 	int playmode;
+-} durec = {.index = -1};
++	bool counted;
++} durec = {
++	.status = DUREC_UNKNOWN, .position = DUREC_UNKNOWN, .time = DUREC_UNKNOWN,
++	.usberrors = DUREC_UNKNOWN, .usbload = DUREC_UNKNOWN,
++	.totalspace = NAN, .freespace = NAN,
++	.file = DUREC_UNKNOWN, .recordtime = DUREC_UNKNOWN, .index = -1,
++	.next = DUREC_UNKNOWN, .playmode = DUREC_UNKNOWN,
++};
++static const char *const durecstatusnames[] = {
++	"No Media", "Filesystem Error", "Initializing", "Reinitializing",
++	[5] = "Stopped", "Recording",
++	[10] = "Playing", "Paused",
++};
++static const char *const durecplaymodenames[] = {
++	"Single", "UFX Single", "Continuous", "Single Next", "Repeat Single", "Repeat All",
++};
+ static struct {
+ 	int vers;
+ 	int load;
+@@ -1259,18 +1281,13 @@ newmeter(struct context *ctx, int val)
+ static void
+ newdurecstatus(struct context *ctx, int val)
+ {
+-	static const char *const names[] = {
+-		"No Media", "Filesystem Error", "Initializing", "Reinitializing",
+-		[5] = "Stopped", "Recording",
+-		[10] = "Playing", "Paused",
+-	};
+ 	int status;
+ 	int position;
+ 
+ 	status = val & 0xF;
+ 	if (status != durec.status) {
+ 		durec.status = status;
+-		oscsendenum("/durec/status", status, names, NULL, LEN(names));
++		oscsendenum("/durec/status", status, durecstatusnames, NULL, LEN(durecstatusnames));
+ 	}
+ 	position = (val >> 8) * 100 / 65;
+ 	if (position != durec.position) {
+@@ -1362,8 +1379,13 @@ static void
+ newdurecfileslen(struct context *ctx, int val)
+ {
+ 	/* the register is a signed 16-bit word; a negative count names no list */
+-	if (val >= 0)
+-		resizedurecfiles(val);
++	if (val < 0)
++		return;
++	/* the first count is news even where it names the list as it is */
++	if (!durec.counted && val == durec.fileslen)
++		oscsend("/durec/numfiles", ",i", val);
++	durec.counted = true;
++	resizedurecfiles(val);
+ }
+ 
+ static void
+@@ -1389,9 +1411,6 @@ newdurecfile(struct context *ctx, int val)
+ static void
+ newdurecnext(struct context *ctx, int val)
+ {
+-	static const char *const names[] = {
+-		"Single", "UFX Single", "Continuous", "Single Next", "Repeat Single", "Repeat All",
+-	};
+ 	int next, playmode;
+ 
+ 	next = ((val & 0xfff) ^ 0x800) - 0x800;
+@@ -1402,7 +1421,8 @@ newdurecnext(struct context *ctx, int val)
+ 	playmode = val >> 12;
+ 	if (playmode != durec.playmode) {
+ 		durec.playmode = playmode;
+-		oscsendenum("/durec/playmode", playmode, names, NULL, LEN(names));
++		oscsendenum("/durec/playmode", playmode, durecplaymodenames, NULL,
++		            LEN(durecplaymodenames));
+ 	}
+ }
+ 
+@@ -1520,6 +1540,60 @@ setdurecdelete(struct context *ctx, struct oscmsg *msg)
+ 	setval(ctx, 0x8000 | val);
+ }
+ 
++/*
++ * Says again what the device has reported of the recorder. It reports a DURec
++ * register when it changes, and the handlers pass on only what differs from
++ * the cache, so a client that connects later would not learn it. The file
++ * list goes out in parts, since one delivery cannot carry all of it, and to a
++ * bound, since a client whose queue is full is disconnected.
++ */
++static void
++senddurec(void)
++{
++	const struct durecfile *f;
++	size_t i, said;
++
++	if (durec.status != DUREC_UNKNOWN)
++		oscsendenum("/durec/status", durec.status, durecstatusnames, NULL,
++		            LEN(durecstatusnames));
++	if (durec.position != DUREC_UNKNOWN)
++		oscsend("/durec/position", ",i", durec.position);
++	if (durec.time != DUREC_UNKNOWN)
++		oscsend("/durec/time", ",i", durec.time);
++	if (durec.usbload != DUREC_UNKNOWN)
++		oscsend("/durec/usbload", ",i", durec.usbload);
++	if (durec.usberrors != DUREC_UNKNOWN)
++		oscsend("/durec/usberrors", ",i", durec.usberrors);
++	if (!isnan(durec.totalspace))
++		oscsend("/durec/totalspace", ",f", durec.totalspace);
++	if (!isnan(durec.freespace))
++		oscsend("/durec/freespace", ",f", durec.freespace);
++	if (durec.counted || durec.fileslen)
++		oscsend("/durec/numfiles", ",i", (int)durec.fileslen);
++	if (durec.file != DUREC_UNKNOWN)
++		oscsend("/durec/file", ",i", durec.file);
++	if (durec.next != DUREC_UNKNOWN)
++		oscsend("/durec/next", ",i", durec.next);
++	if (durec.playmode != DUREC_UNKNOWN)
++		oscsendenum("/durec/playmode", durec.playmode, durecplaymodenames, NULL,
++		            LEN(durecplaymodenames));
++	if (durec.recordtime != DUREC_UNKNOWN)
++		oscsend("/durec/recordtime", ",i", durec.recordtime);
++	said = 0;
++	for (i = 0; i < durec.fileslen && said < DUREC_SAID; ++i) {
++		f = &durec.files[i];
++		/* an entry the device has not described says nothing */
++		if (!f->name[0] && !f->samplerate && !f->channels && !f->length)
++			continue;
++		if (said++ % DUREC_PART == 0)
++			oscflush();
++		oscsend("/durec/name", ",is", (int)i, f->name);
++		oscsend("/durec/samplerate", ",ii", (int)i, (int)f->samplerate);
++		oscsend("/durec/channels", ",ii", (int)i, (int)f->channels);
++		oscsend("/durec/length", ",ii", (int)i, (int)f->length);
++	}
++}
++
+ static void
+ setrefresh(struct context *ctx, struct oscmsg *msg)
+ {
+@@ -1536,6 +1610,7 @@ setrefresh(struct context *ctx, struct oscmsg *msg)
+ 		snprintf(addr, sizeof addr, "/playback/%d/stereo", i + 1);
+ 		oscsend(addr, ",i", pb->stereo);
+ 	}
++	senddurec();
+ 	oscflush();
+ }
+ 

@@ -157,8 +157,8 @@
   chosen file with its length, sample rate and channels, the medium's free and whole
   space, and the load of its USB connection or, once there are some, its errors. Nothing
   there is a control. Without a medium only the state is said. Before the interface has
-  said a state the section reads `Not reported`; with the shipped backend that is so for
-  an app started after the recorder last changed.
+  said a state the section reads `Not reported`. Before the backend of 0.10.2, which lacks
+  patch 0021, that is so for an app started after the recorder last changed.
 
 ### Fixed
 
@@ -166,6 +166,15 @@
   knob. A row no longer moves with a dragged pointer.
 - The right button dragged a knob, a fader, a window, a handle of the Room EQ and a row's
   bar along as the left one does. Only the left button moves them now.
+- The backend tells a program that connects how the interface's recorder (DURec) stands
+  (patch 0021). The interface reports a recorder value when it changes, and the backend
+  passed a report on only where it differed from what it held, beginning at zero: a
+  recorder without a medium was never told at all, and a program that connected after the
+  recorder last changed learned nothing of it until the next change. The first report of
+  each value is now passed on, and a refresh says again what the interface has reported,
+  the file list sixteen files a delivery and 1050 files at most. A refresh writes to the
+  interface what it wrote before. The installer builds the backend with the patch, and
+  native packages of core and GTK are upgraded together.
 
 ### Changed
 
@@ -174,6 +183,21 @@
 - The service and the command line are unchanged and still need nothing but the standard
   library. `requirements-dev.txt` now also installs the app's toolkit and its development
   binary, which need Python 3.12 or newer on x86-64 or ARM with glibc 2.35 or musl 1.2.
+
+### Evidence
+
+- The measurements that reached the backend series with patch 0020 (phase, a cell at 0.5,
+  the refresh echo, playback mute and output loopback) carry on to the series with patch
+  0021 by a second source proof instead of being recorded again, the user's choice: 0021
+  changes what the backend tells its clients of the recorder and nothing it writes to the
+  interface. `tests/series_carry.py` holds the chain of both links. For 0021 it checks that
+  every changed line lies in the DURec report handlers, in the new `senddurec()` or at its
+  call in the refresh handler, or declares the recorder's cache, and that no added line
+  calls anything but the functions that speak to clients.
+  `tests/backend_mixer/durec_refresh.c` holds the bytes a refresh writes to the one word it
+  wrote before, and `tests/backend_app.py` shows, before the built backend with simulated
+  MIDI, that an app which connects later reads the recorder, also with a list of 1050
+  files. No measurement on the interface was taken with the new series.
 
 ## 0.10.2 -- 2026-11-16
 

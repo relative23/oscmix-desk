@@ -4,8 +4,9 @@
 commit, protocol and SHA-256 for each patch applied by
 `scripts/prepare-backend.py`. The installer and the package builds prepare and
 verify this exact series. Patch 0003 extends the existing backend, ALSA bridge
-and GTK mixer together; 0004-0019 refine it, and 0020 keeps upstream's DURec
-file list handling from ending the backend. The series is carried locally; no
+and GTK mixer together; 0004-0019 refine it, 0020 keeps upstream's DURec
+file list handling from ending the backend, and 0021 says the recorder's state
+again at a refresh. The series is carried locally; no
 upstream acceptance is claimed. Its software contract is
 [documented here](../docs/BACKEND-CONTROL.md).
 
@@ -37,6 +38,9 @@ the refresh echo, each before and after the patches
 DURec file list handlers and `fatal()`, and only where the backend exited before; those
 measurements carry to the series with it by a source proof instead of being taken again
 ([proof](../tests/series_carry.py), [record](../tests/data/series-carry-forward-0020.json)).
+Patch 0021 changes what the backend tells its clients of the recorder and nothing it writes
+to the device; the measurements carry on over it the same way, without a measurement of
+their own ([record](../tests/data/series-carry-forward-0021.json)).
 The earlier pin `55802a6ab865e551540ee9ad5081b8ae3276f8ca` is the base of
 the historical patches below. Patch 0001 is not in the applied series;
 the output-link barrier is retained. **Patch 0002 was merged upstream as
@@ -401,3 +405,22 @@ not.
 
 **Status:** an upstream defect (`resizedurecfiles` in `oscmix.c` and `fatal` in `util.c`, both
 unchanged at `89ed835`); not reported yet.
+
+## 0021 -- say the recorder's state again at a refresh
+
+The UCX II reports a DURec register when it changes, and the handlers pass a report on only
+where it differs from the backend's cache. That cache began at zero, and a refresh said
+nothing of the recorder. So a first report of zero reached no client: a recorder without a
+medium (status 0, "No Media"), a list without files, a time of zero. And a client that
+connected after the recorder last changed learned nothing of it until the next change. The
+cache now begins as unknown, so the first report of every register is passed on, and a
+refresh says again what the device has reported: the state and the position, the time, the
+USB load and errors, the medium's whole and free space, the length of the file list, the
+chosen and the next file, the play mode, the record time, and every file the device has
+described. What it has not reported is not said. The file list goes out sixteen files a
+delivery, since one delivery carries 8192 bytes and a longer one ends the backend, and 1050
+files at most, some 146 KiB, since a client whose queue of 256 KiB is full is disconnected.
+A refresh writes to the device the one word it wrote before, and
+`tests/backend_mixer/durec_refresh.c` holds its bytes.
+
+**Status:** an upstream change; not offered yet.

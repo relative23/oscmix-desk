@@ -310,9 +310,10 @@ What to know before using it on a real interface:
   state, the time, the chosen file with its length, sample rate and channels, the
   medium's free space and the load or the errors of its USB connection. The app sets
   nothing of it: no key starts, stops or deletes a recording yet. The interface reports
-  its recorder only when something changes, and the backend passes on only what differs
-  from what it holds: an app started after the last change reads `Not reported` until the
-  recorder's state changes again.
+  its recorder only when something changes; the backend of this tree tells an app that
+  connects how the recorder stands (patch 0021). The backend of 0.10.2 does not: before it
+  an app started after the last change reads `Not reported` until the recorder's state
+  changes again.
 
 The service and the command line do not need the app: they stay on the standard library.
 
