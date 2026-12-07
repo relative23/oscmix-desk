@@ -87,8 +87,9 @@ class Channel:
     and the pan to the output the mix is made for. Equalizer, low cut,
     dynamics and auto level are None on a channel that has none: the
     playback row; the room correction is an output's. ``phantom`` is
-    None where there is no phantom power; it and the name are no part of
-    a kept mix. ``width`` is 2 for a linked pair of the interface's
+    None where there is no phantom power; it, the name and ``record``,
+    the mark the interface's recorder takes an input or an output by, are
+    no part of a kept mix. ``width`` is 2 for a linked pair of the interface's
     channels and 1 for a single one; ``first`` is the channel the strip
     begins at as the interface counts them, which the mixer says.
     """
@@ -112,6 +113,7 @@ class Channel:
     autolevel: AutoLevel | None = None
     roomeq: RoomEq | None = None
     phantom: bool | None = None
+    record: bool = False
     width: int = 2
     first: int = field(default=1, init=False, compare=False)
 
@@ -323,6 +325,9 @@ class Mixer:
         channel = self.channel(row, index)
         if key in KEYS:
             setattr(channel, key, not getattr(channel, key))
+        elif key == "record":
+            # The recorder takes inputs and outputs: playback has no mark.
+            channel.record = row != "playback" and not channel.record
         elif key in processing.SWITCHES:
             # The interface corrects no more channels than it has room for:
             # a switch that asks for one more changes nothing.

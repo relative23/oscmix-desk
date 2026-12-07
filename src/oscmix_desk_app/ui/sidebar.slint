@@ -33,6 +33,7 @@ component Section inherits Rectangle {
     in property <bool> first-active;
     in property <string> second;
     in property <string> second-name;
+    in property <bool> second-active;
 
     callback first-pressed();
     callback second-pressed();
@@ -80,6 +81,7 @@ component Section inherits Rectangle {
                     ActionKey {
                         text: root.second;
                         name: root.second-name;
+                        active: root.second-active;
                         pressed => { root.second-pressed(); }
                     }
                 }
@@ -134,6 +136,7 @@ export component Sidebar inherits Rectangle {
     in property <TransportData> transport;
     // Whether the window of the recorder's files stands open.
     in property <bool> files-open;
+    in property <bool> record-view;
 
     width: 236px;
     background: Theme.chrome-low;
@@ -273,6 +276,10 @@ export component Sidebar inherits Rectangle {
             first-name: "Recorder files window";
             first-active: root.files-open;
             first-pressed => { Desk.window-toggled("files"); }
+            second: "Rec view";
+            second-name: "Record view: a REC key on every input and output";
+            second-active: root.record-view;
+            second-pressed => { Desk.option-pressed("record-view"); }
 
             Recorder {
                 data: root.recorder;

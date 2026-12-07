@@ -200,6 +200,7 @@ def _reflevel(out: dict[str, Value], base: str, settings: Settings) -> None:
 def _input(out: dict[str, Value], base: str, strip: Channel, second: bool) -> None:
     settings = strip.settings
     out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _flag(strip.phase)
+    out[base + "/record"] = _flag(strip.record)
     out[base + "/fx"] = Value("f", (_db(settings.fx),))
     out[base + "/msproc"] = _flag(settings.msproc)
     out[base + "/name"] = Value("s", (strip.name,))
@@ -220,6 +221,7 @@ def _output(out: dict[str, Value], base: str, strip: Channel) -> None:
     out[base + "/volume"] = Value("f", (_db(strip.level),))
     out[base + "/pan"] = Value("i", (int(strip.pan),))
     out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _flag(strip.phase)
+    out[base + "/record"] = _flag(strip.record)
     out[base + "/name"] = Value("s", (strip.name,))
     out[base + "/crossfeed"] = Value("i", (int(settings.crossfeed),))
     out[base + "/volumecal"] = Value("f", (float(settings.volumecal),))

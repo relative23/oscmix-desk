@@ -469,10 +469,27 @@ package installs it yet.
   delete reach the interface only through a backend that gives them a register; such a
   backend says `/durec/commands 1` at a refresh, and before one that does not the four
   keys lack it. The backend of this tree says it (patch 0022); the backend of 0.10.2 does
-  not. The interface records the channels marked for recording (`/input/<n>/record`,
-  `/output/<n>/record`), which the app reads nowhere yet: with none marked a record
-  starts nothing and the app does not say so. On the example desk
+  not. The interface records the channels marked for recording: with none marked a
+  record starts nothing, so the record key lacks a mark then (`lacks(..., marked)`). On
+  the example desk
   `transport.answered` stands in for the interface, so that the keys can be tried there.
+- **The record view.** A channel keeps the mark the recorder takes it by
+  (`Channel.record`). Like phantom power it is no part of a kept mix: `Mixer.press` with
+  `record` sets it for an input or an output and never for a playback channel, and
+  `Board.press` hands that key to `recorderkeys.py` (`mark`), which makes no step of the
+  history. `wire.py` writes the mark as `/input/<n>/record` and `/output/<n>/record` for
+  every channel of a strip, and `reports.py` takes it as every switch of a pair: either
+  channel's word is the strip's, and where the two differ at once the first one speaks.
+  The service's register table has no register for a mark (a desk declares none), so
+  the wire's test holds these paths on their own and `tests/backend_app.py` holds their
+  registers before the built backend. `Board.record_view` is an option beside the RMS
+  bars and the two rows (`switch_option("record-view")`, a line of the View menu, the
+  key in the recorder's heading, kept by `preferences.py`); while it is on,
+  `panels.strip_views` gives every input and output `record_shown`, and
+  `ui/strip.slint` draws a `REC` key under the strip's keys. That key costs a strip 27
+  px of height, which the playback row has no use for: `ui/app.slint` gives the rows of
+  inputs and outputs a preferred height that is higher by it, so the layout leaves the
+  three rows' faders one length.
 - **The recorder's files.** A medium may hold more than a thousand files, so their window
   (`ui/fileswindow.slint`) is handed only the lines that show: `recorderfiles.py` says
   which twelve those are (around the chosen file while the list follows it, from

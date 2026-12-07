@@ -78,6 +78,8 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, Sele
         self.history = History(clock)
         self.show_rms = True
         self.two_rows = False
+        #: Whether every input and output shows its REC key.
+        self.record_view = False
         self.view = "mixer"
         self.windows = []
         self.hold_seconds = HOLD_CHOICES[1]
@@ -194,8 +196,11 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, Sele
                    lambda: self.mixer.reset_knob(row, index, knob))
 
     def press(self, row: str, index: int, key: str) -> None:
-        self._step(self._label(row, index, key), None,
-                   lambda: self.mixer.press(row, index, key))
+        if key == "record":
+            self.mark(row, index)
+        else:
+            self._step(self._label(row, index, key), None,
+                       lambda: self.mixer.press(row, index, key))
 
     def _label(self, row: str, index: int, what: str) -> str:
         """A step's name: the channel and what was touched on it."""
@@ -405,6 +410,8 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, Sele
             self.show_rms = not self.show_rms
         elif option == "two-rows":
             self.two_rows = not self.two_rows
+        elif option == "record-view":
+            self.record_view = not self.record_view
         else:
             raise ValueError("no such option: %s" % option)
 

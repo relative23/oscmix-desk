@@ -53,6 +53,7 @@ export component AppWindow inherits Window {
     in property <int> hidden-count;
     in property <bool> show-rms: true;
     in property <bool> two-rows;
+    in property <bool> record-view;
     // The panels that stand open beside the strips of each row.
     in property <[SettingsData]> input-settings;
     in property <[SettingsData]> playback-settings;
@@ -188,12 +189,17 @@ export component AppWindow inherits Window {
                     // scrolls sideways.
                     property <length> fullest: min(root.share(first.lane, root.inputs-shown, false), min(root.two-rows ? 1000px : root.share(first.lane, root.playback-shown, true), root.share(first.lane, root.outputs-shown, true)));
                     property <length> strip-width: clamp(Math.floor(self.fullest / 1px) * 1px - 6px, 88px, 128px);
+                    // In the record view an input and an output have a line of
+                    // keys more than a playback channel: their rows are higher
+                    // by it, so the faders of all three rows stay one length.
+                    property <length> key-line: root.record-view ? 27px : 0px;
 
                     padding: 8px;
                     spacing: 6px;
                     horizontal-stretch: 1;
 
                     first := Row {
+                        preferred-height: 170px + rows.key-line;
                         title: "Inputs";
                         strip-width: rows.strip-width;
                         at <=> root.inputs-at;
@@ -213,6 +219,7 @@ export component AppWindow inherits Window {
                         settings-knobs: 2;
                     }
                     if !root.two-rows: second := Row {
+                        preferred-height: 170px;
                         title: "Playback";
                         strip-width: rows.strip-width;
                         at <=> root.playback-at;
@@ -232,6 +239,7 @@ export component AppWindow inherits Window {
                         effects-window-open: root.window-order.effects > 0;
                     }
                     third := Row {
+                        preferred-height: 170px + rows.key-line;
                         title: "Outputs";
                         strip-width: rows.strip-width;
                         at <=> root.outputs-at;
@@ -282,6 +290,7 @@ export component AppWindow inherits Window {
                     recorder: root.recorder;
                     transport: root.transport;
                     files-open: root.window-order.files > 0;
+                    record-view: root.record-view;
                 }
             }
             status := StatusBar {

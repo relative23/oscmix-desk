@@ -289,7 +289,8 @@ What to know before using it on a real interface:
   on the same interface keeps no note and puts nothing back.
 - The app keeps its preferences between two runs in
   `~/.config/oscmix-desk/app/preferences.json` (or under `XDG_CONFIG_HOME`): for itself the
-  peak hold, the RMS bars and whether the playback row is hidden; for each interface the
+  peak hold, the RMS bars, whether the playback row is hidden and the record view; for
+  each interface the
   output of the phones, the second pair of speakers, the inputs of the external input and
   of talkback, the external input's gain and talkback's dim. The file is written when one
   of them changes. The four switches are not kept and start off. One thing follows: a
@@ -318,11 +319,14 @@ What to know before using it on a real interface:
   interface and says so (`/durec/commands`): the backend of this tree does (patch 0022),
   the backend of 0.10.2 does not, so before that one those four stand dimmed. A record
   first sets the interface's clock to the computer's local time. The interface records
-  the channels marked for recording, and the app has no control for the marks yet: with
-  none marked a record starts nothing. A window lists the files of the medium (the key
-  `Files` in the recorder's heading, or the Device menu) with each file's length, sample
-  rate and channels, and says in what order the interface plays; a press on a line
-  chooses that file while the recorder stands still. The interface reports
+  the channels marked for recording. The record view (the key `Rec view` in the
+  recorder's heading, or the View menu) gives every input and output a `REC` key that
+  sets the mark, for both channels of a pair; a mark is no step of the history and no
+  part of a snapshot. With no channel marked a record starts nothing on the interface,
+  so the record key stands dimmed then and says so. A window lists the files of the
+  medium (the key `Files` in the recorder's heading, or the Device menu) with each file's
+  length, sample rate and channels, and says in what order the interface plays; a press
+  on a line chooses that file while the recorder stands still. The interface reports
   its recorder only when something changes; the backend of this tree tells an app that
   connects how the recorder stands (patch 0021). The backend of 0.10.2 does not: before it
   an app started after the last change reads `Not reported` until the recorder's state

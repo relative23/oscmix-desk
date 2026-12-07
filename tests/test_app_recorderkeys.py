@@ -1,6 +1,6 @@
 """The recorder's keys on the board and through the session: what a press
 says, asks or sends, what an answer does, and that a command goes out
-now or never."""
+now or never; and the marks the recorder takes its channels by."""
 
 from app_session import Scene, dump
 
@@ -15,6 +15,10 @@ STOPPED = {"/durec/commands": (1,), "/durec/status": (5, "Stopped"), "/durec/num
 NAMES = [("/durec/name", (0, "TAKE0001")), ("/durec/name", (1, "LIVE"))]
 PLAY = ("/durec/play", "", ())
 CHANGED = "The recorder changed meanwhile: nothing was asked of it"
+UNMARKED = "No channel is marked for recording: mark one in the record view"
+#: The first input is marked for the recorder.
+MARKED = {"/input/1/record": (1,)}
+RECORD = Order("/durec/record", "", (), "Asked the recorder to record")
 
 
 def before(*more):
@@ -212,22 +216,24 @@ def test_while_the_interface_is_read_or_held_by_the_desk_no_key_commands_it():
 
 
 def test_a_command_does_not_wait_for_an_interface_that_went_away():
-    scene = before()
+    scene = before(MARKED)
     scene.board.press_recorder("record")
+    assert scene.board.orders == [RECORD]
     scene.line.events.append(Event("absent", "the connection to the backend was lost"))
     scene.session.tick()
     scene.session.flush()
     assert (scene.line.written, scene.board.orders) == ([], [])
     # Nor is it sent when the interface is back and read.
-    scene.connect({**dump(), **STOPPED})
+    scene.connect({**dump(), **STOPPED, **MARKED})
     scene.session.flush()
     assert [path for path, _tags, _args in scene.line.written
             if path.startswith("/durec/")] == []
 
 
 def test_a_command_does_not_wait_for_a_desk_operation_to_end():
-    scene = before()
+    scene = before(MARKED)
     scene.board.press_recorder("record")
+    assert scene.board.orders == [RECORD]
     scene.line.events.append(Event("busy"))
     scene.session.tick()
     scene.session.flush()
@@ -235,6 +241,67 @@ def test_a_command_does_not_wait_for_a_desk_operation_to_end():
     scene.session.tick()
     scene.session.flush()
     assert (scene.line.written, scene.board.orders) == ([], [])
+
+
+def test_a_mark_goes_to_the_interface_for_every_channel_of_its_strip():
+    scene = before()
+    # The third input stands alone, the fourth output strip is the pair 7/8.
+    scene.board.press("input", 2, "record")
+    scene.board.press("output", 3, "record")
+    scene.session.flush()
+    assert scene.line.written == [
+        ("/input/3/record", "i", (1,)), ("/output/7/record", "i", (1,)),
+        ("/output/8/record", "i", (1,))]
+    # A mark is no step of the mix: there is nothing to undo.
+    assert scene.board.history.undo_label == ""
+    scene.settle()
+    scene.board.press("output", 3, "record")
+    scene.session.flush()
+    assert scene.line.written == [
+        ("/output/7/record", "i", (0,)), ("/output/8/record", "i", (0,))]
+
+
+def test_a_mark_the_interface_reports_is_the_strip_s_and_nothing_is_written_back():
+    scene = before()
+    assert scene.board.marked() is False
+    # The interface tells a pair's mark by its second channel alone.
+    scene.line.say({"/input/6/record": (1,)})
+    scene.session.tick()
+    assert scene.board.mixer.channel("input", 4).record is True
+    assert scene.board.marked() is True
+    scene.session.flush()
+    assert scene.line.written == []
+    scene.line.say({"/input/6/record": (0,)})
+    scene.session.tick()
+    assert (scene.board.marked(), scene.line.written) == (False, [])
+
+
+def test_a_record_starts_only_with_a_channel_marked_for_it():
+    scene = before()
+    scene.board.press_recorder("record")
+    scene.session.flush()
+    assert scene.board.message == UNMARKED
+    assert (scene.board.orders, scene.line.written) == ([], [])
+    assert panels.transport_view(scene.board)["can_record"] is False
+    scene.board.press("input", 0, "record")
+    assert panels.transport_view(scene.board)["can_record"] is True
+    scene.board.press_recorder("record")
+    scene.session.flush()
+    assert scene.line.written == [("/input/1/record", "i", (1,)), ("/durec/record", "", ())]
+    assert scene.board.message == "Asked the recorder to record"
+
+
+def test_the_example_desk_s_record_key_needs_a_mark_too():
+    board = demo.demo_board()
+    assert board.marked() is True
+    # The vocal is the one channel the example marks.
+    board.press("input", 0, "record")
+    assert panels.transport_view(board)["can_record"] is False
+    board.press_recorder("record")
+    assert (board.message, panels.recorder_view(board)["status"]) == (UNMARKED, "Stopped")
+    board.press("output", 2, "record")
+    board.press_recorder("record")
+    assert panels.recorder_view(board)["status"] == "Recording"
 
 
 def test_the_example_desk_s_recorder_answers_its_keys_itself():

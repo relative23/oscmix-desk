@@ -39,6 +39,10 @@ export struct StripData {
     solo: bool,
     phase: bool,
     has-phase: bool,
+    // The mark the recorder takes the channel by, and whether the record
+    // view shows its key.
+    record: bool,
+    record-shown: bool,
     selected: bool,
     // The keys at the strip's side that open its panels: whether the
     // channel has an equalizer and dynamics, what is on, what is open,
@@ -133,8 +137,9 @@ export component Strip inherits Rectangle {
     // knobs: the paddings, the plate, the keys, the level's field, the
     // gaps between them, and the row of panel keys on a strip that is not
     // wide; the knobs take their size, their caption and one more gap.
+    // In the record view the REC key takes a line of keys more.
     property <length> knob-size: root.tight ? 38px : 44px;
-    property <length> parts: 2 * (root.tight ? 5px : 6px) + 20px + 22px + 24px + 3 * 5px + (root.wide ? 0px : 26px);
+    property <length> parts: 2 * (root.tight ? 5px : 6px) + 20px + 22px + 24px + 3 * 5px + (root.wide ? 0px : 26px) + (root.data.record-shown ? 27px : 0px);
     property <bool> knobbed: self.height - self.parts - (self.knob-size + 18px) >= (root.wide ? 92px : 70px);
 
     // A right press anywhere on the strip asks for the channel's menu,
@@ -342,6 +347,15 @@ export component Strip inherits Rectangle {
                 pressed => { Desk.key-pressed(root.tray, root.index, "phase"); }
                 context(x, y) => { root.ask(x, y); }
             }
+        }
+
+        if root.data.record-shown: Key {
+            text: "REC";
+            name: root.data.name + " record";
+            on: root.data.record;
+            lit: Theme.bad;
+            pressed => { Desk.key-pressed(root.tray, root.index, "record"); }
+            context(x, y) => { root.ask(x, y); }
         }
 
         if !root.wide: SideKeys {

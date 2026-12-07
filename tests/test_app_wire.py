@@ -138,7 +138,8 @@ def test_a_channel_goes_out_in_the_interfaces_words(mixer):
     vocal = {path[len("/input/1/"):]: value for path, value in out.items()
              if path.startswith("/input/1/")}
     assert vocal == {
-        "mute": flag(False), "phase": flag(False), "fx": Value("f", (-18.0,)),
+        "mute": flag(False), "phase": flag(False), "record": flag(True),
+        "fx": Value("f", (-18.0,)),
         "msproc": flag(False), "name": Value("s", ("Vocal Mic",)), "gain": Value("f", (32.0,)),
         "48v": flag(True), "autoset": flag(True),
         "eq": flag(True),
@@ -376,9 +377,14 @@ def _extremes():
 
 
 def test_every_path_is_one_of_the_services_registers_with_its_type_and_inside_its_range():
-    seen = 0
+    seen, marks = 0, 0
     for mixer in _extremes():
         for path, value in wire.render(mixer).items():
+            if path.endswith("/record"):
+                # The one value the service has no register for: a desk declares no
+                # mark of the recorder. Its paths and words have a test of their own.
+                marks += 1
+                continue
             register = register_at(UCX2, path)
             assert register is not None, path
             # A list's choice is written as its number and reported with its word.
@@ -395,7 +401,28 @@ def test_every_path_is_one_of_the_services_registers_with_its_type_and_inside_it
             elif register.lo is not None and register.hi is not None:
                 assert register.lo <= value.args[0] <= register.hi, (path, value)
             seen += 1
-    assert seen == 3 * 2279
+    assert (seen, marks) == (3 * 2279, 3 * 40)
+
+
+def test_a_mark_of_the_recorder_goes_out_for_every_channel_of_an_input_and_an_output(mixer):
+    def marks():
+        return {path: value for path, value in wire.render(mixer).items()
+                if path.endswith("/record")}
+
+    # The example marks its vocal, the first input, and nothing else.
+    assert marks() == {
+        **{"/input/%d/record" % channel: flag(channel == 1) for channel in range(1, 21)},
+        **{"/output/%d/record" % channel: flag(False) for channel in range(1, 21)}}
+    # A pair's mark is both channels': the synth on 5/6, the phones on 7/8.
+    mixer.press("input", 4, "record")
+    mixer.press("output", 3, "record")
+    assert sorted(path for path, value in marks().items() if value == flag(True)) == [
+        "/input/1/record", "/input/5/record", "/input/6/record",
+        "/output/7/record", "/output/8/record"]
+    # The recorder takes no playback channel: a press there marks nothing.
+    mixer.press("playback", 0, "record")
+    assert mixer.channel("playback", 0).record is False
+    assert len(marks()) == 40
 
 
 def test_a_lists_words_are_the_interfaces_own():

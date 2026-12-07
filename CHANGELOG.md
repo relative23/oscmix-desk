@@ -83,7 +83,8 @@
   preferences hold how long a meter holds its peak (1, 2, 5 or 10 seconds), the RMS bars,
   and which output carries the phones. Started before an interface, the app keeps them
   between two runs (`~/.config/oscmix-desk/app/preferences.json`, or under `XDG_CONFIG_HOME`):
-  the meters' look and the hidden playback row for the app, and for each interface the
+  the meters' look, the hidden playback row and the record view for the app, and for each
+  interface the
   phones' output and what Speaker B, the external input and talkback are given. The four
   switches themselves start off.
 - The Room EQ window: the nine bands of an output's room correction, with the output
@@ -172,9 +173,9 @@
   Play, stop, record and delete need a backend that passes them on to the interface and
   says so at a refresh (`/durec/commands`). The backend of this tree does (patch 0022);
   before the backend of 0.10.2 the four stand dimmed and say so. The interface records
-  the channels marked for recording, for which the app has no control yet: with none
-  marked a record starts nothing. On the example desk the recorder answers the keys by
-  itself.
+  the channels marked for recording (the record view below): with none marked a record
+  starts nothing on the interface, so the record key stands dimmed then and says so. On
+  the example desk the recorder answers the keys by itself.
 - A window lists the files on the recorder's medium, opened by the key `Files` in the
   recorder's heading or from the Device menu: a line a file with its number, its name,
   its length, sample rate and channels, the chosen one marked by a lamp. A press on a
@@ -185,6 +186,15 @@
   file before or after is asked for. Under the list the window says the play mode and
   the file that comes next, as the interface reports them. Without a medium the list
   says so.
+- The record view, switched by the key `Rec view` in the recorder's heading or by a line
+  of the View menu: every input and output has a `REC` key under its mute, solo and phase
+  keys, red while the channel is marked for the interface's recorder
+  (`/input/<n>/record`, `/output/<n>/record`; the key of a pair marks both channels).
+  A mark is no step of the history and no part of a snapshot; a mark the interface
+  reports is shown, and nothing is written at a connection. In the record view the rows
+  of inputs and outputs are a line of keys higher than the playback row, so the faders
+  of all three rows keep one length and their way in the smallest window. The app keeps
+  the view between two runs.
 
 ### Fixed
 

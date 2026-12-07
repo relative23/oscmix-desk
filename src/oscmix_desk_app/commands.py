@@ -176,6 +176,7 @@ class Commands:
             "toggle-view": lambda _: board.show("mixer" if board.view == "matrix" else "matrix"),
             "rows": lambda rows: self._option("two-rows", board.two_rows, rows == 2),
             "meters": lambda rms: self._option("rms", board.show_rms, rms == 1),
+            "record-view": lambda _: board.switch_option("record-view"),
             "full-screen": lambda _: setattr(self, "full_screen", not self.full_screen),
             "clear-solo": lambda _: board.clear_solo(),
             "snapshot": board.press_snapshot,
@@ -270,6 +271,8 @@ class Commands:
             _plain("heading", "Meters"),
             _item("Peak and RMS", "meters", 1, checked=board.show_rms),
             _item("Peak only", "meters", 0, checked=not board.show_rms),
+            _plain("separator"),
+            _item("Record view", "record-view", checked=board.record_view),
             _plain("separator"),
             _item("Full screen", "full-screen", checked=self.full_screen),
         ]

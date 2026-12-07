@@ -139,7 +139,7 @@ def test_the_strips_show_a_reported_send_to_the_output_the_mix_is_made_for(mixer
 UNPLACED = [
     # Nothing the app keeps.
     ("/clock/samplerate", (48000,)), ("/hardware/dspload", (12,)), ("/input/1/level", (0.0,)),
-    ("/input/1/stereo", (1,)), ("/input/1/record", (1,)), ("/output/1/playchan", (3,)),
+    ("/input/1/stereo", (1,)), ("/playback/1/record", (1,)), ("/output/1/playchan", (3,)),
     ("/input/1/name", ("Kick",)), ("/output/1/loopback", (1,)), ("/unknown", (1,)),
     ("/", (1,)), ("", (1,)), ("/reverb/unknown", (1,)), ("/controlroom/unknown", (1,)),
     ("/input/1/eq/band1", (1,)), ("/input/1/eq/bandxgain", (1.0,)),
@@ -160,7 +160,8 @@ UNPLACED = [
     ("/mix/1/input/1", (0.0,)), ("/mix/1/input", (0.0, 0)),
     # A value that is none of the path's.
     ("/output/1/volume", ()), ("/output/1/volume", ("loud",)), ("/output/1/pan", (0.5,)),
-    ("/output/3/mute", ("on",)), ("/reverb/type", (99, "?")), ("/reverb/type", ("Attack",)),
+    ("/output/3/mute", ("on",)), ("/input/3/record", ("on",)), ("/output/3/record", (1.0,)),
+    ("/reverb/type", (99, "?")), ("/reverb/type", ("Attack",)),
     ("/echo/highcut", (6, "?")), ("/input/3/reflevel", (2, "?")),
     ("/input/2/eq/band1type", (4, "?")), ("/controlroom/mainout", (10, "?")),
     ("/mix/1/input/1", ("x", 0)), ("/mix/1/input/1", (0.0, 0.5)),
@@ -224,6 +225,27 @@ def test_a_desk_is_built_from_everything_an_interface_has_said():
     assert (mixer.main_out().name, mixer.room.dimreduction) == ("Analog 1/2", -20.0)
     # Nothing is switched that the interface does not have.
     assert (mixer.room.speakerb, mixer.room.phones, mixer.room.talksource) == (False, None, None)
+
+
+def test_a_mark_of_the_recorder_is_taken_for_an_input_and_an_output(mixer):
+    marked = [(channel.row, channel.name) for channel in mixer.channels() if channel.record]
+    assert marked == [("input", "Vocal Mic")]
+    assert reports.absorb(mixer, "/input/1/record", (0,)) is True
+    # Either channel of a pair says the strip's mark: the synth on 5/6,
+    # the phones on 7/8.
+    assert reports.absorb(mixer, "/input/6/record", (1,)) is True
+    assert reports.absorb(mixer, "/output/7/record", (1,)) is True
+    assert [(channel.row, channel.name) for channel in mixer.channels() if channel.record] == [
+        ("input", "Synth"), ("output", "Phones")]
+    assert reports.absorb(mixer, "/input/5/record", (0,)) is True
+    assert mixer.channel("input", 4).record is False
+    # A mark is no part of the mix as it is kept.
+    assert reports.absorb(mixer, "/output/8/record", (0,)) is True
+    built = reports.desk({"/input/3/record": (1,), "/output/20/record": (1,),
+                          "/input/5/record": (0,), "/input/6/record": (1,)})
+    # Where a pair's channels differ at once, the first one speaks.
+    assert [(channel.row, channel.first) for channel in built.channels() if channel.record] == [
+        ("input", 3), ("output", 19)]
 
 
 def test_where_the_two_channels_of_a_pair_differ_the_first_one_speaks():

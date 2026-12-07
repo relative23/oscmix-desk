@@ -14,7 +14,7 @@ from oscmix_desk_app.preferences import Preferences, location, place
 from oscmix_desk_app.reports import desk
 
 OTHER = "Fireface UCX II (87654321)"
-LOOK = {"show_rms": True, "two_rows": False, "hold_seconds": 2.0}
+LOOK = {"show_rms": True, "two_rows": False, "record_view": False, "hold_seconds": 2.0}
 #: Phones on 7/8, the second speakers on 3/4, SPDIF as the external
 #: input, the second microphone for talkback.
 ROOM = {"phones": 7, "speakerbout": 3, "extsource": 9, "talksource": 2,
@@ -64,7 +64,8 @@ def test_nothing_is_written_until_something_is_set_and_then_what_was_set(path):
     # The look was set; the interface's places stand beside it as they are.
     assert json.loads(path.read_text()) == {
         "version": 1,
-        "view": {"show_rms": False, "two_rows": False, "hold_seconds": 10.0},
+        "view": {"show_rms": False, "two_rows": False, "record_view": False,
+                 "hold_seconds": 10.0},
         "interfaces": {NAME: {"phones": None, "speakerbout": None, "extsource": None,
                               "talksource": None, "extgain": 0.0, "talkdim": 0.0}}}
     shown.pick_phones(3)
@@ -83,11 +84,14 @@ def test_nothing_is_written_until_something_is_set_and_then_what_was_set(path):
 
 
 def test_a_later_run_gets_back_what_was_kept(path):
-    written(path, {"show_rms": False, "two_rows": True, "hold_seconds": 5.0}, {NAME: ROOM})
+    written(path, {"show_rms": False, "two_rows": True, "record_view": True,
+                   "hold_seconds": 5.0}, {NAME: ROOM})
     kept, shown = Preferences(path), board()
     assert (shown.show_rms, shown.two_rows, shown.hold_seconds) == (True, False, 2.0)
+    assert shown.record_view is False
     kept.apply_view(shown)
     assert (shown.show_rms, shown.two_rows, shown.hold_seconds) == (False, True, 5.0)
+    assert shown.record_view is True
     assert places(shown.mixer) == (None, None, None, None, 0.0, 0.0)
     kept.apply_room(shown.mixer, NAME)
     assert places(shown.mixer) == (3, 1, 6, 1, -6.0, -20.0)

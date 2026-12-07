@@ -261,6 +261,42 @@ def test_the_options_switch_the_rms_bars_and_the_playback_row(board):
         board.switch_option("loud")
 
 
+def test_the_record_view_gives_every_input_and_output_its_rec_key(board):
+    def keys(row):
+        return [(view["record_shown"], view["record"]) for view in panels.strip_views(board, row)]
+
+    board.press("input", 1, "record")
+    assert (keys("input"), keys("playback"), keys("output")) == (
+        [(False, False), (False, True)], [(False, False)], [(False, False), (False, False)])
+    board.switch_option("record-view")
+    assert board.record_view is True
+    assert (keys("input"), keys("playback"), keys("output")) == (
+        [(True, False), (True, True)], [(False, False)], [(True, False), (True, False)])
+    board.switch_option("record-view")
+    assert board.record_view is False
+
+
+def test_a_mark_of_the_recorder_is_no_step_to_take_back(board):
+    board.step_fader("output", 0, 1)
+    board.press("input", 0, "record")
+    board.press("output", 1, "record")
+    assert board.marked() is True
+    assert board.history.undo_label == "Monitors volume"
+    board.undo()
+    # The fader went back, the marks stayed; and no snapshot moves them.
+    assert board.mixer.channel("output", 0).level == -12.0
+    assert (board.mixer.channel("input", 0).record, board.mixer.channel("output", 1).record) == (
+        True, True)
+    assert board.history.undo_label == ""
+    board.store_mode()
+    board.press_snapshot(3)
+    board.press("input", 0, "record")
+    board.press("output", 1, "record")
+    assert board.marked() is False
+    board.press_snapshot(3)
+    assert board.marked() is False
+
+
 def test_the_toolbar_says_what_undo_and_redo_would_do(board):
     assert panels.toolbar_view(board) == {
         "can_undo": False, "undo_text": "Nothing to undo", "can_redo": False,

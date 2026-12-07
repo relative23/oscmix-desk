@@ -24,6 +24,8 @@ STOPPED = [("/durec/status", "is", (5, "Stopped")), ("/durec/numfiles", "i", (2,
            ("/durec/file", "i", (1,)), ("/durec/name", "is", (0, "TAKE0001")),
            ("/durec/name", "is", (1, "LIVE"))]
 COMMANDS = ("/durec/commands", "i", (1,))
+#: The first input is marked for the recorder.
+MARKED = ("/input/1/record", "i", (1,))
 
 
 @pytest.fixture
@@ -200,7 +202,7 @@ def backend(*more):
 
 
 def test_the_keys_write_the_recorder_s_commands_to_the_interface():
-    desk = backend(COMMANDS)
+    desk = backend(COMMANDS, MARKED)
     try:
         with live(desk.path, os.getpid()) as window:
             reads(window, "Recorder state", "Stopped")

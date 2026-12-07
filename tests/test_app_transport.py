@@ -69,6 +69,26 @@ def test_where_nothing_can_be_asked_of_the_interface_every_key_says_why():
     assert lacking({}, "No interface") == dict.fromkeys(transport.KEYS, "No interface")
 
 
+def test_a_record_needs_a_channel_that_is_marked_for_it():
+    # The interface starts nothing where no channel is marked.
+    unmarked = "No channel is marked for recording: mark one in the record view"
+    assert {key: transport.lacks(medium(5), key, marked=False) for key in transport.KEYS} == {
+        "previous": "", "stop": "The recorder stands still", "play": "", "record": unmarked,
+        "next": "", "delete": ""}
+    assert transport.lacks(medium(5, files=0, chosen=None), "record", marked=False) == unmarked
+    # What stands in the key's way before that is said first.
+    assert transport.lacks(medium(6), "record", marked=False) == "The recorder is recording"
+    assert transport.lacks(medium(10), "record", marked=False) == FIRST
+    assert transport.lacks(medium(0), "record", marked=False) == (
+        "The recorder has no medium ready: No Media")
+    assert transport.lacks(medium(5, commands=None), "record", marked=False) == OLD
+    assert transport.lacks(medium(5), "record", "No interface", False) == "No interface"
+    assert transport.view(medium(5), marked=False) == {
+        "can_previous": True, "can_stop": False, "can_play": True, "can_record": False,
+        "can_next": True, "can_delete": True, "pauses": False, "question": "", "answer": "",
+        "answer_name": ""}
+
+
 @pytest.mark.parametrize("commands", [None, 0, 2, "1"])
 def test_a_backend_that_does_not_say_it_commands_takes_only_the_choice_of_a_file(commands):
     assert lacking(medium(5, commands=commands)) == {

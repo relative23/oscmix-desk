@@ -33,6 +33,9 @@ def strip_views(board: Board, row: str) -> list[dict[str, object]]:
         view.update(side)
         view["role"] = quickviews.role(board, channel)
         view["role_silent"] = quickviews.role_silent(board, channel)
+        # The record view gives every input and output its REC key.
+        view["record"] = channel.record
+        view["record_shown"] = board.record_view and row != "playback"
         views.append(view)
         slot += 0 if hidden else 1
     return views
@@ -109,4 +112,5 @@ def recorder_view(board: Board) -> dict[str, str | float | bool]:
 def transport_view(board: Board) -> dict[str, str | bool]:
     """The recorder's keys: which of them can do something now, and the
     question that waits for its answer."""
-    return transport.view(board.recorder, board.recorder_line(), board.recorder_asked())
+    return transport.view(board.recorder, board.recorder_line(), board.recorder_asked(),
+                          board.marked())

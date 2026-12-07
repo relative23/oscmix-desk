@@ -194,6 +194,8 @@ def _channel(strip: Channel, what: list[str], args: Args, second: bool) -> bool:
         return _take(strip, head, "on", value)
     elif strip.row == "playback":
         return False
+    elif head == "record":
+        strip.record = bool(_whole(value))
     elif head == "fx":
         return _setting(strip, fx=_heard(value))
     elif head == "reflevel":

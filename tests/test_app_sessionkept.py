@@ -42,7 +42,7 @@ def test_the_look_is_kept_with_no_interface_and_the_places_only_of_one_that_was_
     scene.board.pick_phones(3)
     scene.session.flush()
     assert said(path) == {"version": 1, "interfaces": {}, "view": {
-        "show_rms": True, "two_rows": True, "hold_seconds": 2.0}}
+        "show_rms": True, "two_rows": True, "record_view": False, "hold_seconds": 2.0}}
     # The same holds while the interface is being read.
     scene.line.events.append(Event("connected", NAME))
     scene.session.tick()

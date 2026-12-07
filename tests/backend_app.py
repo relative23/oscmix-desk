@@ -2,8 +2,8 @@
 using simulated MIDI only: a hand on a control ends as a register on the
 MIDI side, a register the interface reports moves the control, a desk
 operation makes the window wait, an app that connects later reads the
-recorder the interface reported before, and the recorder's keys end as its
-command words.
+recorder the interface reported before, a strip's REC key ends as the mark
+of its channels, and the recorder's keys end as its command words.
 
 Run after building the versioned backend patches:
   OSCMIX_CONTROL_BINARY=/absolute/path/oscmix python -m pytest tests/backend_app.py
@@ -28,6 +28,7 @@ MINUS = "\u2212"
 #: and of the second input's mute.
 VOLUME_1, VOLUME_2, VOLUME_3, MUTE_2 = 0x500, 0x540, 0x580, 0x40
 BUSY = "Fireface UCX II: a desk operation is setting it, changes wait"
+UNMARKED = "No channel is marked for recording: mark one in the record view"
 #: The recorder's registers: its state, the time, the load of its USB connection, the
 #: medium's whole and free space, the length of the file list, the chosen file, and the
 #: description of one file (its place, four words of name, rate and channels, seconds).
@@ -38,6 +39,10 @@ REFRESH = [(0x3E04, 0x67CD)]
 #: Where the recorder's commands go: its clock (hour and minute, then the date), the
 #: commands, the delete of a file and the choice of one.
 CLOCK, DATE, COMMAND, DELETE, CHOICE = 0x3E08, 0x3E09, 0x3E9A, 0x3E9B, 0x3E9C
+#: The marks the recorder takes its channels by: of the inputs 19 and 20 (the pair ADAT
+#: 7/8, as measured on a UCX II) and of the outputs 3 and 4.
+MARK_IN_19, MARK_IN_20, MARK_OUT_3, MARK_OUT_4 = 0x0483, 0x04C3, 0x0585, 0x05C5
+RECORD_VIEW = "Record view: a REC key on every input and output"
 
 
 @pytest.fixture(scope="module")
@@ -207,6 +212,16 @@ def test_the_recorder_s_keys_end_as_its_command_words(spoken):
     with live(spoken.path, spoken.child.pid) as window:
         wait_for(lambda: window.named("Interface").value == "Fireface UCX II", timeout=10)
         assert reads(window, "Recorder state", "Stopped")
+        # The interface records the channels that are marked, and the record key waits
+        # for one: a strip's REC key ends as the mark of both channels of its pair.
+        window.click(window.named("Record"))
+        assert reads(window, "Status message", UNMARKED)
+        window.click(window.named(RECORD_VIEW))
+        window.click(window.in_row("Inputs", "ADAT 7/8 record"))
+        wait_for(lambda: (words(spoken, MARK_IN_19), words(spoken, MARK_IN_20)) == ([1], [1]))
+        window.click(window.in_row("Outputs", "Analog 3/4 record"))
+        wait_for(lambda: (words(spoken, MARK_OUT_3), words(spoken, MARK_OUT_4)) == ([1], [1]))
+        assert words(spoken, COMMAND) == []
         # Record: the host's time and date first, then the word.
         before = time.time()
         window.click(window.named("Record"))
@@ -241,6 +256,11 @@ def test_the_recorder_s_keys_end_as_its_command_words(spoken):
         assert window.has("Delete TAKE0001.wav from the medium?")
         window.click(window.named("Delete the file"))
         wait_for(lambda: words(spoken, DELETE) == [0x8000])
-    # Nothing else was written: one refresh, one clock, the six words.
+        # The same key takes a mark back.
+        window.click(window.in_row("Outputs", "Analog 3/4 record"))
+        wait_for(lambda: (words(spoken, MARK_OUT_3), words(spoken, MARK_OUT_4)) == (
+            [1, 0], [1, 0]))
+    # Nothing else was written: one refresh, the marks, one clock, the six words.
     assert [register for register, _ in spoken.registers()] == [
-        0x3E04, CLOCK, DATE, COMMAND, COMMAND, CHOICE, COMMAND, COMMAND, DELETE]
+        0x3E04, MARK_IN_19, MARK_IN_20, MARK_OUT_3, MARK_OUT_4, CLOCK, DATE, COMMAND, COMMAND,
+        CHOICE, COMMAND, COMMAND, DELETE, MARK_OUT_3, MARK_OUT_4]

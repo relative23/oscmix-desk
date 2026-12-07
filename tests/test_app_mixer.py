@@ -110,6 +110,21 @@ def test_a_key_switches_its_state_and_an_unknown_key_is_refused(mixer):
         mixer.press("input", 0, "level")
 
 
+def test_a_mark_of_the_recorder_is_set_by_its_key_and_is_no_part_of_a_kept_mix(mixer):
+    kept = mixer.state()
+    assert mixer.press("input", 0, "record").record is True
+    assert mixer.press("output", 0, "record").record is True
+    # A kept mix says nothing of the marks, and one put back leaves them.
+    assert mixer.state() == kept
+    mixer.press("input", 0, "mute")
+    mixer.restore(kept)
+    assert (mixer.channel("input", 0).mute, mixer.channel("input", 0).record) == (False, True)
+    assert mixer.press("input", 0, "record").record is False
+    assert mixer.channel("output", 0).record is True
+    # The recorder takes no playback channel.
+    assert mixer.press("playback", 0, "record").record is False
+
+
 def test_selecting_a_strip_remembers_it_and_a_missing_strip_is_refused(mixer):
     mixer.select("output", 0)
     assert mixer.selected == ("output", 0)

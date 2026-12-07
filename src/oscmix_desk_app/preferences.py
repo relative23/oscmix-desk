@@ -37,7 +37,7 @@ PLACES = {"phones": "output", "speakerbout": "output", "extsource": "input",
 #: The settings kept beside them.
 LEVELS = ("extgain", "talkdim")
 #: What the window shows, by the board's own names.
-SWITCHES = ("show_rms", "two_rows")
+SWITCHES = ("show_rms", "two_rows", "record_view")
 
 
 def location(environment: Mapping[str, str]) -> Path:
@@ -51,7 +51,7 @@ def location(environment: Mapping[str, str]) -> Path:
 def view(board: Board) -> dict[str, object]:
     """How the window shows the desk now."""
     return {"show_rms": board.show_rms, "two_rows": board.two_rows,
-            "hold_seconds": board.hold_seconds}
+            "record_view": board.record_view, "hold_seconds": board.hold_seconds}
 
 
 def show(board: Board, said: object) -> None:

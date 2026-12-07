@@ -103,10 +103,12 @@ def _output(index: int, name: str, kind: str, level: float) -> Channel:
 
 def _dress(channels: list[Channel]) -> None:
     """What the example has set on a few channels: a vocal with low cut,
-    equalizer and compressor, a guitar with an equalizer, monitors with a
-    room correction and phones with a crossfeed."""
+    equalizer and compressor that is marked for the recorder, a guitar
+    with an equalizer, monitors with a room correction and phones with a
+    crossfeed."""
     vocal, guitar, synth = channels[0], channels[2], channels[4]
     vocal.phantom = True
+    vocal.record = True
     vocal.settings = replace(vocal.settings, autoset=True, fx=-18.0)
     vocal.eq = Eq(True, (Band(curves.LOW_SHELF, 120, -2.5), Band(curves.PEAK, 2800, 3.0, 1.4),
                          Band(curves.HIGH_SHELF, 9500, 2.0)))

@@ -299,6 +299,7 @@ class MixerWindow:
             "hidden_count": len(board.hidden),
             "show_rms": board.show_rms,
             "two_rows": board.two_rows,
+            "record_view": board.record_view,
         }
         for name, value in shown.items():
             setattr(window, name, value)

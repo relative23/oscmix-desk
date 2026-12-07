@@ -75,7 +75,8 @@ def test_the_menu_bar_has_seven_menus_with_their_lines(app):
         "Reset channel", "Rename channel\u2026", "separator", "Preferences\u2026"]
     assert labels(app, "View") == [
         "Mixer", "Matrix", "separator", "Three rows", "Two rows (hide playback)", "separator",
-        "heading", "Peak and RMS", "Peak only", "separator", "Full screen"]
+        "heading", "Peak and RMS", "Peak only", "separator", "Record view", "separator",
+        "Full screen"]
     assert labels(app, "Mixer")[:4] == ["Clear solo", "separator", "heading", "Tracking"]
     assert labels(app, "Mixer")[-3:] == ["separator", "Effects\u2026", "Room EQ\u2026"]
     assert len(labels(app, "Mixer")) == 25
@@ -112,13 +113,14 @@ def test_a_line_shows_its_key_and_waits_while_it_cannot_be_done(app):
 def test_a_menu_tells_where_its_lines_stand_and_where_the_arrow_keys_go(app):
     view = menu(app, "View")
     assert [item["top"] for item in view["items"]] == [5, 31, 57, 66, 92, 118, 127, 149, 175, 201,
-                                                       210]
-    assert view["height"] == 241
-    assert (view["first"], view["last"]) == (0, 10)
+                                                       210, 236, 245]
+    assert view["height"] == 276
+    assert (view["first"], view["last"]) == (0, 12)
     # From the last line of a group the keys go on past the separator
     # and the heading, and round from the last line to the first.
-    assert [item["next"] for item in view["items"]] == [1, 3, 3, 4, 7, 7, 7, 8, 10, 10, 0]
-    assert [item["previous"] for item in view["items"]] == [10, 0, 1, 1, 3, 4, 4, 4, 7, 8, 8]
+    assert [item["next"] for item in view["items"]] == [1, 3, 3, 4, 7, 7, 7, 8, 10, 10, 12, 12, 0]
+    assert [item["previous"] for item in view["items"]] == [12, 0, 1, 1, 3, 4, 4, 4, 7, 8, 8, 10,
+                                                            10]
     file = menu(app, "File")
     assert (file["first"], file["last"]) == (2, 2)
     assert [item["next"] for item in file["items"]] == [2, 2, 2]
@@ -176,6 +178,11 @@ def test_the_view_menu_sets_the_rows_the_meters_and_the_full_screen(app):
             line(app, "View", "Peak and RMS")["checked"]) == (True, False)
     app.run("meters", 1)
     assert app.board.show_rms is True
+    assert (app.board.record_view, line(app, "View", "Record view")["checked"]) == (False, False)
+    app.run("record-view")
+    assert (app.board.record_view, line(app, "View", "Record view")["checked"]) == (True, True)
+    app.run("record-view")
+    assert app.board.record_view is False
     assert app.full_screen is False
     assert app.press(F11, False, False) is True
     assert (app.full_screen, line(app, "View", "Full screen")["checked"]) == (True, True)

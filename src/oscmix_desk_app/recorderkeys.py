@@ -1,5 +1,5 @@
 """What a hand asks of the recorder: the board's part for the recorder's
-keys and for the list of its files."""
+keys, for the list of its files and for the marks it records by."""
 
 from . import recorderfiles, transport
 from .boardparts import Part
@@ -28,13 +28,26 @@ class RecorderRequests(Part):
         return "No interface to command" if self.presence == "absent" else (
             "The interface is not ready yet")
 
+    def marked(self) -> bool:
+        """Whether a channel is marked for the recorder."""
+        return any(channel.record for channel in self.mixer.channels())
+
+    def mark(self, row: str, index: int) -> None:
+        """A strip's REC key: mark the channel for the recorder, or take
+        the mark back. A mark is no step of the history and no part of a
+        kept mix: what is recorded does not follow an undo or a snapshot."""
+        self.mixer.press(row, index, "record")
+
+    def _lacks(self, key: str) -> str:
+        return transport.lacks(self.recorder, key, self.recorder_line(), self.marked())
+
     def recorder_asked(self) -> str:
         """The key whose question still stands: what it asks about is as
         it was when the key was pressed."""
         if self.asking is None:
             return ""
         key, order = self.asking
-        stands = (not transport.lacks(self.recorder, key, self.recorder_line())
+        stands = (not self._lacks(key)
                   and transport.question(self.recorder, key)[0] != ""
                   and transport.order(self.recorder, key) == order)
         return key if stands else ""
@@ -43,7 +56,7 @@ class RecorderRequests(Part):
         """A key of the recorder: it says what it lacks, asks first where
         a recording would end or a file be lost, or sends its command."""
         self.asking = None
-        lacks = transport.lacks(self.recorder, key, self.recorder_line())
+        lacks = self._lacks(key)
         if lacks:
             self.say(lacks)
         elif transport.question(self.recorder, key)[0]:
@@ -64,8 +77,7 @@ class RecorderRequests(Part):
         if stands:
             self._command(asked[1])
         else:
-            self.say(transport.lacks(self.recorder, asked[0], self.recorder_line())
-                     or transport.CHANGED)
+            self.say(self._lacks(asked[0]) or transport.CHANGED)
 
     def choose_file(self, place: int) -> None:
         """A press on a file of the list: ask the recorder for it, or say

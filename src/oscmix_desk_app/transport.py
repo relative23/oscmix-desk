@@ -3,7 +3,9 @@
 The interface plays, stops, records and deletes on a command, and takes
 the choice of a file. A command is no value of the mix: nothing of it is
 kept or taken back, and how the recorder stands afterwards is what the
-interface says. A key that can do nothing now says what it lacks.
+interface says. A key that can do nothing now says what it lacks. The
+interface records the channels that are marked for it: with none marked
+a record starts nothing, so the record key lacks a mark then.
 Ending a recording and deleting a file are asked about first, as
 TotalMix FX asks.
 """
@@ -23,6 +25,7 @@ COMMANDS = "/durec/commands"
 UNREPORTED = "The interface has not reported its recorder"
 OLD_BACKEND = "The running backend cannot command the recorder"
 STOP_FIRST = "Stop the recorder first"
+NO_MARK = "No channel is marked for recording: mark one in the record view"
 CHANGED = "The recorder changed meanwhile: nothing was asked of it"
 
 
@@ -50,7 +53,7 @@ def _other(known: Mapping[str, Args], key: str) -> int:
     return (chosen + (1 if key == "next" else -1)) % count
 
 
-def _lacks_of_state(known: Mapping[str, Args], key: str) -> str:
+def _lacks_of_state(known: Mapping[str, Args], key: str, marked: bool) -> str:
     state, count = whole(known, "/durec/status"), whole(known, "/durec/numfiles")
     if key == "stop":
         return "The recorder stands still" if state == STOPPED else ""
@@ -66,7 +69,7 @@ def _lacks_of_state(known: Mapping[str, Args], key: str) -> str:
         return "" if _chosen(known) is not None else "No file is chosen"
     if key in ("previous", "next"):
         return "" if (count or 0) >= 2 else "No other file to choose"
-    return ""
+    return "" if marked else NO_MARK
 
 
 def _unready(known: Mapping[str, Args], line: str) -> str:
@@ -81,17 +84,18 @@ def _unready(known: Mapping[str, Args], line: str) -> str:
     return ""
 
 
-def lacks(known: Mapping[str, Args], key: str, line: str = "") -> str:
+def lacks(known: Mapping[str, Args], key: str, line: str = "", marked: bool = True) -> str:
     """What a key lacks before it can do anything, as a sentence; nothing
     where it can. ``line`` is why nothing can be asked of the interface
-    at all. The choice of a file is taken by every backend, the four
-    commands only by one that says so."""
+    at all, ``marked`` whether a channel is marked for recording. The
+    choice of a file is taken by every backend, the four commands only
+    by one that says so."""
     unready = _unready(known, line)
     if unready:
         return unready
     if key not in ("previous", "next") and whole(known, COMMANDS) != 1:
         return OLD_BACKEND
-    return _lacks_of_state(known, key)
+    return _lacks_of_state(known, key, marked)
 
 
 def question(known: Mapping[str, Args], key: str) -> tuple[str, str, str]:
@@ -181,13 +185,13 @@ def answered(known: Mapping[str, Args], asked: Order) -> dict[str, Args]:
     return said
 
 
-def view(known: Mapping[str, Args], line: str = "",
-         asking: str = "") -> dict[str, str | bool]:
+def view(known: Mapping[str, Args], line: str = "", asking: str = "",
+         marked: bool = True) -> dict[str, str | bool]:
     """What the window shows of the keys: which of them can do something,
     whether the play key pauses, and the question that waits with its
     answer."""
     shown: dict[str, str | bool] = {
-        "can_%s" % key: not lacks(known, key, line) for key in KEYS}
+        "can_%s" % key: not lacks(known, key, line, marked) for key in KEYS}
     asked, answer, name = question(known, asking) if asking else ("", "", "")
     shown.update(pauses=whole(known, "/durec/status") == PLAYING,
                  question=asked, answer=answer, answer_name=name)
