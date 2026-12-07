@@ -24,6 +24,7 @@ from .boardparts import (
 )
 from .history import History
 from .mixer import KEYS, Channel, Mixer, State
+from .recorderkeys import RecorderRequests
 from .values import SILENT
 
 GROUP_KINDS = ("mute", "solo", "fader")
@@ -64,7 +65,8 @@ class Groups:
         return found
 
 
-class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, WindowRequests):
+class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, SelectedRequests,
+            WindowRequests):
     """The mixer with its history, groups, snapshots, layouts and options.
 
     What a hand asks of the effects, the control room, the matrix and the
@@ -97,6 +99,10 @@ class Board(EffectRequests, RoomRequests, MatrixRequests, SelectedRequests, Wind
         #: What the interface says of its recorder, by path, a file's
         #: description by path and place (``recorder.place``).
         self.recorder: dict[str, tuple[float | int | str, ...]] = {}
+        #: The recorder's key that waits for an answer, and its commands
+        #: that wait to go out (``recorderkeys``).
+        self.asking = None
+        self.orders = []
         self.load(mixer)
 
     def load(self, mixer: Mixer) -> None:

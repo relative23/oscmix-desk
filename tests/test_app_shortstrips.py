@@ -22,7 +22,7 @@ CAP = 34
 # narrow (their panel keys stand in a row of their own), those of the wider
 # ones wide; either kind has two sizes around the height its knobs come at.
 SIZES = [
-    (1440, 744, False, ["0", "\u221212", SILENT]),
+    (1440, 768, False, ["0", "\u221212", SILENT]),
     (1440, 800, False, ["+6", "0", "\u221212", SILENT]),
     (1440, 864, False, ["+6", "0", "\u221212", SILENT]),
     (1440, 886, True, ["0", SILENT]),

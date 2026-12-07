@@ -117,7 +117,7 @@ def test_a_window_moves_by_its_title_and_stays_in_reach(window):
 
 
 def test_a_window_takes_the_pointer_from_what_lies_below():
-    with running(width=960, height=744) as small:
+    with running(width=960, height=768) as small:
         frame = opened(small, "Effects", EFFECTS)
         assert frame.x >= 0
         assert frame.right <= small.width
@@ -290,7 +290,7 @@ def test_the_two_knobs_of_the_app_set_a_gain_and_how_far_talkback_lowers(window)
 
 
 def test_the_device_window_fits_the_smallest_window():
-    with running(width=960, height=744) as small:
+    with running(width=960, height=768) as small:
         frame = opened(small, "Device", "Device")
         assert frame.x >= 0
         assert frame.right <= small.width

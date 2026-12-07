@@ -155,10 +155,24 @@
   (DURec). Its state with a lamp (red while it records, green while it plays, amber
   while it is paused), the time, a bar for the position in the file that plays, the
   chosen file with its length, sample rate and channels, the medium's free and whole
-  space, and the load of its USB connection or, once there are some, its errors. Nothing
-  there is a control. Without a medium only the state is said. Before the interface has
-  said a state the section reads `Not reported`. Before the backend of 0.10.2, which lacks
-  patch 0021, that is so for an app started after the recorder last changed.
+  space, and the load of its USB connection or, once there are some, its errors. Without
+  a medium only the state is said. Before the interface has said a state the section
+  reads `Not reported`. Before the backend of 0.10.2, which lacks patch 0021, that is so
+  for an app started after the recorder last changed.
+- Six keys stand under what the recorder says: the file before and the file after, stop,
+  play or pause, record and delete. The keys of play and record are lit while the
+  recorder plays, is paused or records. A key that can do nothing now stands dimmed and
+  says in the status bar what it lacks (no medium, a recording to stop first, no other
+  file). Ending a recording and deleting a file are asked about first, in the room of
+  the state and the keys, and the command goes out only while it is still the one that
+  was asked about. A command is no step of the history: the interface cannot take one
+  back, and what the section shows afterwards is what the interface reports. A command
+  goes out at once or not at all: it does not wait for an interface that is gone, being
+  read or held by a desk operation. The choice of a file is taken by every backend.
+  Play, stop, record and delete need a backend that passes them on to the interface and
+  says so at a refresh (`/durec/commands`). The backend of this tree does not yet: before
+  it the four stand dimmed and say so. On the example desk the recorder answers the keys
+  by itself.
 
 ### Fixed
 
@@ -178,8 +192,8 @@
 
 ### Changed
 
-- The window is at least 744 pixels high, so that three rows still hold a panel's knobs
-  above the status bar.
+- The window is at least 768 pixels high, so that three rows still hold a panel's knobs
+  above the status bar and the side column holds the recorder with its keys.
 - The service and the command line are unchanged and still need nothing but the standard
   library. `requirements-dev.txt` now also installs the app's toolkit and its development
   binary, which need Python 3.12 or newer on x86-64 or ARM with glibc 2.35 or musl 1.2.

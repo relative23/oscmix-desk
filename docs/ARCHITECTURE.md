@@ -371,7 +371,8 @@ package installs it yet.
   what a control may ask of them, and says how a strip reads afterwards. `board.py` is the
   one object the window talks to: the mixer with its history (`history.py`: undo and redo,
   one step per gesture), groups, snapshots, layouts and view options; what a hand asks of
-  the effects, the control room, the matrix and the windows is written in `boardparts.py`,
+  the effects, the control room, the matrix and the windows is written in `boardparts.py`
+  and what it asks of the recorder in `recorderkeys.py`,
   as classes the board inherits from. `panels.py` says what the toolbar and the side column
   show, and `meters.py` what every meter shows frame by frame, with its held peak. The window's files (`ui/*.slint`) draw that
   and ask for changes through one global (`ui/actions.slint`); they change nothing
@@ -446,14 +447,28 @@ package installs it yet.
   path and carry the file's place as their first argument, so the session keeps them by
   path and place (`recorder.place`) beside everything else it has heard, and hands the
   board the recorder's part at every look (`Board.recorder`). `recorder.view` turns that
-  into the words of the side column's section (`ui/sidebar.slint`), which `panels.py`
+  into the words of the side column's section (`ui/recorder.slint`), which `panels.py`
   passes on. The backend reads the interface's 16-bit words signed: a time above 32767 s
-  and a space from 2048 GB on arrive negative and are put right here. The app writes
-  nothing of the recorder. The interface reports a recorder value when it changes, and the
+  and a space from 2048 GB on arrive negative and are put right here. The interface
+  reports a recorder value when it changes, and the
   backend passes it on only where it differs from the one it holds. At a refresh, which the
   app asks for when it connects and when it reads the interface again, the backend says the
   recorder's state again from what it holds (patch 0021). Before a backend without that
   patch an app that connects after the last change learns nothing until the next one.
+- **The recorder's keys.** `transport.py` says of each of the six keys what it lacks
+  before it can do anything (`lacks`), what is asked before its command goes out
+  (`question`: ending a recording, deleting a file) and the command itself (`order`: an
+  OSC message and the words for the status bar). `recorderkeys.py` is the board's part:
+  a press says what the key lacks, asks, or puts the command among `Board.orders`; an
+  answer sends the command only while it is still the one that was asked about (the same
+  file, still recording). The session takes the orders at every flush and writes them, or
+  drops them where the interface is not ready: a command goes out now or never. It keeps
+  nothing of a command, so no report is weighed against one and nothing of it is undone.
+  The choice of a file (`/durec/file`) is taken by every backend. Play, stop, record and
+  delete reach the interface only through a backend that gives them a register; such a
+  backend says `/durec/commands 1` at a refresh, and before one that does not the four
+  keys lack it. The backend of this tree does not say it yet. On the example desk
+  `transport.answered` stands in for the interface, so that the keys can be tried there.
 - **Menus and keys.** `commands.py` holds every command once: its word, its key, whether it
   can be done now, and what it does to the board. The menu bar, the keys and the window
   that lists the keys are built from it, so they cannot disagree. A key reaches it only

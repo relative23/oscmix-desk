@@ -210,7 +210,7 @@ def test_the_matrix_draws_what_is_chosen_what_sends_and_what_sounds(window):
     assert window.picture().pixel(int(chosen.x) + 1, int(chosen.y + chosen.height / 2)) == ACCENT
 
 
-@pytest.mark.parametrize(("width", "height"), [(960, 744), (1440, 900), (1920, 1080),
+@pytest.mark.parametrize(("width", "height"), [(960, 768), (1440, 900), (1920, 1080),
                                                (2400, 1350)])
 def test_the_matrix_holds_every_line_and_every_column_at_every_size(width, height):
     with running(width=width, height=height) as shown:

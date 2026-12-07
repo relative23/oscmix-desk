@@ -153,6 +153,7 @@ def demo_mixer() -> Mixer:
 
 #: A recorder that stands still before a medium with three takes on it.
 _RECORDER: dict[str, tuple[float | int | str, ...]] = {
+    "/durec/commands": (1,),
     "/durec/status": (5, "Stopped"), "/durec/position": (0,), "/durec/time": (0,),
     "/durec/usbload": (4,), "/durec/usberrors": (0,),
     "/durec/totalspace": (32.0,), "/durec/freespace": (29.8,),

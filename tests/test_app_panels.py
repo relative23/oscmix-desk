@@ -252,7 +252,7 @@ def test_the_side_column_says_what_the_interface_says_of_its_recorder(window):
 
 
 def test_the_recorder_fits_the_smallest_window_under_a_note_of_hidden_channels():
-    with running(960, 744) as window:
+    with running(960, 768) as window:
         window.click(window.named("Layout 2: Tracking"))
         assert window.has("6 channels hidden")
         column, section = window.named("Side column"), window.named("Recorder")

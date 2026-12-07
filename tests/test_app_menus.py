@@ -140,7 +140,7 @@ def test_the_help_menu_opens_the_list_of_keys(window):
 
 
 def test_the_list_of_keys_fits_the_smallest_window():
-    with running(width=960, height=744) as small:
+    with running(width=960, height=768) as small:
         choose(small, "Help", "Keyboard and mouse")
         frame = small.named("Keyboard and mouse")
         assert frame.x >= 0

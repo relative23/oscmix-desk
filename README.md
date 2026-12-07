@@ -308,8 +308,14 @@ What to know before using it on a real interface:
   reads `Not reported`.
 - The side column shows the interface's recorder (DURec) as the interface reports it: its
   state, the time, the chosen file with its length, sample rate and channels, the
-  medium's free space and the load or the errors of its USB connection. The app sets
-  nothing of it: no key starts, stops or deletes a recording yet. The interface reports
+  medium's free space and the load or the errors of its USB connection. Six keys stand
+  under it: the file before and the file after, stop, play or pause, record and delete.
+  A key that can do nothing now stands dimmed and says what it lacks; ending a recording
+  and deleting a file are asked about first; a command cannot be undone, and what it did
+  is what the interface reports afterwards. The choice of a file is taken by every
+  backend. Play, stop, record and delete need a backend that passes them on to the
+  interface and says so (`/durec/commands`): the backend of this tree does not yet, so
+  before it those four stand dimmed. The interface reports
   its recorder only when something changes; the backend of this tree tells an app that
   connects how the recorder stands (patch 0021). The backend of 0.10.2 does not: before it
   an app started after the last change reads `Not reported` until the recorder's state

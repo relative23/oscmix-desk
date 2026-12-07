@@ -43,10 +43,19 @@ def said(seen: Mapping[str, Args]) -> dict[str, Args]:
     return {path: args for path, args in seen.items() if path.startswith("/durec/")}
 
 
-def _whole(known: Mapping[str, Args], path: str, at: int = 0) -> int | None:
+def whole(known: Mapping[str, Args], path: str, at: int = 0) -> int | None:
+    """A whole number that was said under a path, or none."""
     args = known.get(path, ())
     value = args[at] if len(args) > at else None
     return value if isinstance(value, int) else None
+
+
+def title(known: Mapping[str, Args], at: int) -> str:
+    """What a file of the list is called: its name, or its number where
+    the interface has not named it."""
+    name = known.get("/durec/name %d" % at, ())
+    said = name[1] if len(name) > 1 and isinstance(name[1], str) else ""
+    return said or "File %d" % (at + 1)
 
 
 def _number(known: Mapping[str, Args], path: str) -> float | None:
@@ -71,19 +80,17 @@ def _space(gigabytes: float) -> str:
 def _file(known: Mapping[str, Args]) -> tuple[str, str]:
     """The chosen file, and what it holds. A length, a rate or a number
     of channels of zero is one the interface has not said."""
-    count, chosen = _whole(known, "/durec/numfiles"), _whole(known, "/durec/file")
+    count, chosen = whole(known, "/durec/numfiles"), whole(known, "/durec/file")
     if count == 0:
         return "No file", ""
     if chosen is None or chosen < 0:
         return "", ""
-    name = known.get("/durec/name %d" % chosen, ())
-    title = name[1] if len(name) > 1 and isinstance(name[1], str) else ""
-    length = _whole(known, "/durec/length %d" % chosen, 1)
-    rate = _whole(known, "/durec/samplerate %d" % chosen, 1)
-    channels = _whole(known, "/durec/channels %d" % chosen, 1)
+    length = whole(known, "/durec/length %d" % chosen, 1)
+    rate = whole(known, "/durec/samplerate %d" % chosen, 1)
+    channels = whole(known, "/durec/channels %d" % chosen, 1)
     holds = [text for text in ("%g kHz" % (rate / 1000.0) if rate else "",
                                "%d ch" % channels if channels else "") if text]
-    return (" \u00b7 ".join(text for text in (title or "File %d" % (chosen + 1),
+    return (" \u00b7 ".join(text for text in (title(known, chosen),
                                            _span(length) if length else "") if text),
             " \u00b7 ".join(holds))
 
@@ -97,7 +104,7 @@ def _medium(known: Mapping[str, Args]) -> str:
 
 def _usb(known: Mapping[str, Args]) -> tuple[str, bool]:
     """The load of the medium's connection, or its errors once there are some."""
-    load, errors = _whole(known, "/durec/usbload"), _whole(known, "/durec/usberrors")
+    load, errors = whole(known, "/durec/usbload"), whole(known, "/durec/usberrors")
     if errors:
         return "%d USB error%s" % (errors, "" if errors == 1 else "s"), True
     return ("USB load %d %%" % load if load is not None else ""), False
@@ -106,7 +113,7 @@ def _usb(known: Mapping[str, Args]) -> tuple[str, bool]:
 def view(known: Mapping[str, Args]) -> dict[str, str | float | bool]:
     """What the window shows of the recorder, from what was said of it.
     Without a medium there is only the state to say."""
-    state = _whole(known, "/durec/status")
+    state = whole(known, "/durec/status")
     shown: dict[str, str | float | bool] = {
         "status": UNKNOWN if state is None else STATES.get(state, "Status %d" % state),
         "tone": _TONES.get(state, "") if state is not None else "",
@@ -114,12 +121,12 @@ def view(known: Mapping[str, Args]) -> dict[str, str | float | bool]:
         "file": "", "holds": "", "medium": "", "usb": "", "errors": False}
     if state not in _WITH_MEDIUM:
         return shown
-    time, position = _whole(known, "/durec/time"), _whole(known, "/durec/position")
+    time, position = whole(known, "/durec/time"), whole(known, "/durec/position")
     usb, errors = _usb(known)
-    title, holds = _file(known)
+    file, holds = _file(known)
     shown.update(
         time=_span(time, hours=True) if time is not None else "",
         position=min(max(position, 0), 100) / 100.0
         if state in _PLAYING and position is not None else 0.0,
-        file=title, holds=holds, medium=_medium(known), usb=usb, errors=errors)
+        file=file, holds=holds, medium=_medium(known), usb=usb, errors=errors)
     return shown

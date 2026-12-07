@@ -7,7 +7,7 @@ import { ScaleMark } from "fader.slint";
 import { Level } from "meter.slint";
 import { Desk } from "actions.slint";
 import { Toolbar, ToolbarData } from "toolbar.slint";
-import { Sidebar, SlotData, GroupData, RecorderData } from "sidebar.slint";
+import { Sidebar, SlotData, GroupData, RecorderData, TransportData } from "sidebar.slint";
 import { KnobData, PlotMark } from "panel.slint";
 import { SettingsData } from "settings.slint";
 import { EqData, BandData } from "eq.slint";
@@ -27,7 +27,7 @@ export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCoun
 export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
 export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine, StatusData }
-export { DeviceFacts, RecorderData }
+export { DeviceFacts, RecorderData, TransportData }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -93,6 +93,8 @@ export component AppWindow inherits Window {
     in property <DeviceFacts> device-facts;
     // What the interface says of its recorder, for the side column.
     in property <RecorderData> recorder;
+    // Which of the recorder's keys can act, and the question that waits.
+    in property <TransportData> transport;
     // The inputs a list of the device window offers, and none as the last.
     in property <[string]> input-choices;
     in property <PreferencesData> preferences-window;
@@ -152,7 +154,7 @@ export component AppWindow inherits Window {
     min-width: 960px;
     // Three rows of this height still hold a panel's grid of knobs,
     // between the toolbar and the status bar.
-    min-height: 744px;
+    min-height: 768px;
     background: Theme.ground;
 
     // The keys that no control wanted come here: the app's own keys.
@@ -274,6 +276,7 @@ export component AppWindow inherits Window {
                     show-rms: root.show-rms;
                     two-rows: root.two-rows;
                     recorder: root.recorder;
+                    transport: root.transport;
                 }
             }
             status := StatusBar {

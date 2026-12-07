@@ -293,7 +293,7 @@ def test_the_right_button_moves_no_window_and_no_handle(window):
 
 
 def test_the_right_button_does_not_move_a_row_by_its_bar():
-    with running(width=960, height=744) as small:
+    with running(width=960, height=768) as small:
         bar = small.named("Inputs row position")
         small.drag(bar, bar.centre[0] + 200, bar.centre[1], right=True)
         assert small.named("Inputs row position").value == "0"

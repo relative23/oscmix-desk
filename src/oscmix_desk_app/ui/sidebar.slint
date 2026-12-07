@@ -5,6 +5,9 @@
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
 import { ActionKey } from "key.slint";
+import { Recorder, RecorderData, TransportData } from "recorder.slint";
+
+export { RecorderData, TransportData }
 
 // A slot of the snapshots or the layouts.
 export struct SlotData { name: string, filled: bool, selected: bool }
@@ -18,24 +21,6 @@ export struct GroupData {
     on: bool,
     empty: bool,
     editing: bool,
-}
-
-// What the interface says of its recorder, in words.
-export struct RecorderData {
-    status: string,
-    // How the state reads at a glance: "record", "play", "wait", "bad" or nothing.
-    tone: string,
-    // Whether the interface has said a state at all.
-    known: bool,
-    time: string,
-    // How far the file that plays has come, from 0 to 1.
-    position: float,
-    file: string,
-    holds: string,
-    medium: string,
-    usb: string,
-    // Whether the medium's connection has lost something.
-    errors: bool,
 }
 
 // A section: a heading in the section's colour, with up to two actions,
@@ -136,143 +121,6 @@ component Slots inherits Rectangle {
     }
 }
 
-// A line of the recorder: words at its left end, and more at its right.
-component RecorderLine inherits Rectangle {
-    in property <string> name;
-    in property <string> words;
-    in property <string> more;
-    in property <color> more-colour: Theme.fg-2;
-
-    height: 12px;
-    accessible-role: text;
-    accessible-label: root.name;
-    accessible-value: root.words + (root.words != "" && root.more != "" ? ", " : "") + root.more;
-
-    Text {
-        x: 0;
-        width: parent.width - end.width - 6px;
-        height: parent.height;
-        text: root.words;
-        color: Theme.fg;
-        font-size: Theme.text-small;
-        font-weight: Theme.weight-label;
-        vertical-alignment: center;
-        overflow: elide;
-        accessible-role: none;
-    }
-    end := Text {
-        x: parent.width - self.width;
-        width: Math.min(self.preferred-width, parent.width / 2);
-        height: parent.height;
-        text: root.more;
-        color: root.more-colour;
-        font-size: Theme.text-small;
-        font-weight: Theme.weight-label;
-        vertical-alignment: center;
-        horizontal-alignment: right;
-        overflow: elide;
-        accessible-role: none;
-    }
-}
-
-// The recorder, as the interface reports it. Nothing here is a control.
-component RecorderFacts inherits Rectangle {
-    in property <RecorderData> data;
-
-    // The state's lamp: red while it records, green while it plays,
-    // amber while it is paused, and dark while it stands still.
-    property <color> lamp: root.data.tone == "record" || root.data.tone == "bad" ? Theme.bad
-        : root.data.tone == "play" ? Theme.ok
-        : root.data.tone == "wait" ? Theme.wait : Theme.track;
-
-    height: 61px;
-
-    Rectangle {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: 18px;
-        accessible-role: text;
-        accessible-label: "Recorder state";
-        accessible-value: root.data.status;
-
-        Rectangle {
-            x: 0;
-            y: 5px;
-            width: 8px;
-            height: 8px;
-            border-radius: 4px;
-            border-width: 1px;
-            border-color: Theme.edge;
-            background: root.lamp;
-        }
-        Text {
-            x: 14px;
-            width: parent.width - 14px - time.width - 6px;
-            height: parent.height;
-            text: root.data.status;
-            color: root.data.known ? Theme.fg : Theme.fg-3;
-            font-size: 11.5px;
-            font-weight: Theme.weight-value;
-            font-italic: !root.data.known;
-            vertical-alignment: center;
-            overflow: elide;
-            accessible-role: none;
-        }
-    }
-    time := Text {
-        x: parent.width - self.width;
-        y: 0;
-        width: self.preferred-width;
-        height: 18px;
-        text: root.data.time;
-        color: Theme.fg;
-        font-size: 15px;
-        font-weight: Theme.weight-value;
-        vertical-alignment: center;
-        accessible-role: text;
-        accessible-label: "Recorder time";
-        accessible-value: self.text;
-    }
-    // How far the file that plays has come.
-    Rectangle {
-        x: 0;
-        y: 23px;
-        width: parent.width;
-        height: 4px;
-        border-radius: 2px;
-        background: Theme.track;
-        accessible-role: text;
-        accessible-label: "Recorder position";
-        accessible-value: Math.round(root.data.position * 100) + " %";
-
-        Rectangle {
-            x: 0;
-            width: parent.width * root.data.position;
-            height: parent.height;
-            border-radius: 2px;
-            background: root.lamp;
-        }
-    }
-    RecorderLine {
-        x: 0;
-        y: 32px;
-        width: parent.width;
-        name: "Recorder file";
-        words: root.data.file;
-        more: root.data.holds;
-    }
-    RecorderLine {
-        x: 0;
-        y: 49px;
-        width: parent.width;
-        name: "Recorder medium";
-        words: root.data.medium;
-        more: root.data.usb;
-        more-colour: root.data.errors ? Theme.bad : Theme.fg-2;
-    }
-}
-
 export component Sidebar inherits Rectangle {
     in property <[SlotData]> snapshots;
     in property <bool> storing;
@@ -283,6 +131,7 @@ export component Sidebar inherits Rectangle {
     in property <bool> show-rms;
     in property <bool> two-rows;
     in property <RecorderData> recorder;
+    in property <TransportData> transport;
 
     width: 236px;
     background: Theme.chrome-low;
@@ -419,8 +268,9 @@ export component Sidebar inherits Rectangle {
             title: "Recorder";
             colour: Theme.section-recorder;
 
-            RecorderFacts {
+            Recorder {
                 data: root.recorder;
+                keys: root.transport;
             }
         }
     }

@@ -5,7 +5,7 @@ Each function returns plain values for one part of the window. The
 window draws them; nothing here knows the toolkit.
 """
 
-from . import channelviews, quickviews, recorder
+from . import channelviews, quickviews, recorder, transport
 from .board import (
     GROUP_KINDS,
     GROUPS_PER_KIND,
@@ -104,3 +104,9 @@ def group_views(board: Board) -> list[dict[str, object]]:
 def recorder_view(board: Board) -> dict[str, str | float | bool]:
     """The side column's recorder: what the interface says of it."""
     return recorder.view(board.recorder)
+
+
+def transport_view(board: Board) -> dict[str, str | bool]:
+    """The recorder's keys: which of them can do something now, and the
+    question that waits for its answer."""
+    return transport.view(board.recorder, board.recorder_line(), board.recorder_asked())

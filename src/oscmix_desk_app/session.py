@@ -337,12 +337,17 @@ class Session:
             except OSError as exc:
                 self._kept = None
                 self.board.say(UNKEPT % (exc.strerror or exc))
+        # A command of the recorder goes out now or never: it does not wait
+        # for an interface that is gone, being read or held by the desk.
+        orders, self.board.orders = self.board.orders, []
         if self.state != "ready":
             return
         self._instead = {path: notes.Standin(now.tags, kept.args, now.args)
                          for path, (kept, now) in wire.instead(self.board.mixer).items()}
         self._note({**self._noted, **self._instead})
         self._write_all(wire.render(self.board.mixer))
+        for order in orders if not self.busy else ():
+            self._line.write(order.path, order.tags, order.args)
         self._settle()
 
     def read_again(self) -> None:

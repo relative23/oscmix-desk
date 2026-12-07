@@ -183,6 +183,8 @@ class MixerWindow:
             "handle_moved": board.move_handle, "handle_stepped": board.step_handle,
             "handle_reset": board.reset_handle, "renamed": board.rename,
             "phantom_asked": board.ask_phantom, "phantom_answered": board.answer_phantom,
+            "recorder_pressed": board.press_recorder,
+            "recorder_answered": board.answer_recorder,
             "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
             "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
             "room_pressed": board.press_room, "room_picked": board.pick_main,
@@ -279,6 +281,7 @@ class MixerWindow:
         self._values.show("strip_menu_asked", self._asked)
         self._values.show("status", panels.status_view(board))
         self._values.show("recorder", panels.recorder_view(board))
+        self._values.show("transport", panels.transport_view(board))
         self._values.show("selection", self._chosen)
         self._values.show("wants_full_screen", self._commands.full_screen)
         shown: dict[str, object] = {

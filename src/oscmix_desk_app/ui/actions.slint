@@ -58,6 +58,11 @@ export global Desk {
     callback renamed(row: string, index: int, name: string);
     callback phantom-asked(row: string, index: int);
     callback phantom-answered(switch: bool);
+    // A key of the recorder ("previous", "stop", "play", "record", "next",
+    // "delete"), and the answer to what it asks before a recording ends
+    // or a file is deleted.
+    callback recorder-pressed(key: string);
+    callback recorder-answered(yes: bool);
 
     // The effects: a knob of the reverb or of the echo ("reverb.predelay",
     // "echo.delay"), an effect's switch ("reverb", "echo") and one of its

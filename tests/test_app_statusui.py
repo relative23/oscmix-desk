@@ -63,12 +63,13 @@ def test_it_tells_the_interface_the_last_message_and_the_kind_of_data(window):
 
 
 def test_the_bar_fits_the_smallest_window():
-    # Asked to be smaller, the window keeps its least size: 24 px more
-    # than three rows and the bars above them need, for this bar.
+    # Asked to be smaller, the window keeps its least size: what three rows
+    # and the bars above them need, 24 px for this bar and 24 px for the
+    # side column's recorder with its keys.
     with running(width=700, height=600) as small:
-        assert (small.width, small.height) == (960, 744)
+        assert (small.width, small.height) == (960, 768)
         bar = small.named("Status bar")
-        assert (bar.width, bar.bottom) == (960, 744)
+        assert (bar.width, bar.bottom) == (960, 768)
         assert small.named("Kind of data").right < 960
         assert small.named("Interface").right < small.named("Status message").x
 
