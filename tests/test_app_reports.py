@@ -267,6 +267,28 @@ def test_where_the_two_channels_of_a_pair_differ_the_first_one_speaks():
     assert mixer.channel("input", 4).settings.fx == -5.0
 
 
+def test_a_pair_keeps_the_phase_of_each_of_its_channels(mixer):
+    synth, phones = strip(mixer, "input", 4), strip(mixer, "output", 3)
+    assert reports.absorb(mixer, "/input/6/phase", (1,)) is True
+    assert (synth.phase, synth.phase_right) == (False, True)
+    reports.absorb(mixer, "/input/5/phase", (1,))
+    reports.absorb(mixer, "/input/6/phase", (0,))
+    assert (synth.phase, synth.phase_right) == (True, False)
+    reports.absorb(mixer, "/output/8/phase", (1,))
+    assert (phones.phase, phones.phase_right) == (False, True)
+    # Said at once, in either order, each channel's word stays its own.
+    for said in ({"/input/7/phase": (0,), "/input/8/phase": (1,)},
+                 {"/input/8/phase": (1,), "/input/7/phase": (0,)}):
+        line = strip(reports.desk(said), "input", 5)
+        assert (line.phase, line.phase_right) == (False, True)
+    # A single channel has one phase, whichever of a pair's places it stands at.
+    parted = reports.desk({"/input/5/stereo": (0,), "/input/6/stereo": (0,),
+                           "/input/6/phase": (1,)})
+    left, right = strip(parted, "input", 4), strip(parted, "input", 5)
+    assert (left.phase, left.phase_right, right.phase, right.phase_right) == (
+        False, False, True, False)
+
+
 def test_a_pair_keeps_the_gain_of_each_of_its_channels():
     # The interface carries no gain over to the partner channel: a UCX II
     # was read with 45 dB and 0 dB in one linked pair.
@@ -329,6 +351,7 @@ def test_what_goes_out_comes_back_the_same():
     source = demo.demo_mixer()
     source.room = replace(source.room, mainout=3, dim=True, mono=True)
     source.press("output", 1, "mute")
+    source.press("input", 5, "phase-right")
     source.set_send("input", 4, 6, level=-7.5, pan=-35)
     target = reports.desk({})
     sent = wire.render(source, plain=True)
@@ -342,3 +365,5 @@ def test_what_goes_out_comes_back_the_same():
     assert back["/mix/13/input/5"] == wire.Value("fi", (-7.5, -35))
     assert (back["/controlroom/mainout"], back["/output/3/mute"]) == (
         wire.Value("i", (3,)), wire.Value("i", (1,)))
+    assert (back["/input/7/phase"], back["/input/8/phase"]) == (
+        wire.Value("i", (0,)), wire.Value("i", (1,)))

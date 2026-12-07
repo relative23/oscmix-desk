@@ -38,6 +38,7 @@ export struct StripData {
     mute: bool,
     solo: bool,
     phase: bool,
+    phase-part: int,
     has-phase: bool,
     // The mark the recorder takes the channel by, and whether the record
     // view shows its key.
@@ -344,6 +345,7 @@ export component Strip inherits Rectangle {
                 text: "Ø";
                 name: root.data.name + " phase";
                 on: root.data.phase;
+                part: root.data.phase-part;
                 pressed => { Desk.key-pressed(root.tray, root.index, "phase"); }
                 context(x, y) => { root.ask(x, y); }
             }

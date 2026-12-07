@@ -297,6 +297,19 @@ def test_a_mark_of_the_recorder_is_no_step_to_take_back(board):
     assert board.marked() is False
 
 
+def test_a_side_of_a_pairs_phase_is_a_step_with_its_name(board):
+    board.press("input", 1, "phase-right")
+    assert board.history.undo_label == "Guitar phase R"
+    board.press("input", 1, "phase-left")
+    assert board.history.undo_label == "Guitar phase L"
+    board.undo()
+    board.undo()
+    guitar = board.mixer.channel("input", 1)
+    assert (guitar.phase, guitar.phase_right) == (False, False)
+    board.redo()
+    assert (guitar.phase, guitar.phase_right) == (False, True)
+
+
 def test_the_toolbar_says_what_undo_and_redo_would_do(board):
     assert panels.toolbar_view(board) == {
         "can_undo": False, "undo_text": "Nothing to undo", "can_redo": False,

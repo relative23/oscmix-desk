@@ -15,6 +15,8 @@ export struct SettingsData {
     settings-before: int,
     eq-before: int,
     dynamics-before: int,
+    // Whether the strip is a pair of the interface's channels.
+    linked: bool,
     has-phantom: bool,
     phantom: bool,
     has-autoset: bool,
@@ -25,6 +27,9 @@ export struct SettingsData {
     msproc: bool,
     has-phase: bool,
     phase: bool,
+    // A pair has a phase for each side.
+    phase-pair: bool,
+    phase-right: bool,
     has-loopback: bool,
     loopback: bool,
     has-roomeq: bool,
@@ -118,12 +123,12 @@ export component SettingsPanel inherits Panel {
     property <length> knobs-x: SettingsSize.keys + 12px;
     property <length> fields-x: self.knobs-x + SettingsSize.knobs(self.height, self.knobs);
     // The cell of each key: the keys before it that the channel has.
-    property <int> cell-autoset: root.data.has-phantom ? 1 : 0;
+    property <int> cell-autoset: root.data.has-phantom ? 2 : 1;
     property <int> cell-hiz: self.cell-autoset + (root.data.has-autoset ? 1 : 0);
     property <int> cell-msproc: self.cell-hiz + (root.data.has-hiz ? 1 : 0);
     property <int> cell-loopback: self.cell-msproc + (root.data.has-msproc ? 1 : 0);
     property <int> cell-phase: self.cell-loopback + (root.data.has-loopback ? 1 : 0);
-    property <int> cell-roomeq: self.cell-phase + (root.data.has-phase ? 1 : 0);
+    property <int> cell-roomeq: self.cell-phase + (!root.data.has-phase ? 0 : root.data.phase-pair ? 2 : 1);
     property <int> cell-mute: self.cell-roomeq + (root.data.has-roomeq ? 1 : 0);
     // The place of each knob and each field among those the channel has.
     property <int> at-fx: root.data.has-output ? 1 : root.data.has-gain ? 1 : 0;
@@ -150,8 +155,16 @@ export component SettingsPanel inherits Panel {
         name.text = self.shown-name;
     }
 
-    // The keys. The 48V key asks before anything is switched.
+    // The keys. Stereo links the channel with the one beside it, or
+    // parts the pair. The 48V key asks before anything is switched.
+    CellKey {
+        text: "Stereo";
+        name: root.data.channel + " stereo link";
+        active: root.data.linked;
+        pressed => { Desk.key-pressed(root.tray, root.data.index, "link"); }
+    }
     if root.data.has-phantom: CellKey {
+        cell: 1;
         text: "48V";
         name: root.data.channel + " 48V";
         active: root.data.phantom;
@@ -187,10 +200,17 @@ export component SettingsPanel inherits Panel {
     }
     if root.data.has-phase: CellKey {
         cell: root.cell-phase;
-        text: "Phase";
-        name: root.data.channel + " settings phase";
+        text: root.data.phase-pair ? "Phase L" : "Phase";
+        name: root.data.channel + (root.data.phase-pair ? " settings phase left" : " settings phase");
         active: root.data.phase;
-        pressed => { Desk.key-pressed(root.tray, root.data.index, "phase"); }
+        pressed => { Desk.key-pressed(root.tray, root.data.index, root.data.phase-pair ? "phase-left" : "phase"); }
+    }
+    if root.data.phase-pair: CellKey {
+        cell: root.cell-phase + 1;
+        text: "Phase R";
+        name: root.data.channel + " settings phase right";
+        active: root.data.phase-right;
+        pressed => { Desk.key-pressed(root.tray, root.data.index, "phase-right"); }
     }
     if root.data.has-roomeq: CellKey {
         cell: root.cell-roomeq;

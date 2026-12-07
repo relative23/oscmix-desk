@@ -9,7 +9,8 @@ interface's word, not the app's: one the app cannot place changes
 nothing. A report of either channel of a pair is the strip's (the
 interface tells a change of a pair by its partner channel); where the
 two say different things at once, ``fill`` lets the first channel speak.
-An input gain is the exception: each channel of a pair keeps its own.
+An input gain and a phase are the exception: each channel of a pair
+keeps its own. ``same`` tells a report that says what is known already.
 The paths and their values are those ``wire.py`` writes. Nothing here
 knows the toolkit.
 """
@@ -32,8 +33,16 @@ from .wire import (
     ROOM_LEVELS,
     Args,
     at,
+    strip_name,
     strips,
 )
+
+#: How far a reported level of the mix may lie from the one written and
+#: still be the same: the interface keeps a cell as tenths of a dB per
+#: side, and a pan as a whole number that the two sides give back.
+MIX_LEVEL, MIX_PAN = 0.051, 1
+#: The same for every other number, which arrives as a 32-bit float.
+FLOAT = 0.0005
 
 
 def desk(seen: Mapping[str, Args]) -> Mixer:
@@ -62,15 +71,21 @@ def fill(mixer: Mixer, said: Mapping[str, Args]) -> None:
 def carry(old: Mixer, new: Mixer) -> None:
     """Take over from a desk the interface had before what it never
     says: the names, and the playback channels' mutes and sends, wherever
-    a strip is still the same channels."""
+    a strip is still the same channels; a name that was given, where a
+    strip begins at the channel the named one began at; and the places
+    and levels of the control room's own doing."""
     same: dict[tuple[str, int], Channel] = {}
     for row in ROWS:
         was = {(strip.first, strip.width): strip for strip in old.row(row)}
+        began = {strip.first: strip for strip in old.row(row)}
         for strip in new.row(row):
-            before = was.get((strip.first, strip.width))
+            before, named = was.get((strip.first, strip.width)), began.get(strip.first)
             if before is not None:
                 same[row, before.index] = strip
                 strip.name = before.name
+            elif named is not None and named.name != strip_name(row, named.first, named.width):
+                strip.name = named.name
+    _carry_room(old, new)
     for (row, index), strip in same.items():
         if row != "playback":
             continue
@@ -80,6 +95,42 @@ def carry(old: Mixer, new: Mixer) -> None:
             if target is not None:
                 level, pan = old.send(row, index, output.index)
                 new.set_send(row, strip.index, target.index, level=level, pan=pan)
+
+
+def _carry_room(old: Mixer, new: Mixer) -> None:
+    """The places of the control room's own doing, each at the strip
+    that has its channel now, and its levels."""
+    def now(place: int | None, row: str) -> int | None:
+        strips = old.row(row)
+        if place is None or not 0 <= place < len(strips):
+            return None
+        strip = at(new, row, strips[place].first)
+        return None if strip is None else strip.index
+    room = old.room
+    new.room = replace(
+        new.room, phones=now(room.phones, "output"), speakerbout=now(room.speakerbout, "output"),
+        extsource=now(room.extsource, "input"), talksource=now(room.talksource, "input"),
+        extgain=room.extgain, talkdim=room.talkdim)
+
+
+def same(path: str, known: Args, said: Args) -> bool:
+    """Whether a report says what is known already. A list's choice is
+    reported with its word after it, and silence in the mix as minus
+    infinity."""
+    mix = path.startswith("/mix/")
+    for place, (mine, theirs) in enumerate(zip(known, said, strict=False)):
+        if isinstance(mine, str) or isinstance(theirs, str):
+            if mine != theirs:
+                return False
+            continue
+        heard = max(float(theirs), FLOOR) if mix and place == 0 else float(theirs)
+        if mix:
+            allowed = MIX_PAN if place else MIX_LEVEL
+        else:
+            allowed = FLOAT if isinstance(mine, float) else 0.0
+        if abs(float(mine) - heard) > allowed:
+            return False
+    return True
 
 
 def reshapes(mixer: Mixer, path: str, args: Args) -> bool:
@@ -188,7 +239,9 @@ def _channel(strip: Channel, what: list[str], args: Args, second: bool) -> bool:
             strip, head, what[1], value)
     if len(what) != 1:
         return False
-    if head in ("mute", "phase"):
+    if head == "phase" and second:
+        strip.phase_right = bool(_whole(value))
+    elif head in ("mute", "phase"):
         setattr(strip, head, bool(_whole(value)))
     elif head == "eq" or head in PARTS:
         return _take(strip, head, "on", value)

@@ -25,6 +25,8 @@ from .values import SILENT
 
 ROWS = ("input", "playback", "output")
 KEYS = ("mute", "solo", "phase")
+#: The keys of a pair's two sides: the field each sets, and its word.
+SIDES = {"phase-left": ("phase", "phase L"), "phase-right": ("phase_right", "phase R")}
 #: The type keys of the equalizer's three bands.
 BAND_KEYS = ("band1type", "band2type", "band3type")
 #: A channel's name on the device holds eleven characters.
@@ -64,6 +66,7 @@ class Kept(NamedTuple):
     autolevel: AutoLevel | None
     roomeq: RoomEq | None
     gain_offset: int = 0
+    phase_right: bool = False
 
 
 class State(NamedTuple):
@@ -81,7 +84,8 @@ class Channel:
     """One strip. ``gain`` is None where the channel has no input gain.
     The interface keeps a gain for each channel of a linked pair: ``gain``
     is the first one's, and ``gain_offset`` is how far the second one's
-    lies above it.
+    lies above it. The phase is each channel's too: ``phase_right`` is the
+    second one's.
 
     For an input or a playback channel ``level`` and ``pan`` are the send
     and the pan to the output the mix is made for. Equalizer, low cut,
@@ -106,6 +110,7 @@ class Channel:
     mute: bool = False
     solo: bool = False
     phase: bool = False
+    phase_right: bool = False
     settings: Settings = field(default_factory=Settings)
     eq: Eq | None = None
     lowcut: LowCut | None = None
@@ -242,7 +247,7 @@ class Mixer:
                  channel.phase, tuple(self._sends.get((channel.row, channel.index), ())),
                  tuple(self._pans.get((channel.row, channel.index), ())),
                  channel.settings, channel.eq, channel.lowcut, channel.dynamics,
-                 channel.autolevel, channel.roomeq, channel.gain_offset)
+                 channel.autolevel, channel.roomeq, channel.gain_offset, channel.phase_right)
             for channel in self.channels())
         return State(channels, self.reverb, self.echo, self.room)
 
@@ -255,6 +260,7 @@ class Mixer:
             channel.settings, channel.eq, channel.lowcut = kept.settings, kept.eq, kept.lowcut
             channel.dynamics, channel.autolevel = kept.dynamics, kept.autolevel
             channel.roomeq, channel.gain_offset = kept.roomeq, kept.gain_offset
+            channel.phase_right = kept.phase_right
             key = (channel.row, channel.index)
             if key in self._sends:
                 self._sends[key] = list(kept.sends)
@@ -323,7 +329,12 @@ class Mixer:
     def press(self, row: str, index: int, key: str) -> Channel:
         """A key of the strip, a switch of a panel or a band's type key."""
         channel = self.channel(row, index)
-        if key in KEYS:
+        if key in SIDES and channel.width == 2:
+            setattr(channel, SIDES[key][0], not getattr(channel, SIDES[key][0]))
+        elif key == "phase" and channel.width == 2:
+            # A pair's key sets both sides: on where neither is, off otherwise.
+            channel.phase = channel.phase_right = not (channel.phase or channel.phase_right)
+        elif key in KEYS:
             setattr(channel, key, not getattr(channel, key))
         elif key == "record":
             # The recorder takes inputs and outputs: playback has no mark.
@@ -410,7 +421,9 @@ def strip_view(channel: Channel, selected: bool = False, badges: str = "",
         "fader_name": "%s %s" % (channel.name, "volume" if output else "send"),
         "mute": channel.mute,
         "solo": channel.solo,
-        "phase": channel.phase,
+        "phase": channel.phase and (channel.width == 1 or channel.phase_right),
+        # Of a pair whose sides differ, the one that is turned: -1 left, 1 right.
+        "phase_part": channel.phase_right - channel.phase if channel.width == 2 else 0,
         "has_phase": channel.row != "playback",
         "selected": selected,
     }

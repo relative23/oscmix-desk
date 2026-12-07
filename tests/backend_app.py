@@ -3,7 +3,8 @@ using simulated MIDI only: a hand on a control ends as a register on the
 MIDI side, a register the interface reports moves the control, a desk
 operation makes the window wait, an app that connects later reads the
 recorder the interface reported before, a strip's REC key ends as the mark
-of its channels, and the recorder's keys end as its command words.
+of its channels, the recorder's keys end as its command words, and a
+strip's Stereo key ends as the link of its two channels.
 
 Run after building the versioned backend patches:
   OSCMIX_CONTROL_BINARY=/absolute/path/oscmix python -m pytest tests/backend_app.py
@@ -43,6 +44,8 @@ CLOCK, DATE, COMMAND, DELETE, CHOICE = 0x3E08, 0x3E09, 0x3E9A, 0x3E9B, 0x3E9C
 #: 7/8, as measured on a UCX II) and of the outputs 3 and 4.
 MARK_IN_19, MARK_IN_20, MARK_OUT_3, MARK_OUT_4 = 0x0483, 0x04C3, 0x0585, 0x05C5
 RECORD_VIEW = "Record view: a REC key on every input and output"
+#: The link and the phase of the inputs 5 and 6.
+LINK_IN_5, LINK_IN_6, PHASE_IN_5, PHASE_IN_6 = 0x0102, 0x0142, 0x0107, 0x0147
 
 
 @pytest.fixture(scope="module")
@@ -264,3 +267,34 @@ def test_the_recorder_s_keys_end_as_its_command_words(spoken):
     assert [register for register, _ in spoken.registers()] == [
         0x3E04, MARK_IN_19, MARK_IN_20, MARK_OUT_3, MARK_OUT_4, CLOCK, DATE, COMMAND, COMMAND,
         CHOICE, COMMAND, COMMAND, DELETE, MARK_OUT_3, MARK_OUT_4]
+
+
+def test_a_strip_s_stereo_key_ends_as_the_link_of_its_two_channels(spoken):
+    with live(spoken.path, spoken.child.pid) as window:
+        wait_for(lambda: window.named("Interface").value == "Fireface UCX II", timeout=10)
+        window.click(window.in_row("Inputs", "Analog 5/6 settings panel"))
+        # One side of a pair's phase is the register of that channel alone.
+        window.click(window.named("Analog 5/6 settings phase right"))
+        wait_for(lambda: words(spoken, PHASE_IN_6) == [1])
+        # The link is told to both channels, and then the interface is asked for its state.
+        window.click(window.named("Analog 5/6 stereo link"))
+        wait_for(lambda: spoken.registers()[-3:] == [(LINK_IN_5, 0), (LINK_IN_6, 0), *REFRESH])
+        assert reads(window, "Interface", "Fireface UCX II: reading its state")
+        # The interface says that it holds the link: the desk has two channels there.
+        spoken.inject((LINK_IN_5, 0), (LINK_IN_6, 0))
+        wait_for(lambda: window.named("Status message").value
+                 == "Analog 5/6 is two channels now", timeout=10)
+        assert window.named("Analog 5 stereo link").checked is False
+        assert window.in_row("Inputs", "Analog 6 phase").checked is True
+        assert window.in_row("Inputs", "Analog 5 phase").checked is False
+        # The link of two playback channels is the backend's own to keep: it has no
+        # register, and the backend says it at the refresh the app asks for.
+        window.click(window.named("Playback 3/4 settings panel"))
+        window.click(window.named("Playback 3/4 stereo link"))
+        wait_for(lambda: window.named("Status message").value
+                 == "Playback 3/4 is two channels now", timeout=10)
+        assert window.has("Playback 4 mute") is True
+    # Nothing else was written: a refresh at the connection, the phase, the link and
+    # the refresh after it, and the refresh after the playback channels' link.
+    assert spoken.registers() == [*REFRESH, (PHASE_IN_6, 1), (LINK_IN_5, 0), (LINK_IN_6, 0),
+                                  *REFRESH, *REFRESH]

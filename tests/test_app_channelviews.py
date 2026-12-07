@@ -259,6 +259,22 @@ def test_a_settings_panel_shows_what_its_channel_has(board, row, index, has, lac
     assert [name for name in lacks if view["has_%s" % name]] == []
 
 
+def test_a_pair_has_a_phase_for_each_side_in_its_settings(board):
+    board.toggle_panel("input", 0, "settings")
+    board.toggle_panel("input", 4, "settings")
+    board.press("input", 4, "phase-right")
+    single, pair = channelviews.settings_views(board, "input")
+    assert (single["linked"], single["phase_pair"], single["phase"], single["phase_right"]) == (
+        False, False, False, False)
+    assert (pair["linked"], pair["phase_pair"], pair["phase"], pair["phase_right"]) == (
+        True, True, False, True)
+    # A playback pair has no phase at all, an output pair both.
+    board.toggle_panel("playback", 0, "settings")
+    board.toggle_panel("output", 0, "settings")
+    assert one(channelviews.settings_views(board, "playback"))["phase_pair"] is False
+    assert one(channelviews.settings_views(board, "output"))["phase_pair"] is True
+
+
 def test_the_settings_of_an_input_read_as_the_example_sets_them(board):
     board.toggle_panel("input", 0, "settings")
     view = one(channelviews.settings_views(board, "input"))

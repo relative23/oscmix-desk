@@ -13,17 +13,18 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import handles, processing, roomeq, values
+from . import handles, pairs, processing, roomeq, values
 from .boardparts import (
     HOLD_CHOICES,
     EffectRequests,
+    LinkRequests,
     MatrixRequests,
     RoomRequests,
     SelectedRequests,
     WindowRequests,
 )
 from .history import History
-from .mixer import KEYS, Channel, Mixer, State
+from .mixer import KEYS, SIDES, Channel, Mixer, State
 from .recorderkeys import RecorderRequests
 from .values import SILENT
 
@@ -65,8 +66,8 @@ class Groups:
         return found
 
 
-class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, SelectedRequests,
-            WindowRequests):
+class Board(EffectRequests, RoomRequests, RecorderRequests, LinkRequests, MatrixRequests,
+            SelectedRequests, WindowRequests):
     """The mixer with its history, groups, snapshots, layouts and options.
 
     What a hand asks of the effects, the control room, the matrix and the
@@ -106,6 +107,7 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, Sele
         self.asking = None
         self.orders = []
         self.files_first = None
+        self.relink = None
         self.load(mixer)
 
     def load(self, mixer: Mixer) -> None:
@@ -131,6 +133,36 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, Sele
         self.clipboard = None
         self.naming = None
         self._base: State | None = None
+
+    def reshape(self, mixer: Mixer) -> None:
+        """Take the desk an interface has once its channels are linked
+        another way. What stood on a strip goes to the strips that have
+        its channels now: the groups, the layouts, what is hidden and
+        what stands open, the selection and the output the mix is made
+        for. The snapshots and the steps of the history were of the desk
+        before and end with it."""
+        old, where = self.mixer, pairs.places(self.mixer, mixer)
+
+        def moved(members: set[Member]) -> set[Member]:
+            return {now for member in members for now in where.get(member, ())}
+        groups, layouts, chosen = self.groups, self.layouts, self.layout_selected
+        hidden, shown = self.hidden, self.open
+        self.load(mixer)
+        for kind in GROUP_KINDS:
+            groups.members[kind] = [moved(group) for group in groups.members[kind]]
+        groups.editing = None
+        self.groups, self.layout_selected = groups, chosen
+        self.layouts, self.hidden = [moved(layout) for layout in layouts], moved(hidden)
+        for member, panels in shown.items():
+            for now in where.get(member, ())[:1]:
+                self.open.setdefault(now, set()).update(panels)
+        if old.selected is not None and where.get(old.selected):
+            mixer.select(*where[old.selected][0])
+        for _, output in where.get(("output", old.submix), ())[:1]:
+            mixer.mix_for(output)
+
+    def has_snapshots(self) -> bool:
+        return any(kept is not None for kept in self.snapshots)
 
     def say(self, message: str) -> None:
         """Tell what was done, where the window does not show it by itself."""
@@ -198,6 +230,8 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, Sele
     def press(self, row: str, index: int, key: str) -> None:
         if key == "record":
             self.mark(row, index)
+        elif key == "link":
+            self.link(row, index)
         else:
             self._step(self._label(row, index, key), None,
                        lambda: self.mixer.press(row, index, key))
@@ -207,6 +241,8 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, Sele
         plain = what in KEYS or what in ("pan", "gain")
         if what in roomeq.PARAMETERS or what in roomeq.KEYS:
             word = roomeq.name(what)
+        elif what in SIDES:
+            word = SIDES[what][1]
         else:
             word = what if plain else processing.name(what, row)
         return "%s %s" % (self.mixer.channel(row, index).name, word)

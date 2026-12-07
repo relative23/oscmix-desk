@@ -195,6 +195,17 @@ def test_a_pair_says_its_values_for_both_channels_and_its_name_and_its_cell_once
     assert wire.render(mixer)["/input/6/gain"] == Value("f", (24.0,))
 
 
+def test_a_pair_says_the_phase_of_each_of_its_channels(mixer):
+    # The interface carries no phase over to the partner channel.
+    mixer.channel("input", 4).phase_right = True
+    mixer.channel("output", 0).phase = True
+    out = wire.render(mixer)
+    assert (out["/input/5/phase"], out["/input/6/phase"]) == (flag(False), flag(True))
+    assert (out["/output/1/phase"], out["/output/2/phase"]) == (flag(True), flag(False))
+    # Every other pair says one word for both.
+    assert (out["/input/7/phase"], out["/input/8/phase"]) == (flag(False), flag(False))
+
+
 def test_an_output_goes_out_with_its_volume_and_its_room_correction(mixer):
     out = wire.render(mixer)
     assert out["/output/1/volume"] == Value("f", (-12.0,))

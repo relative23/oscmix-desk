@@ -438,3 +438,43 @@ def test_what_the_preferences_were_set_to_is_there_at_the_next_start():
     finally:
         second.close()
     assert first.written() == second.written() == []
+
+
+def test_the_stereo_key_writes_the_link_and_the_desk_follows_what_the_interface_says(
+        desk, window):
+    window.click(window.in_row("Inputs", "Analog 5/6 settings panel"))
+    # What the interface says once it has the link: two channels, each with its send.
+    desk.peer.reports = (dump(
+        ("/input/5/stereo", "i", (0,)), ("/input/6/stereo", "i", (0,)),
+        ("/mix/1/input/5", "fi", (-20.0, -100)), ("/mix/1/input/6", "fi", (-20.0, 100))),)
+    window.click(window.named("Analog 5/6 stereo link"))
+    assert reads(window, "Status message", "Analog 5/6 is two channels now")
+    # The link went out, then the interface was asked for its state; nothing else.
+    assert desk.written() == [("/input/5/stereo", "i", (0,))]
+    assert desk.peer.order == ["/refresh", "/input/5/stereo", "/refresh"]
+    assert window.has("Analog 5/6 send") is False
+    assert (window.named("Analog 5 send").value, window.named("Analog 5 pan").value) == (
+        MINUS + "20.0", "L100")
+    assert (window.named("Analog 6 send").value, window.named("Analog 6 pan").value) == (
+        MINUS + "20.0", "R100")
+    assert window.named("Analog 5 stereo link").checked is False
+
+
+def test_a_link_the_interface_does_not_take_is_said_and_the_desk_stays(desk, window):
+    window.click(window.named("Inst 3 settings panel"))
+    window.click(window.named("Inst 3 stereo link"))
+    assert reads(window, "Status message", "The interface did not take the link")
+    assert desk.written() == [("/input/3/stereo", "i", (1,))]
+    assert (window.has("Inst 3 send"), window.has("Inst 4 send")) == (True, True)
+    assert window.named("Inst 3 stereo link").checked is False
+
+
+def test_a_side_of_a_pairs_phase_is_written_for_its_channel_alone(desk, window):
+    window.click(window.in_row("Inputs", "Analog 5/6 settings panel"))
+    window.click(window.named("Analog 5/6 settings phase right"))
+    wait_for(lambda: desk.written() == [("/input/6/phase", "i", (1,))])
+    # The pair's key at the strip turns off whichever side is on.
+    window.click(window.in_row("Inputs", "Analog 5/6 phase"))
+    wait_for(lambda: desk.written()[1:] == [("/input/6/phase", "i", (0,))])
+    window.click(window.named("Analog 5/6 settings phase left"))
+    wait_for(lambda: desk.written()[2:] == [("/input/5/phase", "i", (1,))])

@@ -321,12 +321,14 @@ package installs it yet.
   pair, and a pair's values are said for both of its channels: the interface keeps them
   per channel and carries a write over to the partner for some values only. An input gain
   is each channel's own (`gain_offset`, how far the second channel's lies above the
-  first's), so a turn of the strip's knob moves both and evens nothing out. `reports.py`
+  first's), so a turn of the strip's knob moves both and evens nothing out. So is the
+  phase (`phase_right` is the second channel's): the pair's key turns both sides, the
+  settings panel has a key for each. `reports.py`
   puts a report of the interface where the mixer keeps that value (`absorb`; either
   channel of a pair speaks for the strip, because the interface tells a change of a pair
   by its partner channel) and builds the mixer of an interface from everything it said
   (`desk`: linked channels are one strip, and where the two differ the first one speaks,
-  except for the gain, which each keeps).
+  except for the gain and the phase, which each keeps).
   Both are pure and are each other's inverse, which a test holds for every value. `link.py` is a thread with one connection in the GUI role
   (`oscmix_desk/guiclient.py`, no second implementation of the protocol): it looks for the
   backend until there is one (where none is, it asks the service's `backend_status` and
@@ -473,6 +475,29 @@ package installs it yet.
   record starts nothing, so the record key lacks a mark then (`lacks(..., marked)`). On
   the example desk
   `transport.answered` stands in for the interface, so that the keys can be tried there.
+- **The stereo link.** How its channels are linked is the interface's to hold, and the
+  meaning of a cell of the mix depends on it, so the app predicts nothing: `pairs.py`
+  says what a strip's `Stereo` key asks (`change`: a pair is parted, a single channel is
+  linked with the single one beside it, an odd channel with the next), `LinkRequests` in
+  `boardparts.py` refuses it while a solo or a control room key of the app is on (what
+  stands in the mix's place would be read as the mix) and for an output the control room
+  works on, and leaves the request on the board (`relink`). `Session.flush` writes it
+  after every value that waits, as `/<row>/<first channel>/stereo`, and ends the history.
+  When the line says the link went out, the session takes what it knew of the two
+  channels' cells out of its view (`pairs.stale`), asks for the interface's state and
+  waits until every link was said again (or for its patience). Then the desk is built
+  from the reports as at any change of the links (`_build`), with two things more: the
+  values the app wrote to those cells are not handed on (`pairs.forget`), and where an
+  output rests as the second pair of speakers its kept mix is, as the example would read
+  it after the change, because the interface holds silence there. A link the interface
+  did not take leaves the desk, puts back what was known and is said. `Board.reshape`
+  takes the new desk and carries what stood on a strip to the strips that have its
+  channels now (`pairs.places`): groups, layouts, hidden channels, open panels, the
+  selection and the output the mix is made for; `reports.carry` does the same for a name
+  that was given and for the control room's places. The snapshots and the history end
+  with the desk they were of. On the example desk `pairs.answered` stands in for the
+  interface: a pair's send goes to both channels, hard left and right into a pair of
+  outputs, and of two channels' sends the louder is the pair's.
 - **The record view.** A channel keeps the mark the recorder takes it by
   (`Channel.record`). Like phantom power it is no part of a kept mix: `Mixer.press` with
   `record` sets it for an input or an output and never for a playback channel, and

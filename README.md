@@ -276,7 +276,19 @@ What to know before using it on a real interface:
   keeps one per channel in a linked pair too (a UCX II was read with 45 dB and 0 dB in one
   pair): the strip's knob shows the first channel's gain and names the second's beneath it
   where it differs (`R 0 dB`), a turn moves both by the same amount, and a double-click
-  brings both to zero.
+  brings both to zero. The phase is each channel's own as well: a pair's settings have a
+  key for each side (`Phase L`, `Phase R`), and the key at the strip turns both and is lit
+  on one half while only that side is turned.
+- The key `Stereo` in a strip's settings links the channel with the one beside it (an odd
+  channel with the next), or parts the pair. The link is the interface's to hold: the app
+  writes it, reads the interface anew and builds its desk from what the interface says
+  then, so the strips change a moment after the press. A link is no step of the history;
+  the steps before it and the snapshots end there, because they were of the desk before,
+  while groups, layouts, hidden channels and open panels go with their channels. No link
+  is changed while a solo or one of the app's control room keys is on, and the main out,
+  the phones' output and the second pair of speakers stay pairs. After a link of playback
+  channels the sends of the strips that changed start silent, as every playback send the
+  interface never reports. It has not been tried on an interface.
 - Solo, Speaker B, the external input, Mute FX and talkback are done by the app: they
   reach the interface as levels of the mix. When the app closes, or is asked to end, it
   writes the mix back as it is kept. A process that is killed cannot do that, so the app

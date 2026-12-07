@@ -195,6 +195,21 @@
   of inputs and outputs are a line of keys higher than the playback row, so the faders
   of all three rows keep one length and their way in the smallest window. The app keeps
   the view between two runs.
+- The stereo link, from the app: the key `Stereo` at the head of a strip's settings links
+  the channel with the one beside it or parts the pair (`/input/<n>/stereo`,
+  `/playback/<n>/stereo`, `/output/<n>/stereo`). The app writes the link, reads the
+  interface anew and builds its desk from what the interface says then; a link the
+  interface does not take is said in the status bar. A link is no step of the history,
+  and the steps before it and the snapshots end with the desk they were of; groups,
+  layouts, hidden channels, open panels, the selection, the output the mix is made for
+  and the control room's places go with their channels. It is refused, with the reason,
+  while a solo or a control room key of the app is on and for the outputs the control
+  room works on. The example desk answers a link as an interface would.
+- The phase of each side of a pair: the settings of a pair of inputs or outputs have the
+  keys `Phase L` and `Phase R` (`/input/<n>/phase` and `/output/<n>/phase` of that
+  channel alone), and what the interface reports of either channel is shown. The key at
+  the strip turns both sides (off where either is on) and is lit on one half while only
+  that side is turned. A snapshot keeps both.
 
 ### Fixed
 

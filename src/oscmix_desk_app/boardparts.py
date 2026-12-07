@@ -10,7 +10,7 @@ both. Nothing here knows the toolkit.
 from collections.abc import Callable
 from dataclasses import replace
 
-from . import controlroom, effects, knobs, matrix, monitoring
+from . import controlroom, effects, knobs, matrix, monitoring, pairs
 from .mixer import Channel, Mixer
 from .processing import AutoLevel, Dynamics, Eq, LowCut
 
@@ -143,6 +143,48 @@ class RoomRequests(Part):
 
     def _output(self, choice: int) -> int | None:
         return choice if 0 <= choice < len(self.mixer.row("output")) else None
+
+
+class LinkRequests(Part):
+    """The link of two channels to a pair. It is the interface's to
+    hold: the key asks for it, and the desk is built anew from what the
+    interface says then. A link is no step of the history, and the steps
+    before it end there."""
+
+    example: bool
+    presence: str
+    #: The link that waits to be asked of the interface.
+    relink: pairs.Change | None
+
+    def reshape(self, mixer: Mixer) -> None:
+        raise NotImplementedError
+
+    def has_snapshots(self) -> bool:
+        raise NotImplementedError
+
+    def link(self, row: str, index: int) -> None:
+        """A strip's Stereo key: link the channel with the one beside
+        it, or part the pair; or say why neither is asked."""
+        lacks, asked = pairs.change(self.mixer, row, index)
+        room = self.mixer.room
+        if asked is None:
+            self.say(lacks)
+        elif any(channel.solo for channel in self.mixer.channels()) or any(
+                monitoring.on(self.mixer, key) for key in monitoring.KEYS):
+            # What stands in the mix's place then would be read as the mix.
+            self.say(pairs.STANDS_IN)
+        elif row == "output" and not asked.linked and index in (
+                room.mainout, room.phones, room.speakerbout):
+            self.say(pairs.ROOMS_PAIR % self.mixer.channel(row, index).name)
+        elif self.example:
+            lost = pairs.SNAPSHOTS if self.has_snapshots() else ""
+            self.reshape(pairs.answered(self.mixer, asked))
+            self.say(asked.done + lost)
+        elif self.presence != "ready":
+            self.say(pairs.NOT_READY)
+        else:
+            self.relink = asked
+            self.say(asked.asking)
 
 
 class MatrixRequests(Part):

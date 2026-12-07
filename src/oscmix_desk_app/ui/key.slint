@@ -1,5 +1,6 @@
 // A key that holds a state: mute, solo, phase. Lit in the colour of its
 // meaning while on. One corner, one hover and one press for every key.
+// A key of two sides of which one is on is lit on that half (`part`).
 
 import { Theme } from "tokens.slint";
 
@@ -8,6 +9,8 @@ export component Key inherits Rectangle {
     in property <string> name;
     in property <bool> on;
     in property <color> lit: Theme.accent;
+    // The half that is on where the other is not: -1 the left, 1 the right.
+    in property <int> part;
 
     callback pressed();
     // A right press, at a place of the window.
@@ -29,6 +32,18 @@ export component Key inherits Rectangle {
     accessible-checkable: true;
     accessible-checked: root.on;
     accessible-action-default => { root.pressed(); }
+
+    if root.part != 0: Rectangle {
+        x: root.part < 0 ? 1px : root.width / 2;
+        y: 1px;
+        width: root.width / 2 - 1px;
+        height: root.height - 2px;
+        border-top-left-radius: root.part < 0 ? root.border-radius - 1px : 0px;
+        border-bottom-left-radius: self.border-top-left-radius;
+        border-top-right-radius: root.part > 0 ? root.border-radius - 1px : 0px;
+        border-bottom-right-radius: self.border-top-right-radius;
+        background: root.lit.with-alpha(0.75);
+    }
 
     scope := FocusScope {
         key-pressed(event) => {

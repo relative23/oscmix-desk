@@ -143,8 +143,48 @@ def test_an_input_strip_reads_with_gain_pan_and_send(mixer):
         "pan_text": "C", "pan_position": 0.5, "pan_caption": "Pan",
         "pan_name": "Vocal Mic pan", "fader_position": pytest.approx(0.6305, abs=0.0001),
         "fader_text": "\u22126.0", "fader_name": "Vocal Mic send", "mute": False,
-        "solo": False, "phase": False, "has_phase": True, "selected": True,
+        "solo": False, "phase": False, "phase_part": 0, "has_phase": True, "selected": True,
     }
+
+
+def test_a_pairs_key_turns_both_sides_and_a_side_key_its_own(mixer):
+    pair = mixer.channel("input", 1)
+    mixer.press("input", 1, "phase-right")
+    assert (pair.phase, pair.phase_right) == (False, True)
+    # The strip's key is lit only with both sides turned; the side says which.
+    assert (strip_view(pair)["phase"], strip_view(pair)["phase_part"]) == (False, 1)
+    mixer.press("input", 1, "phase-left")
+    assert (pair.phase, pair.phase_right) == (True, True)
+    assert (strip_view(pair)["phase"], strip_view(pair)["phase_part"]) == (True, 0)
+    mixer.press("input", 1, "phase-right")
+    assert (strip_view(pair)["phase"], strip_view(pair)["phase_part"]) == (False, -1)
+    # The strip's key: off while one side is turned, on where neither is.
+    mixer.press("input", 1, "phase")
+    assert (pair.phase, pair.phase_right) == (False, False)
+    mixer.press("input", 1, "phase")
+    assert (pair.phase, pair.phase_right) == (True, True)
+
+
+def test_a_single_channel_has_one_phase_and_no_keys_for_a_side():
+    mixer = Mixer([Channel("input", 0, "Mic 1", "Mic", width=1),
+                   Channel("output", 0, "Monitors", "Analog")])
+    single = mixer.press("input", 0, "phase")
+    assert (single.phase, single.phase_right) == (True, False)
+    assert (strip_view(single)["phase"], strip_view(single)["phase_part"]) == (True, 0)
+    for key in ("phase-left", "phase-right"):
+        with pytest.raises(ValueError, match="no such key: %s" % key):
+            mixer.press("input", 0, key)
+    assert (single.phase, single.phase_right) == (True, False)
+
+
+def test_a_kept_mix_keeps_the_phase_of_each_side(mixer):
+    pair = mixer.channel("output", 0)
+    mixer.press("output", 0, "phase-right")
+    kept = mixer.state()
+    mixer.press("output", 0, "phase")
+    assert (pair.phase, pair.phase_right) == (False, False)
+    mixer.restore(kept)
+    assert (pair.phase, pair.phase_right) == (False, True)
 
 
 def test_a_pair_keeps_a_gain_for_each_channel_and_a_turn_moves_both():

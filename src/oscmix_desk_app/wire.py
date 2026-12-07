@@ -7,8 +7,9 @@ A pair's values are said for both of its channels: the interface keeps
 them per channel, and it carries a write over to the partner for some
 values and not for others (measured for an output's volume, mute and
 processing; gain, reference level and phase gave no sign of it). An
-input gain is each channel's own: the second channel's is said where the
-strip's ``gain_offset`` puts it. A
+input gain and a phase are each channel's own: the second channel's gain
+is said where the strip's ``gain_offset`` puts it, its phase as
+``phase_right`` has it. A
 pair's name is its first channel's, and a pair has one cell in the mix,
 at its first channel, where oscmix keeps it. ``strips`` builds the
 strips an interface has, ``render`` says what the mixer holds in the
@@ -101,17 +102,21 @@ def _pair_name(first: str, second: str) -> str:
     return "%s %s/%s" % (word, number, second.rsplit(" ", 1)[1]) if number.isdigit() else word
 
 
+def strip_name(row: str, channel: int, width: int) -> str:
+    """What a strip of so many channels is called until it is given a name."""
+    names = _NAMES[row]
+    return names[channel - 1] if width == 1 else _pair_name(*names[channel - 1:channel + 1])
+
+
 def _strip(row: str, index: int, channel: int, width: int) -> Channel:
     """A strip as the interface has it at a channel, with nothing set."""
-    names = _NAMES[row]
-    name = names[channel - 1] if width == 1 else _pair_name(*names[channel - 1:channel + 1])
-    kind = _kind(row, channel)
+    kind, called = _kind(row, channel), strip_name(row, channel, width)
     if row == "playback":
-        return Channel(row, index, name, kind, width=width)
+        return Channel(row, index, called, kind, width=width)
     if row == "output":
         levels = (OUTPUT_REFLEVELS if channel in ANALOG_OUT
                   else PHONES_REFLEVELS if channel in PHONES else ())
-        return Channel(row, index, name, kind, width=width, eq=Eq(), lowcut=LowCut(),
+        return Channel(row, index, called, kind, width=width, eq=Eq(), lowcut=LowCut(),
                        dynamics=Dynamics(), autolevel=AutoLevel(), roomeq=RoomEq(),
                        settings=Settings(reflevel=levels[0] if levels else "",
                                          reflevels=levels))
@@ -120,7 +125,7 @@ def _strip(row: str, index: int, channel: int, width: int) -> Channel:
     settings = Settings(autoset=False if channel in MIC + INST else None,
                         hiz=False if channel in INST else None,
                         reflevel=levels[0] if levels else "", reflevels=levels)
-    return Channel(row, index, name, kind, width=width, gain=0 if gained else None,
+    return Channel(row, index, called, kind, width=width, gain=0 if gained else None,
                    gain_max=(MIC_GAIN if channel in MIC else LINE_GAIN) if gained else 0,
                    settings=settings, eq=Eq(), lowcut=LowCut(), dynamics=Dynamics(),
                    autolevel=AutoLevel(), phantom=False if channel in MIC else None)
@@ -197,9 +202,13 @@ def _reflevel(out: dict[str, Value], base: str, settings: Settings) -> None:
         out[base + "/reflevel"] = Value("i", (settings.reflevels.index(settings.reflevel),))
 
 
+def _phase(strip: Channel, second: bool) -> Value:
+    return _flag(strip.phase_right if second else strip.phase)
+
+
 def _input(out: dict[str, Value], base: str, strip: Channel, second: bool) -> None:
     settings = strip.settings
-    out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _flag(strip.phase)
+    out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _phase(strip, second)
     out[base + "/record"] = _flag(strip.record)
     out[base + "/fx"] = Value("f", (_db(settings.fx),))
     out[base + "/msproc"] = _flag(settings.msproc)
@@ -216,11 +225,11 @@ def _input(out: dict[str, Value], base: str, strip: Channel, second: bool) -> No
     _processing(out, base, strip)
 
 
-def _output(out: dict[str, Value], base: str, strip: Channel) -> None:
+def _output(out: dict[str, Value], base: str, strip: Channel, second: bool) -> None:
     settings = strip.settings
     out[base + "/volume"] = Value("f", (_db(strip.level),))
     out[base + "/pan"] = Value("i", (int(strip.pan),))
-    out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _flag(strip.phase)
+    out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _phase(strip, second)
     out[base + "/record"] = _flag(strip.record)
     out[base + "/name"] = Value("s", (strip.name,))
     out[base + "/crossfeed"] = Value("i", (int(settings.crossfeed),))
@@ -283,7 +292,7 @@ def render(mixer: Mixer, plain: bool = False) -> dict[str, Value]:
     carried = monitoring.kept(mixer) if plain else monitoring.feeds(mixer)
     for strip, feed in zip(mixer.row("output"), carried, strict=True):
         for channel in _channels(strip):
-            _output(out, "/output/%d" % channel, strip)
+            _output(out, "/output/%d" % channel, strip, channel != strip.first)
             _one_name(out, "/output/%d" % channel, strip, channel)
             out["/output/%d/fx" % channel] = Value("f", (_db(feed.fx),))
         out.update(_cells(mixer, strip, feed))

@@ -44,7 +44,7 @@ import time
 from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
-from . import device, recorder, reports, wire
+from . import device, pairs, recorder, reports, wire
 from . import standins as notes
 from .board import Board
 from .link import Event
@@ -65,12 +65,6 @@ PATIENCE = 5.0
 FLAGS = tuple("/%s/%d/stereo" % (row, channel)
               for row in ("input", "playback", "output")
               for channel in range(1, wire.CHANNELS + 1))
-#: How far a reported level of the mix may lie from the one written and
-#: still be the same: the interface keeps a cell as tenths of a dB per
-#: side, and a pan as a whole number that the two sides give back.
-MIX_LEVEL, MIX_PAN = 0.051, 1
-#: The same for every other number, which arrives as a 32-bit float.
-FLOAT = 0.0005
 RELINKED = "The interface links its channels in another way: the desk was read anew"
 CHANGED = "Changed at the interface: the steps before it cannot be taken back"
 REPLACED = "The interface was read: its state took the place of what was set before"
@@ -90,26 +84,6 @@ class Line(Protocol):
     def take(self) -> list[Event]: ...
 
     def level(self, path: str) -> tuple[float, float] | None: ...
-
-
-def _same(path: str, known: Args, said: Args) -> bool:
-    """Whether a report says what the app knows already. A list's choice
-    is reported with its word after it, and silence in the mix as minus
-    infinity."""
-    mix = path.startswith("/mix/")
-    for place, (mine, theirs) in enumerate(zip(known, said, strict=False)):
-        if isinstance(mine, str) or isinstance(theirs, str):
-            if mine != theirs:
-                return False
-            continue
-        heard = max(float(theirs), wire.FLOOR) if mix and place == 0 else float(theirs)
-        if mix:
-            allowed = MIX_PAN if place else MIX_LEVEL
-        else:
-            allowed = FLOAT if isinstance(mine, float) else 0.0
-        if abs(float(mine) - heard) > allowed:
-            return False
-    return True
 
 
 def _widths(strips: Iterable[Channel]) -> list[tuple[str, int]]:
@@ -148,6 +122,12 @@ class Session:
         #: the app wrote since its desk was built.
         self._held: dict[str, float] = {}
         self._wrote: set[str] = set()
+        #: The link asked of the interface, with what was known of the
+        #: cells it gives another meaning, until the interface has said
+        #: whether it took the link; and the links the interface is to
+        #: say before it counts as read.
+        self._link: tuple[pairs.Change, dict[str, Args]] | None = None
+        self._awaited = set(FLAGS)
         self._loaded = False
         self._since = self._last = 0.0
         self._say()
@@ -171,18 +151,23 @@ class Session:
                 self.state, self.busy = "reading", False
                 self._device = event.path
                 self._name = event.path.split(" (")[0]
-                self._seen = {}
+                self._seen, self._link, self._awaited = {}, None, set(FLAGS)
                 self._since = self._last = now
             elif event.kind in ("busy", "free"):
                 self.busy = event.kind == "busy"
             elif event.kind == "wrote":
                 self._went(event, now)
+                if self._link is not None and event.path == self._link[0].path:
+                    self._reread(self._link[0], now)
             elif event.kind == "refused":
                 self._held.pop(event.path, None)
+                if self._link is not None and event.path == self._link[0].path:
+                    self._link = None
                 self.board.say("The interface did not take %s" % event.path)
                 told = True
             elif event.kind == "report":
                 self._seen[recorder.place(event.path, event.args)] = event.args
+                self._awaited.discard(event.path)
                 if self.state == "reading":
                     self._last = now
                 elif reports.reshapes(self.board.mixer, event.path, event.args):
@@ -224,7 +209,17 @@ class Session:
         """Whether the interface has said its state."""
         if now - self._since >= PATIENCE:
             return True
-        return now - self._last >= QUIET and all(flag in self._seen for flag in FLAGS)
+        return now - self._last >= QUIET and not self._awaited
+
+    def _reread(self, asked: pairs.Change, now: float) -> None:
+        """The link the app asked for has gone out: the interface is read
+        anew, and the desk is built from what it says then. Of the cells
+        of the mix that the two channels have nothing is known till then."""
+        self._link = asked, {path: self._seen.pop(path)
+                             for path in pairs.stale(asked, self._seen)}
+        self.state, self._awaited = "reading", set(FLAGS)
+        self._since = self._last = now
+        self._line.read()
 
     def _worth(self, path: str, args: Args, now: float) -> bool:
         """Whether a report may be news: not of a value that is settling,
@@ -234,7 +229,7 @@ class Session:
         again = self._heard.get(path) == args
         self._heard[path] = args
         known = self._sent.get(path)
-        return not again and known is not None and not _same(path, known.args, args)
+        return not again and known is not None and not reports.same(path, known.args, args)
 
     def _take(self, fresh: list[tuple[str, Args]]) -> None:
         """Take reports into the mixer. Where the mix as it is kept reads
@@ -261,23 +256,35 @@ class Session:
         what a hand changed."""
         self.state = "ready"
         mixer = self.board.mixer
+        asked, before = self._link if self._link is not None else (None, {})
+        self._link = None
         if not self._loaded or _widths(mixer.channels()) != _widths(wire.strips(self._seen)):
             # What a hand set on the assumed desk is not the interface's and
             # is not written: the first read takes its place, and says so.
+            # So does the read that follows a link the app asked for.
             lost = REPLACED if self.board.history.undo_label else ""
             first = not self._loaded
-            self._build(RELINKED if self._loaded else lost)
+            words, under = RELINKED if self._loaded else lost, {}
+            if asked is not None:
+                words = asked.done + (pairs.MEANWHILE if lost else "")
+                under = pairs.forget(asked, mixer, self._wrote)
+            self._build(words, under)
             if first:
                 self._put_back()
             return
+        # A link that was not taken leaves its cells what they were.
+        self._seen = {**before, **self._seen}
         self._take([(path, args) for path, args in self._seen.items()
                     if self._worth(path, args, now)])
         self.flush()
+        if asked is not None:
+            self.board.say(pairs.NOT_TAKEN)
 
-    def _build(self, message: str) -> None:
+    def _build(self, message: str, under: Mapping[str, Args] | None = None) -> None:
         """Build the desk the interface has. A desk that stood before
         hands on what the interface never says and what the app wrote
-        since; whatever of that the interface does not hold is written."""
+        since, and the kept mix ``under`` what stands in its place;
+        whatever of that the interface does not hold is written."""
         mixer = reports.desk(self._seen)
         # The interface holds what it said, and the rest as the app assumes it.
         held = wire.render(mixer, plain=True)
@@ -286,13 +293,19 @@ class Session:
             reports.carry(old, mixer)
             kept = wire.render(old, plain=True)
             reports.fill(mixer, {path: kept[path].args for path in kept if path in self._wrote})
+            reports.fill(mixer, under or {})
             # What the app sent is what the interface holds of those values.
             held.update({path: self._sent[path] for path in self._wrote
                          if path in self._sent and path in held})
         if self._kept is not None:
             # The places of the control room's own doing are the app's to know.
             self._kept.apply_room(mixer, self._device)
-        self.board.load(mixer)
+        if self._loaded:
+            if self.board.has_snapshots():
+                message += pairs.SNAPSHOTS
+            self.board.reshape(mixer)
+        else:
+            self.board.load(mixer)
         self._loaded = True
         # A value on its way out goes on settling where the new desk has it too.
         self._held = {path: until for path, until in self._held.items() if path in held}
@@ -337,10 +350,14 @@ class Session:
             except OSError as exc:
                 self._kept = None
                 self.board.say(UNKEPT % (exc.strerror or exc))
-        # A command of the recorder goes out now or never: it does not wait
-        # for an interface that is gone, being read or held by the desk.
+        # A command of the recorder and a link go out now or never: they do
+        # not wait for an interface that is gone, being read or held by the desk.
         orders, self.board.orders = self.board.orders, []
-        if self.state != "ready":
+        asked, self.board.relink = self.board.relink, None
+        if self.state != "ready" or self._link is not None:
+            # Nor is anything written beside a link on its way: the backend
+            # learns an output's link only when the interface says it, and
+            # a cell of the mix written before that is read the old way.
             return
         self._instead = {path: notes.Standin(now.tags, kept.args, now.args)
                          for path, (kept, now) in wire.instead(self.board.mixer).items()}
@@ -348,6 +365,11 @@ class Session:
         self._write_all(wire.render(self.board.mixer))
         for order in orders if not self.busy else ():
             self._line.write(order.path, order.tags, order.args)
+        if asked is not None and not self.busy:
+            # The steps before a link end with it: the desk is another then.
+            self._link = asked, {}
+            self.board.history.clear()
+            self._line.write(asked.path, "i", (int(asked.linked),))
         self._settle()
 
     def read_again(self) -> None:
@@ -421,7 +443,8 @@ class Session:
             return
         left = self._notes.load(self._device)
         said = {path for path in left if path in self._seen}
-        stands = {path for path in said if _same(path, left[path].standing, self._seen[path])}
+        stands = {path for path in said
+                  if reports.same(path, left[path].standing, self._seen[path])}
         back = {path: entry for path, entry in left.items()
                 if path in stands or (path not in said and (stands or not said))}
         # What is not put back goes from the note with the next look at it.

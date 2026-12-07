@@ -180,11 +180,14 @@ def settings_views(board: Board, row: str) -> list[dict[str, object]]:
         output, playback = row == "output", row == "playback"
         asking = board.confirming == (row, channel.index)
         view.update({
+            "linked": channel.width == 2,
             "has_phantom": channel.phantom is not None, "phantom": bool(channel.phantom),
             "has_autoset": settings.autoset is not None, "autoset": bool(settings.autoset),
             "has_hiz": settings.hiz is not None, "hiz": bool(settings.hiz),
             "has_msproc": row == "input", "msproc": settings.msproc,
             "has_phase": not playback, "phase": channel.phase,
+            "phase_pair": not playback and channel.width == 2,
+            "phase_right": channel.phase_right,
             "has_loopback": output, "loopback": settings.loopback,
             "has_roomeq": output, "roomeq": settings.roomeq,
             "has_mute": playback, "mute": channel.mute,
