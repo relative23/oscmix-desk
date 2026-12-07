@@ -35,6 +35,7 @@ def mixer_source():
     ("mix_phase", "actual_phase_sign_cases=12"),
     ("durec_files", "actual_durec_cases=16"),
     ("durec_refresh", "actual_durec_refresh_cases=27"),
+    ("durec_commands", "actual_durec_command_cases=32"),
 ])
 def test_actual_mixer_regressions(mixer_source, tmp_path, probe, contract):
     fixture = Path(__file__).parent / "backend_mixer" / (probe + ".c")

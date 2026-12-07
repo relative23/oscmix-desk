@@ -75,6 +75,10 @@
     {
       "file": "0021-say-the-durec-state-again-at-a-refresh.patch",
       "sha256": "53b4063995f93de082483e207b997e460ac976e379ad2390a5b41c1014c2aace"
+    },
+    {
+      "file": "0022-send-the-durec-commands-to-the-device.patch",
+      "sha256": "dd1990efa5d44f5a5f58bd03058b90d3b62306828ff9e3ed85f9f06a5b95227c"
     }
   ],
   "protocol": "ODK1",

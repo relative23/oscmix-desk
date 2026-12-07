@@ -1,8 +1,9 @@
 """Qualification of the app's window before the actual patched C backend,
 using simulated MIDI only: a hand on a control ends as a register on the
 MIDI side, a register the interface reports moves the control, a desk
-operation makes the window wait, and an app that connects later reads the
-recorder the interface reported before.
+operation makes the window wait, an app that connects later reads the
+recorder the interface reported before, and the recorder's keys end as its
+command words.
 
 Run after building the versioned backend patches:
   OSCMIX_CONTROL_BINARY=/absolute/path/oscmix python -m pytest tests/backend_app.py
@@ -34,6 +35,9 @@ STATE, TIME, USB, WHOLE, FREE, FILES, CHOSEN, PLACE, NAME, FORM, SECONDS = (
     0x3580, 0x3581, 0x3583, 0x3584, 0x3585, 0x3586, 0x3587, 0x358A, 0x358B, 0x358F, 0x3590)
 #: What an app writes to the interface by connecting: the word that asks for a refresh.
 REFRESH = [(0x3E04, 0x67CD)]
+#: Where the recorder's commands go: its clock (hour and minute, then the date), the
+#: commands, the delete of a file and the choice of one.
+CLOCK, DATE, COMMAND, DELETE, CHOICE = 0x3E08, 0x3E09, 0x3E9A, 0x3E9B, 0x3E9C
 
 
 @pytest.fixture(scope="module")
@@ -89,6 +93,13 @@ def words(midi, register):
 def reads(window, name, value):
     wait_for(lambda: window.named(name).value == value)
     return window.named(name).value
+
+
+def stamp(moment):
+    """The two words of the interface's clock for a moment of the host's local time."""
+    now = time.localtime(moment)
+    return (now.tm_hour << 8 | now.tm_min,
+            now.tm_year % 100 << 9 | now.tm_mon << 5 | now.tm_mday)
 
 
 def test_the_window_stands_before_the_backend_and_has_written_nothing(midi, window):
@@ -181,3 +192,55 @@ def test_the_longest_file_list_reaches_an_app_that_connects_later(spoken):
         assert window.named("Interface").value == "Fireface UCX II"
     assert spoken.child.poll() is None
     assert spoken.registers() == REFRESH
+
+
+def test_the_recorder_s_keys_end_as_its_command_words(spoken):
+    listener = spoken.connect(READER, DEVICE)
+    try:
+        spoken.inject((STATE, 0x0005), (TIME, 0), (FILES, 2))
+        spoken.inject(*described(0, "TAKE0001", 0x0202, 61))
+        spoken.inject(*described(1, "LIVE", 0x1405, 3600))
+        spoken.inject((CHOSEN, 1))
+        heard(listener, "/durec/file")
+    finally:
+        listener.close()
+    with live(spoken.path, spoken.child.pid) as window:
+        wait_for(lambda: window.named("Interface").value == "Fireface UCX II", timeout=10)
+        assert reads(window, "Recorder state", "Stopped")
+        # Record: the host's time and date first, then the word.
+        before = time.time()
+        window.click(window.named("Record"))
+        wait_for(lambda: words(spoken, COMMAND) == [0x8122])
+        clocks = {stamp(before), stamp(time.time())}
+        assert (words(spoken, CLOCK)[0], words(spoken, DATE)[0]) in clocks
+        spoken.inject((STATE, 0x0006))
+        assert reads(window, "Recorder state", "Recording")
+        # A recording ends by its own word, after the question.
+        window.click(window.named("Stop"))
+        window.click(window.named("Stop the recording"))
+        wait_for(lambda: words(spoken, COMMAND) == [0x8122, 0x8120])
+        spoken.inject((STATE, 0x0005))
+        assert reads(window, "Recorder state", "Stopped")
+        # A press on a line of the files window asks for that file.
+        window.click(window.named("Recorder files window"))
+        window.click(window.named("TAKE0001.wav"))
+        wait_for(lambda: words(spoken, CHOICE) == [0x8000])
+        spoken.inject((CHOSEN, 0))
+        assert reads(window, "Recorder file", "TAKE0001 \u00b7 1:01, 48 kHz \u00b7 2 ch")
+        # Play, and the plain stop that ends it.
+        window.click(window.named("Play"))
+        wait_for(lambda: words(spoken, COMMAND) == [0x8122, 0x8120, 0x8123])
+        spoken.inject((STATE, 0x000A))
+        assert reads(window, "Recorder state", "Playing")
+        window.click(window.named("Stop"))
+        wait_for(lambda: words(spoken, COMMAND) == [0x8122, 0x8120, 0x8123, 0x8121])
+        spoken.inject((STATE, 0x0005))
+        assert reads(window, "Recorder state", "Stopped")
+        # Delete names the chosen file by its place, after the question.
+        window.click(window.named("Delete file"))
+        assert window.has("Delete TAKE0001.wav from the medium?")
+        window.click(window.named("Delete the file"))
+        wait_for(lambda: words(spoken, DELETE) == [0x8000])
+    # Nothing else was written: one refresh, one clock, the six words.
+    assert [register for register, _ in spoken.registers()] == [
+        0x3E04, CLOCK, DATE, COMMAND, COMMAND, CHOICE, COMMAND, COMMAND, DELETE]

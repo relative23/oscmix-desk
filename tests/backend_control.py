@@ -197,7 +197,7 @@ def test_refresh_cache_is_never_labelled_as_hardware(desk, midi):
     assert desk.request(REFRESH)[2] == OK
     packet = desk.observation(DERIVED)
     assert ('/playback/1/stereo', 'i', (1,)) in messages(packet)
-    assert all('/playback/' in path for path, _, _ in messages(packet))
+    assert [m[0] for m in messages(packet) if '/playback/' not in m[0]] == ['/durec/commands']
     wait_for(lambda: (0x3e04, 0x67cd) in midi.registers())
     assert desk.request(REFRESH)[2] == BUSY
     assert midi.registers().count((0x3e04, 0x67cd)) == 1
@@ -515,8 +515,8 @@ def test_desk_client_refresh_keeps_cache_provenance_and_discards_old_reports(mid
         delivery = client.next_delivery(2)
         assert delivery is not None
         assert delivery.origin == DERIVED
-        assert all(path.startswith('/playback/') for path, _, _ in
-                   (decode_osc(raw) for raw in iter_osc_messages(delivery.payload)))
+        paths = [decode_osc(raw)[0] for raw in iter_osc_messages(delivery.payload)]
+        assert [path for path in paths if not path.startswith('/playback/')] == ['/durec/commands']
         assert client.next_delivery(0.05) is None
     finally:
         client.close()

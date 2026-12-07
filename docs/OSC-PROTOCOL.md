@@ -97,6 +97,10 @@ is not read back.
 | `/input/<n>/gain` | `,f` | input gain |
 | `/mix/<out>/input/<in>` | `,fi` | hardware input → output routing |
 | `/durec/status` | `,is` | the recorder's state by number and name; this and the other `/durec/` values are reported when they change, and said again from the backend's cache at a refresh (patch 0021) |
+| `/durec/commands` | `,i` 1 | said by the backend at a refresh where play, stop, record and delete reach the device (patch 0022); a backend without the patch does not say it and writes nothing for the four |
+| `/durec/play`, `/durec/stop`, `/durec/record` | none | the recorder's commands; a record first sets the device's clock to the host's local time, and starts nothing where no channel is marked by `/input/<n>/record` or `/output/<n>/record` |
+| `/durec/delete` | `,i` | delete the file at this place of the reported list (from 0); a place outside the list writes nothing |
+| `/durec/file` | `,i` | choose the file at this place of the list |
 | `/refresh` | none | request the backend's device refresh; reports can be partial and include derived values |
 
 The path list is in the pinned upstream `oscmix.c`. ODK1 permits refresh only

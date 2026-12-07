@@ -315,8 +315,11 @@ What to know before using it on a real interface:
   and deleting a file are asked about first; a command cannot be undone, and what it did
   is what the interface reports afterwards. The choice of a file is taken by every
   backend. Play, stop, record and delete need a backend that passes them on to the
-  interface and says so (`/durec/commands`): the backend of this tree does not yet, so
-  before it those four stand dimmed. A window lists the files of the medium (the key
+  interface and says so (`/durec/commands`): the backend of this tree does (patch 0022),
+  the backend of 0.10.2 does not, so before that one those four stand dimmed. A record
+  first sets the interface's clock to the computer's local time. The interface records
+  the channels marked for recording, and the app has no control for the marks yet: with
+  none marked a record starts nothing. A window lists the files of the medium (the key
   `Files` in the recorder's heading, or the Device menu) with each file's length, sample
   rate and channels, and says in what order the interface plays; a press on a line
   chooses that file while the recorder stands still. The interface reports

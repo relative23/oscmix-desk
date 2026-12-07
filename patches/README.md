@@ -5,8 +5,9 @@ commit, protocol and SHA-256 for each patch applied by
 `scripts/prepare-backend.py`. The installer and the package builds prepare and
 verify this exact series. Patch 0003 extends the existing backend, ALSA bridge
 and GTK mixer together; 0004-0019 refine it, 0020 keeps upstream's DURec
-file list handling from ending the backend, and 0021 says the recorder's state
-again at a refresh. The series is carried locally; no
+file list handling from ending the backend, 0021 says the recorder's state
+again at a refresh, and 0022 sends the recorder's commands to the device. The
+series is carried locally; no
 upstream acceptance is claimed. Its software contract is
 [documented here](../docs/BACKEND-CONTROL.md).
 
@@ -41,6 +42,13 @@ measurements carry to the series with it by a source proof instead of being take
 Patch 0021 changes what the backend tells its clients of the recorder and nothing it writes
 to the device; the measurements carry on over it the same way, without a measurement of
 their own ([record](../tests/data/series-carry-forward-0021.json)).
+Patch 0022 lets play, stop, record and delete of the recorder reach the device, which no
+carried measurement asked for, and adds a write to the device in one new function that only
+a record calls. The measurements carry on over it by a third link of the proof
+([record](../tests/data/series-carry-forward-0022.json)); what the commands do on the
+device was measured with the series that adds them
+([evidence](../tests/data/durec-commands-ucx2.json),
+[held by](../tests/test_durec_measurement.py)).
 The earlier pin `55802a6ab865e551540ee9ad5081b8ae3276f8ca` is the base of
 the historical patches below. Patch 0001 is not in the applied series;
 the output-link barrier is retained. **Patch 0002 was merged upstream as
@@ -422,5 +430,45 @@ delivery, since one delivery carries 8192 bytes and a longer one ends the backen
 files at most, some 146 KiB, since a client whose queue of 256 KiB is full is disconnected.
 A refresh writes to the device the one word it wrote before, and
 `tests/backend_mixer/durec_refresh.c` holds its bytes.
+
+**Status:** an upstream change; not offered yet.
+
+## 0022 -- send the recorder's commands to the device
+
+Upstream's table of addresses names `/durec/play`, `/durec/stop`, `/durec/record` and
+`/durec/delete` without the control each writes to, so a message to one of them found no
+register and wrote nothing. They now name the controls upstream's device table already has:
+play, stop and record write their word to `DUREC_CONTROL` (0x3E9A), delete to `DUREC_DELETE`
+(0x3E9B). The words are the ones upstream wrote down: 0x8123 for play, 0x8122 for record,
+0x8000 with a file's place in the list for delete. Stop has two: 0x8120 ends a recording,
+and a recorder that plays or is paused takes 0x8121, so stop sends 0x8120 while the device
+reports that it records or has not reported a state, and 0x8121 otherwise.
+
+The device stamps a recording with a clock of its own, which only the host sets. A record
+therefore writes the host's local time first: hour and minute as `hour << 8 | minute` to
+0x3E08, the date as `year % 100 << 9 | month << 5 | day` to 0x3E09 (two new controls,
+`RTC_TIME` and `RTC_DATE`, added after every control there was). Where the host cannot tell
+the time or the device has no register for one of the two, neither is written and the
+record goes out alone. A delete is sent only for a file of the list the device has
+reported, since the word names a place and not a file.
+
+A client cannot tell from the addresses whether a command reaches the device, so a refresh
+says `/durec/commands 1` first where the device has a register for the commands and one for
+delete. A refresh writes to the device the one word it wrote before.
+`tests/backend_mixer/durec_commands.c` holds the words of every command.
+
+The GTK mixer binds four buttons to these addresses, which did nothing before. With the
+patch they act as upstream wrote them: Stop, Play and Record at once, and Delete sends the
+place of the file chosen in its list without asking first (read in `gtk/main.c`, not
+tried; the backend refuses a place outside the reported list, as when no file is chosen).
+
+Measured on a UCX II (DSP version 36) with this series on 2026-12-07, the desktop app's
+keys pressed before a FAT32 medium with two inputs marked for recording
+([record](../tests/data/durec-commands-ucx2.json)): the device answers record with
+`Recording` and counts the seconds, the stop word 0x8120 ends the take and the take stands
+in the file list, a chosen file plays on 0x8123 and stops on 0x8121, and a delete takes the
+file off the list. Afterwards the device read as before in each of 2251 values. Not
+measured: whether the clock words set the device's clock right (the takes were deleted
+before their time stamps were read), pause, and whether anything was heard.
 
 **Status:** an upstream change; not offered yet.

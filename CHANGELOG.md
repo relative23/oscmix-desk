@@ -170,9 +170,11 @@
   goes out at once or not at all: it does not wait for an interface that is gone, being
   read or held by a desk operation. The choice of a file is taken by every backend.
   Play, stop, record and delete need a backend that passes them on to the interface and
-  says so at a refresh (`/durec/commands`). The backend of this tree does not yet: before
-  it the four stand dimmed and say so. On the example desk the recorder answers the keys
-  by itself.
+  says so at a refresh (`/durec/commands`). The backend of this tree does (patch 0022);
+  before the backend of 0.10.2 the four stand dimmed and say so. The interface records
+  the channels marked for recording, for which the app has no control yet: with none
+  marked a record starts nothing. On the example desk the recorder answers the keys by
+  itself.
 - A window lists the files on the recorder's medium, opened by the key `Files` in the
   recorder's heading or from the Device menu: a line a file with its number, its name,
   its length, sample rate and channels, the chosen one marked by a lamp. A press on a
@@ -199,6 +201,16 @@
   the file list sixteen files a delivery and 1050 files at most. A refresh writes to the
   interface what it wrote before. The installer builds the backend with the patch, and
   native packages of core and GTK are upgraded together.
+- The backend passes the recorder's commands on to the interface (patch 0022). Its
+  addresses `/durec/play`, `/durec/stop`, `/durec/record` and `/durec/delete` named no
+  register, so a message to one of them wrote nothing. They now write the words to the
+  recorder's two command registers: play, record, a stop that ends a recording or a plain
+  stop by the state the interface reports, and a delete only for a file of the reported
+  list. A record first sets the interface's clock to the computer's local time, which
+  the interface stamps a recording with. At a refresh the backend says
+  `/durec/commands 1`, so that a program can tell whether its commands arrive. The GTK
+  mixer's four recorder buttons send these commands and did nothing before. With this
+  backend they act, and its Delete deletes the chosen file without asking.
 
 ### Changed
 
@@ -214,14 +226,32 @@
   the refresh echo, playback mute and output loopback) carry on to the series with patch
   0021 by a second source proof instead of being recorded again, the user's choice: 0021
   changes what the backend tells its clients of the recorder and nothing it writes to the
-  interface. `tests/series_carry.py` holds the chain of both links. For 0021 it checks that
+  interface. `tests/series_carry.py` holds the chain of the links. For 0021 it checks that
   every changed line lies in the DURec report handlers, in the new `senddurec()` or at its
   call in the refresh handler, or declares the recorder's cache, and that no added line
   calls anything but the functions that speak to clients.
   `tests/backend_mixer/durec_refresh.c` holds the bytes a refresh writes to the one word it
   wrote before, and `tests/backend_app.py` shows, before the built backend with simulated
   MIDI, that an app which connects later reads the recorder, also with a list of 1050
-  files. No measurement on the interface was taken with the new series.
+  files.
+- Those measurements carry on to the series with patch 0022 by a third source proof, the
+  user's choice again. The patch writes to the interface, so the proof holds more: every
+  changed line lies in the four command handlers, in the two new functions, in the
+  refresh's report or in the tables of controls and addresses; no added line calls
+  anything but the host's clock, a control's register, a message to clients and the two
+  calls that write; and a call that writes stands only in the new clock function and,
+  as before, in the stop handler. No tool that took a carried measurement names an
+  address of the recorder. `tests/backend_mixer/durec_commands.c` holds the words of each
+  command, and `tests/backend_app.py` presses the app's keys before the built backend.
+- What the commands do on the interface was measured with exactly this series on a UCX II
+  (2026-12-07, `tests/data/durec-commands-ucx2.json`, held by
+  `tests/test_durec_measurement.py`): the app's keys recorded two takes of two marked
+  inputs onto a FAT32 medium, chose one in the list, played it and deleted both. The nine
+  commands ended as their words, the interface answered each within half a second with
+  the state the command asks for, and a read afterwards differs from the read before in
+  none of 2251 values. Not measured: whether the clock words set the interface's clock
+  right, pause, and whether anything was heard. The carried measurements are to be taken
+  again with the series of the release.
 
 ## 0.10.2 -- 2026-11-16
 

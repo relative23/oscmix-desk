@@ -1,7 +1,7 @@
 """Measurements taken with one backend series, carried to a later one by source proofs (ADR 0008).
 
-A measurement names the series of the backend it ran with. Twice the user chose to carry the
-measurements over a patch instead of recording them again, and each choice is a link here:
+A measurement names the series of the backend it ran with. Three times the user chose to carry
+the measurements over a patch instead of recording them again, and each choice is a link here:
 
 - 2026-11-15, patch 0020 (0.10.2), from the series of 0.10.1 (48a73594). It changes only the DURec
   file list handlers and fatal(), and on every run in which the backend of 0.10.1 did not exit it
@@ -13,6 +13,14 @@ measurements over a patch instead of recording them again, and each choice is a 
   recorder's cache starts as unknown. No line it adds calls anything but the functions that speak
   to clients, and a refresh writes the one word it wrote before
   (tests/backend_mixer/durec_refresh.c).
+- 2026-12-07, patch 0022, from the series with 0021 (f5e95aad). It lets play, stop, record and
+  delete of the recorder reach the device, which no carried measurement asked for: the four
+  addresses had no register before, and no tool that took a measurement names an address of
+  the recorder. A write to the device is added in setdurecclock alone, which only
+  setdurecrecord calls, and setdurecstop keeps its one; every control keeps its number; a
+  refresh says one message more and writes the one word it wrote before
+  (tests/backend_mixer/durec_commands.c). What the commands do on the device has a
+  measurement of its own (tests/data/durec-commands-ucx2.json).
 
 This module holds each choice to what it rests on, offline: a link's manifest is the one its
 record names, the next manifest adds only the recorded patches to it, each of them changes
@@ -49,6 +57,9 @@ class Link(NamedTuple):
     declarations: tuple = ()
     #: The names an added line may call; None holds the added lines to nothing.
     calls: frozenset = None
+    #: The calls among them that write to the device, each with the functions whose added
+    #: lines may make it.
+    writes: dict = None
 
 
 LINKS = (
@@ -72,6 +83,22 @@ LINKS = (
          # (isnan, LEN), the list's memory as patch 0020 left it, and senddurec itself.
          calls=frozenset({"oscsend", "oscsendenum", "oscflush", "isnan", "LEN",
                           "resizedurecfiles", "senddurec"})),
+    Link(("tests", "data", "series-carry-forward-0022.json"),
+         {"device.h": {DECLARATIONS},
+          "device_ffucxii.c": {"ctltoreg"},
+          "oscmix.c": {DECLARATIONS, "setdurecstop", "setdurecclock", "setdurecrecord",
+                       "setdurecdelete", "durecdoes", "senddurec"}},
+         # Comments, the clock's two controls, and the control each of the four commands
+         # writes to, in the table of the addresses.
+         declarations=(r"/\*.*\*/|/\*| \*( .*)?| \*/",
+                       r"\tRTC_(TIME|DATE),",
+                       r'\t\t\{"(play|stop|record)", (DUREC_CONTROL, )?\.set=setdurec\1\},',
+                       r'\t\t\{"delete", (DUREC_DELETE, )?\.set=setdurecdelete\},'),
+         # The host's clock (time, localtime), a control's register (ctltoreg), a message to
+         # clients (oscsend), the two new functions, and the two calls that write.
+         calls=frozenset({"time", "localtime", "ctltoreg", "oscsend", "setdurecclock",
+                          "durecdoes", "setreg", "setval"}),
+         writes={"setreg": {"setdurecclock"}, "setval": {"setdurecstop"}}),
 )
 
 
@@ -166,23 +193,44 @@ def code_of(text, commented):
     return code, commented
 
 
-def added_calls(patch_text):
-    """The names the lines a patch adds call or define.
+def added_calls_by_function(patch_text):
+    """{function: the names its added lines call or define}, "" for lines outside one.
 
     Read as the new text is: the lines a hunk keeps and adds, in their order, so that a
     comment one of them opens hides what another holds of it. A hunk is taken to begin
-    outside a comment.
+    outside a comment, and in the function its header names.
     """
-    calls, commented = set(), False
+    calls, commented, current = {}, False, None
     for raw in patch_text.splitlines():
         if raw.startswith("@@"):
             commented = False
+            context = FUNCTION.match(raw.split("@@", 2)[2].strip())
+            current = context.group(1) if context else None
         if raw[:1] not in (" ", "+") or raw.startswith("+++ "):
             continue
-        code, commented = code_of(raw[1:], commented)
-        if raw[0] == "+":
-            calls |= set(CALL.findall(code)) - KEYWORDS
+        text = raw[1:]
+        name = FUNCTION.match(text)
+        if name and not text.startswith(("if", "for", "while", "switch", "return")):
+            current = name.group(1)
+        code, commented = code_of(text, commented)
+        found = set(CALL.findall(code)) - KEYWORDS
+        if raw[0] == "+" and found:
+            calls.setdefault(current or "", set()).update(found)
+        if text == "}":
+            current = None
     return calls
+
+
+def added_calls(patch_text):
+    """The names the lines a patch adds call or define."""
+    return set().union(*added_calls_by_function(patch_text).values())
+
+
+def writes_within(link, patch_text):
+    """Whether every added call that writes to the device stands where the link allows it."""
+    return all(function in link.writes[call]
+               for function, calls in added_calls_by_function(patch_text).items()
+               for call in calls & set(link.writes))
 
 
 def within(link, patch_text):
@@ -211,6 +259,8 @@ def held(link, record, successor):
         need(within(link, text.decode()), "a carried patch changes more than its link allows")
         need(link.calls is None or added_calls(text.decode()) <= link.calls,
              "a carried patch adds a call its link does not allow")
+        need(link.writes is None or writes_within(link, text.decode()),
+             "a carried patch writes to the device where its link does not allow it")
     return old_bytes
 
 

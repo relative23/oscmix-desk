@@ -6,7 +6,8 @@
  * later learned nothing at all. Now the cache begins unknown, every first report
  * is passed on, and a refresh says again what the device has reported, the file
  * list in bounded parts and to a bound. A refresh writes to the device what it
- * wrote before.
+ * wrote before. Since patch 0022 it says first that the backend can command the
+ * recorder, which the cases here expect.
  * Only the OSC and MIDI sinks are substituted. */
 #include "oscmix.c"
 extern const struct device ffucxii;
@@ -153,18 +154,20 @@ static void describe(unsigned index, const char *name, unsigned info, unsigned l
     report(INFO, info);
     report(LENGTH, length);
 }
-/* Nothing reported since the start: a refresh says nothing of the recorder. */
+/* Nothing reported since the start: a refresh says of the recorder only that this backend
+ * can command it. */
 static void nothing_known(void)
 {
     start();
     refresh();
-    expect("/durec/", "");
+    expect("/durec/", "/durec/commands 1\n");
     assert(strncmp(lines("/playback/"), "/playback/1/stereo 0\n/playback/2/stereo 0\n", 42) == 0);
     assert(deliveries == 1);
 }
 /* A first report since the start is news, also of zero; the same again is not. */
 static void first_reports(void)
 {
+    clear();  /* what the refresh before said of the commands */
     report(STATUS, 0x0020);  /* the user's interface without a medium */
     expect("/durec/", "/durec/status 0 \"No Media\"\n/durec/position 0\n");
     clear(); report(STATUS, 0x0020); expect("/durec/", "");
@@ -185,6 +188,7 @@ static void first_reports(void)
     /* and a refresh says all of it again, once */
     refresh();
     expect("/durec/",
+           "/durec/commands 1\n"
            "/durec/status 0 \"No Media\"\n/durec/position 0\n/durec/time 0\n/durec/usbload 0\n"
            "/durec/usberrors 0\n/durec/totalspace 0.0000\n/durec/freespace 0.0000\n/durec/numfiles 0\n"
            "/durec/file 0\n/durec/next 0\n/durec/playmode 0 \"Single\"\n/durec/recordtime 0\n");
@@ -209,6 +213,7 @@ static void a_medium_with_files(void)
     report(LENGTH, 12);
     refresh();
     expect("/durec/",
+           "/durec/commands 1\n"
            "/durec/status 10 \"Playing\"\n/durec/position 69\n/durec/time 754\n/durec/usbload 31\n"
            "/durec/usberrors 2\n/durec/totalspace 2009.0000\n/durec/freespace 559.0000\n"
            "/durec/numfiles 4\n/durec/file 2\n/durec/next 1\n/durec/playmode 5 \"Repeat All\"\n"
@@ -227,6 +232,7 @@ static void a_medium_with_files(void)
     describe(1, "ONLY\0\0\0\0", 0x0101, 9);
     refresh();
     expect("/durec/",
+           "/durec/commands 1\n"
            "/durec/numfiles 2\n/durec/name 1 \"ONLY\"\n/durec/samplerate 1 44100\n/durec/channels 1 1\n"
            "/durec/length 1 9\n");
     /* an unnamed status says its number alone */

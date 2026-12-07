@@ -1,6 +1,7 @@
 """Measurements reach the shipped series only through their recorded source proofs.
 
-Two links: patch 0020 from the series of 0.10.1, patch 0021 from the series with 0020.
+Three links: patch 0020 from the series of 0.10.1, patch 0021 from the series with 0020,
+patch 0022 from the series with 0021.
 """
 
 import json
@@ -10,6 +11,7 @@ from series_carry import (
     DECLARATIONS,
     LINKS,
     added_calls,
+    added_calls_by_function,
     chain,
     changed_functions,
     held,
@@ -22,15 +24,25 @@ from series_carry import (
 from support import repo_file
 
 SHIPPED = shipped_manifest()
-#: The series of 0.10.1, with which every carried record was taken, and the one with 0020.
+#: The series of 0.10.1, with which every carried record was taken, and the ones with 0020
+#: and with 0021.
 EARLIEST = "48a73594cd4980e537e8d7f5a1d8bceeb612ae497122ede4b97a8d18e2094381"
 WITH_0020 = "ceaa59abf694ad498264e5ac941fde45153729d06ce15973d6faf2bc886d6e7e"
+WITH_0021 = "f5e95aada7dd7ba87c71f80660e01018c7ece23b9135b339f5b6c89f211b9216"
 CARRIED = ["tests/data/coefficient-half-ucx2.json", "tests/data/output-loopback-probes-ucx2.json",
            "tests/data/phase-probes-ucx2.json", "tests/data/playback-mute-wire-ucx2.json",
            "tests/data/refresh-echo-ucx2.json"]
 PHASE = ("tests", "data", "phase-probes-ucx2.json")
 #: What the lines patch 0021 adds may call: nothing that writes to the device.
 SPEAKS = {"oscsend", "oscsendenum", "oscflush", "isnan", "LEN", "resizedurecfiles", "senddurec"}
+#: What the lines patch 0022 add call, by the function they stand in.
+COMMANDS = {"setdurecstop": {"setval"},
+            "setdurecclock": {"setdurecclock", "ctltoreg", "time", "localtime", "setreg"},
+            "setdurecrecord": {"setdurecclock"},
+            "durecdoes": {"durecdoes", "ctltoreg"},
+            "senddurec": {"durecdoes", "oscsend"}}
+#: Where a call that writes to the device may stand in patch 0022.
+WRITES = {"setreg": {"setdurecclock"}, "setval": {"setdurecstop"}}
 
 
 def added_patch(link):
@@ -39,15 +51,16 @@ def added_patch(link):
 
 def test_the_shipped_series_is_reached_from_the_carried_ones():
     steps = chain()
-    assert [sha(old) for _record, old in steps] == [EARLIEST, WITH_0020]
-    assert [len(json.loads(old)["patches"]) for _record, old in steps] == [17, 18]
-    assert [entry["file"][:4] for entry in json.loads(SHIPPED)["patches"][17:]] == ["0020", "0021"]
+    assert [sha(old) for _record, old in steps] == [EARLIEST, WITH_0020, WITH_0021]
+    assert [len(json.loads(old)["patches"]) for _record, old in steps] == [17, 18, 19]
+    assert [entry["file"][:4] for entry in json.loads(SHIPPED)["patches"][17:]] == [
+        "0020", "0021", "0022"]
     assert {json.loads(old)["upstream"] for _record, old in steps} \
         == {json.loads(SHIPPED)["upstream"]}
 
 
-def test_every_carried_record_was_taken_with_the_first_series_and_is_named_by_both_links():
-    assert [sorted(record["evidence"]) for record in records()] == [CARRIED, CARRIED]
+def test_every_carried_record_was_taken_with_the_first_series_and_is_named_by_every_link():
+    assert [sorted(record["evidence"]) for record in records()] == [CARRIED, CARRIED, CARRIED]
     for name in CARRIED:
         parts = tuple(name.split("/"))
         data = json.loads(repo_file(*parts).read_text())
@@ -68,8 +81,32 @@ def test_each_patch_changes_only_what_its_link_allows():
         {"oscmix.c": {"resizedurecfiles", "newdurecfileslen", "newdurecindex"},
          "util.c": {"fatal"}},
         {"oscmix.c": {DECLARATIONS, "newdurecstatus", "newdurecfileslen", "newdurecnext",
-                      "senddurec", "setrefresh"}}]
+                      "senddurec", "setrefresh"}},
+        {"device.h": {DECLARATIONS}, "device_ffucxii.c": {"ctltoreg"},
+         "oscmix.c": {DECLARATIONS, "setdurecstop", "setdurecclock", "setdurecrecord",
+                      "setdurecdelete", "durecdoes", "senddurec"}}]
+    assert changed_functions(added_patch(2), LINKS[2].declarations) == LINKS[2].functions
     assert LINKS[0].declarations == ()
+
+
+def test_patch_0022_writes_to_the_device_only_where_its_link_says():
+    assert added_calls_by_function(added_patch(2)) == COMMANDS
+    assert LINKS[2].calls == set().union(*COMMANDS.values())
+    assert LINKS[2].writes == WRITES
+    assert [link.writes for link in LINKS[:2]] == [None, None]
+
+
+def test_the_two_new_controls_come_after_every_control_there_was():
+    head = added_patch(2).split("diff --git ")[1].splitlines()
+    assert head[0] == "a/device.h b/device.h"
+    assert head[4:] == [" \tDUREC_SEEK,", " \tDUREC_PLAYMODE,", " \tREFRESH,", "+\tRTC_TIME,",
+                        "+\tRTC_DATE,", " ", " \tNUMCTLS", " };"]
+
+
+def test_no_tool_that_took_a_measurement_names_an_address_of_the_recorder():
+    sources = [*repo_file("scripts").glob("*.py"), *repo_file("src", "oscmix_desk").glob("*.py")]
+    assert len(sources) > 40
+    assert [path.name for path in sources if "/durec" in path.read_text()] == []
 
 
 def test_patch_0021_adds_no_call_that_writes_to_the_device():
@@ -87,9 +124,30 @@ def test_patch_0021_adds_no_call_that_writes_to_the_device():
     (dict(functions={"util.c": {"fatal"}}), "more than its link allows"),
 ], ids=["call", "declarations", "comments", "function", "file"])
 def test_a_link_that_allows_less_than_its_patch_changes_does_not_hold(narrower, message):
-    assert sha(held(LINKS[1], records()[1], SHIPPED)) == WITH_0020
+    successor = records()[2]["from_manifest"].encode()
+    assert sha(held(LINKS[1], records()[1], successor)) == WITH_0020
     with pytest.raises(ValueError, match=message):
-        held(LINKS[1]._replace(**narrower), records()[1], SHIPPED)
+        held(LINKS[1]._replace(**narrower), records()[1], successor)
+
+
+@pytest.mark.parametrize(("narrower", "message"), [
+    (dict(writes={"setreg": {"setdurecrecord"}, "setval": {"setdurecstop"}}),
+     "writes to the device"),
+    (dict(writes={"setreg": {"setdurecclock"}, "setval": set()}), "writes to the device"),
+    (dict(calls=frozenset(LINKS[2].calls - {"setreg"})), "adds a call"),
+    (dict(declarations=LINKS[2].declarations[:2]), "more than its link allows"),
+    (dict(declarations=(LINKS[2].declarations[0], *LINKS[2].declarations[2:])),
+     "more than its link allows"),
+    (dict(functions={**LINKS[2].functions, "device_ffucxii.c": set()}),
+     "more than its link allows"),
+    (dict(functions={**LINKS[2].functions,
+                     "oscmix.c": LINKS[2].functions["oscmix.c"] - {"setdurecdelete"}}),
+     "more than its link allows"),
+], ids=["clock-elsewhere", "stop-word", "call", "table", "controls", "register", "function"])
+def test_the_third_link_holds_only_as_wide_as_it_is(narrower, message):
+    assert sha(held(LINKS[2], records()[2], SHIPPED)) == WITH_0021
+    with pytest.raises(ValueError, match=message):
+        held(LINKS[2]._replace(**narrower), records()[2], SHIPPED)
 
 
 def test_a_record_of_the_shipped_series_needs_no_proof():
@@ -103,20 +161,22 @@ def manifest_with(change):
 
 
 @pytest.mark.parametrize("change", [
-    lambda m: m["patches"].append({"file": "0022-more.patch", "sha256": "0" * 64}),
+    lambda m: m["patches"].append({"file": "0023-more.patch", "sha256": "0" * 64}),
     lambda m: m["patches"].pop(),
     lambda m: m["patches"].pop(-2),
+    lambda m: m["patches"].pop(-3),
     lambda m: m["patches"][3].update(sha256="0" * 64),
     lambda m: m["patches"][-1].update(sha256="0" * 64),
     lambda m: m.update(upstream="0" * 40),
-], ids=["another-patch", "without-0021", "without-0020", "earlier-patch", "carried-patch", "pin"])
+], ids=["another-patch", "without-0022", "without-0021", "without-0020", "earlier-patch",
+        "carried-patch", "pin"])
 def test_any_other_series_change_breaks_the_chain(change):
     with pytest.raises(ValueError,
                        match=r"carried patches|earlier patch|pin changed|its manifest entry"):
         chain(manifest_with(change))
 
 
-@pytest.mark.parametrize("link", [0, 1])
+@pytest.mark.parametrize("link", [0, 1, 2])
 @pytest.mark.parametrize(("damage", "message"), [
     (lambda r: r.update(from_manifest=r["from_manifest"] + " "), "another series"),
     (lambda r: r.update(added_patches=["0020-other.patch"]), "carried patches"),
@@ -143,7 +203,7 @@ def test_only_the_recorded_evidence_is_carried():
         manifest_for(PHASE, "0" * 64)
 
 
-@pytest.mark.parametrize("link", [0, 1])
+@pytest.mark.parametrize("link", [0, 1, 2])
 def test_a_record_has_to_be_named_as_it_is_by_every_link_after_its_series(link):
     name = "/".join(PHASE)
     changed = records()
@@ -156,13 +216,17 @@ def test_a_record_has_to_be_named_as_it_is_by_every_link_after_its_series(link):
         manifest_for(PHASE, EARLIEST, left_out)
 
 
-def test_a_record_of_the_series_between_needs_the_last_link_alone():
+def test_a_record_of_a_series_between_needs_only_the_links_after_it():
     carried = records()
     del carried[0]["evidence"]["/".join(PHASE)]
     assert sha(manifest_for(PHASE, WITH_0020, carried)) == WITH_0020
     del carried[1]["evidence"]["/".join(PHASE)]
+    assert sha(manifest_for(PHASE, WITH_0021, carried)) == WITH_0021
     with pytest.raises(ValueError, match="does not cover"):
         manifest_for(PHASE, WITH_0020, carried)
+    del carried[2]["evidence"]["/".join(PHASE)]
+    with pytest.raises(ValueError, match="does not cover"):
+        manifest_for(PHASE, WITH_0021, carried)
 
 
 def patch(header, *lines):
@@ -250,3 +314,49 @@ def test_the_calls_of_added_lines_are_named_without_comments_and_strings(lines, 
     text = patch("@@ -1,2 +1,4 @@ setrefresh(struct context *ctx, struct oscmsg *msg)", *lines)
     assert added_calls(text) == found
     assert (found <= LINKS[1].calls) is (not found & {"setval", "writemidi"})
+
+
+@pytest.mark.parametrize(("line", "allowed"), [
+    ("\tRTC_TIME,", True),
+    ("\tRTC_DATE,", True),
+    ("\tDUREC_MORE,", False),
+    ('\t\t{"play", DUREC_CONTROL, .set=setdurecplay},', True),
+    ('\t\t{"record", .set=setdurecrecord},', True),
+    ('\t\t{"delete", DUREC_DELETE, .set=setdurecdelete},', True),
+    ('\t\t{"play", DUREC_DELETE, .set=setdurecplay},', False),
+    ('\t\t{"play", DUREC_CONTROL, .set=setdurecstop},', False),
+    ('\t\t{"delete", DUREC_CONTROL, .set=setdurecdelete},', False),
+    ('\t\t{"seek", DUREC_SEEK, .set=setdurecseek},', False),
+    ('\t\t{"file", DUREC_FILE, .set=setdurecfile, .new=newdurecfile},', False),
+    ('\t\t{"play", DUREC_CONTROL, .set=setdurecplay, .new=newdurecstatus},', False),
+    ("/* Whether play, stop, record and delete have a register to go to. */", True),
+    ("#define DUREC_CONTROL 0x3E9A", False),
+], ids=["time", "date", "another-control", "play", "old-record", "delete", "play-to-delete",
+        "play-by-stop", "delete-to-control", "seek", "file", "a-report", "comment", "a-register"])
+def test_outside_a_function_the_third_link_allows_the_clock_and_the_four_commands(line, allowed):
+    text = patch("@@ -1,2 +1,3 @@ static const struct node roottree[] = {", " ", "+" + line)
+    assert changed_functions(text, LINKS[2].declarations) == {
+        "oscmix.c": {DECLARATIONS if allowed else ""}}
+
+
+@pytest.mark.parametrize(("lines", "found"), [
+    (("+\tsetreg(1, 2);",), {"setrefresh": {"setreg"}}),
+    ((" }", " ", " static void", " setdurecclock(void)", " {", "+\tsetreg(1, 2);"),
+     {"setdurecclock": {"setreg"}}),
+    ((" }", "+int late = setval(0, 1);"), {"": {"setval"}}),
+    (("+\toscflush();", " }", " ", "+static void", "+other(void)", "+{", "+\tsetreg(1, 2);",
+      "+}"), {"setrefresh": {"oscflush"}, "other": {"other", "setreg"}}),
+    ((" switch(x) {", "+\tsetval(ctx, 1);"), {"setrefresh": {"setval"}}),
+    (("+\t/* setreg(1, 2) */",), {}),
+], ids=["header", "defined-in-the-hunk", "after-a-function", "two-functions", "after-a-keyword",
+        "comment"])
+def test_an_added_call_is_named_with_the_function_it_stands_in(lines, found):
+    text = patch("@@ -1,2 +1,4 @@ setrefresh(struct context *ctx, struct oscmsg *msg)", *lines)
+    assert added_calls_by_function(text) == found
+
+
+def test_a_call_in_another_file_s_hunk_belongs_to_that_hunk_s_function():
+    text = patch("@@ -1,2 +1,3 @@ setdurecclock(void)", "+\tsetreg(1, 2);") + (
+        "diff --git a/util.c b/util.c\n--- a/util.c\n+++ b/util.c\n"
+        "@@ -1,2 +1,3 @@ fatal(const char *msg, ...)\n+\tsetreg(3, 4);\n")
+    assert added_calls_by_function(text) == {"setdurecclock": {"setreg"}, "fatal": {"setreg"}}

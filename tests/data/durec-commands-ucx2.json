@@ -1,0 +1,548 @@
+{
+ "schema": 1,
+ "kind": "durec-commands-ucx2",
+ "started": "2026-12-07T16:29:27.178091+00:00",
+ "finished": "2026-12-07T16:31:19.792591+00:00",
+ "local_date": "2026-12-07",
+ "hardware_used": true,
+ "running_backend": {
+  "device": "Fireface UCX II (12345678) Port",
+  "sha256": "3864e96d8afba05f586937019297e7f180346f8e3d4e295469a2bd2ba4500121",
+  "upstream": "89ed835ecf8118a21d1d451be7d71944fa5ec384",
+  "series_sha256": "55b54cdf99ece9879014a08ab32a1ad0c2eb51ec20dd62af3b92485a2dda91c2",
+  "protocol": "ODK1",
+  "matches_local_build": true
+ },
+ "firmware": {
+  "dsp_version": 36
+ },
+ "driven_by": "the desktop app's recorder keys and its list of files, pressed in its window without a display; every byte to the interface kept between the MIDI bridge and the backend",
+ "medium": {
+  "filesystem": "FAT32",
+  "partition_table": "MBR",
+  "gigabytes": 119.5,
+  "files_before": 0,
+  "files_after": 0
+ },
+ "marked_for_recording": {
+  "paths": [
+   "/input/19/record",
+   "/input/20/record"
+  ],
+  "words": [
+   [
+    1155,
+    1
+   ],
+   [
+    1219,
+    1
+   ],
+   [
+    1155,
+    0
+   ],
+   [
+    1219,
+    0
+   ]
+  ]
+ },
+ "register_words_in_all": 30,
+ "words_of_the_refresh": [
+  [
+   15876,
+   26573
+  ],
+  [
+   16384,
+   1396
+  ],
+  [
+   16448,
+   1396
+  ],
+  [
+   16384,
+   1974
+  ],
+  [
+   16448,
+   0
+  ],
+  [
+   16385,
+   1396
+  ],
+  [
+   16449,
+   1396
+  ],
+  [
+   16385,
+   0
+  ],
+  [
+   16449,
+   1974
+  ],
+  [
+   16772,
+   0
+  ],
+  [
+   16836,
+   0
+  ],
+  [
+   16773,
+   0
+  ],
+  [
+   16837,
+   0
+  ]
+ ],
+ "steps": [
+  {
+   "asked": [
+    "/durec/record",
+    []
+   ],
+   "local_time": "17:29",
+   "wrote": [
+    [
+     15880,
+     4381
+    ],
+    [
+     15881,
+     13703
+    ],
+    [
+     16026,
+     33058
+    ]
+   ],
+   "said": [
+    [
+     "/durec/status",
+     [
+      6,
+      "Recording"
+     ]
+    ]
+   ],
+   "first_answer_ms": 177
+  },
+  {
+   "asked": [
+    "/durec/stop",
+    []
+   ],
+   "local_time": "17:29",
+   "wrote": [
+    [
+     16026,
+     33056
+    ]
+   ],
+   "said": [
+    [
+     "/durec/numfiles",
+     [
+      1
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      0,
+      "UF"
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      0,
+      "UFX0"
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      0,
+      "UFX01_"
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      0,
+      "UFX01_00"
+     ]
+    ],
+    [
+     "/durec/samplerate",
+     [
+      0,
+      48000
+     ]
+    ],
+    [
+     "/durec/channels",
+     [
+      0,
+      2
+     ]
+    ],
+    [
+     "/durec/length",
+     [
+      0,
+      6
+     ]
+    ],
+    [
+     "/durec/status",
+     [
+      5,
+      "Stopped"
+     ]
+    ]
+   ],
+   "first_answer_ms": 287
+  },
+  {
+   "asked": [
+    "/durec/record",
+    []
+   ],
+   "local_time": "17:30",
+   "wrote": [
+    [
+     15880,
+     4382
+    ],
+    [
+     15881,
+     13703
+    ],
+    [
+     16026,
+     33058
+    ]
+   ],
+   "said": [
+    [
+     "/durec/status",
+     [
+      6,
+      "Recording"
+     ]
+    ]
+   ],
+   "first_answer_ms": 309
+  },
+  {
+   "asked": [
+    "/durec/stop",
+    []
+   ],
+   "local_time": "17:30",
+   "wrote": [
+    [
+     16026,
+     33056
+    ]
+   ],
+   "said": [
+    [
+     "/durec/status",
+     [
+      3,
+      "Reinitializing"
+     ]
+    ],
+    [
+     "/durec/numfiles",
+     [
+      2
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      1,
+      "UF"
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      1,
+      "UFX0"
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      1,
+      "UFX02_"
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      1,
+      "UFX02_00"
+     ]
+    ],
+    [
+     "/durec/samplerate",
+     [
+      1,
+      48000
+     ]
+    ],
+    [
+     "/durec/channels",
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     "/durec/length",
+     [
+      1,
+      6
+     ]
+    ],
+    [
+     "/durec/file",
+     [
+      1
+     ]
+    ],
+    [
+     "/durec/status",
+     [
+      5,
+      "Stopped"
+     ]
+    ]
+   ],
+   "first_answer_ms": 316
+  },
+  {
+   "asked": [
+    "/durec/file",
+    [
+     0
+    ]
+   ],
+   "local_time": "17:30",
+   "wrote": [
+    [
+     16028,
+     32768
+    ]
+   ],
+   "said": [
+    [
+     "/durec/file",
+     [
+      0
+     ]
+    ]
+   ],
+   "first_answer_ms": 379
+  },
+  {
+   "asked": [
+    "/durec/play",
+    []
+   ],
+   "local_time": "17:30",
+   "wrote": [
+    [
+     16026,
+     33059
+    ]
+   ],
+   "said": [
+    [
+     "/durec/status",
+     [
+      10,
+      "Playing"
+     ]
+    ]
+   ],
+   "first_answer_ms": 135
+  },
+  {
+   "asked": [
+    "/durec/stop",
+    []
+   ],
+   "local_time": "17:30",
+   "wrote": [
+    [
+     16026,
+     33057
+    ]
+   ],
+   "said": [
+    [
+     "/durec/status",
+     [
+      5,
+      "Stopped"
+     ]
+    ]
+   ],
+   "first_answer_ms": 234
+  },
+  {
+   "asked": [
+    "/durec/delete",
+    [
+     0
+    ]
+   ],
+   "local_time": "17:30",
+   "wrote": [
+    [
+     16027,
+     32768
+    ]
+   ],
+   "said": [
+    [
+     "/durec/name",
+     [
+      0,
+      "UFX02_00"
+     ]
+    ],
+    [
+     "/durec/numfiles",
+     [
+      1
+     ]
+    ]
+   ],
+   "first_answer_ms": 78
+  },
+  {
+   "asked": [
+    "/durec/delete",
+    [
+     0
+    ]
+   ],
+   "local_time": "17:31",
+   "wrote": [
+    [
+     16027,
+     32768
+    ]
+   ],
+   "said": [
+    [
+     "/durec/numfiles",
+     [
+      0
+     ]
+    ]
+   ],
+   "first_answer_ms": 178
+  }
+ ],
+ "ticks": {
+  "time": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   0,
+   1,
+   2,
+   6,
+   0
+  ],
+  "position": [
+   0,
+   3,
+   7,
+   13,
+   18,
+   24,
+   30,
+   33,
+   0
+  ],
+  "usbload": [
+   0,
+   0,
+   2,
+   0,
+   2,
+   0,
+   2,
+   0
+  ],
+  "recordtime": [
+   52230,
+   52230,
+   52229,
+   52228,
+   52227,
+   52226,
+   52225,
+   52224,
+   52223,
+   52222,
+   52221,
+   52220,
+   52219,
+   52218,
+   52217,
+   52223,
+   52230,
+   0
+  ]
+ },
+ "restored": true,
+ "final_read": {
+  "paths": 2251,
+  "differ": 0,
+  "only_in_one": 0,
+  "marks": [
+   0,
+   0
+  ],
+  "status": [
+   5,
+   "Stopped"
+  ],
+  "numfiles": 0
+ },
+ "not_measured": [
+  "whether the two clock words set the interface's clock right: both takes were deleted before their time stamps were read",
+  "whether anything was heard at the play step: every play channel of the interface was 0",
+  "pause, the file before and after, a delete of a file that is not the chosen one, a medium that is full, a medium with other files, other sample rates and play modes"
+ ]
+}
