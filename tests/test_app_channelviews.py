@@ -7,6 +7,8 @@ is a third of the equalizer's width, 18 dB half its height, and the
 dynamics' plot runs from -60 dB to 0 both ways.
 """
 
+from dataclasses import replace
+
 import pytest
 
 from oscmix_desk_app import channelviews, demo, panels
@@ -286,10 +288,14 @@ def test_the_settings_of_an_input_read_as_the_example_sets_them(board):
     assert view["fx"]["value"] == "\u221218.0 dB"
     assert (view["reflevels"], view["reflevel"], view["reflevel_at"]) == ([], "", -1)
     assert (view["asking"], view["question"], view["answer"]) == (False, "", "")
-    # Where the second channel of a pair stands elsewhere, the caption names it.
-    board.mixer.channel("input", 0).gain_offset = -12
+    # Where the second channel of a pair stands elsewhere, the caption names it
+    # in the knob's place, as the strip's does: both would not fit the column.
+    channel = board.mixer.channel("input", 0)
+    channel.gain_offset = -12
     assert one(channelviews.settings_views(board, "input"))["gain_caption"] == (
-        "Gain (AutoSet), R 20 dB")
+        "R 20 dB (AutoSet)")
+    channel.settings = replace(channel.settings, autoset=False)
+    assert one(channelviews.settings_views(board, "input"))["gain_caption"] == "R 20 dB"
 
 
 def test_the_settings_of_an_output_read_as_the_example_sets_them(board):

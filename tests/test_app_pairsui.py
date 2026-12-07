@@ -112,6 +112,25 @@ def test_the_stereo_key_parts_a_pair_and_links_two_channels(window):
     assert window.named("Synth pan").value == "C"
 
 
+def test_the_gain_of_a_pair_keeps_its_caption_clear_of_what_stands_beside_it(window):
+    # The widest caption there is: the second channel at the top of its range,
+    # under AutoSet.
+    opened(window, "Mic 2")
+    knob = window.named("Mic 2 settings gain")
+    window.drag(knob, knob.x + 10, knob.y - 400)
+    assert window.named("Mic 2 settings gain").value == "75 dB"
+    window.click(window.named("Mic 2 settings panel"))
+    opened(window, "Vocal Mic")
+    window.click(window.named("Vocal Mic stereo link"))
+    assert window.named("Status message").value.startswith("Vocal Mic and Mic 2 are one pair now")
+    gain = window.named("Vocal Mic settings gain")
+    beside = [key.right for key in window.of_kind("CellKey")
+              if key.label.startswith("Vocal Mic ")]
+    assert len(beside) == 6
+    assert max(beside) + 6 <= gain.x
+    assert gain.right + 6 <= window.named("Vocal Mic name").x
+
+
 def test_a_playback_pair_and_an_output_are_parted_the_same_way(window):
     assert (window.has("Playback 4 mute"), window.has("Analog 4 volume")) == (False, False)
     opened(window, "out-34")

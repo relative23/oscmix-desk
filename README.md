@@ -275,8 +275,8 @@ What to know before using it on a real interface:
   until a hand touches that value. An input gain is the exception, because the interface
   keeps one per channel in a linked pair too (a UCX II was read with 45 dB and 0 dB in one
   pair): the strip's knob shows the first channel's gain and names the second's beneath it
-  where it differs (`R 0 dB`), a turn moves both by the same amount, and a double-click
-  brings both to zero. The phase is each channel's own as well: a pair's settings have a
+  where it differs (`R 0 dB`, in the settings too), a turn moves both by the same amount,
+  and a double-click brings both to zero. The phase is each channel's own as well: a pair's settings have a
   key for each side (`Phase L`, `Phase R`), and the key at the strip turns both and is lit
   on one half while only that side is turned.
 - The key `Stereo` in a strip's settings links the channel with the one beside it (an odd

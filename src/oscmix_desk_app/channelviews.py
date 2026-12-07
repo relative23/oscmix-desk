@@ -193,7 +193,7 @@ def settings_views(board: Board, row: str) -> list[dict[str, object]]:
             "has_mute": playback, "mute": channel.mute,
             "has_gain": channel.gain is not None,
             "gain": _gain_view(channel),
-            "gain_caption": ("Gain (AutoSet)" if settings.autoset else "Gain") + _second(channel),
+            "gain_caption": _gain_caption(channel),
             "has_fx": not playback,
             "fx": knob_view(channel, "fx") if not playback else _no_knob(),
             "fx_caption": processing.name("fx", row),
@@ -222,10 +222,13 @@ def _no_knob() -> dict[str, object]:
     return {"path": "", "name": "", "text": "", "value": "", "position": 0.0}
 
 
-def _second(channel: Channel) -> str:
-    """What the gain's caption adds where a pair's second channel stands elsewhere."""
+def _gain_caption(channel: Channel) -> str:
+    """The gain's caption in the settings: the strip's, which names a pair's
+    second channel where it stands elsewhere, and whether AutoSet holds the
+    gain. Both in one line would be wider than the knob's column."""
     right = second_gain(channel)
-    return "" if right == (channel.gain or 0) else ", R %d dB" % right
+    words = "Gain" if right == (channel.gain or 0) else "R %d dB" % right
+    return words + (" (AutoSet)" if channel.settings.autoset else "")
 
 
 def _gain_view(channel: Channel) -> dict[str, object]:
