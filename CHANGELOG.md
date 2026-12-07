@@ -117,7 +117,8 @@
   values are example data. It says what an undo or a redo took back, which snapshot or
   layout was recalled or stored, what was copied, pasted, reset or hidden, and why a
   command did nothing ("Select a channel first", "Nothing to undo"). A new message
-  stands out for a moment.
+  stands out for a moment. Until the app has said something the bar says `Ready`, and
+  only where the app is: before an interface that has been read, and on the example desk.
 - The app's tests run without a display: the window is drawn into memory by Slint's
   development binary, and the tests read its elements and pixels and send it pointer and
   key events through that binary's local interface (`tests/app_window.py`).

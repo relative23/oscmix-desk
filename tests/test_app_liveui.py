@@ -103,6 +103,7 @@ def test_the_window_shows_the_interface_it_stands_before_and_writes_nothing(desk
     assert window.named("Mic 2 send").value == MINUS + "\u221e"
     assert window.named("Analog 1/2 volume").value == MINUS + "12.0"
     assert window.named("Analog 1/2 role").value == "MAIN"
+    assert window.named("Status message").value == "Ready"
     assert desk.peer.role == GUI
     time.sleep(0.3)
     assert desk.written() == []
@@ -272,6 +273,8 @@ def test_the_lamp_is_amber_while_the_interface_is_read_and_green_when_it_is_read
     try:
         with live(backend.path, os.getpid()) as window:
             reads(window, "Interface", "Fireface UCX II: reading its state")
+            # Nothing a hand sets now would last: the bar does not say Ready.
+            assert window.named("Status message").value == ""
             colour, (red, green, blue) = lamp(window)
             assert colour == (242, 193, 78)
             assert red > blue
@@ -296,6 +299,7 @@ def test_started_plainly_without_a_backend_the_window_opens_and_says_why():
                      "(connected, switched on, class-compliant mode?)")
         # The desk in the window is the one the app assumes, and it says so.
         assert window.named("Kind of data").value == "Not read yet"
+        assert window.named("Status message").value == ""
         assert len(window.of_kind("Strip")) == 32
         assert window.named("Mic 1 gain").value == "0"
         # A hand may move what it likes: there is nobody to write to.

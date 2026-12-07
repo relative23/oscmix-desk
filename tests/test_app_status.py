@@ -32,6 +32,20 @@ def test_the_status_bar_starts_ready_and_tells_the_example_desk(app):
     assert panels.status_view(plain)["notice"] == "Not read yet"
 
 
+def test_the_bar_says_ready_only_where_the_app_is():
+    plain = Board(Mixer([]))
+    # No interface, or one that is still read or set by the desk: not ready.
+    assert panels.status_view(plain)["message"] == ""
+    plain.presence = "waiting"
+    assert panels.status_view(plain)["message"] == ""
+    plain.presence = "ready"
+    assert panels.status_view(plain)["message"] == "Ready"
+    # What the app said last stands in its place, whatever the state.
+    plain.say("Reading the interface again")
+    plain.presence = "absent"
+    assert panels.status_view(plain)["message"] == "Reading the interface again"
+
+
 def test_a_message_counts_so_that_the_same_words_are_news_again(app):
     app.run("undo")
     app.run("undo")

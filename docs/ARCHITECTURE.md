@@ -459,7 +459,9 @@ package installs it yet.
 - **The status bar.** The board says in words what it did where the window does not show
   it by itself, and why a command did nothing (`Board.say`); a control that shows its own
   change says nothing. `panels.py` says what the bar shows (`ui/statusbar.slint`). A
-  count goes with the words, so the same words said again are news again. The session
+  count goes with the words, so the same words said again are news again. Until
+  something was said the bar says `Ready` where the app is ready (before a read
+  interface, and on the example desk) and nothing where it is not. The session
   keeps the bar's first field: the interface's name (without its serial number) and
   sample rate, that it is being read, that a desk operation is setting it, or why there
   is none, in the service's own words. The lamp before it says the same at a glance: red

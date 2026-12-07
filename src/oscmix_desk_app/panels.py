@@ -56,9 +56,12 @@ def toolbar_view(board: Board) -> dict[str, object]:
 def status_view(board: Board) -> dict[str, object]:
     """The status bar: the interface, what the app said last (with a
     number that tells the same words said again from words that stay),
-    and what kind of values the window shows."""
+    and what kind of values the window shows. Until the app has said
+    something it says that it is ready, where it is: before an interface
+    that has been read, and on the example desk."""
+    resting = "Ready" if board.example or board.presence == "ready" else ""
     return {"interface": board.interface, "presence": board.presence,
-            "message": board.message or "Ready",
+            "message": board.message or resting,
             "said": board.said,
             "notice": "Example data" if board.example else "Not read yet" if board.unread else ""}
 
