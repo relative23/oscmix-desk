@@ -1,6 +1,7 @@
-"""What a hand asks of the recorder: the board's part for the recorder's keys."""
+"""What a hand asks of the recorder: the board's part for the recorder's
+keys and for the list of its files."""
 
-from . import transport
+from . import recorderfiles, transport
 from .boardparts import Part
 
 
@@ -15,6 +16,9 @@ class RecorderRequests(Part):
     #: answer would send; and the commands that wait to go out.
     asking: tuple[str, transport.Order] | None
     orders: list[transport.Order]
+    #: The first line the list of files shows, where a hand moved it; none
+    #: while the list follows the chosen file.
+    files_first: int | None
 
     def recorder_line(self) -> str:
         """Why nothing can be asked of the interface now; nothing where
@@ -45,6 +49,9 @@ class RecorderRequests(Part):
         elif transport.question(self.recorder, key)[0]:
             self.asking = (key, transport.order(self.recorder, key))
         else:
+            if key in ("previous", "next"):
+                # The list of files follows the chosen one again.
+                self.files_first = None
             self._command(transport.order(self.recorder, key))
 
     def answer_recorder(self, yes: bool) -> None:
@@ -59,6 +66,25 @@ class RecorderRequests(Part):
         else:
             self.say(transport.lacks(self.recorder, asked[0], self.recorder_line())
                      or transport.CHANGED)
+
+    def choose_file(self, place: int) -> None:
+        """A press on a file of the list: ask the recorder for it, or say
+        why nothing is asked. A question that waited is over."""
+        self.asking = None
+        words, order = transport.choice(self.recorder, place, self.recorder_line())
+        if order is None:
+            self.say(words)
+        else:
+            self._command(order)
+
+    def move_files(self, lines: int) -> None:
+        """Move the list of files by some lines, as the wheel does."""
+        self.put_files(recorderfiles.first(self.recorder, self.files_first) + lines)
+
+    def put_files(self, first: int) -> None:
+        """Begin the list of files at a line, as its bar does; it stops
+        at its ends."""
+        self.files_first = min(max(first, 0), recorderfiles.furthest(self.recorder))
 
     def _command(self, order: transport.Order) -> None:
         """Ask the interface, or on the example desk its stand-in."""

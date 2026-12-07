@@ -232,7 +232,8 @@ reports it, panels for a channel's
 settings, equalizer and dynamics, panels for the reverb and the echo and for the control
 room (Speaker B, the external input, Mute FX and talkback are done by the app, since the
 interface has none of them), a matrix of every send, windows for the effects, the room
-correction, the device and the preferences, a menu bar with keys for the commands, a
+correction, the device, the preferences and the recorder's files, a menu bar with keys
+for the commands, a
 menu on every strip (right button) and a status bar. In a low window the fader comes
 first: a strip leaves out its knobs before its fader would have less way than its cap is
 long, and the scale beside it keeps only the numbers that have room. Two rows (View menu)
@@ -315,7 +316,10 @@ What to know before using it on a real interface:
   is what the interface reports afterwards. The choice of a file is taken by every
   backend. Play, stop, record and delete need a backend that passes them on to the
   interface and says so (`/durec/commands`): the backend of this tree does not yet, so
-  before it those four stand dimmed. The interface reports
+  before it those four stand dimmed. A window lists the files of the medium (the key
+  `Files` in the recorder's heading, or the Device menu) with each file's length, sample
+  rate and channels, and says in what order the interface plays; a press on a line
+  chooses that file while the recorder stands still. The interface reports
   its recorder only when something changes; the backend of this tree tells an app that
   connects how the recorder stands (patch 0021). The backend of 0.10.2 does not: before it
   an app started after the last change reads `Not reported` until the recorder's state

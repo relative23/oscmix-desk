@@ -3,8 +3,8 @@
 The interface records to a USB medium and plays from it by itself, and
 reports how that stands in ``/durec/...``. A file of the medium's list
 is described by four reports that carry the file's place in the list as
-their first argument, so those are kept by place. The app only shows:
-it sets nothing of the recorder.
+their first argument, so those are kept by place. This module only
+reads: what a hand asks of the recorder is in ``transport``.
 """
 
 from collections.abc import Mapping
@@ -20,7 +20,7 @@ STATES = {0: "No Media", 1: "Filesystem Error", 2: "Initializing", 3: "Reinitial
 #: How a state reads at a glance, where it is more than standing still.
 _TONES = {1: "bad", 6: "record", 10: "play", 11: "wait"}
 #: The states in which there is a medium with files on it.
-_WITH_MEDIUM = (5, 6, 10, 11)
+WITH_MEDIUM = (5, 6, 10, 11)
 #: The states in which a file is being played, so its position means something.
 _PLAYING = (10, 11)
 #: A word of the interface holds 16 bits and the backend reads it signed:
@@ -77,22 +77,26 @@ def _space(gigabytes: float) -> str:
     return "%.0f" % gigabytes if gigabytes >= 100 else "%.1f" % gigabytes
 
 
+def described(known: Mapping[str, Args], at: int) -> tuple[str, str, str]:
+    """A file's length, its sample rate and its channels as they read. A
+    value of zero is one the interface has not said: it reads as nothing."""
+    length = whole(known, "/durec/length %d" % at, 1)
+    rate = whole(known, "/durec/samplerate %d" % at, 1)
+    channels = whole(known, "/durec/channels %d" % at, 1)
+    return (_span(length) if length else "", "%g kHz" % (rate / 1000.0) if rate else "",
+            "%d ch" % channels if channels else "")
+
+
 def _file(known: Mapping[str, Args]) -> tuple[str, str]:
-    """The chosen file, and what it holds. A length, a rate or a number
-    of channels of zero is one the interface has not said."""
+    """The chosen file, and what it holds."""
     count, chosen = whole(known, "/durec/numfiles"), whole(known, "/durec/file")
     if count == 0:
         return "No file", ""
     if chosen is None or chosen < 0:
         return "", ""
-    length = whole(known, "/durec/length %d" % chosen, 1)
-    rate = whole(known, "/durec/samplerate %d" % chosen, 1)
-    channels = whole(known, "/durec/channels %d" % chosen, 1)
-    holds = [text for text in ("%g kHz" % (rate / 1000.0) if rate else "",
-                               "%d ch" % channels if channels else "") if text]
-    return (" \u00b7 ".join(text for text in (title(known, chosen),
-                                           _span(length) if length else "") if text),
-            " \u00b7 ".join(holds))
+    length, rate, channels = described(known, chosen)
+    return (" \u00b7 ".join(text for text in (title(known, chosen), length) if text),
+            " \u00b7 ".join(text for text in (rate, channels) if text))
 
 
 def _medium(known: Mapping[str, Args]) -> str:
@@ -119,7 +123,7 @@ def view(known: Mapping[str, Args]) -> dict[str, str | float | bool]:
         "tone": _TONES.get(state, "") if state is not None else "",
         "known": state is not None, "time": "", "position": 0.0,
         "file": "", "holds": "", "medium": "", "usb": "", "errors": False}
-    if state not in _WITH_MEDIUM:
+    if state not in WITH_MEDIUM:
         return shown
     time, position = whole(known, "/durec/time"), whole(known, "/durec/position")
     usb, errors = _usb(known)

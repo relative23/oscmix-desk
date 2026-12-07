@@ -158,6 +158,7 @@ _RECORDER: dict[str, tuple[float | int | str, ...]] = {
     "/durec/usbload": (4,), "/durec/usberrors": (0,),
     "/durec/totalspace": (32.0,), "/durec/freespace": (29.8,),
     "/durec/numfiles": (3,), "/durec/file": (2,),
+    "/durec/playmode": (0, "Single"), "/durec/next": (-1,),
     "/durec/name 0": (0, "UCX_0005"), "/durec/length 0": (0, 222),
     "/durec/samplerate 0": (0, 48000), "/durec/channels 0": (0, 12),
     "/durec/name 1": (1, "UCX_0006"), "/durec/length 1": (1, 665),

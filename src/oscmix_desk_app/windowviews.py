@@ -1,12 +1,12 @@
 """What the windows over the mixer show: which of them are open, the
 effects with every value, the device's settings of the control room,
-and the preferences.
+the preferences, and the files on the recorder's medium.
 
 Each function returns plain values for one window; the window draws
 them. Nothing here knows the toolkit.
 """
 
-from . import controlroom, device, effects, knobs, values
+from . import controlroom, device, effects, knobs, recorderfiles, transport, values
 from .board import Board
 from .boardparts import HOLD_CHOICES, WINDOWS
 from .mixer import Channel
@@ -119,6 +119,19 @@ def preferences_window(board: Board) -> dict[str, object]:
         "phones_name": _named(channel),
         "phones_at": channel.index if channel is not None else len(outputs),
     }
+
+
+def files_window(board: Board) -> dict[str, object]:
+    """The window of the recorder's files, around its lines: how long
+    the list is and where its shown part lies, the order of play, and
+    why no file can be chosen now."""
+    return recorderfiles.view(board.recorder, board.files_first,
+                              transport.choosing(board.recorder, board.recorder_line()))
+
+
+def file_lines(board: Board) -> list[dict[str, object]]:
+    """The lines of that window: the shown part of the list."""
+    return recorderfiles.lines(board.recorder, board.files_first)
 
 
 def input_choices(board: Board) -> list[str]:

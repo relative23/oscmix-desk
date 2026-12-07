@@ -18,6 +18,7 @@ import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
 import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
 import { RoomEqData, RoomOutput, RoomMarks, KeyLine, DeviceFacts } from "windows.slint";
+import { FilesData, FileLine } from "windows.slint";
 import { MenuBar, MenuList, MenuData, MenuLine } from "menubar.slint";
 import { StatusBar, StatusData } from "statusbar.slint";
 
@@ -27,7 +28,7 @@ export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCoun
 export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
 export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine, StatusData }
-export { DeviceFacts, RecorderData, TransportData }
+export { DeviceFacts, RecorderData, TransportData, FilesData, FileLine }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -95,6 +96,9 @@ export component AppWindow inherits Window {
     in property <RecorderData> recorder;
     // Which of the recorder's keys can act, and the question that waits.
     in property <TransportData> transport;
+    // The window of the recorder's files, and the lines of its list that show.
+    in property <FilesData> files-window;
+    in property <[FileLine]> file-lines;
     // The inputs a list of the device window offers, and none as the last.
     in property <[string]> input-choices;
     in property <PreferencesData> preferences-window;
@@ -277,6 +281,7 @@ export component AppWindow inherits Window {
                     two-rows: root.two-rows;
                     recorder: root.recorder;
                     transport: root.transport;
+                    files-open: root.window-order.files > 0;
                 }
             }
             status := StatusBar {
@@ -310,6 +315,8 @@ export component AppWindow inherits Window {
             room-marks: root.room-marks;
             key-lines: root.key-lines;
             mouse-lines: root.mouse-lines;
+            files: root.files-window;
+            file-lines: root.file-lines;
         }
     }
 

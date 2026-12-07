@@ -63,6 +63,11 @@ export global Desk {
     // or a file is deleted.
     callback recorder-pressed(key: string);
     callback recorder-answered(yes: bool);
+    // A press on a file of the recorder's list (its place), the wheel
+    // over the list (by lines) and the list's bar (the first line to show).
+    callback recorder-file-chosen(place: int);
+    callback recorder-files-moved(lines: int);
+    callback recorder-files-put(first: int);
 
     // The effects: a knob of the reverb or of the echo ("reverb.predelay",
     // "echo.delay"), an effect's switch ("reverb", "echo") and one of its

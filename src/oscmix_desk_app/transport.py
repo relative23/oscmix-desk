@@ -50,8 +50,8 @@ def _other(known: Mapping[str, Args], key: str) -> int:
     return (chosen + (1 if key == "next" else -1)) % count
 
 
-def _lacks_of_state(known: Mapping[str, Args], key: str, state: int) -> str:
-    count = whole(known, "/durec/numfiles")
+def _lacks_of_state(known: Mapping[str, Args], key: str) -> str:
+    state, count = whole(known, "/durec/status"), whole(known, "/durec/numfiles")
     if key == "stop":
         return "The recorder stands still" if state == STOPPED else ""
     if key == "play":
@@ -69,19 +69,29 @@ def _lacks_of_state(known: Mapping[str, Args], key: str, state: int) -> str:
     return ""
 
 
-def lacks(known: Mapping[str, Args], key: str, line: str = "") -> str:
-    """What a key lacks before it can do anything, as a sentence; nothing
-    where it can. ``line`` is why nothing can be asked of the interface
-    at all. The choice of a file is taken by every backend, the four
-    commands only by one that says so."""
+def _unready(known: Mapping[str, Args], line: str) -> str:
+    """Why nothing at all can be asked of the recorder: ``line`` (no
+    interface to ask), no report of it, or no medium; nothing where
+    something can."""
     state = whole(known, "/durec/status")
     if line or state is None:
         return line or UNREPORTED
     if state not in (STOPPED, RECORDING, PLAYING, PAUSED):
         return "The recorder has no medium ready: %s" % STATES.get(state, "status %d" % state)
+    return ""
+
+
+def lacks(known: Mapping[str, Args], key: str, line: str = "") -> str:
+    """What a key lacks before it can do anything, as a sentence; nothing
+    where it can. ``line`` is why nothing can be asked of the interface
+    at all. The choice of a file is taken by every backend, the four
+    commands only by one that says so."""
+    unready = _unready(known, line)
+    if unready:
+        return unready
     if key not in ("previous", "next") and whole(known, COMMANDS) != 1:
         return OLD_BACKEND
-    return _lacks_of_state(known, key, state)
+    return _lacks_of_state(known, key)
 
 
 def question(known: Mapping[str, Args], key: str) -> tuple[str, str, str]:
@@ -110,6 +120,30 @@ def order(known: Mapping[str, Args], key: str) -> Order:
     pausing = key == "play" and whole(known, "/durec/status") == PLAYING
     return Order("/durec/%s" % key, "", (),
                  "Asked the recorder to %s" % ("pause" if pausing else key))
+
+
+def choosing(known: Mapping[str, Args], line: str = "") -> str:
+    """Why no other file of the list can be chosen now; nothing where
+    one can. Every backend takes the choice of a file."""
+    unready = _unready(known, line)
+    if unready:
+        return unready
+    return "" if whole(known, "/durec/status") == STOPPED else STOP_FIRST
+
+
+def choice(known: Mapping[str, Args], place: int,
+           line: str = "") -> tuple[str, Order | None]:
+    """A press on a file of the list: the command that chooses it, or
+    the words why nothing is asked of the recorder."""
+    unready = _unready(known, line)
+    if unready or not 0 <= place < (whole(known, "/durec/numfiles") or 0):
+        return unready or "No such file on the medium", None
+    name = title(known, place)
+    if place == _chosen(known):
+        return "%s is the chosen file" % name, None
+    if whole(known, "/durec/status") != STOPPED:
+        return STOP_FIRST, None
+    return "", Order("/durec/file", "i", (place,), "Asked the recorder for %s" % name)
 
 
 def _without(known: Mapping[str, Args], gone: int) -> dict[str, Args]:

@@ -160,6 +160,8 @@ class MixerWindow:
         self._room = {part: Rows(lambda **view: shaped(view), []) for part in ("outputs", "bands")}
         for part, rows in self._room.items():
             setattr(self.window, "room_%s" % part, rows.model)
+        self._files = Rows(lambda **view: shaped(view), [])
+        self.window.file_lines = self._files.model
         self._bind()
         self._draw()
         self._timer = slint.Timer()
@@ -185,6 +187,8 @@ class MixerWindow:
             "phantom_asked": board.ask_phantom, "phantom_answered": board.answer_phantom,
             "recorder_pressed": board.press_recorder,
             "recorder_answered": board.answer_recorder,
+            "recorder_file_chosen": board.choose_file,
+            "recorder_files_moved": board.move_files, "recorder_files_put": board.put_files,
             "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
             "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
             "room_pressed": board.press_room, "room_picked": board.pick_main,
@@ -272,6 +276,9 @@ class MixerWindow:
             self._room["outputs"].show(roomviews.outputs(board))
             self._room["bands"].show(roomviews.bands(board))
             self._values.show("roomeq_window", roomviews.window(board))
+        if "files" in board.windows:
+            self._files.show(windowviews.file_lines(board))
+            self._values.show("files_window", windowviews.files_window(board))
         self._values.show("device_window", windowviews.device_window(board))
         self._values.show("device_facts", windowviews.device_facts(board))
         self._values.show("preferences_window", windowviews.preferences_window(board))

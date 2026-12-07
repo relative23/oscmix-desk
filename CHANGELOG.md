@@ -173,6 +173,16 @@
   says so at a refresh (`/durec/commands`). The backend of this tree does not yet: before
   it the four stand dimmed and say so. On the example desk the recorder answers the keys
   by itself.
+- A window lists the files on the recorder's medium, opened by the key `Files` in the
+  recorder's heading or from the Device menu: a line a file with its number, its name,
+  its length, sample rate and channels, the chosen one marked by a lamp. A press on a
+  line asks the recorder for that file while the recorder stands still; while it plays
+  or records the other lines stand dimmed and the window says why. A list of more than
+  twelve files shows twelve lines around the chosen file and moves by the wheel and by a
+  bar at its right; it follows the chosen file until a hand moves it, and again once the
+  file before or after is asked for. Under the list the window says the play mode and
+  the file that comes next, as the interface reports them. Without a medium the list
+  says so.
 
 ### Fixed
 

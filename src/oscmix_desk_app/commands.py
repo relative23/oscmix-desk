@@ -24,6 +24,7 @@ _NAMED = {
 WINDOW_TITLES = {
     "effects": "Effects: reverb and echo", "roomeq": "Room EQ", "device": "Device",
     "preferences": "Preferences", "keys": "Keyboard and mouse",
+    "files": "Recorder files",
 }
 
 #: Every key the app takes when no control wants it: the chord, the
@@ -300,6 +301,7 @@ class Commands:
 
     def _device(self) -> list[dict[str, object]]:
         return [_item("Control room settings\u2026", "window", WINDOWS.index("device")),
+                _item("Recorder files\u2026", "window", WINDOWS.index("files")),
                 _plain("separator"),
                 _item("Read the interface again", "read-again", enabled=self._read is not None)]
 

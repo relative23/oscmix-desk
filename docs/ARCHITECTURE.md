@@ -420,7 +420,8 @@ package installs it yet.
   the strips show those to the output the mix is made for. The window draws the cells from
   one list, line after line, and one area takes the pointer for all of them, so a cell stays
   the same element while its value changes.
-- **The windows.** The effects, the room correction, the device and the preferences open
+- **The windows.** The effects, the room correction, the device, the preferences and the
+  recorder's files open
   as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over
   everything between the toolbar and the status bar.
   The board keeps which of them are open and in what order; where a window stands is the
@@ -469,6 +470,14 @@ package installs it yet.
   backend says `/durec/commands 1` at a refresh, and before one that does not the four
   keys lack it. The backend of this tree does not say it yet. On the example desk
   `transport.answered` stands in for the interface, so that the keys can be tried there.
+- **The recorder's files.** A medium may hold more than a thousand files, so their window
+  (`ui/fileswindow.slint`) is handed only the lines that show: `recorderfiles.py` says
+  which twelve those are (around the chosen file while the list follows it, from
+  `Board.files_first` once a hand has moved the list by wheel or bar), how each reads, and
+  what the interface says of the order of play. Without a medium the list is empty,
+  whatever the interface still says of the last one. A press on a line is
+  `transport.choice`: the command that chooses the file, or the words why nothing is
+  asked. It goes the way of the keys' commands.
 - **Menus and keys.** `commands.py` holds every command once: its word, its key, whether it
   can be done now, and what it does to the board. The menu bar, the keys and the window
   that lists the keys are built from it, so they cannot disagree. A key reaches it only

@@ -103,6 +103,7 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, MatrixRequests, Sele
         #: that wait to go out (``recorderkeys``).
         self.asking = None
         self.orders = []
+        self.files_first = None
         self.load(mixer)
 
     def load(self, mixer: Mixer) -> None:

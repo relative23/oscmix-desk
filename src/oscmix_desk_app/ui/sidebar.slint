@@ -132,6 +132,8 @@ export component Sidebar inherits Rectangle {
     in property <bool> two-rows;
     in property <RecorderData> recorder;
     in property <TransportData> transport;
+    // Whether the window of the recorder's files stands open.
+    in property <bool> files-open;
 
     width: 236px;
     background: Theme.chrome-low;
@@ -267,6 +269,10 @@ export component Sidebar inherits Rectangle {
         Section {
             title: "Recorder";
             colour: Theme.section-recorder;
+            first: "Files";
+            first-name: "Recorder files window";
+            first-active: root.files-open;
+            first-pressed => { Desk.window-toggled("files"); }
 
             Recorder {
                 data: root.recorder;

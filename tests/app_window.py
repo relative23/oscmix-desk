@@ -194,7 +194,8 @@ class Window:
                             ("WindowLayer::roomeq-window", 1000),
                             ("WindowLayer::device-window", 1000),
                             ("WindowLayer::preferences-window", 1000),
-                            ("WindowLayer::keys-window", 1000)):
+                            ("WindowLayer::keys-window", 1000),
+                            ("WindowLayer::files-window", 1000)):
             for handle in self._part(name):
                 tree = self._tool("get_element_tree", elementHandle=handle, maxElements=limit)
                 entries = tree.get("elements") or []
