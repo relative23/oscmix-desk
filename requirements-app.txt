@@ -3,5 +3,8 @@
 # library alone.
 #
 # Slint's Python API is a beta until 1.20. The version is pinned exactly,
-# so an update is a deliberate change that is tested as one.
+# so an update is a deliberate change that is tested as one. A package of
+# the app carries the wheel of this version, which
+# packaging/slint-wheels.json pins by hash for each machine: change both
+# together (tests/test_package_app_stage.py holds them to each other).
 slint==1.19.1b1

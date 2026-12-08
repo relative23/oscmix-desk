@@ -224,6 +224,12 @@
   step of the history. Return on the value as it stood, Escape and a click elsewhere set
   nothing; a text that names no value is said in the status bar. The window of keys
   lists both.
+- The desktop app has its command, `oscmix-desk-app` (`bin/oscmix-desk-app`: from a
+  checkout it runs with the Slint of the Python that starts it), a desktop entry, and
+  a payload for a package: `scripts/stage-app.py` assembles the app, the command, the
+  entry and Slint's published wheel for the machine, taken from a local file and
+  accepted only with the hash pinned in `packaging/slint-wheels.json` (x86-64 and
+  aarch64). No package carries the payload yet.
 
 ### Fixed
 

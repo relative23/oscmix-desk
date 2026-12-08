@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""oscmix-desk-app -- the mixer window of oscmix-desk for the Fireface UCX II.
+
+Started plainly it shows the interface behind the backend that the
+oscmix service runs; with ``--demo`` a desk of example data, for which
+no interface is needed or touched.
+
+The window lives in the ``oscmix_desk_app`` package; this is only the
+entry point. The app needs Slint, its one dependency beyond the standard
+library: an installed package carries the exactly pinned Slint beside
+the app, a checkout takes it from the Python that runs this file (see
+requirements-app.txt).
+"""
+
+import sys
+from pathlib import Path
+
+
+def _package_roots() -> list[str]:
+    """The directories that hold the app, the service it talks through
+    and, in an installed tree, the toolkit.
+
+    Two layouts work with no install step in between: a git checkout
+    (``<repo>/bin`` next to ``<repo>/src``) and the installed tree
+    (``<prefix>/bin`` next to ``<prefix>/lib/oscmix-desk``, with the
+    toolkit in ``vendor`` there). The installed toolkit comes before
+    any other Slint this Python knows, so the app runs with the version
+    it was tested with.
+    """
+    here = Path(__file__).resolve().parent
+    for candidate in (here.parent / "src",
+                      here.parent / "lib" / "oscmix-desk"):
+        if (candidate / "oscmix_desk_app" / "__init__.py").is_file():
+            vendor = candidate / "vendor"
+            return [str(vendor), str(candidate)] if vendor.is_dir() else [str(candidate)]
+    raise SystemExit(
+        "oscmix-desk-app: cannot find the oscmix_desk_app package near %s "
+        "-- install the app's package, or start it from a checkout" % here
+    )
+
+
+sys.path[:0] = _package_roots()
+
+from oscmix_desk_app.__main__ import main  # noqa: E402  (needs the path above)
+
+if __name__ == "__main__":
+    sys.exit(main())

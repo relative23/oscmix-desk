@@ -1,0 +1,263 @@
+"""The desktop app's payload: the app, exactly the pinned toolkit beside it, the
+command and the desktop entry; nothing is staged when the toolkit is another one."""
+
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+
+import pytest
+from support import repo_file
+
+STAGE = repo_file('scripts/stage-app.py')
+PROJECT = STAGE.parent.parent
+LIBRARY = 'usr/lib/oscmix-desk'
+#: A toolkit that says where it was loaded from and ends the process. The real
+#: one opens the display when it is imported, so no test imports it.
+TOOLKIT = 'import sys\nsys.exit("fixture toolkit loaded from " + __file__)\n'
+MEMBERS = {
+    'slint/': '',
+    'slint/__init__.py': TOOLKIT,
+    'slint/slint.abi3.so': 'native fixture\n',
+    'slint-9.8.7.dist-info/': '',
+    'slint-9.8.7.dist-info/METADATA': 'Name: slint\nVersion: 9.8.7\n',
+    'slint-9.8.7.dist-info/sboms/': '',
+    'slint-9.8.7.dist-info/sboms/slint-python.cyclonedx.json': '{}\n',
+}
+#: The wheel's files; the rest are its folders, as a real wheel lists them.
+FILES = {member: text for member, text in MEMBERS.items() if not member.endswith('/')}
+
+
+def wheel(directory, members=None, name='slint-9.8.7-fixture.whl'):
+    path = directory / name
+    with zipfile.ZipFile(path, 'w') as archive:
+        for member, text in (MEMBERS if members is None else members).items():
+            info = zipfile.ZipInfo(member)
+            info.external_attr = (0o755 if member.endswith(('.so', '/')) else 0o644) << 16
+            archive.writestr(info, text)
+    return path
+
+
+def pins(directory, pinned, machine=None):
+    path = directory / 'pins.json'
+    path.write_text(json.dumps({'version': '9.8.7', 'wheels': {machine or platform.machine(): {
+        'file': pinned.name, 'sha256': hashlib.sha256(pinned.read_bytes()).hexdigest()}}}))
+    return path
+
+
+def stage(script, destination, toolkit, pinned):
+    return subprocess.run([sys.executable, str(script), '--destdir', str(destination),
+                           '--slint-wheel', str(toolkit), '--pins', str(pinned)],
+                          capture_output=True, text=True, check=False)
+
+
+def files(directory):
+    return {str(path.relative_to(directory)) for path in directory.rglob('*') if path.is_file()}
+
+
+def plain_environment():
+    """No display and no toolkit choice of the machine the tests run on."""
+    return {name: value for name, value in os.environ.items() if name not in (
+        'PYTHONPATH', 'DISPLAY', 'WAYLAND_DISPLAY', 'SLINT_BACKEND', 'SLINT_TEST_SERVER',
+        'SLINT_MCP_PORT')}
+
+
+def test_the_payload_is_the_app_the_pinned_toolkit_the_command_and_the_desktop_entry(tmp_path):
+    toolkit = wheel(tmp_path)
+    destination = tmp_path / 'stage'
+    result = stage(STAGE, destination, toolkit, pins(tmp_path, toolkit))
+    assert result.returncode == 0, result.stderr
+    staged = files(destination)
+    vendor = {path for path in staged if path.startswith(LIBRARY + '/vendor/')}
+    assert vendor == {LIBRARY + '/vendor/' + member for member in FILES}
+    for member, text in FILES.items():
+        assert (destination / LIBRARY / 'vendor' / member).read_text() == text
+    assert (destination / LIBRARY / 'vendor/slint/slint.abi3.so').stat().st_mode & 0o777 == 0o755
+    assert (destination / LIBRARY / 'vendor/slint/__init__.py').stat().st_mode & 0o777 == 0o644
+    app = {path for path in staged if path.startswith(LIBRARY + '/oscmix_desk_app/')}
+    for name in ('__init__.py', '__main__.py', 'adapter.py', 'ui/app.slint', 'ui/typein.slint',
+                 'ui/img/segments.svg'):
+        assert (destination / LIBRARY / 'oscmix_desk_app' / name).read_bytes() == (
+            PROJECT / 'src/oscmix_desk_app' / name).read_bytes()
+    source = PROJECT / 'src/oscmix_desk_app'
+    assert len(app) == len([path for path in source.rglob('*') if path.is_file()
+                            and path.suffix in ('.py', '.slint', '.svg')
+                            and '__pycache__' not in path.parts])
+    assert not [path for path in app if '__pycache__' in path or path.endswith('.json')]
+    assert staged - vendor - app == {
+        'usr/bin/oscmix-desk-app',
+        'usr/share/applications/oscmix-desk-app.desktop',
+        'usr/share/icons/hicolor/scalable/apps/oscmix.svg',
+        'usr/share/licenses/oscmix-desk-app/LICENSE',
+    }
+    assert (destination / 'usr/bin/oscmix-desk-app').stat().st_mode & 0o777 == 0o755
+    entry = (destination / 'usr/share/applications/oscmix-desk-app.desktop').read_text()
+    assert 'Exec=oscmix-desk-app\n' in entry
+    assert 'Icon=oscmix\n' in entry
+    assert (destination / 'usr/share/licenses/oscmix-desk-app/LICENSE').read_bytes() == (
+        PROJECT / 'LICENSE').read_bytes()
+
+
+def test_the_staged_command_runs_the_staged_app_with_the_staged_toolkit(tmp_path):
+    toolkit = wheel(tmp_path)
+    destination = tmp_path / 'stage'
+    assert stage(STAGE, destination, toolkit, pins(tmp_path, toolkit)).returncode == 0
+    # Without site packages only the stage can hold the app and a toolkit.
+    command = [sys.executable, '-S', str(destination / 'usr/bin/oscmix-desk-app')]
+    helped = subprocess.run([*command, '--help'], env=plain_environment(), cwd=tmp_path,
+                            capture_output=True, text=True, check=False)
+    assert helped.returncode == 0, helped.stderr
+    assert helped.stdout.startswith('usage: oscmix-desk-app ')
+    refused = subprocess.run(command, env=plain_environment(), cwd=tmp_path,
+                             capture_output=True, text=True, check=False)
+    assert refused.returncode == 1
+    assert refused.stderr.startswith('oscmix-desk-app: no display: ')
+    # Another toolkit that this Python finds does not come before the staged one.
+    (tmp_path / 'elsewhere/slint').mkdir(parents=True)
+    (tmp_path / 'elsewhere/slint/__init__.py').write_text(
+        'raise SystemExit("another toolkit was loaded")\n')
+    started = subprocess.run([*command, '--demo'], cwd=tmp_path, capture_output=True, text=True,
+                             check=False,
+                             env=dict(plain_environment(), WAYLAND_DISPLAY='fixture-display',
+                                      PYTHONPATH=str(tmp_path / 'elsewhere')))
+    assert started.stderr == 'fixture toolkit loaded from %s\n' % (
+        destination / LIBRARY / 'vendor/slint/__init__.py')
+    assert started.returncode == 1
+
+
+def test_the_command_starts_from_a_checkout_and_says_when_it_finds_no_app(tmp_path):
+    command = repo_file('bin/oscmix-desk-app')
+    helped = subprocess.run([sys.executable, '-S', str(command), '--help'],
+                            env=plain_environment(), cwd=tmp_path, capture_output=True,
+                            text=True, check=False)
+    assert helped.returncode == 0, helped.stderr
+    assert helped.stdout.startswith('usage: oscmix-desk-app ')
+    (tmp_path / 'bin').mkdir()
+    alone = shutil.copy(command, tmp_path / 'bin/oscmix-desk-app')
+    lost = subprocess.run([sys.executable, '-S', alone, '--help'], env=plain_environment(),
+                          cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert lost.returncode == 1
+    assert lost.stderr.startswith('oscmix-desk-app: cannot find the oscmix_desk_app package')
+
+
+def test_a_wheel_that_is_not_the_pinned_one_is_refused_and_nothing_is_staged(tmp_path):
+    pinned = pins(tmp_path, wheel(tmp_path))
+    other = wheel(tmp_path, dict(MEMBERS, **{'slint/slint.abi3.so': 'another native\n'}),
+                  name='slint-9.8.7-other.whl')
+    result = stage(STAGE, tmp_path / 'stage', other, pinned)
+    assert result.returncode == 1
+    assert 'slint-9.8.7-other.whl is not the pinned slint-9.8.7-fixture.whl' in result.stderr
+    assert hashlib.sha256(other.read_bytes()).hexdigest() in result.stderr
+    assert not (tmp_path / 'stage').exists()
+
+
+def test_a_pinned_file_that_is_no_wheel_or_is_missing_is_refused_in_words(tmp_path):
+    broken = tmp_path / 'slint-9.8.7-fixture.whl'
+    broken.write_text('no archive\n')
+    pinned = pins(tmp_path, broken)
+    result = stage(STAGE, tmp_path / 'stage', broken, pinned)
+    assert result.returncode == 1
+    assert result.stderr == 'cannot stage the desktop app: File is not a zip file\n'
+    missing = stage(STAGE, tmp_path / 'stage', tmp_path / 'absent.whl', pinned)
+    assert missing.returncode == 1
+    assert missing.stderr.startswith('cannot stage the desktop app: [Errno 2] ')
+    assert not (tmp_path / 'stage').exists()
+
+
+def test_a_machine_without_a_pinned_wheel_is_refused(tmp_path):
+    toolkit = wheel(tmp_path)
+    result = stage(STAGE, tmp_path / 'stage', toolkit,
+                   pins(tmp_path, toolkit, machine='fixture-machine'))
+    assert result.returncode == 1
+    assert result.stderr == ('cannot stage the desktop app: no Slint wheel is pinned for '
+                             + platform.machine() + ' in pins.json\n')
+    assert not (tmp_path / 'stage').exists()
+
+
+@pytest.mark.parametrize('member', [
+    'sitecustomize.py', 'slintx/__init__.py', 'slint-0.0.1.dist-info/METADATA',
+    'slint/../../outside.py', '/outside.py'])
+def test_a_wheel_with_a_file_outside_the_toolkit_is_refused(tmp_path, member):
+    toolkit = wheel(tmp_path, dict(MEMBERS, **{member: 'outside\n'}))
+    result = stage(STAGE, tmp_path / 'stage', toolkit, pins(tmp_path, toolkit))
+    assert result.returncode == 1
+    assert 'the wheel holds a file outside the toolkit: ' + member in result.stderr
+    assert not (tmp_path / 'stage').exists()
+    assert not list(tmp_path.rglob('outside.py'))
+
+
+def fixture_project(directory, extra=None):
+    """A small project around a copy of the script: what it ships is written out here."""
+    project = directory / 'project'
+    for name, text in {
+            'src/oscmix_desk_app/__init__.py': '',
+            'src/oscmix_desk_app/ui/app.slint': 'export component AppWindow {}\n',
+            'src/oscmix_desk_app/ui/img/mark.svg': '<svg/>\n',
+            'src/oscmix_desk_app/ui/slint-project.json': '{}\n',
+            'src/oscmix_desk_app/__pycache__/__init__.cpython-312.pyc': 'cache\n',
+            'src/oscmix_desk_app/ui/__pycache__/stale.py': 'cache\n',
+            'bin/oscmix-desk-app': '#!/bin/sh\n',
+            'desktop/oscmix-desk-app.desktop': '[Desktop Entry]\n',
+            'desktop/oscmix.svg': '<svg/>\n',
+            'LICENSE': 'license fixture\n',
+            **(extra or {})}.items():
+        (project / name).parent.mkdir(parents=True, exist_ok=True)
+        (project / name).write_text(text)
+    (project / 'scripts').mkdir()
+    return shutil.copy(STAGE, project / 'scripts/stage-app.py')
+
+
+def test_what_only_development_needs_stays_out_of_the_payload(tmp_path):
+    toolkit = wheel(tmp_path)
+    result = stage(fixture_project(tmp_path), tmp_path / 'stage', toolkit,
+                   pins(tmp_path, toolkit))
+    assert result.returncode == 0, result.stderr
+    assert {path for path in files(tmp_path / 'stage') if '/oscmix_desk_app/' in path} == {
+        LIBRARY + '/oscmix_desk_app/__init__.py',
+        LIBRARY + '/oscmix_desk_app/ui/app.slint',
+        LIBRARY + '/oscmix_desk_app/ui/img/mark.svg',
+    }
+
+
+def test_a_file_of_a_kind_the_stage_does_not_know_stops_it(tmp_path):
+    toolkit = wheel(tmp_path)
+    script = fixture_project(tmp_path, {'src/oscmix_desk_app/ui/face.ttf': 'font\n'})
+    result = stage(script, tmp_path / 'stage', toolkit, pins(tmp_path, toolkit))
+    assert result.returncode == 1
+    assert ('do not know whether the app needs src/oscmix_desk_app/ui/face.ttf at run time'
+            in result.stderr)
+    assert not (tmp_path / 'stage').exists()
+
+
+def test_a_stage_that_holds_something_or_has_no_absolute_place_is_refused(tmp_path):
+    toolkit = wheel(tmp_path)
+    pinned = pins(tmp_path, toolkit)
+    held = tmp_path / 'held'
+    held.mkdir()
+    (held / 'keep').write_text('keep\n')
+    result = stage(STAGE, held, toolkit, pinned)
+    assert result.returncode == 1
+    assert 'staging directory is not empty' in result.stderr
+    assert files(held) == {'keep'}
+    relative = subprocess.run([sys.executable, str(STAGE), '--destdir', 'stage',
+                               '--slint-wheel', str(toolkit), '--pins', str(pinned)],
+                              cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert relative.returncode == 1
+    assert '--destdir must name an absolute, empty staging directory' in relative.stderr
+    assert not (tmp_path / 'stage').exists()
+
+
+def test_the_pinned_wheels_are_of_the_version_the_app_is_tested_with():
+    record = json.loads(repo_file('packaging/slint-wheels.json').read_text())
+    requirements = repo_file('requirements-app.txt').read_text().splitlines()
+    assert 'slint==' + record['version'] in requirements
+    assert set(record['wheels']) == {'aarch64', 'x86_64'}
+    for machine, pinned in record['wheels'].items():
+        assert pinned['file'] == 'slint-%s-cp311-abi3-manylinux_2_35_%s.whl' % (
+            record['version'], machine)
+        assert re.fullmatch('[0-9a-f]{64}', pinned['sha256'])

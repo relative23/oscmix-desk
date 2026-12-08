@@ -1,0 +1,13 @@
+{
+  "version": "1.19.1b1",
+  "wheels": {
+    "aarch64": {
+      "file": "slint-1.19.1b1-cp311-abi3-manylinux_2_35_aarch64.whl",
+      "sha256": "0e96a70c155ca7956380d1f181bc33954dad31a1fd5bf3c6b4d85bae631c6b81"
+    },
+    "x86_64": {
+      "file": "slint-1.19.1b1-cp311-abi3-manylinux_2_35_x86_64.whl",
+      "sha256": "4bebef40b068dcaf0662ead3a4ecd8c3f2ddd2ce1248c495f272251842c56876"
+    }
+  }
+}

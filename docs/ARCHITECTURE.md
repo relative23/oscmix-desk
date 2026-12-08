@@ -567,6 +567,21 @@ package installs it yet.
   backend beside it; `--demo` starts the example desk and no line. A request to end the
   process (`SIGINT`, `SIGTERM`, `SIGHUP`) closes the window, so the app leaves the
   interface as it does on Quit.
+- **The command and the payload.** `bin/oscmix-desk-app` is the app's entry point, as
+  `bin/oscmix-session` is the service's: beside `src/` in a checkout it runs with the
+  Slint of the Python that starts it, and in an installed tree it finds the app in
+  `lib/oscmix-desk` and the toolkit in `lib/oscmix-desk/vendor`, which it puts before
+  any other Slint that Python knows. `scripts/stage-app.py` assembles what a package
+  of the app holds: the app's files (a file of a kind it does not know stops it, so
+  nothing the window loads is left out silently), the command, the desktop entry
+  `oscmix-desk-app.desktop` with the icon, and the toolkit. No distribution packages
+  Slint's Python API, so the toolkit is Slint's published wheel for the machine. It is
+  given as a local file, taken only when its SHA-256 is the one that
+  `packaging/slint-wheels.json` pins for the machine (x86-64 and aarch64, the version
+  of `requirements-app.txt`), and its files are staged as they are, the package and
+  its metadata and nothing else. The stage uses no network and installs nothing. No
+  package format carries this payload yet, and the licence texts that go with the
+  toolkit are not in it yet.
 - **Testing.** The plain modules are tested as functions. The window is tested as a running
   process on Slint's headless backend: `tests/app_window.py` reads the elements with their
   place, role, name and value, takes screenshots, and sends pointer and key events, so a

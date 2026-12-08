@@ -1,5 +1,5 @@
 PYTHON ?= python3
-SCRIPTS = bin/oscmix-session bin/oscmix-launch
+SCRIPTS = bin/oscmix-session bin/oscmix-launch bin/oscmix-desk-app
 PACKAGE = src/oscmix_desk
 # The desktop app: a second package, which may use a toolkit.
 APP = src/oscmix_desk_app

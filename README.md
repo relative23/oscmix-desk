@@ -244,9 +244,13 @@ value). No package installs it yet. From a checkout:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt
-PYTHONPATH=src .venv/bin/python -m oscmix_desk_app          # the interface of this desk
-PYTHONPATH=src .venv/bin/python -m oscmix_desk_app --demo   # example data, no interface
+.venv/bin/python bin/oscmix-desk-app          # the interface of this desk
+.venv/bin/python bin/oscmix-desk-app --demo   # example data, no interface
 ```
+
+`oscmix-desk-app` is the command a package will install, with the exactly pinned Slint
+beside the app (`scripts/stage-app.py` assembles that payload); the package itself is
+still to come.
 
 Started plainly it connects to the backend the service runs for the interface, as a
 third client beside the desk and the GTK mixer. It reads the interface and builds its
