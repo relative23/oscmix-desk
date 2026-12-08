@@ -72,6 +72,24 @@ def turn(mixer: Mixer, cell: Cell, knob: str, place: float) -> None:
         raise ValueError("no such knob of a cell: %s" % knob)
 
 
+def typed(knob: str, text: str) -> float | None:
+    """The value a typed text means for a knob of a cell, or None where
+    it names none."""
+    if knob == "level":
+        return values.typed_level(text)
+    if knob == "pan":
+        return values.typed_pan(text)
+    raise ValueError("no such knob of a cell: %s" % knob)
+
+
+def put(mixer: Mixer, cell: Cell, knob: str, value: float) -> None:
+    """Set a knob of a cell to a value, inside its range."""
+    if knob == "level":
+        mixer.set_send(*cell, level=value)
+    else:
+        mixer.set_send(*cell, pan=round(max(-PAN_LIMIT, min(PAN_LIMIT, value))))
+
+
 def step_knob(mixer: Mixer, cell: Cell, knob: str, steps: int, fine: bool) -> None:
     """Move a knob of a cell by steps of the wheel or of an arrow key."""
     level, pan = mixer.send(*cell)

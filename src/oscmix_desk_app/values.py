@@ -7,6 +7,7 @@ never disagree. Nothing here knows the toolkit.
 """
 
 import math
+import re
 
 MINUS = "\u2212"
 SILENT = float("-inf")
@@ -80,6 +81,43 @@ def format_level(level: float, digits: int = 1) -> str:
         return MINUS + "\u221e"
     sign = "+" if level > 0 else MINUS if level < 0 else ""
     return "%s%.*f" % (sign, digits, abs(level))
+
+
+def typed_number(text: str) -> float | None:
+    """The number in a typed value, read as the app writes its own:
+    "-12,5", "+3 dB", "2.8k", "3:1", and "-inf" or the infinity sign for
+    silence. None where the text begins with no number."""
+    plain = text.lower().replace(MINUS, "-").replace(",", ".")
+    if re.match(r"-?\s*(inf|\u221e)", plain):
+        return SILENT
+    found = re.match(r"([+-]?)\s*(\d*\.?\d+)\s*(k?)", plain)
+    if found is None:
+        return None
+    number = float(found.group(1) + found.group(2))
+    return number * 1000.0 if found.group(3) else number
+
+
+def typed_level(text: str) -> float | None:
+    """A level typed for a fader: to the tenth of a decibel its field
+    shows, finer than the steps of the wheel, inside the fader's range
+    and silent below it."""
+    level = typed_number(text)
+    if level is None:
+        return None
+    level = round(level, 1)
+    return SILENT if level < FADER_FLOOR else min(FADER_TOP, level)
+
+
+def typed_pan(text: str) -> float | None:
+    """A typed pan: "C", "L30", "R 12", or a number from -100 to 100."""
+    plain = text.strip().upper()
+    if plain in ("C", "<C>"):
+        return 0.0
+    found = re.match(r"([LR])\s*(\d+)", plain)
+    if found is not None:
+        return (-1.0 if found.group(1) == "L" else 1.0) * float(found.group(2))
+    number = typed_number(plain)
+    return None if number == SILENT else number
 
 
 def format_pan(pan: float) -> str:

@@ -89,6 +89,7 @@ component VolumeKnob inherits Rectangle {
         enabled: root.enabled;
         turned(place) => { Desk.fader-moved("output", root.data.index, place); }
         stepped(steps, fine) => { Desk.fader-stepped("output", root.data.index, steps); }
+        typed(text) => { Desk.fader-typed("output", root.data.index, text); }
         grabbed => { Desk.held(true); }
         released => { Desk.held(false); }
     }

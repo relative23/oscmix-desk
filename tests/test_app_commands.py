@@ -62,8 +62,11 @@ def test_every_key_of_the_app_is_listed_once_in_the_window_of_keys(app):
     assert len(lines) == 17
     gestures = commands.mouse_lines()
     assert gestures[1] == {"keys": "Double-click a fader", "text": "0 dB"}
-    assert gestures[10] == {"keys": "Right-click a strip", "text": "The channel's menu"}
-    assert len(gestures) == 11
+    assert gestures[2] == {"keys": "Click the level below a fader",
+                           "text": "Type a level; so does Return or a digit on the fader"}
+    assert gestures[6] == {"keys": "Return or a digit on a knob", "text": "Type its value"}
+    assert gestures[12] == {"keys": "Right-click a strip", "text": "The channel's menu"}
+    assert len(gestures) == 13
 
 
 def test_the_menu_bar_has_seven_menus_with_their_lines(app):

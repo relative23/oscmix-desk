@@ -4,6 +4,7 @@
 // cannot drift apart.
 
 import { Theme } from "tokens.slint";
+import { Typing } from "typein.slint";
 
 // A mark of the scale: its place from the top of the way (0 to 1), its
 // number (empty for a plain mark), whether it is the unity mark, and the
@@ -32,6 +33,14 @@ export component Fader inherits Rectangle {
     callback released();
     // A right press, at a place of the window.
     callback context(length, length);
+    // Return, a digit or a sign while the fader has the keyboard asks for
+    // the field of its level: the sign that begins the value, or none.
+    callback keyed(string);
+
+    // After a typed level the fader has the keyboard again.
+    public function take-keys() {
+        scope.focus();
+    }
 
     // Half a cap above and below the way, so the cap stays inside.
     out property <length> pad: self.cap-height / 2 + 1px;
@@ -92,6 +101,10 @@ export component Fader inherits Rectangle {
         width: root.lane-width;
 
         key-pressed(event) => {
+            if (event.text == Key.Return || (Typing.begins(event.text) && !event.modifiers.control)) {
+                root.keyed(event.text == Key.Return ? "" : event.text);
+                return accept;
+            }
             if (event.text == Key.UpArrow) {
                 root.stepped(1);
                 return accept;

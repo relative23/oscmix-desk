@@ -32,6 +32,7 @@ component CellControl inherits Knob {
     turned(place) => { Desk.cell-knob-turned(root.knob, place); }
     stepped(steps, fine) => { Desk.cell-knob-stepped(root.knob, steps, fine); }
     reset => { Desk.cell-knob-reset(root.knob); }
+    typed(text) => { Desk.cell-knob-typed(root.knob, text); }
     grabbed => { Desk.held(true); }
     released => { Desk.held(false); }
 }

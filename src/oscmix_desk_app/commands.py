@@ -67,9 +67,11 @@ KEY_LINES = (
 MOUSE_LINES = (
     ("Wheel on a fader or a cell", "Steps of 0.5 dB"),
     ("Double-click a fader", "0 dB"),
+    ("Click the level below a fader", "Type a level; so does Return or a digit on the fader"),
     ("Drag a knob up or right", "Turn it"),
     ("Wheel or arrow keys on a knob", "One step; with Shift a fine one"),
     ("Double-click a knob", "Its neutral value, where it has one"),
+    ("Return or a digit on a knob", "Type its value"),
     ("Drag a point of a curve", "Frequency and gain; the wheel sets its width"),
     ("Arrow keys on a point of a curve", "Frequency and gain"),
     ("Double-click a cell of the matrix", "0 dB, or off"),

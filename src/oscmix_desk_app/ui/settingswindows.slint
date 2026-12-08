@@ -56,6 +56,7 @@ component RoomSetting inherits Knob {
     caption: root.data.caption + " " + root.data.unit;
     turned(place) => { Desk.room-turned(root.data.path, place); }
     stepped(steps, fine) => { Desk.room-stepped(root.data.path, steps, fine); }
+    typed(text) => { Desk.room-typed(root.data.path, text); }
     grabbed => { Desk.held(true); }
     released => { Desk.held(false); }
 }

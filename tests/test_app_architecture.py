@@ -63,8 +63,9 @@ ALLOWED = {
     "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer", "monitoring",
                    "pairs", "processing"},
     "recorderkeys": {"boardparts", "recorderfiles", "transport"},
+    "typed": {"boardparts", "controlroom", "effects", "knobs", "matrix", "mixer", "values"},
     "board": {"boardparts", "handles", "history", "mixer", "pairs", "processing",
-              "recorderkeys", "roomeq", "values"},
+              "recorderkeys", "roomeq", "typed", "values"},
     "meters": {"board", "mixer", "values"},
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
     "quickviews": {"board", "effects", "knobs", "mixer", "monitoring", "values"},
@@ -181,7 +182,8 @@ def test_the_window_is_made_of_the_expected_files():
         "panel.slint", "plot.slint", "recorder.slint",
         "room.slint", "roomwindow.slint", "row.slint", "settings.slint",
         "settingswindows.slint", "sidebar.slint", "sidekeys.slint", "statusbar.slint",
-        "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint", "window.slint",
+        "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint", "typein.slint",
+            "window.slint",
         "windows.slint"]
     assert (UI / "slint-project.json").is_file()
 

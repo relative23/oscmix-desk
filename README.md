@@ -237,7 +237,10 @@ for the commands, a
 menu on every strip (right button) and a status bar. In a low window the fader comes
 first: a strip leaves out its knobs before its fader would have less way than its cap is
 long, and the scale beside it keeps only the numbers that have room. Two rows (View menu)
-give every strip more height. No package installs it yet. From a checkout:
+give every strip more height. A value can be typed: a click on the level below a fader
+opens it as a field, and Return or a digit on a knob or a fader that has the keyboard
+opens one there (`-12,5`, `2.8k`, `L30`, `-inf`; Return sets it, Escape keeps the old
+value). No package installs it yet. From a checkout:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt

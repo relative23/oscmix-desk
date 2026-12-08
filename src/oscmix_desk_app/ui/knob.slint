@@ -6,6 +6,7 @@
 // it in its steps and hands the new position back.
 
 import { Theme } from "tokens.slint";
+import { TypeIn, Typing } from "typein.slint";
 
 export component Knob inherits Rectangle {
     // 0 at the left end of the ring, 1 at the right end.
@@ -38,6 +39,13 @@ export component Knob inherits Rectangle {
     // A right press, at a place of the window: whoever holds the knob
     // may answer it with a menu.
     callback context(length, length);
+    // A value typed into the knob while it has the keyboard: Return opens
+    // a field over the disc with the value chosen, a digit or a sign
+    // starts a new one. Whoever owns the value reads the text.
+    callback typed(string);
+
+    property <bool> typing;
+    property <string> first;
 
     width: max(self.size, label.preferred-width);
     height: self.size + (root.caption != "" ? label.preferred-height + 1px : 0px);
@@ -64,6 +72,11 @@ export component Knob inherits Rectangle {
         height: root.size;
 
         key-pressed(event) => {
+            if (event.text == Key.Return || (Typing.begins(event.text) && !event.modifiers.control)) {
+                root.first = event.text == Key.Return ? "" : event.text;
+                root.typing = true;
+                return accept;
+            }
             if (event.text == Key.UpArrow || event.text == Key.RightArrow) {
                 root.stepped(1, event.modifiers.shift);
                 return accept;
@@ -185,6 +198,25 @@ export component Knob inherits Rectangle {
                 root.stepped(event.delta-y > 0 ? 1 : -1, event.modifiers.shift);
                 return accept;
             }
+        }
+
+        if root.typing: TypeIn {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: max(root.size, 42px);
+            initial: root.first != "" ? root.first : root.text;
+            chosen: root.first == "";
+            name: (root.name != "" ? root.name : root.caption) + " typed";
+            done(text) => {
+                root.typing = false;
+                scope.focus();
+                root.typed(text);
+            }
+            dropped => {
+                root.typing = false;
+                scope.focus();
+            }
+            left => { root.typing = false; }
         }
     }
 

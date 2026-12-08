@@ -113,6 +113,23 @@ def reset(holder: object, spec: Parameter) -> None:
         write(holder, spec, spec.neutral)
 
 
+def typed(spec: Parameter, said: str) -> float | None:
+    """The value a typed text means for a knob, read as the knob writes
+    its own: a number, silence for a knob that can be off, and for a knob
+    of words the number one of its words begins with. None where the
+    text names no value of the knob; ``write`` lays the value on the
+    knob's range and steps."""
+    number = values.typed_number(said)
+    if number is None:
+        return None
+    if spec.words:
+        starts = [values.typed_number(word) for word in spec.words]
+        return float(starts.index(number)) if number in starts else None
+    if number == SILENT and not spec.off_at_low:
+        return None
+    return number
+
+
 def text(holder: object, spec: Parameter) -> str:
     """A knob's value as it reads on its disc, without its unit."""
     value = read(holder, spec)

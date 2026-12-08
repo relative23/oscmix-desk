@@ -22,6 +22,12 @@ WINDOWS = ("effects", "roomeq", "device", "preferences", "keys", "files")
 HOLD_CHOICES = (1.0, 2.0, 5.0, 10.0)
 
 
+def fader_word(row: str) -> str:
+    """What a fader sets: an output's volume, or a send to the output the
+    mix is made for."""
+    return "volume" if row == "output" else "send"
+
+
 class Part:
     """What a part finds on the board."""
 

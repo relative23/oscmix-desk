@@ -22,10 +22,12 @@ from .boardparts import (
     RoomRequests,
     SelectedRequests,
     WindowRequests,
+    fader_word,
 )
 from .history import History
 from .mixer import KEYS, SIDES, Channel, Mixer, State
 from .recorderkeys import RecorderRequests
+from .typed import TypedRequests
 from .values import SILENT
 
 GROUP_KINDS = ("mute", "solo", "fader")
@@ -67,7 +69,7 @@ class Groups:
 
 
 class Board(EffectRequests, RoomRequests, RecorderRequests, LinkRequests, MatrixRequests,
-            SelectedRequests, WindowRequests):
+            TypedRequests, SelectedRequests, WindowRequests):
     """The mixer with its history, groups, snapshots, layouts and options.
 
     What a hand asks of the effects, the control room, the matrix and the
@@ -183,17 +185,17 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, LinkRequests, Matrix
 
     def move_fader(self, row: str, index: int, place: float) -> None:
         channel = self.mixer.channel(row, index)
-        self._step("%s %s" % (channel.name, _fader_word(row)), ("fader", row, index),
+        self._step("%s %s" % (channel.name, fader_word(row)), ("fader", row, index),
                    lambda: self._set_fader(channel, values.fader_level(place)))
 
     def step_fader(self, row: str, index: int, steps: int) -> None:
         channel = self.mixer.channel(row, index)
-        self._step("%s %s" % (channel.name, _fader_word(row)), ("fader", row, index),
+        self._step("%s %s" % (channel.name, fader_word(row)), ("fader", row, index),
                    lambda: self._set_fader(channel, values.step_fader(channel.level, steps)))
 
     def reset_fader(self, row: str, index: int) -> None:
         channel = self.mixer.channel(row, index)
-        self._step("%s %s to 0 dB" % (channel.name, _fader_word(row)), None,
+        self._step("%s %s to 0 dB" % (channel.name, fader_word(row)), None,
                    lambda: self._set_fader(channel, 0.0))
 
     def _set_fader(self, lead: Channel, level: float) -> None:
@@ -450,10 +452,6 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, LinkRequests, Matrix
             self.record_view = not self.record_view
         else:
             raise ValueError("no such option: %s" % option)
-
-
-def _fader_word(row: str) -> str:
-    return "volume" if row == "output" else "send"
 
 
 def _called(kind: str, name: str) -> str:

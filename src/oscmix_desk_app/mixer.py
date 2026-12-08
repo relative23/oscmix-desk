@@ -309,6 +309,18 @@ class Mixer:
             knobs.step(channel, _spec(knob), steps, fine)
         return channel
 
+    def put(self, row: str, index: int, knob: str, value: float) -> Channel:
+        """Set a knob to a value, inside its range and in its steps."""
+        channel = self.channel(row, index)
+        if knob == "pan":
+            channel.pan = round(max(-PAN_LIMIT, min(PAN_LIMIT, value)))
+        elif knob == "gain":
+            if channel.gain is not None:
+                channel.gain = round(max(0, min(channel.gain_max, value)))
+        elif has_knob(channel, knob):
+            knobs.write(channel, _spec(knob), value)
+        return channel
+
     def reset_knob(self, row: str, index: int, knob: str) -> Channel:
         """A double-click on a knob: its neutral value, where it has one."""
         channel = self.channel(row, index)
@@ -375,6 +387,17 @@ def _spec(knob: str) -> knobs.Parameter:
     if spec is None:
         raise ValueError("no such knob: %s" % knob)
     return spec
+
+
+def typed_value(knob: str, text: str) -> float | None:
+    """The value a typed text means for a knob of a channel, or None
+    where it names none."""
+    if knob == "pan":
+        return values.typed_pan(text)
+    if knob == "gain":
+        number = values.typed_number(text)
+        return None if number == SILENT else number
+    return knobs.typed(_spec(knob), text)
 
 
 def has_knob(channel: Channel, knob: str) -> bool:

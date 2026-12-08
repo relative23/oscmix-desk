@@ -106,6 +106,7 @@ export component ParamKnob inherits Knob {
     turned(place) => { Desk.knob-turned(root.tray, root.channel, root.data.path, place); }
     stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.channel, root.data.path, steps, fine); }
     reset => { Desk.knob-reset(root.tray, root.channel, root.data.path); }
+    typed(text) => { Desk.knob-typed(root.tray, root.channel, root.data.path, text); }
     grabbed => { Desk.held(true); }
     released => { Desk.held(false); }
 }

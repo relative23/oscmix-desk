@@ -172,7 +172,10 @@ class MixerWindow:
         board = self._board
         requests: dict[str, Callable[..., None]] = {
             "fader_moved": board.move_fader, "fader_stepped": board.step_fader,
-            "fader_reset": board.reset_fader, "knob_turned": board.turn,
+            "fader_reset": board.reset_fader, "fader_typed": board.type_fader,
+            "knob_typed": board.type_knob, "effect_typed": board.type_effect,
+            "room_typed": board.type_room, "cell_knob_typed": board.type_cell_knob,
+            "knob_turned": board.turn,
             "knob_stepped": board.step_knob, "knob_reset": board.reset_knob,
             "key_pressed": board.press, "held": board.hold,
             "undo": board.undo, "redo": board.redo, "mix_for": board.mix_for,

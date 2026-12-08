@@ -61,6 +61,7 @@ export component EffectKnob inherits Knob {
     arc: Theme.arc-pan;
     turned(place) => { Desk.effect-turned(root.data.path, place); }
     stepped(steps, fine) => { Desk.effect-stepped(root.data.path, steps, fine); }
+    typed(text) => { Desk.effect-typed(root.data.path, text); }
     grabbed => { Desk.held(true); }
     released => { Desk.held(false); }
 }

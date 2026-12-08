@@ -9,6 +9,10 @@ export global Desk {
     callback fader-moved(row: string, index: int, place: float);
     callback fader-stepped(row: string, index: int, steps: int);
     callback fader-reset(row: string, index: int);
+    // A level typed into the field at a strip's foot, and a value typed
+    // into a knob that has the keyboard: the text as it was typed.
+    callback fader-typed(row: string, index: int, text: string);
+    callback knob-typed(row: string, index: int, knob: string, text: string);
     // A knob ("gain", "pan", or a knob of a panel such as "eq.band1gain"):
     // the same three; the flag is Shift, a fine step.
     callback knob-turned(row: string, index: int, knob: string, place: float);
@@ -74,6 +78,7 @@ export global Desk {
     // lists ("reverb.type", "echo.type").
     callback effect-turned(knob: string, place: float);
     callback effect-stepped(knob: string, steps: int, fine: bool);
+    callback effect-typed(knob: string, text: string);
     callback effect-switched(effect: string);
     callback effect-picked(what: string, choice: int);
     // The control room: a key ("dim", "recall", "mono", "muteenable", and
@@ -100,6 +105,7 @@ export global Desk {
     // its peak.
     callback room-turned(knob: string, place: float);
     callback room-stepped(knob: string, steps: int, fine: bool);
+    callback room-typed(knob: string, text: string);
     callback phones-picked(choice: int);
     callback hold-picked(choice: int);
     // The output whose room correction its window shows. Its bands are
@@ -133,5 +139,6 @@ export global Desk {
     callback cell-knob-turned(knob: string, place: float);
     callback cell-knob-stepped(knob: string, steps: int, fine: bool);
     callback cell-knob-reset(knob: string);
+    callback cell-knob-typed(knob: string, text: string);
     callback cell-pressed(key: string);
 }

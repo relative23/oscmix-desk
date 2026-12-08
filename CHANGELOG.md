@@ -214,6 +214,16 @@
   its channel's peak and RMS level. The line of the held peak and the number above are
   the strip's: the higher of the two. Until now a pair showed the louder channel in one
   bar.
+- A value can be typed. A click on the level below a fader opens it as a field, as
+  Return, a digit or a sign does on a fader that has the keyboard, and a knob that has
+  the keyboard opens a field on its disc the same way: gain and pan, the knobs of a
+  channel's panels, of the effects, of the control room, of the device window and of the
+  bar above the matrix. The text is read as the app writes its own values (`-12,5`,
+  `+3 dB`, `2.8k`, `L30`, `-inf`). A level is taken to a tenth of a decibel, finer than
+  the wheel's half, a knob's value is laid on its range and its steps, and each is one
+  step of the history. Return on the value as it stood, Escape and a click elsewhere set
+  nothing; a text that names no value is said in the status bar. The window of keys
+  lists both.
 
 ### Fixed
 

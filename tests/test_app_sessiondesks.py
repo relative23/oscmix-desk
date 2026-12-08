@@ -164,6 +164,18 @@ def test_a_value_on_its_way_out_goes_on_settling_in_another_desk(ready):
     assert board.mixer.channel("input", 0).gain == 20
 
 
+def test_a_typed_level_goes_out_to_the_tenth_it_was_typed_to(ready):
+    board, session, line = ready.board, ready.session, ready.line
+    # Finer than a fader's steps of half a decibel, and to both channels of the pair.
+    board.type_fader("output", 0, "-12,3")
+    session.flush()
+    assert line.written == [("/output/1/volume", "f", (-12.3,)),
+                            ("/output/2/volume", "f", (-12.3,))]
+    board.type_fader("input", 0, "-7.1")
+    session.flush()
+    assert line.written[2:] == [("/mix/1/input/1", "fi", (-7.1, 0))]
+
+
 def test_a_strip_says_the_levels_of_each_of_its_channels(ready):
     line, levels = ready.line, ready.session.levels
     # A pair of which nothing was heard: two silent channels.

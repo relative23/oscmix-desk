@@ -373,9 +373,13 @@ package installs it yet.
   what a control may ask of them, and says how a strip reads afterwards. `board.py` is the
   one object the window talks to: the mixer with its history (`history.py`: undo and redo,
   one step per gesture), groups, snapshots, layouts and view options; what a hand asks of
-  the effects, the control room, the matrix and the windows is written in `boardparts.py`
-  and what it asks of the recorder in `recorderkeys.py`,
-  as classes the board inherits from. `panels.py` says what the toolbar and the side column
+  the effects, the control room, the matrix and the windows is written in `boardparts.py`,
+  what it asks of the recorder in `recorderkeys.py` and what it types into a fader's
+  level or a knob in `typed.py`,
+  as classes the board inherits from. A typed text is read where the value's law lives
+  (`values.typed_number`, `typed_level` and `typed_pan`, `knobs.typed` for a knob of a
+  table); the window only hands the text on (`ui/typein.slint` is the field, opened by
+  the knob, or by the strip for its fader's level). `panels.py` says what the toolbar and the side column
   show, and `meters.py` what every meter shows frame by frame: a bar for each channel of the strip and the strip's held peak. The window's files (`ui/*.slint`) draw that
   and ask for changes through one global (`ui/actions.slint`); they change nothing
   themselves. Colours and measures live in `ui/tokens.slint` alone. Room is shared the

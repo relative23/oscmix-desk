@@ -8,6 +8,7 @@ import { Fader, ScaleMark } from "fader.slint";
 import { Meter, Level } from "meter.slint";
 import { SideKey } from "sidekeys.slint";
 import { Desk } from "actions.slint";
+import { TypeIn } from "typein.slint";
 
 // What a strip shows. The texts are final: the app's logic words them.
 export struct StripData {
@@ -148,6 +149,14 @@ export component Strip inherits Rectangle {
     // the strip passes its own right press on to here.
     function ask(x: length, y: length) {
         Desk.menu-asked(root.tray, root.index, x, y);
+    }
+    // The field of the level is open for a typed value, begun with a
+    // sign or with the level it shows.
+    property <bool> typing;
+    property <string> first;
+    function type(first: string) {
+        self.first = first;
+        self.typing = true;
     }
 
     border-radius: 7px;
@@ -301,6 +310,7 @@ export component Strip inherits Rectangle {
                 turned(place) => { Desk.knob-turned(root.tray, root.index, "gain", place); }
                 stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.index, "gain", steps, fine); }
                 reset => { Desk.knob-reset(root.tray, root.index, "gain"); }
+                typed(text) => { Desk.knob-typed(root.tray, root.index, "gain", text); }
                 grabbed => { Desk.held(true); }
                 released => { Desk.held(false); }
                 context(x, y) => { root.ask(x, y); }
@@ -316,6 +326,7 @@ export component Strip inherits Rectangle {
                 turned(place) => { Desk.knob-turned(root.tray, root.index, "pan", place); }
                 stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.index, "pan", steps, fine); }
                 reset => { Desk.knob-reset(root.tray, root.index, "pan"); }
+                typed(text) => { Desk.knob-typed(root.tray, root.index, "pan", text); }
                 grabbed => { Desk.held(true); }
                 released => { Desk.held(false); }
                 context(x, y) => { root.ask(x, y); }
@@ -395,7 +406,7 @@ export component Strip inherits Rectangle {
                     }
                 }
             }
-            Fader {
+            fader := Fader {
                 position: root.data.fader-position;
                 marks: root.marks;
                 name: root.data.fader-name;
@@ -406,6 +417,7 @@ export component Strip inherits Rectangle {
                 moved(place) => { Desk.fader-moved(root.tray, root.index, place); }
                 stepped(steps) => { Desk.fader-stepped(root.tray, root.index, steps); }
                 reset => { Desk.fader-reset(root.tray, root.index); }
+                keyed(first) => { root.type(first); }
                 grabbed => { Desk.held(true); }
                 released => { Desk.held(false); }
                 context(x, y) => { root.ask(x, y); }
@@ -419,7 +431,8 @@ export component Strip inherits Rectangle {
             }
         }
 
-        // The level, as a number.
+        // The level, as a number. A press on it opens it for a typed
+        // level, as Return, a digit or a sign on the fader does.
         Rectangle {
             height: 24px;
             border-radius: 4px;
@@ -427,6 +440,9 @@ export component Strip inherits Rectangle {
             border-width: 1px;
             // The output the mix is made for wears the accent on its level.
             border-color: root.data.target ? Theme.arc : Theme.edge;
+            accessible-role: button;
+            accessible-label: root.data.fader-name + " field";
+            accessible-action-default => { root.type(""); }
 
             Text {
                 text: root.data.fader-text;
@@ -435,6 +451,33 @@ export component Strip inherits Rectangle {
                 font-weight: Theme.weight-value;
                 horizontal-alignment: center;
                 vertical-alignment: center;
+            }
+            TouchArea {
+                mouse-cursor: text;
+                clicked => { root.type(""); }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                        root.ask(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                    }
+                }
+            }
+            if root.typing: TypeIn {
+                width: parent.width;
+                height: parent.height;
+                font: 12.5px;
+                initial: root.first != "" ? root.first : root.data.fader-text;
+                chosen: root.first == "";
+                name: root.data.fader-name + " typed";
+                done(text) => {
+                    root.typing = false;
+                    fader.take-keys();
+                    Desk.fader-typed(root.tray, root.index, text);
+                }
+                dropped => {
+                    root.typing = false;
+                    fader.take-keys();
+                }
+                left => { root.typing = false; }
             }
         }
     }

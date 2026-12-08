@@ -82,3 +82,32 @@ def test_a_level_reads_with_a_true_minus_and_silence_as_infinity(level, digits, 
 ])
 def test_a_pan_reads_as_a_side_and_a_number(pan, text):
     assert values.format_pan(pan) == text
+
+
+@pytest.mark.parametrize(("text", "number"), [
+    ("-12,5", -12.5), ("+3 dB", 3.0), (" 7 ", 7.0), (".5", 0.5), ("\u221218.0", -18.0),
+    ("2.8k", 2800.0), ("12K", 12000.0), ("3:1", 3.0), ("12?", 12.0), ("- 4", -4.0),
+    ("-inf", SILENT), ("inf", SILENT), ("\u2212\u221e", SILENT), ("\u221e", SILENT),
+    ("", None), ("-", None), ("abc", None), ("dB 3", None), (".", None),
+])
+def test_a_typed_number_is_read_as_the_app_writes_its_own(text, number):
+    assert values.typed_number(text) == number
+
+
+@pytest.mark.parametrize(("text", "level"), [
+    ("-12,34", -12.3), ("-12.36", -12.4), ("0", 0.0), ("6", 6.0), ("6.04", 6.0), ("9", 6.0),
+    ("-65", -65.0), ("-65.04", -65.0), ("-65.06", SILENT), ("-200", SILENT), ("-inf", SILENT),
+    ("quiet", None),
+])
+def test_a_typed_level_is_a_tenth_of_a_decibel_inside_the_faders_range(text, level):
+    assert values.typed_level(text) == level
+
+
+@pytest.mark.parametrize(("text", "pan"), [
+    ("C", 0.0), ("<c>", 0.0), (" c ", 0.0), ("L30", -30.0), (" L30 ", -30.0), ("l 5", -5.0),
+    ("R100", 100.0), ("r12", 12.0),
+    ("-40", -40.0), ("25", 25.0), ("\u221210", -10.0), ("inf", None), ("left", None),
+    ("", None),
+])
+def test_a_typed_pan_is_a_side_with_a_number_the_centre_or_a_number(text, pan):
+    assert values.typed_pan(text) == pan

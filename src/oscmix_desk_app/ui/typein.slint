@@ -1,0 +1,79 @@
+// A field over a control for a typed value. It opens with the control's
+// value chosen, or with the sign that was typed first. Return hands the
+// text on; Escape, or a press elsewhere, keeps the old value.
+
+import { Theme } from "tokens.slint";
+
+// The keys that begin a typed value on a control that has the keyboard.
+export global Typing {
+    pure public function begins(text: string) -> bool {
+        return text.is-float() || text == "." || text == "," || text == "-" || text == "\u{2212}";
+    }
+}
+
+export component TypeIn inherits Rectangle {
+    // What the field holds when it opens, and whether all of it is chosen.
+    in property <string> initial;
+    in property <bool> chosen: true;
+    in property <string> name;
+    in property <length> font: 11.5px;
+
+    callback done(string);
+    // Escape: the control takes the keyboard back.
+    callback dropped();
+    // The keyboard went elsewhere: it stays there.
+    callback left();
+
+    height: 20px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: Theme.lcd;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-blur: 4px;
+
+    input := TextInput {
+        x: 3px;
+        width: parent.width - 6px;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+        color: Theme.fg;
+        font-size: root.font;
+        font-weight: Theme.weight-value;
+        accessible-role: text-input;
+        accessible-label: root.name;
+        accessible-value: self.text;
+
+        init => {
+            self.text = root.initial;
+            self.focus();
+            if (root.chosen) {
+                self.select-all();
+            } else {
+                self.set-selection-offsets(root.initial.character-count, root.initial.character-count);
+            }
+        }
+        accepted => {
+            // The value as it stood, untouched: nothing was typed. A shown
+            // value is rounded, and must not be read back as a new one.
+            if (root.chosen && self.text == root.initial) {
+                root.dropped();
+            } else {
+                root.done(self.text);
+            }
+        }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.dropped();
+                return accept;
+            }
+            return reject;
+        }
+        changed has-focus => {
+            if (!self.has-focus) {
+                root.left();
+            }
+        }
+    }
+}
