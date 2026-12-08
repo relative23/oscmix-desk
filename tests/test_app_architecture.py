@@ -65,7 +65,7 @@ ALLOWED = {
     "recorderkeys": {"boardparts", "recorderfiles", "transport"},
     "board": {"boardparts", "handles", "history", "mixer", "pairs", "processing",
               "recorderkeys", "roomeq", "values"},
-    "meters": {"board", "mixer"},
+    "meters": {"board", "mixer", "values"},
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
     "quickviews": {"board", "effects", "knobs", "mixer", "monitoring", "values"},
     "matrixviews": {"board", "matrix", "mixer", "values"},

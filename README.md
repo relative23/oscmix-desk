@@ -248,7 +248,8 @@ PYTHONPATH=src .venv/bin/python -m oscmix_desk_app --demo   # example data, no i
 Started plainly it connects to the backend the service runs for the interface, as a
 third client beside the desk and the GTK mixer. It reads the interface and builds its
 desk from what it reports, writes what a hand changes, follows what the interface or
-another program changes, shows the interface's meters, and waits while a desk operation
+another program changes, shows the interface's meters (a pair's two channels as two bars
+in one meter), and waits while a desk operation
 (a start, a reload, a profile switch) owns the interface; its changes go out afterwards.
 The app writes nothing when it connects, with one exception: where an app that was killed
 left a solo or a control room key on the interface, the next start puts the kept mix back

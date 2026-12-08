@@ -164,19 +164,22 @@ def test_a_value_on_its_way_out_goes_on_settling_in_another_desk(ready):
     assert board.mixer.channel("input", 0).gain == 20
 
 
-def test_a_strip_shows_the_louder_of_its_channels(ready):
+def test_a_strip_says_the_levels_of_each_of_its_channels(ready):
     line, levels = ready.line, ready.session.levels
-    assert levels("input", 4, 0.0) == (SILENT, SILENT)
+    # A pair of which nothing was heard: two silent channels.
+    assert levels("input", 4, 0.0) == (SILENT, SILENT, SILENT, SILENT)
     line.meters = {"/input/5/level": (-20.0, -26.0), "/input/6/level": (-12.0, -30.0),
                    "/input/1/level": (-3.0, -9.0), "/output/7/level": (-INFINITY, -INFINITY),
-                   "/playback/3/level": (-6.0, -12.0), "/input/19/level": (-1.0, -2.0)}
-    assert levels("input", 4, 0.0) == (-12.0, -26.0)
+                   "/playback/3/level": (-6.0, -12.0), "/input/20/level": (-1.0, -2.0)}
+    # The first channel's peak and RMS level, then the second's.
+    assert levels("input", 4, 0.0) == (-20.0, -26.0, -12.0, -30.0)
     assert levels("input", 0, 0.0) == (-3.0, -9.0)
     assert levels("input", 1, 0.0) == (SILENT, SILENT)
-    assert levels("output", 3, 0.0) == (SILENT, SILENT)
-    assert levels("playback", 1, 0.0) == (-6.0, -12.0)
+    assert levels("output", 3, 0.0) == (SILENT, SILENT, SILENT, SILENT)
+    # A channel that was not heard of is silent beside the one that was.
+    assert levels("playback", 1, 0.0) == (-6.0, -12.0, SILENT, SILENT)
     # The last strip has a level; a place that is none has not.
-    assert levels("input", 11, 0.0) == (-1.0, -2.0)
+    assert levels("input", 11, 0.0) == (SILENT, SILENT, -1.0, -2.0)
     assert levels("input", 12, 0.0) == (SILENT, SILENT)
     assert levels("input", -1, 0.0) == (SILENT, SILENT)
 

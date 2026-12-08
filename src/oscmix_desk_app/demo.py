@@ -77,6 +77,11 @@ _TRACKING = (1, 3, 7, 9, 10, 11)
 _PODCAST = (4, 5, 6, 7, 8, 9, 10, 11)
 
 
+#: The kinds of input that are one channel in the example; every other
+#: strip is a pair.
+_SINGLE = ("Mic", "Inst")
+
+
 def _input(index: int, name: str, kind: str, gain: int | None, gain_max: int,
            level: float) -> Channel:
     """An input as the interface has it: phantom power on the two
@@ -90,7 +95,7 @@ def _input(index: int, name: str, kind: str, gain: int | None, gain_max: int,
     return Channel("input", index, name, kind, level=level, gain=gain, gain_max=gain_max,
                    settings=settings, eq=Eq(), lowcut=LowCut(), dynamics=Dynamics(),
                    autolevel=AutoLevel(), phantom=False if kind == "Mic" else None,
-                   width=1 if kind in ("Mic", "Inst") else 2)
+                   width=1 if kind in _SINGLE else 2)
 
 
 def _output(index: int, name: str, kind: str, level: float) -> Channel:
@@ -199,12 +204,17 @@ def demo_board() -> Board:
     return board
 
 
-def demo_levels(row: str, index: int, seconds: float) -> tuple[float, float]:
-    """The peak and the RMS level of a channel at a moment, in dBFS."""
+def demo_levels(row: str, index: int, seconds: float) -> tuple[float, ...]:
+    """The peak and the RMS level of a channel at a moment, in dBFS, and
+    behind them those of the second channel where the example has a pair:
+    one to three dB under the first, so the two bars are told apart."""
     loudest = _SIGNALS.get((row, index))
     if loudest is None:
         return SILENT, SILENT
     phase = index * 1.7 + (0.0 if row == "input" else 2.1)
     swing = 0.5 + 0.5 * math.sin(seconds * 2.4 + phase)
     peak = loudest - 14.0 * (1.0 - swing)
-    return peak, peak - 6.0
+    if row == "input" and _INPUTS[index][1] in _SINGLE:
+        return peak, peak - 6.0
+    right = peak - 2.0 - math.sin(seconds * 1.1 + phase)
+    return peak, peak - 6.0, right, right - 6.0

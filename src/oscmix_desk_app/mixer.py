@@ -38,11 +38,6 @@ PAN_LIMIT = 100
 PAN_STEP = 5
 PAN_FINE = 1
 
-#: How long a meter holds its highest peak before the line falls, and how
-#: fast it falls then, in dB per second.
-HOLD_SECONDS = 1.5
-HOLD_FALL = 20.0
-
 
 #: The sends of the example or of a device: the level from a channel of the
 #: input or playback row to an output, by (row, index, output).
@@ -453,38 +448,3 @@ def scale_marks() -> list[dict[str, object]]:
 def second_gain(channel: Channel) -> int:
     """The gain of a pair's second channel, inside the range of its kind."""
     return max(0, min(channel.gain_max, (channel.gain or 0) + channel.gain_offset))
-
-
-class Hold:
-    """The highest peak of a meter, held for a moment and then let fall."""
-
-    def __init__(self) -> None:
-        self.level = SILENT
-        self._age = 0.0
-
-    def update(self, peak: float, seconds: float, hold: float = HOLD_SECONDS) -> float:
-        """Take the next peak after ``seconds``; return the level to draw.
-        ``hold`` is how long the highest peak stays before it falls."""
-        if peak >= self.level:
-            self.level = peak
-            self._age = 0.0
-            return self.level
-        self._age += seconds
-        if self._age > hold:
-            self.level = max(peak, self.level - HOLD_FALL * seconds)
-            if self.level < values.METER_FLOOR:
-                # Under the scale no line is left to fall: the hold joins the signal.
-                self.level = peak
-        return self.level
-
-
-def level_view(peak: float, rms: float, hold: float) -> dict[str, object]:
-    """What a meter shows for the levels of one channel, all in dBFS."""
-    return {
-        "peak": values.meter_position(peak),
-        "rms": values.meter_position(rms),
-        "hold": values.meter_position(hold),
-        "over": hold >= 0.0,
-        # Five places are the room above a meter: from -100 dB on, whole numbers.
-        "text": values.format_level(hold, 0 if hold <= -99.95 else 1),
-    }

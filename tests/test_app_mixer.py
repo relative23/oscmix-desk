@@ -9,11 +9,10 @@ import pytest
 
 from oscmix_desk_app import demo, startup
 from oscmix_desk_app.__main__ import main as start
+from oscmix_desk_app.meters import Hold, level_view
 from oscmix_desk_app.mixer import (
     Channel,
-    Hold,
     Mixer,
-    level_view,
     scale_marks,
     second_gain,
     strip_view,
@@ -287,10 +286,11 @@ def test_a_meter_holds_its_highest_peak_and_then_lets_it_fall():
 def test_a_meter_reads_peak_rms_and_hold_as_places_and_marks_an_over():
     assert level_view(-6.0, -12.0, -3.0) == {
         "peak": pytest.approx(0.9), "rms": pytest.approx(0.8), "hold": pytest.approx(0.95),
-        "over": False, "text": "\u22123.0"}
+        "over": False, "text": "\u22123.0", "pair": False, "peak_right": 0.0, "rms_right": 0.0}
     assert level_view(0.0, -3.0, 0.0)["over"] is True
     assert level_view(SILENT, SILENT, SILENT) == {
-        "peak": 0.0, "rms": 0.0, "hold": 0.0, "over": False, "text": "\u2212\u221e"}
+        "peak": 0.0, "rms": 0.0, "hold": 0.0, "over": False, "text": "\u2212\u221e",
+        "pair": False, "peak_right": 0.0, "rms_right": 0.0}
     # Five places are the room above a meter: from -100 dB on, whole numbers.
     assert [level_view(SILENT, SILENT, level)["text"]
             for level in (-76.7, -99.94, -99.96, -102.3, -120.0)] == [

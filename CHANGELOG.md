@@ -210,6 +210,10 @@
   channel alone), and what the interface reports of either channel is shown. The key at
   the strip turns both sides (off where either is on) and is lit on one half while only
   that side is turned. A snapshot keeps both.
+- The meter of a pair has a bar for each of its channels in the room of one, each with
+  its channel's peak and RMS level. The line of the held peak and the number above are
+  the strip's: the higher of the two. Until now a pair showed the louder channel in one
+  bar.
 
 ### Fixed
 

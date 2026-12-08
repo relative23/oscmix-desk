@@ -376,7 +376,7 @@ package installs it yet.
   the effects, the control room, the matrix and the windows is written in `boardparts.py`
   and what it asks of the recorder in `recorderkeys.py`,
   as classes the board inherits from. `panels.py` says what the toolbar and the side column
-  show, and `meters.py` what every meter shows frame by frame, with its held peak. The window's files (`ui/*.slint`) draw that
+  show, and `meters.py` what every meter shows frame by frame: a bar for each channel of the strip and the strip's held peak. The window's files (`ui/*.slint`) draw that
   and ask for changes through one global (`ui/actions.slint`); they change nothing
   themselves. Colours and measures live in `ui/tokens.slint` alone. Room is shared the
   same way: `mixer.scale_marks` says from which length of a fader's way each number of

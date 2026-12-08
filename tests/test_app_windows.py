@@ -160,7 +160,8 @@ def test_the_meters_show_every_channel_of_every_row(board):
     assert {row: len(views) for row, views in frame.items()} == {
         "input": 12, "playback": 10, "output": 10}
     assert frame["input"][1] == {"peak": 0.0, "rms": 0.0, "hold": 0.0, "over": False,
-                                 "text": "\u2212\u221e"}
+                                 "text": "\u2212\u221e", "pair": False, "peak_right": 0.0,
+                                 "rms_right": 0.0}
     assert frame["input"][0]["peak"] > 0.5
 
 

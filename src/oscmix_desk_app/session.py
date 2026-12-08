@@ -464,16 +464,14 @@ class Session:
                 self._heard.pop(path, None)
                 self._line.write(path, value.tags, value.args)
 
-    def levels(self, row: str, index: int, _seconds: float) -> tuple[float, float]:
-        """The peak and the RMS level of a strip now: of a pair, the
-        louder of its two channels."""
+    def levels(self, row: str, index: int, _seconds: float) -> tuple[float, ...]:
+        """The peak and the RMS level of a strip now, and behind them those
+        of a pair's second channel. A channel not heard of is silent."""
         strips = self.board.mixer.row(row)
         if not 0 <= index < len(strips):
             return SILENT, SILENT
-        strip = strips[index]
-        said = [self._line.level("/%s/%d/level" % (row, strip.first + side))
-                for side in range(strip.width)]
-        heard = [level for level in said if level is not None]
-        if not heard:
-            return SILENT, SILENT
-        return max(peak for peak, _ in heard), max(rms for _, rms in heard)
+        strip, said = strips[index], list[float]()
+        for side in range(strip.width):
+            said += self._line.level("/%s/%d/level" % (row, strip.first + side)) or (
+                SILENT, SILENT)
+        return tuple(said)
