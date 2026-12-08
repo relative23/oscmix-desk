@@ -13,6 +13,13 @@ also needs `shellcheck` from your distribution (`apt install shellcheck`,
 `dnf install ShellCheck`). The test suite needs no audio hardware; tests that need a device or a desktop session
 skip or run in their own qualification scripts.
 
+## License of a contribution
+
+oscmix-desk is under the GNU General Public License, version 3 or later
+([COPYRIGHT](COPYRIGHT)), and a contribution is taken under the same license. A
+change to oscmix in [`patches/`](patches/README.md) is taken under ISC, the
+license of oscmix, so that oscmix can take it too.
+
 ## Checks
 
 | Command | What it runs |

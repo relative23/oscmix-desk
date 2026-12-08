@@ -52,8 +52,12 @@ if [ "$GTK_ONLY" = yes ]; then
     payload_desktop "$PROJECT_DIR" /usr/bin "$DESTDIR/usr/share"
     install_file 644 "$BACKEND/LICENSE" \
         "$DESTDIR/usr/share/licenses/oscmix-desk-gtk/oscmix-LICENSE"
+    install_file 644 "$PROJECT_DIR/patches/LICENSE" \
+        "$DESTDIR/usr/share/licenses/oscmix-desk-gtk/oscmix-patches-LICENSE"
     install_file 644 "$PROJECT_DIR/LICENSE" \
         "$DESTDIR/usr/share/licenses/oscmix-desk-gtk/LICENSE"
+    install_file 644 "$PROJECT_DIR/COPYRIGHT" \
+        "$DESTDIR/usr/share/licenses/oscmix-desk-gtk/COPYRIGHT"
     mkdir -p "$DESTDIR/usr/share/oscmix-desk"
     echo "staged GTK companion in $DESTDIR; core files and activation untouched"
     exit 0
@@ -70,7 +74,12 @@ fi
 install_file 644 "$PROJECT_DIR/config/routing.conf.example" \
     "$DESTDIR/usr/share/oscmix-desk/routing.conf.example"
 install_file 644 "$PROJECT_DIR/LICENSE" "$DESTDIR/usr/share/licenses/oscmix-desk/LICENSE"
+# The notice says which version of the licence holds: version 3 or any later one.
+install_file 644 "$PROJECT_DIR/COPYRIGHT" "$DESTDIR/usr/share/licenses/oscmix-desk/COPYRIGHT"
 install_file 644 "$BACKEND/LICENSE" "$DESTDIR/usr/share/licenses/oscmix-desk/oscmix-LICENSE"
+# The changes to oscmix that the backend is built with are offered under ISC.
+install_file 644 "$PROJECT_DIR/patches/LICENSE" \
+    "$DESTDIR/usr/share/licenses/oscmix-desk/oscmix-patches-LICENSE"
 install_file 644 "$PROJECT_DIR/README.md" "$DESTDIR/usr/share/doc/oscmix-desk/README.md"
 install_file 644 "$PROJECT_DIR/docs/INSTALLATION.md" \
     "$DESTDIR/usr/share/doc/oscmix-desk/INSTALLATION.md"

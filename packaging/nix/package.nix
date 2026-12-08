@@ -48,6 +48,8 @@ stdenv.mkDerivation {
         ../../systemd/oscmix.service
         ../../packaging/package-guard
         ../../LICENSE
+        ../../COPYRIGHT
+        ../../patches/LICENSE
       ]
       ++ map (patch: ../../patches + "/${patch.file}") series.patches
     );
@@ -92,7 +94,9 @@ stdenv.mkDerivation {
     payload_backend "$PWD/backend" "$out/bin" "$out/share" ${if withGtk then "yes" else "no"}
     install_file 644 config/routing.conf.example "$out/share/oscmix-desk/routing.conf.example"
     install_file 644 LICENSE "$out/share/licenses/oscmix-desk/LICENSE"
+    install_file 644 COPYRIGHT "$out/share/licenses/oscmix-desk/COPYRIGHT"
     install_file 644 backend/LICENSE "$out/share/licenses/oscmix-desk/oscmix-LICENSE"
+    install_file 644 patches/LICENSE "$out/share/licenses/oscmix-desk/oscmix-patches-LICENSE"
     install_file 755 packaging/package-guard "$out/bin/oscmix-package-guard"
     substituteInPlace "$out/bin/oscmix-session" "$out/bin/oscmix-launch" \
       --replace-fail '#!/usr/bin/env python3' '#!${python3}/bin/python3'
@@ -142,7 +146,7 @@ stdenv.mkDerivation {
     description = "Declarative Fireface mixer state with a coordinated upstream GTK companion";
     homepage = "https://github.com/relative23/oscmix-desk";
     license = [
-      lib.licenses.mit
+      lib.licenses.gpl3Plus
       lib.licenses.isc
       lib.licenses.unlicense # upstream intpack.h
     ];

@@ -93,7 +93,8 @@ def stage(project, destination, wheel, pins, machine):
           destination / 'usr/share/applications/oscmix-desk-app.desktop', 0o644)
     place(project / 'desktop/oscmix.svg',
           destination / 'usr/share/icons/hicolor/scalable/apps/oscmix.svg', 0o644)
-    place(project / 'LICENSE', destination / 'usr/share/licenses/oscmix-desk-app/LICENSE', 0o644)
+    for name in ('LICENSE', 'COPYRIGHT'):
+        place(project / name, destination / 'usr/share/licenses/oscmix-desk-app' / name, 0o644)
     return version
 
 

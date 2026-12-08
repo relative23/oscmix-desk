@@ -1,7 +1,7 @@
 # oscmix-desk
 
 [![CI](https://github.com/relative23/oscmix-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/relative23/oscmix-desk/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 **Your RME Fireface UCX II, described in a text file.** Write down what the
 desk should look like -- routing, faders, EQ, dynamics, reverb, the clock --
@@ -380,9 +380,14 @@ Only the UCX II is supported. The pinned backend cannot operate a Fireface
 
 ## Credits and license
 
-The protocol work is done by [oscmix] (ISC license). oscmix-desk is MIT
-licensed, see [LICENSE](LICENSE). The backend and mixer built from oscmix
+The protocol work is done by [oscmix] (ISC license). oscmix-desk is free
+software under the GNU General Public License, version 3 or (at your option)
+any later version, and comes without any warranty: the notice is in
+[COPYRIGHT](COPYRIGHT), the license in [LICENSE](LICENSE). Releases up to
+0.10.2 were published under the MIT license and stay under it. The changes to
+oscmix in [`patches/`](patches/README.md) are offered under ISC, oscmix's own
+license, so that oscmix can take them. The backend and mixer built from oscmix
 include its `intpack.h`, which is under the Unlicense, so the packages
-declare MIT, ISC and Unlicense.
+declare GPL-3.0-or-later, ISC and Unlicense.
 
 [oscmix]: https://github.com/michaelforney/oscmix

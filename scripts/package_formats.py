@@ -45,7 +45,7 @@ def rpm(root, stage, work, output, record, gtk):
 Version: @VERSION@
 Release: @RELEASE@
 Summary: Declarative mixer state for the RME Fireface UCX II
-License: MIT AND ISC AND Unlicense
+License: GPL-3.0-or-later AND ISC AND Unlicense
 URL: https://github.com/relative23/oscmix-desk
 Source0: payload.tar
 Requires: python3 >= 3.12
@@ -172,7 +172,7 @@ pkgrel=@REVISION@
 pkgdesc='Declarative mixer state and lifecycle for the RME Fireface UCX II'
 arch=(@ARCH@)
 url='https://github.com/relative23/oscmix-desk'
-license=('MIT' 'ISC' 'Unlicense')
+license=('GPL-3.0-or-later' 'ISC' 'Unlicense')
 depends=(@DEPENDS@)
 options=('!debug' '!strip')
 install=oscmix-desk.install

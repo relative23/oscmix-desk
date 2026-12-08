@@ -4,7 +4,7 @@ RPM_SPEC = '''Name: oscmix-desk-gtk
 Version: @VERSION@
 Release: @RELEASE@
 Summary: Optional upstream GTK mixer for oscmix-desk
-License: MIT AND ISC AND Unlicense
+License: GPL-3.0-or-later AND ISC AND Unlicense
 URL: https://github.com/relative23/oscmix-desk
 Source0: payload.tar
 Requires: oscmix-desk%{?_isa} = @VERSION@-@RELEASE@

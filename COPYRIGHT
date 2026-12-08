@@ -1,0 +1,28 @@
+oscmix-desk
+Copyright (C) 2026 oscmix-desk contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The GNU General Public License, version 3, is the file LICENSE beside this one;
+it is also at <https://www.gnu.org/licenses/>.
+
+Releases of oscmix-desk up to 0.10.2 were published under the MIT license and
+stay under it.
+
+Parts under other licenses:
+
+- The backend (oscmix, alsaseqio) and the mixer oscmix-gtk are built from
+  oscmix, Copyright (C) 2023-2024 Michael Forney, under the ISC license. Its
+  intpack.h is under the Unlicense. Both texts are in oscmix's own LICENSE,
+  which a package carries as oscmix-LICENSE.
+- The changes to oscmix that this project keeps in patches/ and builds the
+  backend with are offered under the ISC license, so that oscmix can take
+  them. The text is patches/LICENSE, which a package carries as
+  oscmix-patches-LICENSE.

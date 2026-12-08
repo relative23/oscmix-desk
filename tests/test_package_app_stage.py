@@ -94,13 +94,15 @@ def test_the_payload_is_the_app_the_pinned_toolkit_the_command_and_the_desktop_e
         'usr/share/applications/oscmix-desk-app.desktop',
         'usr/share/icons/hicolor/scalable/apps/oscmix.svg',
         'usr/share/licenses/oscmix-desk-app/LICENSE',
+        'usr/share/licenses/oscmix-desk-app/COPYRIGHT',
     }
     assert (destination / 'usr/bin/oscmix-desk-app').stat().st_mode & 0o777 == 0o755
     entry = (destination / 'usr/share/applications/oscmix-desk-app.desktop').read_text()
     assert 'Exec=oscmix-desk-app\n' in entry
     assert 'Icon=oscmix\n' in entry
-    assert (destination / 'usr/share/licenses/oscmix-desk-app/LICENSE').read_bytes() == (
-        PROJECT / 'LICENSE').read_bytes()
+    for name in ('LICENSE', 'COPYRIGHT'):
+        assert (destination / 'usr/share/licenses/oscmix-desk-app' / name).read_bytes() == (
+            PROJECT / name).read_bytes()
 
 
 def test_the_staged_command_runs_the_staged_app_with_the_staged_toolkit(tmp_path):
@@ -205,6 +207,7 @@ def fixture_project(directory, extra=None):
             'desktop/oscmix-desk-app.desktop': '[Desktop Entry]\n',
             'desktop/oscmix.svg': '<svg/>\n',
             'LICENSE': 'license fixture\n',
+            'COPYRIGHT': 'notice fixture\n',
             **(extra or {})}.items():
         (project / name).parent.mkdir(parents=True, exist_ok=True)
         (project / name).write_text(text)

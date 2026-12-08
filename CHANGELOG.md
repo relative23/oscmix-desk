@@ -259,6 +259,14 @@
 
 ### Changed
 
+- The license. From this version on oscmix-desk is free software under the GNU General
+  Public License, version 3 or (at your option) any later version; until now it was
+  MIT. Releases up to 0.10.2 stay under MIT. The changes to oscmix in `patches/` are
+  offered under ISC, oscmix's own license (`patches/LICENSE`), so that oscmix can take
+  them, and the backend built with them stays under oscmix's license. The packages
+  declare `GPL-3.0-or-later AND ISC AND Unlicense` and carry the notice `COPYRIGHT`
+  beside the three texts (`LICENSE`, `oscmix-LICENSE`, `oscmix-patches-LICENSE`); the
+  package of the repository integration declares `GPL-3.0-or-later`.
 - The window is at least 768 pixels high, so that three rows still hold a panel's knobs
   above the status bar and the side column holds the recorder with its keys.
 - The service and the command line are unchanged and still need nothing but the standard

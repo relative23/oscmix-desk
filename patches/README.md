@@ -16,13 +16,14 @@ see, kept here so the reasoning survives whether or not they are
 accepted, and so the measurement that justifies each one is in the
 repository rather than in a pull request thread.
 
-**These files carry oscmix's code, not this project's.** A diff quotes
-the lines it changes, so the surrounding context here is Michael
-Forney's work under [ISC][isc], the licence oscmix ships. This
-repository is MIT and that does not extend to what is quoted in this
-directory. The two licences are compatible and no relicensing is needed
-or implied; the point is only that the attribution belongs where the
-code came from.
+**These files carry oscmix's code and changes offered to it.** A diff
+quotes the lines it changes, so the surrounding context here is Michael
+Forney's work under [ISC][isc], the licence oscmix ships. The changes
+themselves are offered under the same ISC licence ([LICENSE](LICENSE) in
+this directory), so that oscmix can take them as they are. The rest of
+this repository is under the GNU General Public License, version 3 or
+later, and that does not extend to this directory; a backend built with
+these patches stays under oscmix's licence.
 
 [isc]: https://github.com/michaelforney/oscmix/blob/master/LICENSE
 
