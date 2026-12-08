@@ -73,7 +73,8 @@ def test_the_held_peak_is_one_line_across_both_bars_of_a_pair():
     with running() as window:
         meter = window.named("Synth level")
         # The strip's highest peak: at a still moment the louder channel's level.
-        place = int(2 + (meter.height - 4) * (1 - float(meter.value)))
+        # The line is drawn at the nearest row.
+        place = round(2 + (meter.height - 4) * (1 - float(meter.value)))
         assert held(window, "Synth level", 0.3) == [place, place + 1]
         assert held(window, "Synth level", 0.7) == [place, place + 1]
         # Between the bars the meter's ground shows.

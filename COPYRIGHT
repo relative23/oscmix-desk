@@ -26,3 +26,7 @@ Parts under other licenses:
   backend with are offered under the ISC license, so that oscmix can take
   them. The text is patches/LICENSE, which a package carries as
   oscmix-patches-LICENSE.
+- The desktop app's font is Archivo, Copyright 2020 The Archivo Project
+  Authors, under the SIL Open Font License, version 1.1. The text is
+  src/oscmix_desk_app/ui/fonts/OFL.txt, which a package of the app carries as
+  Archivo-OFL.txt.

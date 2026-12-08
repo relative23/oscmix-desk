@@ -13,7 +13,7 @@ pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
 #: A key at rest, a key of which one side is on (on that half), and a
 #: key that is on, as measured in the window's picture.
-REST, HALF, LIT = (64, 71, 78), (95, 145, 200), (106, 170, 240)
+REST, HALF, LIT = (64, 71, 79), (95, 145, 200), (106, 170, 240)
 
 
 @pytest.fixture

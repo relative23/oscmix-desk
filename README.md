@@ -250,7 +250,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt
 
 `oscmix-desk-app` is the command a package will install, with the exactly pinned Slint
 beside the app (`scripts/stage-app.py` assembles that payload); the package itself is
-still to come.
+still to come. The app brings its own font, Archivo, and draws every text with it, so
+the window looks the same whatever fonts a system has.
 
 Started plainly it connects to the backend the service runs for the interface, as a
 third client beside the desk and the GTK mixer. It reads the interface and builds its
@@ -388,6 +389,8 @@ any later version, and comes without any warranty: the notice is in
 oscmix in [`patches/`](patches/README.md) are offered under ISC, oscmix's own
 license, so that oscmix can take them. The backend and mixer built from oscmix
 include its `intpack.h`, which is under the Unlicense, so the packages
-declare GPL-3.0-or-later, ISC and Unlicense.
+declare GPL-3.0-or-later, ISC and Unlicense. The desktop app's font, Archivo, is
+under the SIL Open Font License 1.1
+([OFL.txt](src/oscmix_desk_app/ui/fonts/OFL.txt)).
 
 [oscmix]: https://github.com/michaelforney/oscmix

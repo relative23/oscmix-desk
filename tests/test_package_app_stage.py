@@ -81,12 +81,12 @@ def test_the_payload_is_the_app_the_pinned_toolkit_the_command_and_the_desktop_e
     assert (destination / LIBRARY / 'vendor/slint/__init__.py').stat().st_mode & 0o777 == 0o644
     app = {path for path in staged if path.startswith(LIBRARY + '/oscmix_desk_app/')}
     for name in ('__init__.py', '__main__.py', 'adapter.py', 'ui/app.slint', 'ui/typein.slint',
-                 'ui/img/segments.svg'):
+                 'ui/img/segments.svg', 'ui/fonts/Archivo.ttf'):
         assert (destination / LIBRARY / 'oscmix_desk_app' / name).read_bytes() == (
             PROJECT / 'src/oscmix_desk_app' / name).read_bytes()
     source = PROJECT / 'src/oscmix_desk_app'
     assert len(app) == len([path for path in source.rglob('*') if path.is_file()
-                            and path.suffix in ('.py', '.slint', '.svg')
+                            and path.suffix in ('.py', '.slint', '.svg', '.ttf')
                             and '__pycache__' not in path.parts])
     assert not [path for path in app if '__pycache__' in path or path.endswith('.json')]
     assert staged - vendor - app == {
@@ -95,6 +95,7 @@ def test_the_payload_is_the_app_the_pinned_toolkit_the_command_and_the_desktop_e
         'usr/share/icons/hicolor/scalable/apps/oscmix.svg',
         'usr/share/licenses/oscmix-desk-app/LICENSE',
         'usr/share/licenses/oscmix-desk-app/COPYRIGHT',
+        'usr/share/licenses/oscmix-desk-app/Archivo-OFL.txt',
     }
     assert (destination / 'usr/bin/oscmix-desk-app').stat().st_mode & 0o777 == 0o755
     entry = (destination / 'usr/share/applications/oscmix-desk-app.desktop').read_text()
@@ -103,6 +104,10 @@ def test_the_payload_is_the_app_the_pinned_toolkit_the_command_and_the_desktop_e
     for name in ('LICENSE', 'COPYRIGHT'):
         assert (destination / 'usr/share/licenses/oscmix-desk-app' / name).read_bytes() == (
             PROJECT / name).read_bytes()
+    # The font's licence goes with the package's licences, not among the app's files.
+    assert (destination / 'usr/share/licenses/oscmix-desk-app/Archivo-OFL.txt').read_bytes() == (
+        PROJECT / 'src/oscmix_desk_app/ui/fonts/OFL.txt').read_bytes()
+    assert not [path for path in app if path.endswith('.txt')]
 
 
 def test_the_staged_command_runs_the_staged_app_with_the_staged_toolkit(tmp_path):
@@ -200,6 +205,8 @@ def fixture_project(directory, extra=None):
             'src/oscmix_desk_app/__init__.py': '',
             'src/oscmix_desk_app/ui/app.slint': 'export component AppWindow {}\n',
             'src/oscmix_desk_app/ui/img/mark.svg': '<svg/>\n',
+            'src/oscmix_desk_app/ui/fonts/Face.ttf': 'font fixture\n',
+            'src/oscmix_desk_app/ui/fonts/OFL.txt': 'font licence fixture\n',
             'src/oscmix_desk_app/ui/slint-project.json': '{}\n',
             'src/oscmix_desk_app/__pycache__/__init__.cpython-312.pyc': 'cache\n',
             'src/oscmix_desk_app/ui/__pycache__/stale.py': 'cache\n',
@@ -224,15 +231,18 @@ def test_what_only_development_needs_stays_out_of_the_payload(tmp_path):
         LIBRARY + '/oscmix_desk_app/__init__.py',
         LIBRARY + '/oscmix_desk_app/ui/app.slint',
         LIBRARY + '/oscmix_desk_app/ui/img/mark.svg',
+        LIBRARY + '/oscmix_desk_app/ui/fonts/Face.ttf',
     }
+    assert (tmp_path / 'stage/usr/share/licenses/oscmix-desk-app/Archivo-OFL.txt').read_text() == (
+        'font licence fixture\n')
 
 
 def test_a_file_of_a_kind_the_stage_does_not_know_stops_it(tmp_path):
     toolkit = wheel(tmp_path)
-    script = fixture_project(tmp_path, {'src/oscmix_desk_app/ui/face.ttf': 'font\n'})
+    script = fixture_project(tmp_path, {'src/oscmix_desk_app/ui/fonts/NOTES.txt': 'notes\n'})
     result = stage(script, tmp_path / 'stage', toolkit, pins(tmp_path, toolkit))
     assert result.returncode == 1
-    assert ('do not know whether the app needs src/oscmix_desk_app/ui/face.ttf at run time'
+    assert ('do not know whether the app needs src/oscmix_desk_app/ui/fonts/NOTES.txt at run time'
             in result.stderr)
     assert not (tmp_path / 'stage').exists()
 

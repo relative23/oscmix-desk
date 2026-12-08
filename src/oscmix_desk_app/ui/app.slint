@@ -1,6 +1,9 @@
 // The main window: the toolbar, the side column and, left of it, the
 // mixer with its three rows or the matrix.
 
+// The app's own font, so that every text is as wide on any system as it
+// was measured here. Its licence is fonts/OFL.txt.
+import "fonts/Archivo.ttf";
 import { Theme } from "tokens.slint";
 import { StripData } from "strip.slint";
 import { ScaleMark } from "fader.slint";
@@ -144,6 +147,7 @@ export component AppWindow inherits Window {
     }
 
     title: "oscmix-desk";
+    default-font-family: "Archivo";
     full-screen: self.wants-full-screen;
     forward-focus: keys;
     changed selection => {

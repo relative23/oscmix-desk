@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Assemble the desktop app's package payload without installing anything.
 
-The payload is the app's own files, the toolkit beside them, the command
-and the desktop entry. The toolkit is Slint's published wheel for this
-machine, taken from a local file and accepted only with the hash that
-packaging/slint-wheels.json pins: its files are staged as they are. No
-network is used, nothing reaches the host and nothing is started.
+The payload is the app's own files with its font, the toolkit beside
+them, the command and the desktop entry. The toolkit is Slint's published
+wheel for this machine, taken from a local file and accepted only with the
+hash that packaging/slint-wheels.json pins: its files are staged as they
+are. No network is used, nothing reaches the host and nothing is started.
 """
 
 import argparse
@@ -19,9 +19,12 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 LIBRARY = 'usr/lib/oscmix-desk'
+LICENCES = 'usr/share/licenses/oscmix-desk-app'
 #: What the app loads at run time, and what only its development needs.
-SHIPPED = ('.py', '.slint', '.svg')
+SHIPPED = ('.py', '.slint', '.svg', '.ttf')
 DEVELOPMENT = ('slint-project.json',)
+#: The licence texts in the app's tree, by the name each has among the package's.
+TEXTS = {'ui/fonts/OFL.txt': 'Archivo-OFL.txt'}
 
 
 def pinned(pins, machine):
@@ -65,6 +68,8 @@ def app_files(project):
     for path in sorted(source.rglob('*')):
         if not path.is_file() or '__pycache__' in path.parts or path.name in DEVELOPMENT:
             continue
+        if str(path.relative_to(source)) in TEXTS:
+            continue
         if path.suffix not in SHIPPED:
             raise ValueError('do not know whether the app needs '
                              + str(path.relative_to(project)) + ' at run time')
@@ -94,7 +99,9 @@ def stage(project, destination, wheel, pins, machine):
     place(project / 'desktop/oscmix.svg',
           destination / 'usr/share/icons/hicolor/scalable/apps/oscmix.svg', 0o644)
     for name in ('LICENSE', 'COPYRIGHT'):
-        place(project / name, destination / 'usr/share/licenses/oscmix-desk-app' / name, 0o644)
+        place(project / name, destination / LICENCES / name, 0o644)
+    for inside, name in TEXTS.items():
+        place(project / 'src/oscmix_desk_app' / inside, destination / LICENCES / name, 0o644)
     return version
 
 

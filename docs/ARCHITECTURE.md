@@ -574,7 +574,8 @@ package installs it yet.
   any other Slint that Python knows. `scripts/stage-app.py` assembles what a package
   of the app holds: the app's files (a file of a kind it does not know stops it, so
   nothing the window loads is left out silently), the command, the desktop entry
-  `oscmix-desk-app.desktop` with the icon, and the toolkit. No distribution packages
+  `oscmix-desk-app.desktop` with the icon, and the toolkit. The app's font goes with
+  the app's files and its licence with the package's licences. No distribution packages
   Slint's Python API, so the toolkit is Slint's published wheel for the machine. It is
   given as a local file, taken only when its SHA-256 is the one that
   `packaging/slint-wheels.json` pins for the machine (x86-64 and aarch64, the version
@@ -582,6 +583,13 @@ package installs it yet.
   its metadata and nothing else. The stage uses no network and installs nothing. No
   package format carries this payload yet, and the licence texts that go with the
   toolkit are not in it yet.
+- **The font.** The window names one font for every text, Archivo, and brings the file
+  (`ui/fonts/Archivo.ttf`, imported by `ui/app.slint`, with its licence `OFL.txt`
+  beside it). A text is then as wide on any system as it was measured here, which the
+  narrow strips and the tests of the window rely on. Slint draws a family it does not
+  find with the system's font and says nothing, so `tests/test_app_font.py` holds the
+  widths of the menu bar's words as Archivo sets them. A character Archivo lacks
+  still comes from a font of the system.
 - **Testing.** The plain modules are tested as functions. The window is tested as a running
   process on Slint's headless backend: `tests/app_window.py` reads the elements with their
   place, role, name and value, takes screenshots, and sends pointer and key events, so a

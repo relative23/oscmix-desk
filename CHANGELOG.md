@@ -230,6 +230,9 @@
   entry and Slint's published wheel for the machine, taken from a local file and
   accepted only with the hash pinned in `packaging/slint-wheels.json` (x86-64 and
   aarch64). No package carries the payload yet.
+- The desktop app brings its own font, Archivo (SIL Open Font License 1.1), and draws
+  every text with it: the window looks the same on every system, where it took the
+  system's font before. The payload for a package carries the font and its license.
 
 ### Fixed
 
