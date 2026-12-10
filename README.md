@@ -240,7 +240,8 @@ long, and the scale beside it keeps only the numbers that have room. Two rows (V
 give every strip more height. A value can be typed: a click on the level below a fader
 opens it as a field, and Return or a digit on a knob or a fader that has the keyboard
 opens one there (`-12,5`, `2.8k`, `L30`, `-inf`; Return sets it, Escape keeps the old
-value). No package installs it yet. From a checkout:
+value). The package `oscmix-desk-app` installs it beside the service's package; no
+release carries it yet. From a checkout:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt
@@ -248,10 +249,16 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt
 .venv/bin/python bin/oscmix-desk-app --demo   # example data, no interface
 ```
 
-`oscmix-desk-app` is the command a package will install, with the exactly pinned Slint
-beside the app and the notices of Slint's components among its licenses
-(`scripts/stage-app.py` assembles that payload); the package itself is still to come. The app brings its own font, Archivo, and draws every text with it, so
-the window looks the same whatever fonts a system has.
+`oscmix-desk-app` is the command the package installs, with the exactly pinned Slint
+beside the app and the notices of Slint's components among its licenses. The package is
+built with the service's (`scripts/build-package.py --with-app`, see
+[Installation](docs/INSTALLATION.md#building-a-native-artifact)) and needs exactly that
+one beside it. It asks for the libraries the toolkit opens for a window, and it takes
+the place of the GTK companion `oscmix-desk-gtk`, which it cannot be installed beside. The
+window carries the application's name `oscmix-desk-app`, so a desktop knows it and its
+entry in the menu as one. The app brings its own font, Archivo, and draws every text with
+it, whatever fonts a system has. The system's libraries still draw the letters, so small
+texts stand a little differently from one distribution to the next.
 
 Started plainly it connects to the backend the service runs for the interface, as a
 third client beside the desk and the GTK mixer. It reads the interface and builds its

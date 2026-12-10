@@ -261,6 +261,14 @@ dependency of the headless core. Removing the companion leaves the backend,
 configuration and activation state in place. Schema caches are refreshed
 on companion installation and removal. Nothing is enabled or started.
 
+The `oscmix-desk-app` package supplies the desktop app, the mixer window of
+oscmix-desk's own: the command `oscmix-desk-app`, a desktop entry, the icon and
+the Slint toolkit the app was tested with. It depends on the exact core package
+version/revision and owns none of the core files. It takes the place of
+`oscmix-desk-gtk` and cannot be installed beside it: both hold the application's
+icon, and installing the app's package removes an older companion. No release
+carries the package yet. Nothing is enabled or started.
+
 Use `oscmix-session --status` to inspect installed resources and connection
 settings, then `oscmix-launch` to open the mixer against the reviewed desk.
 The [mixer workflow](STATUS.md) explains manual sessions and read-back.
@@ -343,6 +351,13 @@ unit startup while files are being changed. They persist across a reboot.
 A successful package configuration/removal clears its own marker; an interrupted
 transaction leaves automatic operation blocked until the package is repaired.
 Repairing GTK never clears an incomplete core transaction, or vice versa.
+
+The desktop app's package has a marker of its own,
+`/var/lib/oscmix-desk/app-package-update`. Close the desktop app before changing
+that package; a running service does not keep it from changing, and its marker
+does not block the service. The core package is not changed while the desktop
+app runs. The desktop app does not start while its own marker or the core
+package's stands, and names the marker.
 Finish or reinstall the selected package using the package manager before
 enabling the service. Do not remove the marker merely to bypass a failure.
 
@@ -370,3 +385,11 @@ Add `--with-gtk` to build both packages from the same pin and build metadata.
 It produces a separate companion, not an alternative core package with
 overlapping files. The installed companion manifest is
 `/usr/share/oscmix-desk/gtk-package.json`.
+
+Add `--with-app --slint-wheel FILE` to build the desktop app's package from the
+same pin and build metadata. `FILE` is the Slint wheel for the machine as
+`packaging/slint-wheels.json` pins it, downloaded beforehand: the build takes it
+only with the pinned hash and uses no network. On Debian and Ubuntu the build
+host needs `libfontconfig1`, `libfreetype6` and `libstdc++6` installed, from
+which `dpkg-shlibdeps` reads what the toolkit's module needs. The installed
+manifest is `/usr/share/oscmix-desk/app-package.json`.

@@ -20,9 +20,10 @@ from pathlib import Path, PurePosixPath
 
 LIBRARY = 'usr/lib/oscmix-desk'
 LICENCES = 'usr/share/licenses/oscmix-desk-app'
-#: What the app loads at run time, and what only its development needs.
+#: What the app loads at run time: files of these kinds and, by its name,
+#: the file through which Slint finds the window in the folder it is given.
 SHIPPED = ('.py', '.slint', '.svg', '.ttf')
-DEVELOPMENT = ('slint-project.json',)
+PROJECT_FILE = 'ui/slint-project.json'
 #: The licence texts in the app's tree, by the name each has among the package's.
 TEXTS = {'ui/fonts/OFL.txt': 'Archivo-OFL.txt'}
 
@@ -81,16 +82,17 @@ def notices(pins, files, version, machine):
 
 def app_files(project):
     """The app's files as a package ships them. A file of a kind that is
-    neither shipped nor known as development-only stops the build: left
-    out silently, it would be missed only by the installed app."""
+    not shipped stops the build: left out silently, it would be missed
+    only by the installed app."""
     source = project / 'src/oscmix_desk_app'
     files = []
     for path in sorted(source.rglob('*')):
-        if not path.is_file() or '__pycache__' in path.parts or path.name in DEVELOPMENT:
+        if not path.is_file() or '__pycache__' in path.parts:
             continue
-        if str(path.relative_to(source)) in TEXTS:
+        name = str(path.relative_to(source))
+        if name in TEXTS:
             continue
-        if path.suffix not in SHIPPED:
+        if path.suffix not in SHIPPED and name != PROJECT_FILE:
             raise ValueError('do not know whether the app needs '
                              + str(path.relative_to(project)) + ' at run time')
         files.append(path)

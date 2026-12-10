@@ -79,7 +79,7 @@ ALLOWED = {
              "values"},
     "adapter": {"board", "channelviews", "commands", "effects", "matrixviews", "meters",
                 "mixer", "panels", "processing", "quickviews", "roomviews", "session",
-                "windowviews"},
+                "startup", "windowviews"},
     "__main__": {"adapter", "board", "demo", "link", "preferences", "reports", "session",
                  "standins", "startup"},
 }

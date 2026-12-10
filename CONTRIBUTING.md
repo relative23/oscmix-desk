@@ -73,6 +73,14 @@ python3 scripts/qualify-distribution.py --target ubuntu2404 --native --developme
   --output build/ubuntu-packages
 ```
 
+A `--native` run builds the service's package, the GTK companion and the desktop
+app's package, for which it fetches the pinned Slint wheel while the image is
+built. In the container it installs, upgrades and removes them, and it starts the
+installed app before an X server without a screen: the window must be there under
+the application's name and drawn, a request to end must end the app cleanly, and
+every library the running app has open must belong to a package that the app's
+package asks for. The run's log holds a picture of the window.
+
 ## Hardware verification
 
 With a Fireface UCX II attached, a running backend and a quiet bus:

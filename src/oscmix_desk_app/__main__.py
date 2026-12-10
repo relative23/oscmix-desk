@@ -26,7 +26,7 @@ def main(arguments: list[str] | None = None) -> int:
     options = parser.parse_args(arguments)
     if options.demo_time is not None and not options.demo:
         parser.error("--demo-time holds the example signal: it needs --demo")
-    refusal = startup.display_refusal(os.environ)
+    refusal = startup.maintenance_refusal() or startup.display_refusal(os.environ)
     if refusal:
         print("oscmix-desk-app: %s" % refusal, file=sys.stderr)
         return 1

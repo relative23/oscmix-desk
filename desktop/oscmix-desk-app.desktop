@@ -9,3 +9,4 @@ Terminal=false
 Categories=AudioVideo;Audio;Mixer;
 Keywords=RME;Fireface;UCX;TotalMix;mixer;audio;routing;
 StartupNotify=true
+StartupWMClass=oscmix-desk-app

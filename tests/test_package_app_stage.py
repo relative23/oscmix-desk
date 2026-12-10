@@ -12,6 +12,7 @@ import subprocess
 import sys
 import zipfile
 
+import app_window
 import pytest
 from support import repo_file
 
@@ -93,14 +94,15 @@ def test_the_payload_is_the_app_the_pinned_toolkit_the_command_and_the_desktop_e
     assert (destination / LIBRARY / 'vendor/slint/__init__.py').stat().st_mode & 0o777 == 0o644
     app = {path for path in staged if path.startswith(LIBRARY + '/oscmix_desk_app/')}
     for name in ('__init__.py', '__main__.py', 'adapter.py', 'ui/app.slint', 'ui/typein.slint',
-                 'ui/img/segments.svg', 'ui/fonts/Archivo.ttf'):
+                 'ui/slint-project.json', 'ui/img/segments.svg', 'ui/fonts/Archivo.ttf'):
         assert (destination / LIBRARY / 'oscmix_desk_app' / name).read_bytes() == (
             PROJECT / 'src/oscmix_desk_app' / name).read_bytes()
     source = PROJECT / 'src/oscmix_desk_app'
-    assert len(app) == len([path for path in source.rglob('*') if path.is_file()
-                            and path.suffix in ('.py', '.slint', '.svg', '.ttf')
-                            and '__pycache__' not in path.parts])
-    assert not [path for path in app if '__pycache__' in path or path.endswith('.json')]
+    assert len(app) == 1 + len([path for path in source.rglob('*') if path.is_file()
+                                and path.suffix in ('.py', '.slint', '.svg', '.ttf')
+                                and '__pycache__' not in path.parts])
+    assert [path for path in app if '__pycache__' in path or path.endswith('.json')] == [
+        LIBRARY + '/oscmix_desk_app/ui/slint-project.json']
     assert staged - vendor - app == {
         'usr/bin/oscmix-desk-app',
         'usr/share/applications/oscmix-desk-app.desktop',
@@ -304,7 +306,7 @@ def fixture_project(directory, extra=None):
     return shutil.copy(STAGE, project / 'scripts/stage-app.py')
 
 
-def test_what_only_development_needs_stays_out_of_the_payload(tmp_path):
+def test_the_payload_holds_what_the_app_loads_and_no_bytecode(tmp_path):
     toolkit = wheel(tmp_path)
     result = stage(fixture_project(tmp_path), tmp_path / 'stage', toolkit,
                    pins(tmp_path, toolkit))
@@ -312,6 +314,7 @@ def test_what_only_development_needs_stays_out_of_the_payload(tmp_path):
     assert {path for path in files(tmp_path / 'stage') if '/oscmix_desk_app/' in path} == {
         LIBRARY + '/oscmix_desk_app/__init__.py',
         LIBRARY + '/oscmix_desk_app/ui/app.slint',
+        LIBRARY + '/oscmix_desk_app/ui/slint-project.json',
         LIBRARY + '/oscmix_desk_app/ui/img/mark.svg',
         LIBRARY + '/oscmix_desk_app/ui/fonts/Face.ttf',
     }
@@ -319,14 +322,31 @@ def test_what_only_development_needs_stays_out_of_the_payload(tmp_path):
         'font licence fixture\n')
 
 
-def test_a_file_of_a_kind_the_stage_does_not_know_stops_it(tmp_path):
+@pytest.mark.parametrize('name', ['ui/fonts/NOTES.txt', 'ui/img/slint-project.json',
+                                  'slint-project.json'])
+def test_a_file_of_a_kind_the_stage_does_not_know_stops_it(name, tmp_path):
     toolkit = wheel(tmp_path)
-    script = fixture_project(tmp_path, {'src/oscmix_desk_app/ui/fonts/NOTES.txt': 'notes\n'})
+    script = fixture_project(tmp_path, {'src/oscmix_desk_app/' + name: 'notes\n'})
     result = stage(script, tmp_path / 'stage', toolkit, pins(tmp_path, toolkit))
     assert result.returncode == 1
-    assert ('do not know whether the app needs src/oscmix_desk_app/ui/fonts/NOTES.txt at run time'
+    assert ('do not know whether the app needs src/oscmix_desk_app/%s at run time' % name
             in result.stderr)
     assert not (tmp_path / 'stage').exists()
+
+
+@pytest.mark.skipif(not app_window.AVAILABLE, reason=app_window.REASON)
+def test_the_app_shows_its_window_from_a_stage(tmp_path):
+    """A file the window needs and the stage leaves out is missed only by an
+    installed app, so the real app runs here from a stage of the real files.
+    The toolkit is the tests' own: the stage's is the fixture."""
+    toolkit = wheel(tmp_path)
+    destination = tmp_path / 'stage'
+    assert stage(STAGE, destination, toolkit, pins(tmp_path, toolkit)).returncode == 0
+    # The service's modules, which the app talks through, are another package's.
+    path = os.pathsep.join([str(destination / LIBRARY), str(PROJECT / 'src')])
+    with app_window.started(['-m', 'oscmix_desk_app', '--demo', '--demo-time', '1'],
+                            {'PYTHONPATH': path}) as window:
+        assert window.has('Vocal Mic')
 
 
 def test_a_stage_that_holds_something_or_has_no_absolute_place_is_refused(tmp_path):

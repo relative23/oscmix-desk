@@ -1,4 +1,4 @@
-"""Actual core/GTK package transitions; run only in a disposable CI container."""
+"""Actual core, GTK and app package transitions; run only in a disposable CI container."""
 
 import hashlib
 import json
@@ -15,6 +15,8 @@ if not Path('/.dockerenv').is_file() or os.getuid() != 0:
 kind = sys.argv[1]
 FENCE = Path('/var/lib/oscmix-desk/package-update')
 GTK_FENCE = FENCE.with_name('gtk-package-update')
+APP_FENCE = FENCE.with_name('app-package-update')
+ICON = 'usr/share/icons/hicolor/scalable/apps/oscmix.svg'
 
 
 def run(args, expected=0, timeout=120):
@@ -64,6 +66,21 @@ def installed_revision(gtk=False):
     return json.loads(Path('/usr/share/oscmix-desk', name).read_text())['package_revision']
 
 
+def app_revision():
+    return json.loads(Path('/usr/share/oscmix-desk/app-package.json').read_text())[
+        'package_revision']
+
+
+def busy_as(name):
+    """A process that a package guard takes for the program of this name."""
+    helper = Path(tempfile.mkdtemp(prefix='oscmix-lifecycle-')) / name
+    helper.write_text('#!/usr/bin/python3\nimport time\ntime.sleep(120)\n')
+    helper.chmod(0o755)
+    process = subprocess.Popen([str(helper)])
+    time.sleep(0.2)
+    return process
+
+
 def cli():
     version = json.loads(Path('/usr/share/oscmix-desk/package.json').read_text())['version']
     assert run(['/usr/bin/oscmix-session', '--version']).stdout.strip() == version
@@ -87,7 +104,12 @@ first, repeated, second = [artifact(name) for name in ('package', 'repeated', 'u
 gtk, gtk_repeated, gtk_second = [artifact(name, 'gtk')
                                 for name in ('package', 'repeated', 'upgraded')]
 assert not payload(first).keys() & payload(gtk).keys(), 'core and GTK own the same file'
-build_pairs = [(first, repeated), (gtk, gtk_repeated)]
+app, app_repeated, app_second = [artifact(name, 'app')
+                                for name in ('package', 'repeated', 'upgraded')]
+assert not payload(first).keys() & payload(app).keys(), 'core and app own the same file'
+# The app's package takes the companion's place: the application's icon is in both.
+assert payload(gtk).keys() & payload(app).keys() == {ICON}
+build_pairs = [(first, repeated), (gtk, gtk_repeated), (app, app_repeated)]
 if kind != 'arch':
     client_first, client_repeated, client_second = [artifact(name, 'repository')
                                                    for name in ('package', 'repeated', 'upgraded')]
@@ -216,6 +238,80 @@ install(first, gtk)
 verify_files(first)
 verify_files(gtk)
 remove('oscmix-desk-gtk')
+# The desktop app's package, beside the exactly matching service.
+install(app)
+verify_files(app)
+verify_files(first)
+assert app_revision() == 1
+assert not APP_FENCE.exists()
+# As with the companion: a package unpacked before its Depends are checked
+# keeps its fence until a matching one is configured.
+rejected = install(app_second, expected=None)
+assert rejected.returncode != 0
+if kind == 'deb':
+    # Unpacked beside a service of another version: the app does not start.
+    assert APP_FENCE.exists()
+    unfinished = run(['runuser', '-u', 'tester', '--', '/usr/bin/oscmix-desk-app', '--demo'],
+                     expected=1)
+    assert str(APP_FENCE) in unfinished.stderr
+install(app)
+assert not APP_FENCE.exists()
+run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-a', '-s',
+     '-screen 0 1440x900x24', 'dbus-run-session', '--', '/usr/bin/python3',
+     'tests/package_app_window.py', kind], timeout=420)
+# Root starting the app leaves bytecode beside the package's files.
+as_root = 'import sys; sys.path.insert(0, "/usr/lib/oscmix-desk"); import oscmix_desk_app.board'
+run(['/usr/bin/python3', '-c', as_root])
+assert list(Path('/usr/lib/oscmix-desk/oscmix_desk_app').rglob('*.pyc'))
+busy = busy_as('oscmix-desk-app')
+try:
+    refusal = install(second, app_second, expected=None)
+    assert refusal.returncode != 0
+    assert 'still running PIDs' in refusal.stderr + refusal.stdout
+    assert installed_revision() == 1
+    assert app_revision() == 1
+    refused_remove = remove('oscmix-desk-app', expected=None)
+    assert refused_remove.returncode != 0
+    assert ('close the desktop app before changing its package'
+            in refused_remove.stderr + refused_remove.stdout)
+    assert not APP_FENCE.exists()
+finally:
+    busy.terminate()
+    busy.wait(timeout=5)
+# Nothing a service runs from is in the app's package: it changes beside one.
+busy = busy_as('oscmix-session')
+try:
+    install(app)
+    assert not APP_FENCE.exists()
+finally:
+    busy.terminate()
+    busy.wait(timeout=5)
+install(second, app_second)
+verify_files(second)
+verify_files(app_second)
+assert installed_revision() == 2
+assert app_revision() == 2
+assert not FENCE.exists()
+assert not APP_FENCE.exists()
+APP_FENCE.touch()
+unfinished = run(['runuser', '-u', 'tester', '--', '/usr/bin/oscmix-desk-app', '--demo'],
+                 expected=1)
+assert ('oscmix-desk-app: the installation is being changed, or a change was left unfinished '
+        '(%s)' % APP_FENCE) in unfinished.stderr
+install(second)
+assert APP_FENCE.exists(), 'core repair cleared the incomplete app transaction'
+install(app_second)
+assert not APP_FENCE.exists()
+install(first, app)
+assert installed_revision() == 1
+assert app_revision() == 1
+remove('oscmix-desk-app')
+for path in ('/usr/bin/oscmix-desk-app', '/usr/lib/oscmix-desk/oscmix_desk_app',
+             '/usr/lib/oscmix-desk/vendor', '/usr/share/applications/oscmix-desk-app.desktop',
+             '/usr/share/licenses/oscmix-desk-app', '/' + ICON):
+    assert not Path(path).exists(), path
+assert not APP_FENCE.exists()
+verify_files(first)
 if kind == 'rpm':
     # Make systemctl try an unavailable manager inside this disposable
     # container. These are real RPM scriptlet failures, not command doubles.
@@ -239,6 +335,7 @@ remove('oscmix-desk')
 assert not Path('/usr/bin/oscmix-session').exists()
 assert not FENCE.exists()
 assert not GTK_FENCE.exists()
+assert not APP_FENCE.exists()
 assert all(path.read_text() == content for path, content in preserved.items())
 remaining = list(Path('/usr/lib/oscmix-desk').rglob('*'))
 assert not any(path.is_file() for path in remaining), remaining
@@ -254,5 +351,5 @@ if kind != 'arch':
     remove('oscmix-desk-repository')
     assert not Path('/usr/bin/oscmix-repository').exists()
     assert all(path.read_text() == content for path, content in preserved.items())
-print(json.dumps(dict(lifecycle='passed', reproducible=True, companion=True,
+print(json.dumps(dict(lifecycle='passed', reproducible=True, companion=True, app=True,
                       actual_previous_version=previous.name)), flush=True)

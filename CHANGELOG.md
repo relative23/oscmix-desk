@@ -11,7 +11,7 @@
   mute, solo and phase keys, level meters with a held peak, and faders whose scale runs
   from +6 dB to silence over the whole way of the cap. Knobs and faders take a drag, the
   wheel, arrow keys and a double-click. From a checkout:
-  `PYTHONPATH=src python3 -m oscmix_desk_app --demo`. No package installs it yet.
+  `PYTHONPATH=src python3 -m oscmix_desk_app --demo`.
 - The window's toolbar and side column. Inputs and playback channels have a send and a pan
   to every output; the toolbar chooses the output the mix is made for, and a click on an
   output strip's name does the same. Every change is a step that Undo takes back and Redo
@@ -229,10 +229,11 @@
   a payload for a package: `scripts/stage-app.py` assembles the app, the command, the
   entry and Slint's published wheel for the machine, taken from a local file and
   accepted only with the hash pinned in `packaging/slint-wheels.json` (x86-64 and
-  aarch64). No package carries the payload yet.
+  aarch64).
 - The desktop app brings its own font, Archivo (SIL Open Font License 1.1), and draws
-  every text with it: the window looks the same on every system, where it took the
-  system's font before. The payload for a package carries the font and its license.
+  every text with it, where it took the system's font before. The system's libraries
+  still draw the letters, so small texts stand a little differently from one
+  distribution to the next. The payload for a package carries the font and its license.
 - The payload for a package of the desktop app carries the notices of its toolkit,
   `Slint-NOTICES.txt`: Slint's own notice (a package takes Slint under the GPL, version
   3), the licenses of the files in Slint that are under another one, of the code inside
@@ -240,6 +241,26 @@
   text once. `scripts/slint-notices.py` writes them from inputs that are each taken only
   with a known hash, and the payload refuses notices that were not written for the
   components its wheel names.
+- The desktop app has a package, `oscmix-desk-app`, in DEB, RPM and Arch form:
+  `scripts/build-package.py --with-app --slint-wheel FILE` builds it beside the
+  service's. It needs the service's package of exactly its version and revision, asks
+  for the libraries the toolkit's native module opens for a window on Wayland and on X11
+  (those for drawing through the graphics card are recommended, on Arch the small one
+  that finds a driver is needed), and holds the toolkit's files exactly as the pinned
+  wheel does: a package tool that strips or rewrites one stops the build. It takes the
+  place of the GTK companion: it replaces an older `oscmix-desk-gtk` (DEB `Breaks` and
+  `Replaces`, RPM `Obsoletes`, Arch `conflicts` and `replaces`), because both hold the
+  application's icon. Installing it starts nothing.
+- The app's package has a maintenance marker of its own,
+  `/var/lib/oscmix-desk/app-package-update`, and changes only while no desktop app
+  runs. A running service does not keep it from changing, and its marker does not keep
+  the service from starting. The service's package in turn is not changed while the app
+  runs: `oscmix-desk-app` counts as a mixer process for it. The app does not start while
+  its own marker or the service's stands, and names it: from files half replaced it
+  would write to the interface.
+- The window says its application id, `oscmix-desk-app`, the name of its desktop entry:
+  a desktop shows the window and the entry as one application (the window had no class
+  before). The entry names it as `StartupWMClass` for X11.
 
 ### Fixed
 

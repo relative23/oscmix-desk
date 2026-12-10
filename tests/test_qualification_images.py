@@ -7,16 +7,25 @@ setup no user is told to create.
 """
 
 import importlib.util
+import json
+import os
 import re
+import subprocess
+import sys
 
 from support import repo_file
 
 
-def test_debian_and_ubuntu_images_install_the_documented_build_prerequisites():
+def qualification():
     spec = importlib.util.spec_from_file_location(
         "qualify_distribution", repo_file("scripts", "qualify-distribution.py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_debian_and_ubuntu_images_install_the_documented_build_prerequisites():
+    module = qualification()
     installed = set(module.APT.split("install -y", 1)[1].split())
     preflight = repo_file("scripts", "install-preflight.py").read_text()
     for family in ("debian", "ubuntu"):
@@ -24,3 +33,36 @@ def test_debian_and_ubuntu_images_install_the_documented_build_prerequisites():
         assert hint, family
         missing = set(hint.group(1).split()) - installed
         assert not missing, (family, sorted(missing))
+
+
+def test_the_debian_and_ubuntu_images_hold_what_the_apps_package_asks_for():
+    # A package is installed there by its file, which brings nothing along:
+    # a name the image lacks would leave the app's package unconfigured.
+    code = ("import json, package_app; "
+            "print(json.dumps(package_app.DEB_WINDOW + package_app.DEB_GRAPHICS))")
+    asked = json.loads(subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True,
+        env=dict(os.environ, PYTHONPATH=str(repo_file("scripts")))).stdout)
+    assert len(asked) == 11
+    module = qualification()
+    for target in ("debian13", "ubuntu2404", "ubuntu2604"):
+        installed = set(module.TARGETS[target][3].split("install -y", 1)[1].split())
+        assert not set(asked) - installed, (target, sorted(set(asked) - installed))
+
+
+def test_every_native_image_builds_the_apps_package_from_the_pinned_wheel():
+    module = qualification()
+    for target, (_base, _needs, kind, _packaging) in module.TARGETS.items():
+        if kind is None:
+            continue
+        recipe = module.dockerfile(target, "1" * 40, "2" * 40, True, True, "3" * 40)
+        builds = [line for line in recipe.splitlines() if " --with-gtk" in line]
+        assert len(builds) == 3, target
+        for line in builds:
+            assert " --with-app --slint-wheel /tmp/slint-wheel/*.whl " in line, target
+        # The wheel is fetched from where the pins say, before the first build.
+        fetch = recipe.index("json.load(open('packaging/slint-wheels.json'))['wheels']"
+                             "[platform.machine()]")
+        assert fetch < recipe.index(builds[0]), target
+        assert "urllib.request.urlretrieve(wheel['url'], '/tmp/slint-wheel/' + wheel['file'])" \
+            in recipe

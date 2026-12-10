@@ -16,8 +16,11 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-from package_formats import arch, guard, installed_metadata, rpm
+import package_app
+from package_formats import arch, deb_version, dpkg_deb, guard, installed_metadata, rpm
 from package_repository_client import build as repository_client
+
+NAMES = {'core': 'oscmix-desk', 'gtk': 'oscmix-desk-gtk', 'app': package_app.NAME}
 
 
 def run(args, cwd=None):
@@ -116,8 +119,8 @@ def packaged_hashes(artifact, kind, stage):
 
 def deb(root, stage, work, output, record, gtk):
     name = 'oscmix-desk-gtk' if gtk else 'oscmix-desk'
-    version = (record['version'] + ('~dev' if record['development'] else '')
-               + '-' + str(record['package_revision']))
+    component = 'gtk' if gtk else 'core'
+    version = deb_version(record)
     architecture = run(['dpkg', '--print-architecture'])
     debian = work / 'debian'
     debian.mkdir()
@@ -143,7 +146,7 @@ def deb(root, stage, work, output, record, gtk):
            ' Includes the pinned oscmix backend. Review the desk, then activate it\n'
            ' explicitly with oscmix-setup; installing starts no desk.\n'))
     for script_name, action in [('preinst', 'install'), ('prerm', 'remove')]:
-        (control / script_name).write_text(guard(root, action, gtk))
+        (control / script_name).write_text(guard(root, action, component))
         (control / script_name).chmod(0o755)
     (control / 'postinst').write_text('''#!/bin/sh
 set -eu
@@ -184,23 +187,13 @@ case "$1" in
         glib-compile-schemas /usr/share/glib-2.0/schemas
     fi
     /usr/bin/python3 -I <<'PYTHON_GUARD'
-''' + guard(root, 'finish', gtk) + '''
+''' + guard(root, 'finish', component) + '''
 PYTHON_GUARD
     ;;
 esac
 ''')
     (control / 'postrm').chmod(0o755)
-    record['package_version'] = version
-    record['architecture'] = architecture
-    release = dict(line.split('=', 1) for line in record['os_release'].splitlines() if '=' in line)
-    target = release.get('ID', '').strip('"') + release.get('VERSION_ID', '').strip('"')
-    if not re.fullmatch(r'[A-Za-z0-9.]+', target):
-        raise ValueError('cannot name a distribution-specific artifact from os-release')
-    artifact = output / (name + '_' + version + '_' + architecture + '_' + target + '.deb')
-    environment = dict(os.environ, SOURCE_DATE_EPOCH=str(record['source_date_epoch']))
-    subprocess.run(['dpkg-deb', '--build', '--root-owner-group', '--uniform-compression',
-                    str(stage), str(artifact)], check=True, env=environment)
-    return artifact
+    return dpkg_deb(stage, output, name, version, architecture, record)
 
 
 def main():
@@ -212,6 +205,12 @@ def main():
     parser.add_argument('--development', action='store_true')
     parser.add_argument('--with-gtk', action='store_true',
                         help='build the core and a separate, exactly dependent GTK companion')
+    parser.add_argument('--with-app', action='store_true',
+                        help="build the core and the desktop app's package, which needs "
+                             'exactly this core and takes the place of the GTK companion')
+    parser.add_argument('--slint-wheel', type=Path,
+                        help='the pinned Slint wheel for this machine, as a local file '
+                             '(needed by --with-app)')
     parser.add_argument('--repository-client-only', action='store_true',
                         help='build only the opt-in APT/RPM subscription integration')
     parser.add_argument('--package-revision', type=int, default=1)
@@ -221,8 +220,11 @@ def main():
     args = parser.parse_args()
     if not args.repository_client_only and args.backend_source is None:
         parser.error('--backend-source is required for core/GTK packages')
-    if args.repository_client_only and (args.with_gtk or args.format == 'arch'):
-        parser.error('--repository-client-only cannot build GTK or Arch packages')
+    if args.repository_client_only and (args.with_gtk or args.with_app
+                                        or args.format == 'arch'):
+        parser.error('--repository-client-only cannot build GTK, app or Arch packages')
+    if args.with_app != (args.slint_wheel is not None):
+        parser.error('--with-app and --slint-wheel go together')
     root = Path(__file__).resolve().parents[1]
     record = metadata(root, args.development)
     if args.package_revision < 1:
@@ -252,27 +254,41 @@ def main():
         record['compiler'] = run([*shlex.split(record['build_flags']['CC']),
                                   '--version']).splitlines()[0]
         record['os_release'] = Path('/etc/os-release').read_text()
-        for gtk in ([False, True] if args.with_gtk else [False]):
-            package(root, backend, work, args.output.resolve(), record, transcript, gtk)
+        wheel = args.slint_wheel.resolve() if args.with_app else None
+        for component in ('core', *(['gtk'] if args.with_gtk else []),
+                          *(['app'] if args.with_app else [])):
+            package(root, backend, work, args.output.resolve(), record, transcript,
+                    component, wheel)
 
 
-def package(root, backend, workspace_root, output, metadata_record, transcript, gtk):
-    record = dict(metadata_record, component='gtk' if gtk else 'core',
-                  package_name='oscmix-desk-gtk' if gtk else 'oscmix-desk')
-    work = workspace_root / record['component']
+def package(root, backend, workspace_root, output, metadata_record, transcript, component,
+            wheel=None):
+    record = dict(metadata_record, component=component, package_name=NAMES[component])
+    work = workspace_root / component
     work.mkdir()
     stage = work / 'stage'
-    run(['bash', root / 'scripts/stage-install.sh', '--destdir', stage,
-         '--backend', backend, *(['--gtk-only'] if gtk else [])], cwd=root)
+    if component == 'app':
+        # Nothing is compiled for it: its log is what the stage said.
+        transcript = run([sys.executable, root / 'scripts/stage-app.py', '--destdir', stage,
+                          '--slint-wheel', wheel], cwd=root)
+        record['toolkit'] = package_app.toolkit(root)
+    else:
+        run(['bash', root / 'scripts/stage-install.sh', '--destdir', stage, '--backend',
+             backend, *(['--gtk-only'] if component == 'gtk' else [])], cwd=root)
     installed_metadata(stage, record)
     record['staged_payload'] = {
         str(path.relative_to(stage)): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(stage.rglob('*')) if path.is_file()}
     for path in stage.rglob('*'):
         os.utime(path, (record['source_date_epoch'], record['source_date_epoch']))
-    build = {'deb': deb, 'rpm': rpm, 'arch': arch}[record['format']]
-    artifact = build(root, stage, work, output, record, gtk)
+    if component == 'app':
+        artifact = package_app.BUILD[record['format']](root, stage, work, output, record)
+    else:
+        build = {'deb': deb, 'rpm': rpm, 'arch': arch}[record['format']]
+        artifact = build(root, stage, work, output, record, component == 'gtk')
     record['payload'] = packaged_hashes(artifact, record['format'], stage)
+    if component == 'app':
+        package_app.unchanged(record)
     artifact.with_suffix(artifact.suffix + '.build.log').write_text(transcript + '\n')
     record['artifact'] = artifact.name
     record['sha256'] = hashlib.sha256(artifact.read_bytes()).hexdigest()

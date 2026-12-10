@@ -580,8 +580,48 @@ package installs it yet.
   given as a local file, taken only when its SHA-256 is the one that
   `packaging/slint-wheels.json` pins for the machine (x86-64 and aarch64, the version
   of `requirements-app.txt`), and its files are staged as they are, the package and
-  its metadata and nothing else. The stage uses no network and installs nothing. No
-  package format carries this payload yet.
+  its metadata and nothing else. The stage uses no network and installs nothing.
+- **The app's package.** `scripts/build-package.py --with-app --slint-wheel FILE` makes
+  the payload a package, `oscmix-desk-app`, beside the service's, in the same three
+  formats and with the same record of what was built (`scripts/package_app.py`;
+  installed, the record is `/usr/share/oscmix-desk/app-package.json` and names the
+  wheel). The package needs the service's of exactly its version and revision, because
+  the app talks through the service's own modules. What the toolkit's native module is
+  linked against the package tools read from the module itself; what it opens by name
+  only when a window is made, no tool can see, so the package names it: the libraries
+  for a window on Wayland and on X11 are needed, the two for drawing through the
+  graphics card are recommended (Arch knows no recommendation and needs the small
+  library that finds a driver). The package holds every staged file as it was staged:
+  the RPM is built without the distribution's post-processing, which would strip the
+  module, and a build whose package differs from its stage in one file stops. It takes
+  the place of the GTK companion `oscmix-desk-gtk`, whose icon it also holds: an older
+  companion is replaced (DEB `Breaks` and `Replaces`, RPM `Obsoletes`, Arch `conflicts`
+  and `replaces`).
+- **The app's package and the maintenance markers.** The package has a marker of its
+  own, `/var/lib/oscmix-desk/app-package-update`, set before its files change and
+  cleared when it is configured or removed, by the same guard as the service's package
+  (`packaging/package-guard --component app`). It waits only for a running desktop app,
+  since nothing a service or a session runs from is in it, and neither the service nor
+  the desk's commands read its marker: a half-installed window must not keep a desk
+  from being applied. In the other direction a running app does keep the service's
+  package from changing, as the GTK mixer did. The guard knows a running program by a
+  word of its command line, and this package bears its program's name, which the
+  command that installs or removes it names too: the word `oscmix-desk-app` therefore
+  counts only as a process's own name or as a path to the program
+  (`/usr/bin/oscmix-desk-app`), or `apt install oscmix-desk-app` would wait for
+  itself. The app reads both markers before it
+  loads anything (`startup.maintenance_refusal`): while the service's package or its
+  own is being changed, or a change was left unfinished, it does not start and names
+  the marker, because run from a mixture of two versions it would write to the
+  interface. That covers a package unpacked beside a service of another version, which
+  `dpkg` leaves unconfigured with its marker standing. The app is not compiled by its
+  package; bytecode that a start as root left beside its files is removed with the
+  package.
+- **The application's name.** The adapter tells the toolkit the application id
+  `oscmix-desk-app` (`startup.APP_ID`) before the window is loaded, where alone it
+  counts. It is the desktop entry's name, by which a Wayland desktop joins window and
+  entry; the entry's `StartupWMClass` says the same for X11, where the id is the
+  window's class.
 - **The toolkit's notices.** Slint's wheel lists its components (a CycloneDX list in
   its metadata) and holds no licence text, so the payload carries one file with them,
   `Slint-NOTICES.txt`: Slint's own notice and the licence the package takes it under
@@ -605,7 +645,10 @@ package installs it yet.
   narrow strips and the tests of the window rely on. Slint draws a family it does not
   find with the system's font and says nothing, so `tests/test_app_font.py` holds the
   widths of the menu bar's words as Archivo sets them. A character Archivo lacks
-  still comes from a font of the system.
+  still comes from a font of the system. How the letters stand inside a text's width
+  is the system's doing: the toolkit draws them with the system's FreeType and
+  Fontconfig, and in the pictures of the package qualification the gaps between the
+  words of small texts are narrower on Fedora 44 and Arch than on Debian 13.
 - **Testing.** The plain modules are tested as functions. The window is tested as a running
   process on Slint's headless backend: `tests/app_window.py` reads the elements with their
   place, role, name and value, takes screenshots, and sends pointer and key events, so a

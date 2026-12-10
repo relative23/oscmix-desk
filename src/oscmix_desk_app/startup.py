@@ -9,10 +9,36 @@ not import the toolkit.
 """
 
 import argparse
-from collections.abc import Mapping, MutableMapping
+import os
+from collections.abc import Mapping, MutableMapping, Sequence
 
 #: The backend of a desktop window: Wayland or X11, through winit.
 WINDOW_BACKEND = "winit"
+#: The window's application id: the desktop entry's name without its ending, by
+#: which a desktop knows the window and the entry as one application.
+APP_ID = "oscmix-desk-app"
+#: The markers that stand while a package's files change, and after a
+#: change that did not finish (``packaging/package-guard``): the service's
+#: package, whose modules the app talks through, and the app's own.
+MAINTENANCE = ("/var/lib/oscmix-desk/package-update",
+               "/var/lib/oscmix-desk/app-package-update")
+
+
+def maintenance_refusal(markers: Sequence[str] | None = None) -> str | None:
+    """Why the app must not start, or None: files it runs from are being
+    replaced, or a replacement stopped halfway. Run from a mixture of two
+    versions, it would write to the interface."""
+    for marker in MAINTENANCE if markers is None else markers:
+        try:
+            os.stat(marker)
+        except FileNotFoundError:
+            continue
+        except OSError as failure:
+            return ("cannot tell whether the installation is being changed: %s"
+                    % (failure.strerror or failure))
+        return ("the installation is being changed, or a change was left unfinished (%s). "
+                "Finish or repair the package, then start the app again." % marker)
+    return None
 
 
 def display_refusal(environment: Mapping[str, str]) -> str | None:

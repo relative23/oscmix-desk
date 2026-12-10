@@ -25,37 +25,59 @@ APT_NATIVE = ('apt-get update && DEBIAN_FRONTEND=noninteractive '
               'apt-get install -y dpkg-dev binutils adduser libgtk-3-dev '
               'libglib2.0-bin xvfb xauth dbus-x11 python3-gi '
               'gir1.2-atspi-2.0 at-spi2-core gnupg gpgv python3-apt')
+# What the desktop app's package asks for (a package is installed here by
+# its file, which brings nothing along), and the two X tools that look at
+# its window.
+APT_APP = (' libfontconfig1 libfreetype6 libstdc++6 libxkbcommon0 libxkbcommon-x11-0'
+           ' libwayland-client0 libwayland-egl1 libx11-6 libx11-xcb1 libxcursor1 libxi6'
+           ' libxrender1 libegl1 libgl1 x11-utils x11-apps')
+DNF_APP = (' fontconfig freetype libstdc++ libxkbcommon libxkbcommon-x11 libwayland-client'
+           ' libwayland-egl libX11 libX11-xcb libXcursor libXi libXrender libglvnd-egl'
+           ' libglvnd-glx xwininfo xwd')
+# Where the pinned toolkit comes from: the address the pins name, checked
+# against their hash when the package is staged.
+WHEEL = ('RUN mkdir /tmp/slint-wheel && python3 -c "import json, platform, urllib.request; '
+         "wheel = json.load(open('packaging/slint-wheels.json'))['wheels'][platform.machine()]; "
+         "urllib.request.urlretrieve(wheel['url'], '/tmp/slint-wheel/' + wheel['file'])\"\n")
 TARGETS = {
-    'debian13': ('debian:13', APT, 'deb', APT_NATIVE),
+    'debian13': ('debian:13', APT, 'deb', APT_NATIVE + APT_APP),
     'ubuntu2404': ('ubuntu:24.04', APT, 'deb',
-                   (APT_NATIVE + ' gnome-shell plasma-workspace kwin-wayland '
-                    'xfce4-session xfwm4 xfce4-panel xfdesktop4 x11-utils mesa-utils')),
-    'ubuntu2604': ('ubuntu:26.04', APT, 'deb', APT_NATIVE),
+                   (APT_NATIVE + APT_APP + ' gnome-shell plasma-workspace kwin-wayland '
+                    'xfce4-session xfwm4 xfce4-panel xfdesktop4 mesa-utils')),
+    'ubuntu2604': ('ubuntu:26.04', APT, 'deb', APT_NATIVE + APT_APP),
     'fedora44': ('fedora:44',
                  ('dnf install -y python3 python3-pip git gcc make pkgconf-pkg-config '
                   'alsa-lib-devel util-linux diffutils ca-certificates bash '
                   'shadow-utils procps-ng'),
                  'rpm', ('dnf install -y rpm-build systemd gtk3-devel '
                          'xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon '
-                         'python3-gobject at-spi2-core gnupg2 gcc-c++ libdnf5-devel')),
+                         'python3-gobject at-spi2-core gnupg2 gcc-c++ libdnf5-devel'
+                         + DNF_APP)),
     'fedora45': ('fedora:45',
                  ('dnf install -y python3 python3-pip git gcc make pkgconf-pkg-config '
                   'alsa-lib-devel util-linux diffutils ca-certificates bash '
                   'shadow-utils procps-ng'),
                  'rpm', ('dnf install -y rpm-build systemd gtk3-devel '
                          'xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon '
-                         'python3-gobject at-spi2-core gnupg2 gcc-c++ libdnf5-devel')),
+                         'python3-gobject at-spi2-core gnupg2 gcc-c++ libdnf5-devel'
+                         + DNF_APP)),
     'opensuse16': ('opensuse/leap:16.0',
                    ('zypper --non-interactive install python3 python3-pip git gcc make pkg-config '
                     'alsa-devel util-linux diffutils ca-certificates bash shadow procps'),
                    'rpm', ('zypper --non-interactive install rpm-build systemd gtk3-devel '
                            'xorg-x11-server-Xvfb xvfb-run xauth dbus-1-x11 python3-gobject '
-                           'typelib-1_0-Atspi-2_0 gnupg')),
+                           'typelib-1_0-Atspi-2_0 gnupg fontconfig libfreetype6 libstdc++6 '
+                           'libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 '
+                           'libwayland-egl1 libX11-6 libX11-xcb1 libXcursor1 libXi6 '
+                           'libXrender1 libglvnd xwininfo xwd')),
     'arch': ('archlinux:base',
              ('pacman -Syu --noconfirm python python-pip git gcc make pkgconf alsa-lib util-linux '
               'diffutils ca-certificates bash shadow procps-ng'),
              'arch', ('pacman -Syu --noconfirm base-devel zstd gtk3 '
-                      'xorg-server-xvfb xorg-xauth dbus python-gobject at-spi2-core')),
+                      'xorg-server-xvfb xorg-xauth dbus python-gobject at-spi2-core '
+                      'fontconfig freetype2 libstdc++ libgcc libxkbcommon libxkbcommon-x11 '
+                      'wayland libx11 libxcursor libxi libxrender libglvnd xorg-xwininfo '
+                      'xorg-xwd')),
     'alpine322': ('alpine:3.22',
                   ('apk add python3 py3-pip bash git build-base pkgconf alsa-lib-dev util-linux '
                    'coreutils ca-certificates shadow procps'), None, ''),
@@ -84,11 +106,12 @@ def dockerfile(target, pin, commit, native, development, previous):
             'git clone --no-checkout /work/build/oscmix-source.git build/oscmix && '
             'git -C build/oscmix checkout ' + pin + '\n')
     if native:
+        text += WHEEL
         for directory, revision in (('package', 1), ('repeated', 1), ('upgraded', 2)):
             text += ('RUN python3 scripts/build-package.py --format ' + kind
                      + ' --backend-source build/oscmix --build-dir /tmp/oscmix-build'
                      + ' --output /work/build/qualification/' + directory
-                     + ' --with-gtk'
+                     + ' --with-gtk --with-app --slint-wheel /tmp/slint-wheel/*.whl'
                      + ' --package-revision ' + str(revision)
                      + (' --development' if development else '') + '\n')
             if kind != 'arch':

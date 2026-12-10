@@ -29,6 +29,7 @@ from .commands import Commands, key_lines, mouse_lines
 from .meters import Levels, Meters
 from .mixer import ROWS, scale_marks
 from .session import Session
+from .startup import APP_ID
 
 #: The directory of the window's files; its project file names the main one.
 UI = Path(__file__).parent / "ui"
@@ -106,6 +107,8 @@ class MixerWindow:
     def __init__(self, board: Board, levels: Levels,
                  clock: Callable[[], float] = time.monotonic,
                  session: Session | None = None) -> None:
+        # The id counts only when it is set before the window is there.
+        slint.set_xdg_app_id(APP_ID)
         self._ui = slint.load_file(UI)
         self.window: Any = self._ui.AppWindow()
         self._board = board
