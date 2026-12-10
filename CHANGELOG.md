@@ -288,6 +288,12 @@
   `/durec/commands 1`, so that a program can tell whether its commands arrive. The GTK
   mixer's four recorder buttons send these commands and did nothing before. With this
   backend they act, and its Delete deletes the chosen file without asking.
+- A package's file modes followed the umask of whoever built it. Under 077 `dpkg-deb`
+  refused the build ("control directory has bad permissions"), and the RPM and the Arch
+  package were built with folders and files that only root may open; under 0 `dpkg-deb`
+  refused as well. `scripts/build-package.py` now builds under the umask 022 whatever
+  the shell's is: built under 0, 022 and 077, the packages are the same bytes (Debian
+  13, Fedora 45, Arch).
 
 ### Changed
 

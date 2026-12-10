@@ -197,6 +197,11 @@ esac
 
 
 def main():
+    # A package's files keep the modes they are staged with, and a folder or a
+    # written file gets its mode from the umask of whoever builds. Under 077
+    # dpkg-deb refused the control folder, and the RPM and the Arch package
+    # held folders only root may open; under 0 dpkg-deb refused as well.
+    os.umask(0o022)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--format', choices=['deb', 'rpm', 'arch'], required=True)
     parser.add_argument('--backend-source', type=Path,

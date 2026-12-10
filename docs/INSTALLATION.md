@@ -368,7 +368,9 @@ A package rollback restores files, not mixer state or audio already played.
 
 Run the build on the target distribution with its packaging tools installed,
 as an ordinary build user. Both project and backend inputs are Git revisions;
-release builds require a clean project checkout.
+release builds require a clean project checkout. The build sets the umask 022
+itself: the modes inside a package do not depend on the shell it is started
+from.
 
 ```sh
 python3 scripts/build-package.py --format deb \
