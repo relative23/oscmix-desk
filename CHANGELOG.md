@@ -294,6 +294,15 @@
   refused as well. `scripts/build-package.py` now builds under the umask 022 whatever
   the shell's is: built under 0, 022 and 077, the packages are the same bytes (Debian
   13, Fedora 45, Arch).
+- In the desktop app as a package runs it, what is as wide as a text kept the width
+  of the text the window started with. The status bar cut a sentence that came later
+  ("No interface: Fireface UCX II not four" for a missing interface whose answer took
+  more than a moment), and a strip showed a new name in the size and beside the group
+  mark of the old one. The toolkit's Skia renderer forgets what it measured of the
+  texts before the window had a surface, and nothing told the layout of a later
+  text. The window now has every text measured anew once it has its size. The package
+  qualification shows the installed app with texts changed before and after its
+  window is there, and passes only when both screens are the same.
 
 ### Changed
 

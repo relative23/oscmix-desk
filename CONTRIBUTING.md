@@ -79,10 +79,14 @@ built. In the container it installs, upgrades and removes them, and it starts th
 installed app before an X server without a screen: the window must be there under
 the application's name and drawn, a request to end must end the app cleanly, and
 every library the running app has open must belong to a package that the app's
-package asks for. The run's log holds a picture of the window. The app's package is
-built into folders of its own (`build/qualification/app/`), each time with the
-service's package it needs: the signed repositories are made of the folders beside
-them and do not carry the app's package yet.
+package asks for. The run's log holds a picture of the window. It then shows the
+window twice on the example desk, with the same texts changed before the window is
+there and while it stands: both screens must be the same pixel for pixel, because
+the toolkit's own binary lays a late text out by other ways than the binary of the
+window tests. The app's package is built into folders of its own
+(`build/qualification/app/`), each time with the service's package it needs: the
+signed repositories are made of the folders beside them and do not carry the app's
+package yet.
 
 ## Hardware verification
 

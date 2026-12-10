@@ -163,6 +163,32 @@ def test_the_service_never_imports_the_app(path):
     assert not {"oscmix_desk_app", "slint"} & other
 
 
+def asked_of_the_session(path: Path) -> set[str]:
+    """What a module asks of the session it was given: every name read on
+    ``session`` and on ``self._session``."""
+    asked = set()
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.Attribute):
+            holder = node.value
+            if (isinstance(holder, ast.Name) and holder.id == "session") or (
+                    isinstance(holder, ast.Attribute) and holder.attr == "_session"):
+                asked.add(node.attr)
+    return asked
+
+
+def test_the_window_asks_of_a_session_what_the_package_checks_stand_in_offers():
+    # The package qualification shows the installed window with a stand-in for
+    # the session (tests/package_app_late.py), and nothing in this suite runs
+    # it: a new question of the window to its session would fail only there.
+    stand_in = next(node for node in ast.parse(
+        (PROJECT_ROOT / "tests" / "package_app_late.py").read_text()).body
+        if isinstance(node, ast.ClassDef) and node.name == "Late")
+    offered = {part.name for part in stand_in.body
+               if isinstance(part, ast.FunctionDef) and not part.name.startswith("_")}
+    assert asked_of_the_session(APP / "adapter.py") == {"flush", "read_again", "tick"}
+    assert offered == {"flush", "read_again", "tick"}
+
+
 @pytest.mark.parametrize("path", modules(APP), ids=lambda path: path.stem)
 def test_every_module_of_the_app_says_what_it_is(path):
     assert ast.get_docstring(ast.parse(path.read_text())), "%s has no docstring" % path.name

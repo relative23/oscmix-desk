@@ -265,6 +265,10 @@ assert not APP_FENCE.exists()
 run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-a', '-s',
      '-screen 0 1440x900x24', 'dbus-run-session', '--', '/usr/bin/python3',
      'tests/package_app_window.py', kind], timeout=420)
+# A text that changes while the window stands is laid out as one it starts with.
+run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-a', '-s',
+     '-screen 0 1440x900x24', 'dbus-run-session', '--', '/usr/bin/python3',
+     'tests/package_app_late.py'], timeout=420)
 # Root starting the app leaves bytecode beside the package's files.
 as_root = 'import sys; sys.path.insert(0, "/usr/lib/oscmix-desk"); import oscmix_desk_app.board'
 run(['/usr/bin/python3', '-c', as_root])

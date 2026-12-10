@@ -147,7 +147,12 @@ export component AppWindow inherits Window {
     }
 
     title: "oscmix-desk";
-    default-font-family: "Archivo";
+    // The font's name hangs on the window's width so that every text is
+    // measured anew once the window has its size. Slint measures the texts
+    // for the window's size before its Skia renderer has a surface, and that
+    // renderer forgets what it measured when it gets one: a field that is as
+    // wide as its text then kept its first width whatever the text became.
+    default-font-family: self.width > 0px ? "Archivo" : "Archivo";
     full-screen: self.wants-full-screen;
     forward-focus: keys;
     changed selection => {

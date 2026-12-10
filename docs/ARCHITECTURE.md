@@ -652,6 +652,14 @@ package installs it yet.
   is the system's doing: the toolkit draws them with the system's FreeType and
   Fontconfig, and in the pictures of the package qualification the gaps between the
   words of small texts are narrower on Fedora 44 and Arch than on Debian 13.
+  The font's name is bound to the window's width (`ui/app.slint`), which has every
+  text measured anew once the window has its size. Slint 1.19.1b1 measures the texts
+  for the window's first size before its Skia renderer, the one a package runs with,
+  has a surface, and that renderer empties its text cache when it gets one: what was
+  laid out from such a measure, a field as wide as its text, was never told of a
+  later text. The development binary of the window tests draws every picture whole
+  and does not show it, so the package qualification checks it on the installed app
+  (`tests/package_app_late.py`).
 - **Testing.** The plain modules are tested as functions. The window is tested as a running
   process on Slint's headless backend: `tests/app_window.py` reads the elements with their
   place, role, name and value, takes screenshots, and sends pointer and key events, so a
