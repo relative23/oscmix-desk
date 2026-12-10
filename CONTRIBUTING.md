@@ -20,6 +20,26 @@ oscmix-desk is under the GNU General Public License, version 3 or later
 change to oscmix in [`patches/`](patches/README.md) is taken under ISC, the
 license of oscmix, so that oscmix can take it too.
 
+## The desktop app's toolkit
+
+The app is tested with the Slint that `requirements-app.txt` names, and a package
+carries that Slint's published wheels as `packaging/slint-wheels.json` pins them,
+with the notices in `packaging/slint-notices.txt`. When the version changes, pin
+the new wheels and the source archive and write the notices again:
+
+```sh
+python3 scripts/slint-notices.py --inputs build/slint --list   # each input and its address
+python3 scripts/slint-notices.py --inputs build/slint          # writes the two files in packaging/
+```
+
+The first command lists the files the second reads, each by its place in the
+folder and with the address it comes from: fetch them there (the crates are
+listed once the wheels are in the folder). The second takes a file only with the
+hash that is known for it and fetches nothing. Then read the diff of the notices.
+A text under `texts` in the pins belongs to one commit of its source, and
+`built_in` names the code inside Slint's binary that Slint's list of components
+does not name: both are checked by hand for a new version.
+
 ## Checks
 
 | Command | What it runs |

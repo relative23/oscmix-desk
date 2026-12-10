@@ -581,8 +581,24 @@ package installs it yet.
   `packaging/slint-wheels.json` pins for the machine (x86-64 and aarch64, the version
   of `requirements-app.txt`), and its files are staged as they are, the package and
   its metadata and nothing else. The stage uses no network and installs nothing. No
-  package format carries this payload yet, and the licence texts that go with the
-  toolkit are not in it yet.
+  package format carries this payload yet.
+- **The toolkit's notices.** Slint's wheel lists its components (a CycloneDX list in
+  its metadata) and holds no licence text, so the payload carries one file with them,
+  `Slint-NOTICES.txt`: Slint's own notice and the licence the package takes it under
+  (the GPL, version 3), what Slint's map of its files' licences says of files under
+  another licence or of another holder (icons, a font, its logo), the code inside the
+  binary that the list does not name (Skia and what Skia is built with, as far as it is
+  known), a line for every component with the texts its crate carries, and each
+  distinct text once. `scripts/slint-notices.py` writes it from one folder of inputs
+  and takes each only with a known hash: the wheels and Slint's source archive as
+  `packaging/slint-wheels.json` pins them, every crate by the hash the wheels' lists
+  state, and the further texts by the hashes in the pins, which also name where each
+  input comes from (`--list` prints that; the script fetches nothing). The result is
+  kept in the repository as `packaging/slint-notices.txt` with
+  `packaging/slint-components.json`, the record of the components and of the text's
+  hash. `scripts/stage-app.py` takes the notices only when the record names exactly the
+  components the wheel's own list names for the machine and the text is the one that
+  was written, so another Slint stops the stage until its notices are written.
 - **The font.** The window names one font for every text, Archivo, and brings the file
   (`ui/fonts/Archivo.ttf`, imported by `ui/app.slint`, with its licence `OFL.txt`
   beside it). A text is then as wide on any system as it was measured here, which the

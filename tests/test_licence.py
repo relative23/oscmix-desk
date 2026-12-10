@@ -40,6 +40,10 @@ def test_the_readme_names_the_licence_the_patches_and_the_old_releases():
     assert 'the packages declare GPL-3.0-or-later, ISC and Unlicense.' in readme
     assert ('Archivo, is under the SIL Open Font License 1.1 '
             '([OFL.txt](src/oscmix_desk_app/ui/fonts/OFL.txt)).') in readme
+    assert ('A package of the desktop app holds the Slint toolkit, which it takes under the '
+            'GNU General Public License, version 3; the notices of Slint, of its components '
+            'and of the code inside its binary are in '
+            '[packaging/slint-notices.txt](packaging/slint-notices.txt).') in readme
     assert ('(https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)'
             in readme)
     assert 'license-MIT' not in readme
@@ -65,6 +69,11 @@ def test_the_notice_names_the_version_the_holders_and_the_other_licences():
     assert ('Archivo, Copyright 2020 The Archivo Project Authors, under the SIL Open Font '
             'License, version 1.1. The text is src/oscmix_desk_app/ui/fonts/OFL.txt, which a '
             'package of the app carries as Archivo-OFL.txt.') in said
+    assert ('A package of the desktop app holds the Slint toolkit, Copyright (C) SixtyFPS '
+            'GmbH, which it takes under the GNU General Public License, version 3. The notices '
+            'of Slint, of its components and of the code inside its binary are '
+            'packaging/slint-notices.txt, which a package of the app carries as '
+            'Slint-NOTICES.txt.') in said
     contributing = flowed('CONTRIBUTING.md')
     assert ('a contribution is taken under the same license. A change to oscmix in '
             '[`patches/`](patches/README.md) is taken under ISC') in contributing

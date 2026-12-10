@@ -59,6 +59,26 @@ def toolkit(wheel, version, expected):
     return files
 
 
+def notices(pins, files, version, machine):
+    """The notices of the toolkit's components, taken only when they were
+    written for the components this wheel names."""
+    written = json.loads(pins.with_name('slint-components.json').read_text())
+    lists = [data for inside, (data, _) in files.items()
+             if inside.name.endswith('.cyclonedx.json')]
+    named = sorted((part['name'], part['version'])
+                   for data in lists for part in json.loads(data)['components'])
+    known = sorted((part['name'], part['version']) for part in written['components']
+                   if machine in part['machines'])
+    text = pins.with_name('slint-notices.txt')
+    if len(lists) != 1 or written['version'] != version or named != known:
+        raise ValueError('the notices beside ' + pins.name + ' were not written for the '
+                         'components this wheel names: run scripts/slint-notices.py')
+    if hashlib.sha256(text.read_bytes()).hexdigest() != written['notices_sha256']:
+        raise ValueError(text.name + ' is not the text scripts/slint-notices.py wrote: '
+                         'run it again')
+    return text
+
+
 def app_files(project):
     """The app's files as a package ships them. A file of a kind that is
     neither shipped nor known as development-only stops the build: left
@@ -86,6 +106,7 @@ def place(source, target, mode):
 def stage(project, destination, wheel, pins, machine):
     version, expected = pinned(pins, machine)
     files = toolkit(wheel, version, expected)
+    toolkit_notices = notices(pins, files, version, machine)
     for path in app_files(project):
         place(path, destination / LIBRARY / path.relative_to(project / 'src'), 0o644)
     for inside, (data, mode) in files.items():
@@ -102,6 +123,7 @@ def stage(project, destination, wheel, pins, machine):
         place(project / name, destination / LICENCES / name, 0o644)
     for inside, name in TEXTS.items():
         place(project / 'src/oscmix_desk_app' / inside, destination / LICENCES / name, 0o644)
+    place(toolkit_notices, destination / LICENCES / 'Slint-NOTICES.txt', 0o644)
     return version
 
 
@@ -128,6 +150,10 @@ def main():
 if __name__ == '__main__':
     try:
         main()
+    except KeyError as error:
+        sys.stderr.write('cannot stage the desktop app: %s is missing in the pins or in the '
+                         'record of the notices\n' % error)
+        raise SystemExit(1) from error
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         sys.stderr.write('cannot stage the desktop app: ' + str(error) + '\n')
         raise SystemExit(1) from error

@@ -1,13 +1,89 @@
 {
   "version": "1.19.1b1",
+  "source": {
+    "file": "slint-1.19.1b1.tar.gz",
+    "sha256": "2f0d30f33699d0a04834d2cb16502ac3c7d35ccbf48462b07952e3034afc27fa",
+    "url": "https://files.pythonhosted.org/packages/37/d9/93de714e0fbc3dd0de609a076e64eeaaa63f706302e0426efdc51b7a4da6/slint-1.19.1b1.tar.gz"
+  },
   "wheels": {
     "aarch64": {
       "file": "slint-1.19.1b1-cp311-abi3-manylinux_2_35_aarch64.whl",
-      "sha256": "0e96a70c155ca7956380d1f181bc33954dad31a1fd5bf3c6b4d85bae631c6b81"
+      "sha256": "0e96a70c155ca7956380d1f181bc33954dad31a1fd5bf3c6b4d85bae631c6b81",
+      "url": "https://files.pythonhosted.org/packages/c0/79/0de351da0d431f1e79980dd65dca44787767ee3617b2e0dedd151fbc0896/slint-1.19.1b1-cp311-abi3-manylinux_2_35_aarch64.whl"
     },
     "x86_64": {
       "file": "slint-1.19.1b1-cp311-abi3-manylinux_2_35_x86_64.whl",
-      "sha256": "4bebef40b068dcaf0662ead3a4ecd8c3f2ddd2ce1248c495f272251842c56876"
+      "sha256": "4bebef40b068dcaf0662ead3a4ecd8c3f2ddd2ce1248c495f272251842c56876",
+      "url": "https://files.pythonhosted.org/packages/c2/89/6209e250dd1b7be73cad02caeb55b5e417ac22f9954c332ff555fe4295db/slint-1.19.1b1-cp311-abi3-manylinux_2_35_x86_64.whl"
     }
-  }
+  },
+  "texts": {
+    "slint/REUSE.toml": {
+      "sha256": "67b3883c7009cceac77bba176eabad750dad04bc108535f8ad968ad7b50a7537",
+      "url": "https://raw.githubusercontent.com/slint-ui/slint/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/REUSE.toml"
+    },
+    "slint/LICENSES/Apache-2.0.txt": {
+      "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+      "url": "https://raw.githubusercontent.com/slint-ui/slint/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/Apache-2.0.txt"
+    },
+    "slint/LICENSES/BSD-3-Clause.txt": {
+      "sha256": "3cf06aba3588c41c514f6946bb2d757b413ff6491647d474800f55edca75dcb4",
+      "url": "https://raw.githubusercontent.com/slint-ui/slint/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/BSD-3-Clause.txt"
+    },
+    "slint/LICENSES/CC-BY-ND-4.0.txt": {
+      "sha256": "4a9d465e981ae6bde7f117abbfb0e24f2cc1820e99a47efbe58593fa5c43fa29",
+      "url": "https://raw.githubusercontent.com/slint-ui/slint/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/CC-BY-ND-4.0.txt"
+    },
+    "slint/LICENSES/CC-BY-SA-4.0.txt": {
+      "sha256": "56694295348ed6037c4e7ecb0c7b813082bc8b8eba2e2f6a9f655057c90fc96c",
+      "url": "https://raw.githubusercontent.com/slint-ui/slint/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/CC-BY-SA-4.0.txt"
+    },
+    "slint/LICENSES/MIT.txt": {
+      "sha256": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0",
+      "url": "https://raw.githubusercontent.com/slint-ui/slint/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/MIT.txt"
+    },
+    "slint/LICENSES/OFL-1.1-RFN.txt": {
+      "sha256": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd",
+      "url": "https://raw.githubusercontent.com/slint-ui/slint/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/LICENSES/OFL-1.1-RFN.txt"
+    },
+    "skia/LICENSE": {
+      "sha256": "5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd",
+      "url": "https://raw.githubusercontent.com/google/skia/174579d74ec7dcf88e61d01a221eebc0cfb2c246/LICENSE"
+    },
+    "skcms/LICENSE": {
+      "sha256": "e59bb5c5c6ba426a9ac4ba9fe667ad14c5166b12aa25be8af1d122b14fbe2e36",
+      "url": "https://raw.githubusercontent.com/google/skia/174579d74ec7dcf88e61d01a221eebc0cfb2c246/modules/skcms/LICENSE"
+    },
+    "wuffs/LICENSE": {
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "url": "https://raw.githubusercontent.com/google/wuffs-mirror-release-c/e3f919ccfe3ef542cfc983a82146070258fb57f8/LICENSE"
+    },
+    "vma/LICENSE.txt": {
+      "sha256": "52df2c03d6cfc9ffec13c9d3626c530fc9ce0cbe41d5ea3d10cd46edeb1aeb38",
+      "url": "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/eb744ea7a2b17040121b4bbb4d6f9e8a77e3cae7/LICENSE.txt"
+    }
+  },
+  "built_in": [
+    {
+      "name": "Skia",
+      "text": "skia/LICENSE",
+      "why": "the Skia renderer: skia-bindings 0.157.0 builds Skia m157"
+    },
+    {
+      "name": "skcms",
+      "text": "skcms/LICENSE",
+      "why": "Skia's colour module"
+    },
+    {
+      "name": "Wuffs",
+      "text": "wuffs/LICENSE",
+      "by": "Copyright 2017 The Wuffs Authors",
+      "why": "built into Skia: the x86-64 binary names wuffs-v0.3.c"
+    },
+    {
+      "name": "Vulkan Memory Allocator",
+      "text": "vma/LICENSE.txt",
+      "why": "built into Skia: the x86-64 binary holds its symbols"
+    }
+  ]
 }

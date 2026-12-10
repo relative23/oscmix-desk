@@ -233,6 +233,13 @@
 - The desktop app brings its own font, Archivo (SIL Open Font License 1.1), and draws
   every text with it: the window looks the same on every system, where it took the
   system's font before. The payload for a package carries the font and its license.
+- The payload for a package of the desktop app carries the notices of its toolkit,
+  `Slint-NOTICES.txt`: Slint's own notice (a package takes Slint under the GPL, version
+  3), the licenses of the files in Slint that are under another one, of the code inside
+  its binary that its list of components does not name, and of every component, each
+  text once. `scripts/slint-notices.py` writes them from inputs that are each taken only
+  with a known hash, and the payload refuses notices that were not written for the
+  components its wheel names.
 
 ### Fixed
 

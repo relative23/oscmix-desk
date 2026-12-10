@@ -1,5 +1,6 @@
-"""The desktop app's payload: the app, exactly the pinned toolkit beside it, the
-command and the desktop entry; nothing is staged when the toolkit is another one."""
+"""The desktop app's payload: the app, exactly the pinned toolkit beside it with the
+notices written for its components, the command and the desktop entry; nothing is
+staged when the toolkit or its notices are other ones."""
 
 import hashlib
 import json
@@ -27,8 +28,14 @@ MEMBERS = {
     'slint-9.8.7.dist-info/': '',
     'slint-9.8.7.dist-info/METADATA': 'Name: slint\nVersion: 9.8.7\n',
     'slint-9.8.7.dist-info/sboms/': '',
-    'slint-9.8.7.dist-info/sboms/slint-python.cyclonedx.json': '{}\n',
+    'slint-9.8.7.dist-info/sboms/slint-python.cyclonedx.json': json.dumps({'components': [
+        {'name': 'alpha', 'version': '1.0'}, {'name': 'beta', 'version': '2.1'}]}),
 }
+#: The components the fixture wheel's list names, as the notices' record keeps them.
+COMPONENTS = [{'name': 'alpha', 'version': '1.0', 'machines': [platform.machine()]},
+              {'name': 'beta', 'version': '2.1', 'machines': ['other', platform.machine()]},
+              {'name': 'gamma', 'version': '0.3', 'machines': ['other']}]
+NOTICES = 'toolkit notices fixture\n'
 #: The wheel's files; the rest are its folders, as a real wheel lists them.
 FILES = {member: text for member, text in MEMBERS.items() if not member.endswith('/')}
 
@@ -43,10 +50,15 @@ def wheel(directory, members=None, name='slint-9.8.7-fixture.whl'):
     return path
 
 
-def pins(directory, pinned, machine=None):
+def pins(directory, pinned, machine=None, components=None, written_for='9.8.7'):
+    """The pins of a wheel and, beside them, the notices with their record."""
     path = directory / 'pins.json'
     path.write_text(json.dumps({'version': '9.8.7', 'wheels': {machine or platform.machine(): {
         'file': pinned.name, 'sha256': hashlib.sha256(pinned.read_bytes()).hexdigest()}}}))
+    (directory / 'slint-notices.txt').write_text(NOTICES)
+    (directory / 'slint-components.json').write_text(json.dumps({
+        'version': written_for, 'notices_sha256': hashlib.sha256(NOTICES.encode()).hexdigest(),
+        'components': COMPONENTS if components is None else components}))
     return path
 
 
@@ -96,6 +108,7 @@ def test_the_payload_is_the_app_the_pinned_toolkit_the_command_and_the_desktop_e
         'usr/share/licenses/oscmix-desk-app/LICENSE',
         'usr/share/licenses/oscmix-desk-app/COPYRIGHT',
         'usr/share/licenses/oscmix-desk-app/Archivo-OFL.txt',
+        'usr/share/licenses/oscmix-desk-app/Slint-NOTICES.txt',
     }
     assert (destination / 'usr/bin/oscmix-desk-app').stat().st_mode & 0o777 == 0o755
     entry = (destination / 'usr/share/applications/oscmix-desk-app.desktop').read_text()
@@ -108,6 +121,8 @@ def test_the_payload_is_the_app_the_pinned_toolkit_the_command_and_the_desktop_e
     assert (destination / 'usr/share/licenses/oscmix-desk-app/Archivo-OFL.txt').read_bytes() == (
         PROJECT / 'src/oscmix_desk_app/ui/fonts/OFL.txt').read_bytes()
     assert not [path for path in app if path.endswith('.txt')]
+    assert (destination / 'usr/share/licenses/oscmix-desk-app/Slint-NOTICES.txt').read_text() == (
+        NOTICES)
 
 
 def test_the_staged_command_runs_the_staged_app_with_the_staged_toolkit(tmp_path):
@@ -196,6 +211,73 @@ def test_a_wheel_with_a_file_outside_the_toolkit_is_refused(tmp_path, member):
     assert 'the wheel holds a file outside the toolkit: ' + member in result.stderr
     assert not (tmp_path / 'stage').exists()
     assert not list(tmp_path.rglob('outside.py'))
+
+
+@pytest.mark.parametrize('components', [
+    COMPONENTS[:1] + COMPONENTS[2:],
+    [*COMPONENTS, {'name': 'delta', 'version': '4.0', 'machines': [platform.machine()]}],
+    [dict(COMPONENTS[0], version='1.1'), *COMPONENTS[1:]],
+    [dict(COMPONENTS[0], machines=['other']), *COMPONENTS[1:]],
+    [COMPONENTS[0], dict(COMPONENTS[1], name='betas'), COMPONENTS[2]],
+], ids=['one less', 'one more', 'another version', 'another machine', 'another name'])
+def test_notices_written_for_other_components_than_the_wheel_names_are_refused(
+        tmp_path, components):
+    toolkit = wheel(tmp_path)
+    result = stage(STAGE, tmp_path / 'stage', toolkit,
+                   pins(tmp_path, toolkit, components=components))
+    assert result.returncode == 1
+    assert result.stderr == (
+        'cannot stage the desktop app: the notices beside pins.json were not written for the '
+        'components this wheel names: run scripts/slint-notices.py\n')
+    assert not (tmp_path / 'stage').exists()
+
+
+def test_notices_of_another_slint_or_for_a_wheel_without_a_list_are_refused(tmp_path):
+    toolkit = wheel(tmp_path)
+    other = stage(STAGE, tmp_path / 'stage', toolkit,
+                  pins(tmp_path, toolkit, written_for='9.8.6'))
+    assert other.returncode == 1
+    assert 'were not written for the components this wheel names' in other.stderr
+    # A wheel that lists nothing is not covered by a record that lists nothing.
+    bare = wheel(tmp_path, {member: text for member, text in MEMBERS.items()
+                            if 'sboms' not in member}, name='slint-9.8.7-bare.whl')
+    unlisted = stage(STAGE, tmp_path / 'stage', bare, pins(tmp_path, bare, components=[]))
+    assert unlisted.returncode == 1
+    assert 'were not written for the components this wheel names' in unlisted.stderr
+    assert not (tmp_path / 'stage').exists()
+
+
+def test_notices_that_were_changed_or_are_missing_are_refused(tmp_path):
+    toolkit = wheel(tmp_path)
+    pinned = pins(tmp_path, toolkit)
+    (tmp_path / 'slint-notices.txt').write_text(NOTICES + 'one more line\n')
+    changed = stage(STAGE, tmp_path / 'stage', toolkit, pinned)
+    assert changed.returncode == 1
+    assert changed.stderr == ('cannot stage the desktop app: slint-notices.txt is not the text '
+                              'scripts/slint-notices.py wrote: run it again\n')
+    (tmp_path / 'slint-notices.txt').unlink()
+    missing = stage(STAGE, tmp_path / 'stage', toolkit, pinned)
+    assert missing.returncode == 1
+    assert missing.stderr.startswith('cannot stage the desktop app: [Errno 2] ')
+    assert 'slint-notices.txt' in missing.stderr
+    (tmp_path / 'slint-components.json').unlink()
+    unrecorded = stage(STAGE, tmp_path / 'stage', toolkit, pinned)
+    assert unrecorded.returncode == 1
+    assert 'slint-components.json' in unrecorded.stderr
+    assert not (tmp_path / 'stage').exists()
+
+
+def test_a_record_of_the_notices_that_lacks_a_part_is_refused_in_words(tmp_path):
+    toolkit = wheel(tmp_path)
+    pinned = pins(tmp_path, toolkit)
+    record = json.loads((tmp_path / 'slint-components.json').read_text())
+    del record['notices_sha256']
+    (tmp_path / 'slint-components.json').write_text(json.dumps(record))
+    result = stage(STAGE, tmp_path / 'stage', toolkit, pinned)
+    assert result.returncode == 1
+    assert result.stderr == ("cannot stage the desktop app: 'notices_sha256' is missing in "
+                             "the pins or in the record of the notices\n")
+    assert not (tmp_path / 'stage').exists()
 
 
 def fixture_project(directory, extra=None):
