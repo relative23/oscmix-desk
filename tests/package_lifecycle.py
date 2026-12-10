@@ -104,8 +104,14 @@ first, repeated, second = [artifact(name) for name in ('package', 'repeated', 'u
 gtk, gtk_repeated, gtk_second = [artifact(name, 'gtk')
                                 for name in ('package', 'repeated', 'upgraded')]
 assert not payload(first).keys() & payload(gtk).keys(), 'core and GTK own the same file'
-app, app_repeated, app_second = [artifact(name, 'app')
+# The app's package is built beside the folders the repositories are made of,
+# each time with the service's package it needs: that one is the same file.
+app, app_repeated, app_second = [artifact('app/' + name, 'app')
                                 for name in ('package', 'repeated', 'upgraded')]
+for name, service in (('package', first), ('repeated', repeated), ('upgraded', second)):
+    assert sha(artifact('app/' + name)) == sha(service), name
+    assert not [path for path in Path('/work/build/qualification', name).iterdir()
+                if path.name.startswith('oscmix-desk-app')], name
 assert not payload(first).keys() & payload(app).keys(), 'core and app own the same file'
 # The app's package takes the companion's place: the application's icon is in both.
 assert payload(gtk).keys() & payload(app).keys() == {ICON}

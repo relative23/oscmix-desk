@@ -267,7 +267,8 @@ the Slint toolkit the app was tested with. It depends on the exact core package
 version/revision and owns none of the core files. It takes the place of
 `oscmix-desk-gtk` and cannot be installed beside it: both hold the application's
 icon, and installing the app's package removes an older companion. No release
-carries the package yet. Nothing is enabled or started.
+carries the package yet, and the signed repositories do not hold it. Nothing is
+enabled or started.
 
 Use `oscmix-session --status` to inspect installed resources and connection
 settings, then `oscmix-launch` to open the mixer against the reviewed desk.

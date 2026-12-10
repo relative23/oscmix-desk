@@ -79,7 +79,10 @@ built. In the container it installs, upgrades and removes them, and it starts th
 installed app before an X server without a screen: the window must be there under
 the application's name and drawn, a request to end must end the app cleanly, and
 every library the running app has open must belong to a package that the app's
-package asks for. The run's log holds a picture of the window.
+package asks for. The run's log holds a picture of the window. The app's package is
+built into folders of its own (`build/qualification/app/`), each time with the
+service's package it needs: the signed repositories are made of the folders beside
+them and do not carry the app's package yet.
 
 ## Hardware verification
 

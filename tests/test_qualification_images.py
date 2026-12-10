@@ -56,10 +56,18 @@ def test_every_native_image_builds_the_apps_package_from_the_pinned_wheel():
         if kind is None:
             continue
         recipe = module.dockerfile(target, "1" * 40, "2" * 40, True, True, "3" * 40)
-        builds = [line for line in recipe.splitlines() if " --with-gtk" in line]
+        builds = [line for line in recipe.splitlines() if " --with-app" in line]
         assert len(builds) == 3, target
-        for line in builds:
-            assert " --with-app --slint-wheel /tmp/slint-wheel/*.whl " in line, target
+        for line, folder in zip(builds, ("package", "repeated", "upgraded"), strict=True):
+            assert line.endswith(" --output /work/build/qualification/app/" + folder
+                                 + " --with-app --slint-wheel /tmp/slint-wheel/*.whl"), target
+        # The signed repositories are made of these folders and do not know the
+        # app's package: no build puts it there.
+        beside = [line for line in recipe.splitlines() if " --with-gtk" in line]
+        assert len(beside) == 3, target
+        for line, folder in zip(beside, ("package", "repeated", "upgraded"), strict=True):
+            assert line.endswith(" --output /work/build/qualification/" + folder
+                                 + " --with-gtk"), target
         # The wheel is fetched from where the pins say, before the first build.
         fetch = recipe.index("json.load(open('packaging/slint-wheels.json'))['wheels']"
                              "[platform.machine()]")

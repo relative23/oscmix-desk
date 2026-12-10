@@ -108,12 +108,16 @@ def dockerfile(target, pin, commit, native, development, previous):
     if native:
         text += WHEEL
         for directory, revision in (('package', 1), ('repeated', 1), ('upgraded', 2)):
-            text += ('RUN python3 scripts/build-package.py --format ' + kind
+            build = ('RUN python3 scripts/build-package.py --format ' + kind
                      + ' --backend-source build/oscmix --build-dir /tmp/oscmix-build'
-                     + ' --output /work/build/qualification/' + directory
-                     + ' --with-gtk --with-app --slint-wheel /tmp/slint-wheel/*.whl'
                      + ' --package-revision ' + str(revision)
-                     + (' --development' if development else '') + '\n')
+                     + (' --development' if development else ''))
+            text += build + ' --output /work/build/qualification/' + directory + ' --with-gtk\n'
+            # The signed repositories are built from the folders above and do
+            # not know the desktop app's package: it is built beside them, with
+            # the service's package it needs.
+            text += (build + ' --output /work/build/qualification/app/' + directory
+                     + ' --with-app --slint-wheel /tmp/slint-wheel/*.whl\n')
             if kind != 'arch':
                 text += ('RUN python3 scripts/build-package.py --format ' + kind
                          + ' --repository-client-only --build-dir /tmp/oscmix-build'

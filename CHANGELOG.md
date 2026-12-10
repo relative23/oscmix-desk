@@ -250,7 +250,8 @@
   wheel does: a package tool that strips or rewrites one stops the build. It takes the
   place of the GTK companion: it replaces an older `oscmix-desk-gtk` (DEB `Breaks` and
   `Replaces`, RPM `Obsoletes`, Arch `conflicts` and `replaces`), because both hold the
-  application's icon. Installing it starts nothing.
+  application's icon. Installing it starts nothing. The signed package repositories do
+  not carry it yet.
 - The app's package has a maintenance marker of its own,
   `/var/lib/oscmix-desk/app-package-update`, and changes only while no desktop app
   runs. A running service does not keep it from changing, and its marker does not keep

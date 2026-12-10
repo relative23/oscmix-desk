@@ -596,7 +596,10 @@ package installs it yet.
   module, and a build whose package differs from its stage in one file stops. It takes
   the place of the GTK companion `oscmix-desk-gtk`, whose icon it also holds: an older
   companion is replaced (DEB `Breaks` and `Replaces`, RPM `Obsoletes`, Arch `conflicts`
-  and `replaces`).
+  and `replaces`). The signed repositories do not know this package yet
+  (`scripts/build-repository.py` takes the service's package, the companion and the
+  repository client and refuses any other), so the qualification builds it into
+  folders of its own beside the ones a repository is made of.
 - **The app's package and the maintenance markers.** The package has a marker of its
   own, `/var/lib/oscmix-desk/app-package-update`, set before its files change and
   cleared when it is configured or removed, by the same guard as the service's package
