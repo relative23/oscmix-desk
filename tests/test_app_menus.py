@@ -163,7 +163,14 @@ def test_the_help_menu_shows_the_notices_of_the_app_and_its_license():
             assert frame.x < shown.x
             assert shown.bottom < frame.bottom
         copyright_line = small.inside(frame, "Copyright (C) 2026 oscmix-desk contributors")
-        assert copyright_line.bottom < small.inside(frame, "License").y
+        people = small.inside(frame, "Contributors: Simon Buttadauro (relative23)")
+        assert copyright_line.bottom <= people.y
+        assert people.bottom < small.inside(frame, "License").y
+        backend = small.inside(
+            frame, "contributors: Michael Forney, meg33, David Honour, Simon Buttadauro "
+            "(relative23).")
+        assert small.inside(frame, "Parts under other licenses").y < backend.y
+        assert backend.bottom < small.inside(frame, "License texts").y
         warranty = small.inside(frame, "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.")
         assert warranty.bottom < small.inside(frame, "Parts under other licenses").y
 

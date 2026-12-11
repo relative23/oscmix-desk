@@ -309,8 +309,9 @@ package installs it yet.
 
 - **The boundary.** Nothing in `oscmix_desk` imports the app or its toolkit, so the service
   and the command line keep running on the standard library alone. Inside the app only
-  `adapter.py` imports the toolkit ([Slint](https://slint.dev), through its Python API, a
-  beta pinned in `requirements-app.txt`), and only `link.py` imports the service: the
+  `adapter.py` imports the toolkit ([Slint](https://slint.dev) 1.19.1, through its Python
+  API, whose package Slint versions 1.19.1b1 while it calls that API a beta; pinned in
+  `requirements-app.txt`), and only `link.py` imports the service: the
   checked connection, the desk's configuration and the reading of what the backend
   delivers, module by module as `tests/test_app_architecture.py` lists them. That test
   holds all three rules.
@@ -551,8 +552,15 @@ package installs it yet.
   copyright line of `COPYRIGHT` (a test holds the two the same), the licence's terms and
   that there is no warranty, the parts under other licences, and the folder with the
   licence texts (`about.py`: `<prefix>/share/licenses/oscmix-desk-app` for an installed
-  app, the project's folder for a checkout). `about.py` breaks the lines itself, so the
-  window has no text to wrap. The version is the service's: the entry point hands it to
+  app, the project's folder for a checkout). It names the contributors too: those of
+  oscmix-desk under the copyright line, those of oscmix with the backend's part, each
+  person once in the order of the first commit and bots not at all. A test holds the
+  first list to the project's history (it needs the whole history, not a shallow clone);
+  the second was read from oscmix's history at the revision `install.sh` builds, and a
+  test holds that revision to the pin, so another pin asks for the names again. The
+  toolkit is named by Slint's release, with the Python package's own version after it
+  (`Slint 1.19.1 (Python package 1.19.1b1)`); `--version` keeps the package's version
+  alone. `about.py` breaks the lines itself, so the window has no text to wrap. The version is the service's: the entry point hands it to
   the window, because only `link.py` imports the service.
 - **A strip's menu.** It is one more menu of the same table (`Commands.strip_menu`), made
   for the selected channel and drawn by the list the menu bar uses (`MenuList` in
@@ -710,7 +718,7 @@ package installs it yet.
   Fontconfig, and in the pictures of the package qualification the gaps between the
   words of small texts are narrower on Fedora 44 and Arch than on Debian 13.
   The font's name is bound to the window's width (`ui/app.slint`), which has every
-  text measured anew once the window has its size. Slint 1.19.1b1 measures the texts
+  text measured anew once the window has its size. Slint 1.19.1 measures the texts
   for the window's first size before its Skia renderer, the one a package runs with,
   has a surface, and that renderer empties its text cache when it gets one: what was
   laid out from such a measure, a field as wide as its text, was never told of a

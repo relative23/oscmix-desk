@@ -5,8 +5,9 @@
 ### Added
 
 - The start of a desktop app, a mixer window of oscmix-desk's own, in the new package
-  `oscmix_desk_app`. It is drawn with [Slint](https://slint.dev) through its Python API
-  (a beta, pinned in `requirements-app.txt`). So far the window shows a desk of example
+  `oscmix_desk_app`. It is drawn with [Slint](https://slint.dev) 1.19.1 through its
+  Python API (pinned in `requirements-app.txt`; Slint calls the Python API a beta and
+  versions the Python package of the release 1.19.1b1). So far the window shows a desk of example
   data and talks to no interface: three rows of channel strips with gain and pan knobs,
   mute, solo and phase keys, level meters with a held peak, and faders whose scale runs
   from +6 dB to silence over the whole way of the cap. Knobs and faders take a drag, the
@@ -237,9 +238,10 @@
   accepted only with the hash pinned in `packaging/slint-wheels.json`. The app and its
   packages are built and tested for x86-64 only; the aarch64 wheel stays pinned, unused.
 - The desktop app has an About window (Help, About oscmix-desk): its version and its
-  toolkit's, the copyright line, the GNU General Public License's terms and that the
-  program comes with no warranty, the parts under other licenses (oscmix, Slint,
-  Archivo) and where the license texts are.
+  toolkit's (Slint's release and its Python package's version), the copyright line, the
+  contributors of oscmix-desk, the GNU General Public License's terms and that the
+  program comes with no warranty, the parts under other licenses (oscmix with its
+  contributors, Slint, Archivo) and where the license texts are. Bots are not named.
 - The desktop app starts no service by itself, as the launcher of earlier releases did.
   Where the interface is found and `oscmix.service` is enabled and stopped, the status
   bar offers a key "Start service" (and the Device menu a line "Start oscmix.service")

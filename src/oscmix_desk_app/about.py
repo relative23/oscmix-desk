@@ -1,7 +1,7 @@
 """What the About window says: the app, its version and its toolkit's,
-whose work it is, that it comes with no warranty, the licence it is
-offered under, and where the licence texts and the notices of the parts
-under other licences are.
+whose work it is and who made it and its backend, that it comes with no
+warranty, the licence it is offered under, and where the licence texts
+and the notices of the parts under other licences are.
 
 These are the notices the GNU General Public License asks an interactive
 program to show. The words follow the project's notice, COPYRIGHT, which
@@ -9,6 +9,7 @@ a package carries beside the licence texts. Nothing here knows the
 toolkit.
 """
 
+import re
 import textwrap
 from pathlib import Path
 
@@ -16,6 +17,13 @@ from .startup import toolkit_version
 
 #: The project's copyright line, as COPYRIGHT says it.
 COPYRIGHT = "Copyright (C) 2026 oscmix-desk contributors"
+#: Who made oscmix-desk and who made oscmix, which its backend is built
+#: from: each person once, in the order of their first commit, bots not
+#: named. tests/test_app_about.py holds the first to the project's history
+#: and the second to the revision of oscmix it was read at.
+CONTRIBUTORS = ("Simon Buttadauro (relative23)",)
+BACKEND_CONTRIBUTORS = ("Michael Forney", "meg33", "David Honour",
+                        "Simon Buttadauro (relative23)")
 #: What the licence allows and what it does not promise.
 TERMS = (
     ("This program is free software: you can redistribute it and/or modify it under the "
@@ -26,7 +34,8 @@ TERMS = (
 )
 #: The parts under other licences, each with its licence.
 PARTS = (
-    ("oscmix (the backend)", "ISC license, Copyright (C) 2023-2024 Michael Forney"),
+    ("oscmix (the backend)", "ISC license, Copyright (C) 2023-2024 Michael Forney; "
+     "contributors: %s" % ", ".join(BACKEND_CONTRIBUTORS)),
     ("Slint (the toolkit)",
      "GNU General Public License, version 3, Copyright (C) SixtyFPS GmbH"),
     ("Archivo (the font)",
@@ -55,6 +64,17 @@ def licences(package: Path) -> str:
     return str(folder) if (folder / "LICENSE").is_file() else ""
 
 
+def toolkit(version: str) -> str:
+    """The toolkit as the window names it. Slint gives the Python package
+    of a release a beta's mark while it calls its Python API a beta: the
+    package of Slint 1.19.1 is 1.19.1b1, built from the release's commit.
+    The release comes first, the package's own version after it."""
+    release = re.fullmatch(r"(\d+\.\d+\.\d+)b\d+", version)
+    if release is None:
+        return "Slint %s" % version
+    return "Slint %s (Python package %s)" % (release[1], version)
+
+
 def lines(paragraphs: tuple[str, ...], gap: bool = True) -> list[str]:
     """Paragraphs as the window's lines, with an empty line between two
     where they are to stand apart."""
@@ -72,7 +92,8 @@ def about_window(version: str, package: Path) -> dict[str, object]:
     where = ("The license texts and the notices of every part are in %s." % folder
              if folder else "A package of the app carries the license texts and notices.")
     return {
-        "app": ["Version %s" % version, "Toolkit: Slint %s" % toolkit_version(), COPYRIGHT],
+        "app": ["Version %s" % version, "Toolkit: %s" % toolkit(toolkit_version()), COPYRIGHT,
+                "Contributors: %s" % ", ".join(CONTRIBUTORS)],
         "terms": lines(TERMS),
         "parts": lines(tuple("%s: %s." % part for part in PARTS), gap=False),
         "where": lines((where, "The licenses are also at %s." % WEB)),

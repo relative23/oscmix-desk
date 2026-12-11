@@ -2,8 +2,8 @@
 
 It loads the window from the ``.slint`` files, fills it from the board,
 passes every request of a control on to the board and draws the answer.
-Nothing is decided here; Slint's Python API is a beta, and an update of
-it should touch this file and no other.
+Nothing is decided here; Slint calls its Python API a beta, and an update
+of it should touch this file and no other.
 """
 
 import datetime
