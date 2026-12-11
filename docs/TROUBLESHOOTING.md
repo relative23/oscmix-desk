@@ -377,7 +377,8 @@ oscmix-desk-app --version    # two lines: the app's version, its toolkit's
   replaced or a replacement stopped halfway (finish or repair the package).
 - A window that opens and says `Fireface UCX II not found` or `found, but
   oscmix.service is not running` in its status bar is working: see sections 1
-  and 2. The app starts no service.
+  and 2. The app starts no service by itself; where `oscmix.service` is enabled
+  and stopped, its key "Start service" in the status bar starts it.
 
 The upstream GTK mixer `oscmix-gtk` and its launcher `oscmix-launch` are no
 longer installed ([upgrading](UPGRADING.md#the-gtk-mixer-and-its-launcher-are-gone-everywhere)).
