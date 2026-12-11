@@ -1,8 +1,9 @@
 """Actual systemd sleep/resume regression in the isolated Silverblue QA VM.
 
-Run as root on oscmix-silverblue-qa, with the matching core/GTK development
-RPMs already booted and their manifests in --packages. --output must be a new
-directory directly under /var/lib. This replaces only the test user's session
+Run as root on oscmix-silverblue-qa, with the matching development RPMs of the
+service and the desktop app already booted and their manifests in --packages.
+--output must be a new directory directly under /var/lib. This replaces only the
+test user's session
 ExecStart with a signal receiver; it does not qualify mixer or hardware I/O.
 It is an explicit VM test, never part of pytest or a host installation.
 """
@@ -102,13 +103,13 @@ def main():
             for p in (home / '.config/oscmix').rglob('*') if p.is_file()}
 
     assert run(['getenforce']).stdout.strip() == 'Enforcing'
-    for name in ('package-update', 'gtk-package-update'):
+    for name in ('package-update', 'app-package-update'):
         assert not Path('/var/lib/oscmix-desk', name).exists()
     assert not (home / '.config/oscmix/service-allowed').exists()
     before = state()
     records = [json.loads(p.read_text()) for p in sorted(args.packages.glob('*.rpm.json'))]
     assert len(records) == 2
-    assert {r['component'] for r in records} == {'core', 'gtk'}
+    assert {r['component'] for r in records} == {'core', 'app'}
     assert len({r['source_commit'] for r in records}) == 1
     assert len({r['package_version'] for r in records}) == 1
     for record in records:

@@ -57,6 +57,11 @@ the desktop app `oscmix-desk-app`.
   argument `withGtk` are gone; a configuration that still sets one no longer
   evaluates. Remove the line in a fenced switch
   ([Nix guide](../packaging/nix/README.md)).
+- **Fedora Silverblue.** Replace the layered pair in one transaction and name
+  the companion among what goes
+  ([Silverblue guide](SILVERBLUE.md#upgrade-interruption-and-rollback)). The
+  procedure was run with the companion; with the app's package it has not been
+  run on Silverblue yet.
 - **Starting the service.** The launcher started an enabled default service
   when no backend ran. The desktop app starts none: it says in its status bar
   that `oscmix.service` is not running. Enable automatic operation, or start

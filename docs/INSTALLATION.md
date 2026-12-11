@@ -222,8 +222,9 @@ Follow that guide for generation switches, reboot, rollback and removal.
 ## Fedora Silverblue
 
 Use the [host RPM-layering procedure](SILVERBLUE.md) with the matching Fedora
-RPMs. It was tried with the releases up to 0.10.2 and their GTK companion; the
-desktop app's package has not been tried on Silverblue yet. It keeps the common systemd user unit, explicit setup opt-in and
+RPMs. It was run with the releases up to 0.10.2 and their GTK companion; the
+desktop app's package, which stands in the companion's place, has not been run
+on Silverblue yet. It keeps the common systemd user unit, explicit setup opt-in and
 user-owned configuration. The live host's maintenance fence must be managed
 explicitly across deployment, reboot and rollback; RPM hooks in the deployment
 sandbox cannot own it. The guide includes audio-group provisioning and removal.

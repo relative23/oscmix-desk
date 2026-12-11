@@ -339,13 +339,20 @@
   needs neither GTK's development files nor `glib-compile-schemas`; an upgrade of a
   source installation removes the mixer, the launcher, the menu entry with its icon and
   the settings schema that an earlier release installed, and a source installation
-  holds no mixer window. The service's package no longer holds `/usr/bin/oscmix-launch`.
+  holds no mixer window. Where the installer or `uninstall.sh` removes that mixer, the
+  compiled schemas, the menu's database and the icon cache are made anew, and what
+  their tools say is not passed on. The service's package no longer holds
+  `/usr/bin/oscmix-launch`.
   The Nix package holds the service, the backend and the bridge; its argument and the
   module's option `withGtk` are gone. Unlike the launcher, the app starts no service:
   it says in its status bar that `oscmix.service` is not running. Nothing waits for the
   companion's marker any more, neither the host service of a source installation nor
   the NixOS unit
   ([upgrading](docs/UPGRADING.md#the-gtk-mixer-and-its-launcher-are-gone-everywhere)).
+- The [Silverblue guide](docs/SILVERBLUE.md) and its two lifecycle scripts name the
+  desktop app's package where the GTK companion stood, and say how a layered pair of a
+  release up to 0.10.2 is replaced. The procedure was run with the companion; with the
+  app's package it has not been run on Silverblue yet.
 - `oscmix-session --status --json` reports schema 3. `desktop` describes the desktop
   app as its command tells it (`command`, `version`, `toolkit`, `problem`: not
   installed, another version than this service, toolkit not found) where schema 2
@@ -424,7 +431,8 @@
   go back to the older pair and remove both.
 - The package qualification asks the installed command line about the installed app, in
   a container of each of the seven targets: `oscmix-session --status --json` names
-  `/usr/bin/oscmix-desk-app` with the package's version and the pinned toolkit's, says
+  the installed command (`/usr/bin/oscmix-desk-app`; root on Fedora and Arch finds the
+  same file as `/usr/sbin/…`) with the package's version and the pinned toolkit's, says
   that the app is not installed where it is not, and reports the app's marker while its
   package stands unpacked beside a service of another version (DEB). CI no longer
   builds the GTK mixer and no longer runs a check of it (`tests/gtk_control.py` is

@@ -407,7 +407,9 @@ if [ "$HAD_MIXER" = 1 ]; then
     fi
     if command -v gtk-update-icon-cache >/dev/null 2>&1 \
         && [ -d "$DATA_DIR/icons/hicolor" ]; then
-        gtk-update-icon-cache -q -t "$DATA_DIR/icons/hicolor" >/dev/null 2>&1 || true
+        # Forced: left to itself the tool does not always make a cache anew
+        # after a file further down was removed (seen with GTK 3.24.49).
+        gtk-update-icon-cache -q -t -f "$DATA_DIR/icons/hicolor" >/dev/null 2>&1 || true
     fi
 fi
 

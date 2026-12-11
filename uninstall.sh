@@ -175,12 +175,36 @@ INSTALLED=("$UNIT_DIR/oscmix.service"
            "$DATA_DIR/icons/hicolor/scalable/apps/oscmix.svg"
            "$DATA_DIR/oscmix-desk/backend-source.json"
            "$DATA_DIR/glib-2.0/schemas/oscmix.gschema.xml")
+# A release up to 0.10.2 installed the upstream GTK mixer with a menu entry,
+# an icon and a settings schema, and made the caches of the three folders.
+HAD_MIXER=0
+for former in "$DATA_DIR/applications/oscmix-gtk.desktop" \
+              "$DATA_DIR/icons/hicolor/scalable/apps/oscmix.svg" \
+              "$DATA_DIR/glib-2.0/schemas/oscmix.gschema.xml"; do
+    if [ -e "$former" ] || [ -L "$former" ]; then
+        HAD_MIXER=1
+    fi
+done
 for installed in "${INSTALLED[@]}"; do
     # With the installer's backups of it, which nothing else removes.
     rm -f "$installed" "$installed".bak.*
 done
-if [ -d "$DATA_DIR/glib-2.0/schemas" ]; then
-    glib-compile-schemas "$DATA_DIR/glib-2.0/schemas" 2>/dev/null || true
+if [ "$HAD_MIXER" = 1 ]; then
+    # The caches follow what was removed, as after the installer's upgrade.
+    # What these tools say of an emptied folder is not passed on.
+    if command -v glib-compile-schemas >/dev/null 2>&1 \
+        && [ -d "$DATA_DIR/glib-2.0/schemas" ]; then
+        glib-compile-schemas "$DATA_DIR/glib-2.0/schemas" >/dev/null 2>&1 || true
+    fi
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$DATA_DIR/applications" >/dev/null 2>&1 || true
+    fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1 \
+        && [ -d "$DATA_DIR/icons/hicolor" ]; then
+        # Forced: left to itself the tool does not always make a cache anew
+        # after a file further down was removed (seen with GTK 3.24.49).
+        gtk-update-icon-cache -q -t -f "$DATA_DIR/icons/hicolor" >/dev/null 2>&1 || true
+    fi
 fi
 systemctl --user daemon-reload 2>/dev/null || true   # no user bus over ssh without linger
 

@@ -1,5 +1,6 @@
 """An upgrade of a source installation removes the GTK mixer an earlier release put there."""
 
+import pytest
 from test_install_sh import make_fake_home, run
 
 
@@ -52,7 +53,7 @@ def test_an_upgrade_removes_the_gtk_mixer_of_an_earlier_release(tmp_path):
     assert result.stdout.count(said) == 1
     calls = [line for line in log.read_text().splitlines() if line.startswith(TOOLS)]
     assert sorted(calls) == ["glib-compile-schemas %s" % (data / "glib-2.0/schemas"),
-                             "gtk-update-icon-cache -q -t %s" % (data / "icons/hicolor"),
+                             "gtk-update-icon-cache -q -t -f %s" % (data / "icons/hicolor"),
                              "update-desktop-database %s" % (data / "applications")]
     # What the three say is theirs: the installer's own lines stay clean.
     assert "nothing found" not in result.stdout + result.stderr
@@ -67,3 +68,63 @@ def test_an_installation_without_a_former_mixer_says_and_refreshes_nothing(tmp_p
     assert "GTK mixer" not in result.stdout
     calls = log.read_text()
     assert not [tool for tool in TOOLS if tool in calls]
+
+
+def test_the_uninstaller_removes_the_former_mixer_and_makes_its_caches_anew(tmp_path):
+    home, env, log = make_fake_home(tmp_path)
+    logged_tools(tmp_path, log)
+    assert run("install.sh", ["--no-build", "--no-udev"], env).returncode == 0
+    # A release up to 0.10.2 was installed over it by hand, as a copy from
+    # another machine would be: the new installer never saw its mixer.
+    former = former_mixer(home)
+    data = home / ".local" / "share"
+    kept = [data / "applications/other.desktop", data / "icons/hicolor/scalable/apps/other.svg"]
+    for path in kept:
+        path.write_text("not the uninstaller's to remove\n")
+    log.write_text("")
+    result = run("uninstall.sh", [], env)
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert not [path for path in former if path.exists()]
+    assert all(path.read_text() == "not the uninstaller's to remove\n" for path in kept)
+    calls = [line for line in log.read_text().splitlines() if line.startswith(TOOLS)]
+    assert sorted(calls) == ["glib-compile-schemas %s" % (data / "glib-2.0/schemas"),
+                             "gtk-update-icon-cache -q -t -f %s" % (data / "icons/hicolor"),
+                             "update-desktop-database %s" % (data / "applications")]
+    assert "nothing found" not in result.stdout + result.stderr
+    assert ": warning" not in result.stdout + result.stderr
+
+
+def test_the_uninstaller_leaves_the_caches_alone_where_no_mixer_was(tmp_path):
+    home, env, log = make_fake_home(tmp_path)
+    logged_tools(tmp_path, log)
+    assert run("install.sh", ["--no-build", "--no-udev"], env).returncode == 0
+    # Folders of the user's own, with nothing of the mixer in them.
+    for folder in ("glib-2.0/schemas", "applications", "icons/hicolor"):
+        (home / ".local" / "share" / folder).mkdir(parents=True, exist_ok=True)
+    log.write_text("")
+    result = run("uninstall.sh", [], env)
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert not [tool for tool in TOOLS if tool in log.read_text()]
+    assert "nothing found" not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("left", ["applications/oscmix-gtk.desktop",
+                                  "icons/hicolor/scalable/apps/oscmix.svg",
+                                  "glib-2.0/schemas/oscmix.gschema.xml"])
+def test_one_file_of_the_former_mixer_is_enough_for_the_uninstaller(tmp_path, left):
+    """An installation someone tidied by hand: one of the three files whose
+    folders have a cache is all that is left of the mixer."""
+    home, env, log = make_fake_home(tmp_path)
+    logged_tools(tmp_path, log)
+    assert run("install.sh", ["--no-build", "--no-udev"], env).returncode == 0
+    data = home / ".local" / "share"
+    for folder in ("glib-2.0/schemas", "applications", "icons/hicolor"):
+        (data / folder).mkdir(parents=True, exist_ok=True)
+    (data / left).parent.mkdir(parents=True, exist_ok=True)
+    (data / left).write_text("of an earlier release\n")
+    log.write_text("")
+    result = run("uninstall.sh", [], env)
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert not (data / left).exists()
+    calls = [line.split()[0] for line in log.read_text().splitlines() if line.startswith(TOOLS)]
+    assert sorted(calls) == sorted(TOOLS)
