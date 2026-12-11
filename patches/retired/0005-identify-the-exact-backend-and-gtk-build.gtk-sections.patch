@@ -1,0 +1,24 @@
+diff --git a/gtk/main.c b/gtk/main.c
+index cc7df14..e571462 100644
+--- a/gtk/main.c
++++ b/gtk/main.c
+@@ -6,6 +6,7 @@
+ #include "mixer.h"
+ #include "scaleentry.h"
+ #include "../osc.h"
++#include "../desk-build.h"
+ 
+ static const char *const input_names[] = {
+ 	"Mic/Line 1",
+@@ -628,10 +629,8 @@ main(int argc, char *argv[])
+ 	GtkApplication *app;
+ 	int ret;
+ 
+-	if (argc == 2 && g_str_equal(argv[1], "--control-version")) {
+-		g_print("ODK1\n");
++	if (desk_build_query(argc, argv))
+ 		return 0;
+-	}
+ 
+ 	app = gtk_application_new(NULL,
+ #if GLIB_CHECK_VERSION(2, 74, 0)

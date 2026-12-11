@@ -1,7 +1,8 @@
 """Measurements reach the shipped series only through their recorded source proofs.
 
-Three links: patch 0020 from the series of 0.10.1, patch 0021 from the series with 0020,
-patch 0022 from the series with 0021.
+The three links that add a patch: 0020 from the series of 0.10.1, 0021 from the series with
+0020, 0022 from the series with 0021. The fourth link, which takes the files under gtk/ out
+of the series, has its tests in test_series_carry_without_gtk.py.
 """
 
 import json
@@ -24,11 +25,17 @@ from series_carry import (
 from support import repo_file
 
 SHIPPED = shipped_manifest()
-#: The series of 0.10.1, with which every carried record was taken, and the ones with 0020
-#: and with 0021.
+#: The series of 0.10.1, with which every carried record was taken, and the ones with 0020,
+#: with 0021 and with 0022.
 EARLIEST = "48a73594cd4980e537e8d7f5a1d8bceeb612ae497122ede4b97a8d18e2094381"
 WITH_0020 = "ceaa59abf694ad498264e5ac941fde45153729d06ce15973d6faf2bc886d6e7e"
 WITH_0021 = "f5e95aada7dd7ba87c71f80660e01018c7ece23b9135b339f5b6c89f211b9216"
+WITH_0022 = "55b54cdf99ece9879014a08ab32a1ad0c2eb51ec20dd62af3b92485a2dda91c2"
+#: The manifest of the series with 0022, the last a patch was added to: what the fourth
+#: link carries from.
+AFTER_0022 = records()[3]["from_manifest"].encode()
+#: The measurement of the recorder's commands, taken with that series.
+DUREC = "tests/data/durec-commands-ucx2.json"
 CARRIED = ["tests/data/coefficient-half-ucx2.json", "tests/data/output-loopback-probes-ucx2.json",
            "tests/data/phase-probes-ucx2.json", "tests/data/playback-mute-wire-ucx2.json",
            "tests/data/refresh-echo-ucx2.json"]
@@ -51,16 +58,19 @@ def added_patch(link):
 
 def test_the_shipped_series_is_reached_from_the_carried_ones():
     steps = chain()
-    assert [sha(old) for _record, old in steps] == [EARLIEST, WITH_0020, WITH_0021]
-    assert [len(json.loads(old)["patches"]) for _record, old in steps] == [17, 18, 19]
-    assert [entry["file"][:4] for entry in json.loads(SHIPPED)["patches"][17:]] == [
+    assert [sha(old) for _record, old in steps] == [EARLIEST, WITH_0020, WITH_0021, WITH_0022]
+    assert [len(json.loads(old)["patches"]) for _record, old in steps] == [17, 18, 19, 20]
+    assert [entry["file"][:4] for entry in json.loads(AFTER_0022)["patches"][17:]] == [
+        "0020", "0021", "0022"]
+    assert [entry["file"][:4] for entry in json.loads(SHIPPED)["patches"][-3:]] == [
         "0020", "0021", "0022"]
     assert {json.loads(old)["upstream"] for _record, old in steps} \
         == {json.loads(SHIPPED)["upstream"]}
 
 
 def test_every_carried_record_was_taken_with_the_first_series_and_is_named_by_every_link():
-    assert [sorted(record["evidence"]) for record in records()] == [CARRIED, CARRIED, CARRIED]
+    assert [sorted(record["evidence"]) for record in records()] == [
+        CARRIED, CARRIED, CARRIED, sorted([*CARRIED, DUREC])]
     for name in CARRIED:
         parts = tuple(name.split("/"))
         data = json.loads(repo_file(*parts).read_text())
@@ -77,7 +87,8 @@ def test_each_patch_changes_only_what_its_link_allows():
                      "senddurec", "setrefresh"}}
     # Without the link's allowance its declarations are changes outside every function.
     assert "" in changed_functions(added_patch(1))["oscmix.c"]
-    assert [link.functions for link in LINKS] == [
+    assert [link.without for link in LINKS] == [None, None, None, "gtk/"]
+    assert [link.functions for link in LINKS[:3]] == [
         {"oscmix.c": {"resizedurecfiles", "newdurecfileslen", "newdurecindex"},
          "util.c": {"fatal"}},
         {"oscmix.c": {DECLARATIONS, "newdurecstatus", "newdurecfileslen", "newdurecnext",
@@ -145,9 +156,9 @@ def test_a_link_that_allows_less_than_its_patch_changes_does_not_hold(narrower, 
      "more than its link allows"),
 ], ids=["clock-elsewhere", "stop-word", "call", "table", "controls", "register", "function"])
 def test_the_third_link_holds_only_as_wide_as_it_is(narrower, message):
-    assert sha(held(LINKS[2], records()[2], SHIPPED)) == WITH_0021
+    assert sha(held(LINKS[2], records()[2], AFTER_0022)) == WITH_0021
     with pytest.raises(ValueError, match=message):
-        held(LINKS[2]._replace(**narrower), records()[2], SHIPPED)
+        held(LINKS[2]._replace(**narrower), records()[2], AFTER_0022)
 
 
 def test_a_record_of_the_shipped_series_needs_no_proof():
@@ -203,7 +214,7 @@ def test_only_the_recorded_evidence_is_carried():
         manifest_for(PHASE, "0" * 64)
 
 
-@pytest.mark.parametrize("link", [0, 1, 2])
+@pytest.mark.parametrize("link", [0, 1, 2, 3])
 def test_a_record_has_to_be_named_as_it_is_by_every_link_after_its_series(link):
     name = "/".join(PHASE)
     changed = records()
@@ -225,8 +236,12 @@ def test_a_record_of_a_series_between_needs_only_the_links_after_it():
     with pytest.raises(ValueError, match="does not cover"):
         manifest_for(PHASE, WITH_0020, carried)
     del carried[2]["evidence"]["/".join(PHASE)]
+    assert sha(manifest_for(PHASE, WITH_0022, carried)) == WITH_0022
     with pytest.raises(ValueError, match="does not cover"):
         manifest_for(PHASE, WITH_0021, carried)
+    del carried[3]["evidence"]["/".join(PHASE)]
+    with pytest.raises(ValueError, match="does not cover"):
+        manifest_for(PHASE, WITH_0022, carried)
 
 
 def patch(header, *lines):

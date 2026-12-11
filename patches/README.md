@@ -3,13 +3,18 @@
 `backend-series.json` is the reproducible backend of this release: full base
 commit, protocol and SHA-256 for each patch applied by
 `scripts/prepare-backend.py`. The installer and the package builds prepare and
-verify this exact series. Patch 0003 extends the existing backend, ALSA bridge
-and GTK mixer together; 0004-0019 refine it, 0020 keeps upstream's DURec
+verify this exact series. Patch 0003 extends the existing backend and the ALSA
+bridge; 0004-0019 refine it, 0020 keeps upstream's DURec
 file list handling from ending the backend, 0021 says the recorder's state
 again at a refresh, and 0022 sends the recorder's commands to the device. The
 series is carried locally; no
 upstream acceptance is claimed. Its software contract is
 [documented here](../docs/BACKEND-CONTROL.md).
+
+The series changes no file of upstream's GTK mixer (`gtk/`), which no
+installation builds any more. What it changed there up to release 0.10.2 is
+kept, unapplied, in [`retired/`](#retired-what-the-series-changed-in-upstreams-gtk-mixer);
+the numbers 0007 and 0015 are therefore missing from the series.
 
 Changes to [michaelforney/oscmix][oscmix] that this project would like to
 see, kept here so the reasoning survives whether or not they are
@@ -166,14 +171,16 @@ current register model does include supported Room EQ settings; see the
 
 [32]: https://github.com/michaelforney/oscmix/issues/32
 
-## 0003 -- coordinated backend and GTK
+## 0003 -- coordinated backend
 
 The base of the series. The backend serves the ODK1 control socket (`control.c`): roles, the
 operation lease, observation subscriptions by origin and refresh windows, as
 [the backend control protocol](../docs/BACKEND-CONTROL.md) specifies. The ALSA bridge gains
-`-x`, which holds the interface's sequencer port exclusively, and the GTK mixer connects through
-the same socket as a GTK-role client instead of its own UDP ports, so desk operations and mixer
-edits do not interleave.
+`-x`, which holds the interface's sequencer port exclusively. A mixer window connects through
+the same socket in the GTK role, so desk operations and mixer edits do not interleave. Up to
+release 0.10.2 the patch also made upstream's GTK mixer such a client instead of one with its
+own UDP ports; that part is [retired](#retired-what-the-series-changed-in-upstreams-gtk-mixer),
+and the patch was named `0003-coordinated-backend-and-gtk.patch` then.
 
 **Status:** this project's coordination layer; not offered upstream.
 
@@ -187,12 +194,15 @@ just set could stand in for one the device never reported.
 
 **Status:** carried with the coordinated series; not offered upstream.
 
-## 0005 -- identify the exact backend and GTK build
+## 0005 -- identify the exact backend build
 
-`oscmix`, `alsaseqio` and `oscmix-gtk` answer `--control-version` (`ODK1`) and `--desk-build-id`
-(the digest of this patch series) before they open MIDI, ALSA, a display or a session. The
+`oscmix` and `alsaseqio` answer `--control-version` (`ODK1`) and `--desk-build-id`
+(the digest of this patch series) before they open MIDI, ALSA or a session. The
 installer and the packages use it to refuse a mixed or unpatched build;
-it identifies a build, it is not a signature on the executable.
+it identifies a build, it is not a signature on the executable. Up to release 0.10.2
+the patch gave `oscmix-gtk` the same two answers
+([retired](#retired-what-the-series-changed-in-upstreams-gtk-mixer)); it was named
+`0005-identify-the-exact-backend-and-gtk-build.patch` then.
 
 **Status:** carried with the coordinated series; not offered upstream.
 
@@ -209,7 +219,11 @@ observations and leases. There is no new transport, retry queue or device
 command. The exact series identity changes; earlier hardware measurements do
 not qualify this build.
 
-## 0007 -- keep GTK connection notifications out of the observation stream
+## 0007 -- keep GTK connection notifications out of the observation stream (retired)
+
+No longer in the series: the patch changed `gtk/mixer.c` alone
+([retired](#retired-what-the-series-changed-in-upstreams-gtk-mixer)). What follows is what
+it did in the releases up to 0.10.2.
 
 The real GTK mixer could fall behind continuous device and meter reports and
 be disconnected as a slow consumer during refresh. Every observation notified
@@ -218,13 +232,12 @@ sensitivity and header. Patch 0007 confines those notifications to control
 replies and events. Value and meter bindings still receive every observation;
 malformed input and disconnects still invalidate the connection.
 
-A display-free test runs the actual GTK mixer object against the actual C
-backend with simulated MIDI. All 101 requested value updates arrive; the old
-code also emits 202 unnecessary global notifications. Real GTK replay of the
-captured continuous device traffic reproduces the slow-consumer failure and
-passes with this correction. Queue limits, refresh windows, protocol and device
-commands are unchanged. Fresh hardware and platform checks must identify this
-new series; earlier results remain development evidence for their own builds.
+A display-free test ran the actual GTK mixer object against the actual C
+backend with simulated MIDI (it went with the patch). All 101 requested value
+updates arrived; the old code also emitted 202 unnecessary global notifications.
+Real GTK replay of the captured continuous device traffic reproduced the
+slow-consumer failure and passed with this correction. Queue limits, refresh
+windows, protocol and device commands were unchanged.
 
 ## 0008 -- drain writable queues before declaring overflow
 
@@ -307,7 +320,7 @@ transition.
 sinks or system calls replaced. It checks actual mixer callbacks, both pan
 aliases and all feedback orders, complete playback columns, invalid mappings,
 partial submission and absolute write deadlines. The normal CI backend job
-runs these beside the process-level and GTK integration tests.
+runs these beside the process-level tests.
 
 ## 0014 -- observe canonical stereo silence from fresh dB floors
 
@@ -332,15 +345,20 @@ The canonical report keeps the DEVICE origin of the register path that produced
 it and proves no actual pan register value. The decoder may still attempt
 physical MIDI output, so no claim of zero physical writes is made.
 
-## 0015 -- bind GTK's High Damp control to the backend's node
+## 0015 -- bind GTK's High Damp control to the backend's node (retired)
+
+No longer in the series: the patch changed `gtk/main.c` alone
+([retired](#retired-what-the-series-changed-in-upstreams-gtk-mixer)). What follows is what
+it did in the releases up to 0.10.2.
 
 GTK bound its High Damp slider to `/reverb/damp`, a path the backend does not declare; the
 backend's node is `/reverb/highdamp` (register 0x300A, in Hz). The slider therefore neither showed
-nor set the value. The patch changes that one binding. The slider's range, 2000 to 20000 Hz,
-already matches what the device reports (18000 Hz in the write sweep). `tests/backend_writes.py`
-checks that every reverb path GTK binds is a node the backend declares.
+nor set the value. The patch changed that one binding. The slider's range, 2000 to 20000 Hz,
+already matched what the device reports (18000 Hz in the write sweep). A test in
+`tests/backend_writes.py` checked that every reverb path GTK bound was a node the backend
+declares; it went with the patch.
 
-**Status:** an upstream GTK fix; not offered upstream yet.
+**Status:** an upstream GTK fix; not offered upstream yet. Its text is kept in `retired/`.
 
 ## 0016 -- let the lease owner's WRITE renew the idle time
 
@@ -458,10 +476,11 @@ says `/durec/commands 1` first where the device has a register for the commands 
 delete. A refresh writes to the device the one word it wrote before.
 `tests/backend_mixer/durec_commands.c` holds the words of every command.
 
-The GTK mixer binds four buttons to these addresses, which did nothing before. With the
-patch they act as upstream wrote them: Stop, Play and Record at once, and Delete sends the
-place of the file chosen in its list without asking first (read in `gtk/main.c`, not
-tried; the backend refuses a place outside the reported list, as when no file is chosen).
+Upstream's GTK mixer binds four buttons to these addresses, which did nothing before.
+With the patch they would act as upstream wrote them: Stop, Play and Record at once, and
+Delete sends the place of the file chosen in its list without asking first (read in
+`gtk/main.c`, not tried; the backend refuses a place outside the reported list, as when no
+file is chosen). No installation builds that mixer any more.
 
 Measured on a UCX II (DSP version 36) with this series on 2026-12-07, the desktop app's
 keys pressed before a FAT32 medium with two inputs marked for recording
@@ -473,3 +492,31 @@ measured: whether the clock words set the device's clock right (the takes were d
 before their time stamps were read), pause, and whether anything was heard.
 
 **Status:** an upstream change; not offered yet.
+
+## Retired: what the series changed in upstream's GTK mixer
+
+Up to release 0.10.2 this project shipped upstream's GTK mixer, and the series patched it.
+The mixer window is the project's own desktop app now, no installation builds the GTK
+mixer, and since 2026-12-11 the series changes no file under `gtk/`. A prepared tree holds
+that folder as upstream has it; unpatched, the mixer in it does not speak the coordinated
+backend's control socket, and every build of this project says `GTK=n`.
+
+The folder `retired/` keeps what was taken out, under the same licence as the patches
+here. None of it is applied:
+
+| File in `retired/` | What it is |
+|---|---|
+| `0003-coordinated-backend-and-gtk.gtk-sections.patch` | the parts of patch 0003 for `gtk/Makefile`, `gtk/main.c`, `gtk/mixer.c`, `gtk/mixer.h` and `gtk/oscmix.ui`: the mixer as a client of the control socket |
+| `0005-identify-the-exact-backend-and-gtk-build.gtk-sections.patch` | the part of patch 0005 for `gtk/main.c`: the mixer's `--control-version` and `--desk-build-id` |
+| `0007-notify-gtk-connection-changes-only.patch` | patch 0007 whole |
+| `0015-bind-gtk-high-damp-to-the-backend-node.patch` | patch 0015 whole |
+
+They are kept for two reasons. The measurements taken with the series before stay tied to
+it: put together with these files, the patches of today's series are the patches of that
+series, each by its hash, and `tests/series_carry.py` holds the series to that. And 0007
+and 0015 mend upstream's mixer by themselves and can still be offered there.
+
+The backend and the bridge are built from files outside `gtk/`, and both series prepare
+every one of them the same but for the header that holds the series' id. Built from the two
+series on 2026-12-11, `oscmix` and `alsaseqio` were the same bytes once the id was
+exchanged (linked without the build-id note; with it, the note's 20 bytes follow the id).

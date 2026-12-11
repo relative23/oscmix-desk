@@ -3,12 +3,11 @@
 Run beside backend_control.py with OSCMIX_CONTROL_BINARY set:
   OSCMIX_CONTROL_BINARY=/absolute/path/oscmix python -m pytest tests/backend_writes.py
 Patch 0016 lets the lease owner's WRITE renew the idle time as a KEEPALIVE does; the upstream
-pin 89ed835 sends the output's own index in the loopback word; patch 0015 binds GTK's High
-Damp control to the node the backend declares. None of these tests opens a hardware device.
+pin 89ed835 sends the output's own index in the loopback word. None of these tests opens a
+hardware device.
 """
 
 import os
-import re
 import time
 from pathlib import Path
 
@@ -98,13 +97,3 @@ def test_the_loopback_word_names_the_output(midi, desk, output):
         assert desk.request(WRITE, payload=encode_osc(path, "i", on))[2] == OK
     wait_for(lambda: len(loopback_words(midi)) == 2)
     assert loopback_words(midi) == [1 << 7 | output - 1, output - 1]
-
-
-def test_gtk_binds_only_reverb_nodes_the_backend_declares(binary):
-    gtk = (binary.parent / "gtk/main.c").read_text()
-    backend = (binary.parent / "oscmix.c").read_text()
-    bound = re.findall(r'mixer_bind\(self->osc, "/reverb/(\w+)"', gtk)
-    assert "highdamp" in bound
-    assert "damp" not in bound
-    missing = [name for name in bound if '{"%s",' % name not in backend]
-    assert missing == []

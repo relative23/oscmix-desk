@@ -57,6 +57,11 @@ the desktop app `oscmix-desk-app`.
   argument `withGtk` are gone; a configuration that still sets one no longer
   evaluates. Remove the line in a fenced switch
   ([Nix guide](../packaging/nix/README.md)).
+- **Backend.** The patch series no longer changes upstream's GTK mixer, so its
+  id is new while the backend and the bridge are the programs they were. The
+  packages bring the new build; `install.sh` builds it at the upgrade, as at
+  every change of the series
+  ([patches](../patches/README.md#retired-what-the-series-changed-in-upstreams-gtk-mixer)).
 - **Fedora Silverblue.** Replace the layered pair in one transaction and name
   the companion among what goes
   ([Silverblue guide](SILVERBLUE.md#upgrade-interruption-and-rollback)). The

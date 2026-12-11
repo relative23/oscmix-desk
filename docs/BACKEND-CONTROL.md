@@ -2,10 +2,10 @@
 
 The local protocol between the patched oscmix backend, the desk and a mixer
 window: the desktop app (`oscmix_desk/guiclient.py`), in the role the protocol
-names GTK after the upstream mixer it was made for and which no installation
-brings any more. It uses one Linux
-`AF_UNIX/SOCK_SEQPACKET` connection; each packet contains one frame. It is
-not an additional hardware protocol.
+names GTK after the upstream mixer it was made for, which no installation
+brings any more and the patch series no longer teaches the protocol. It uses
+one Linux `AF_UNIX/SOCK_SEQPACKET` connection; each packet contains one frame.
+It is not an additional hardware protocol.
 
 All integers are unsigned big-endian. The 24-byte header is:
 

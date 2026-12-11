@@ -251,3 +251,26 @@ def test_every_test_and_script_a_run_names_is_in_the_tree():
     assert "tests/backend_app.py" in named
     assert "tests/test_install_former_mixer.py" in named
     assert not sorted(name for name in named if not repo_file(*name.split("/")).is_file())
+
+
+def test_the_backend_job_s_tests_ask_for_no_library_the_job_does_not_install():
+    # A test that asks pkg-config for a library passes on a developer's machine and
+    # fails on the runner: one built a probe against gtk+-3.0 after libgtk-3-dev
+    # had gone from the job's packages (2026-12-11).
+    workflow = repo_file(".github", "workflows", "ci.yml").read_text()
+    job = workflow[workflow.index("name: Build Upstream oscmix"):
+                   workflow.index("Parse generated named sinks")]
+    packages = re.search(r"apt-get install -y --no-install-recommends \\\n(.*)\n", job).group(1)
+    assert packages.split() == ["build-essential", "pkg-config", "libasound2-dev", "pipewire-bin",
+                                "libfontconfig1"]
+    tests = re.findall(r"tests/\w+\.py", job[job.index("python -m pytest -q"):])
+    assert tests == ["tests/backend_control.py", "tests/backend_mixer.py",
+                     "tests/backend_writes.py", "tests/backend_gui.py", "tests/backend_app.py",
+                     "tests/test_backend_series.py"]
+    sources = [repo_file(*name.split("/")) for name in tests]
+    sources += sorted(repo_file("tests", "backend_mixer").glob("*.c"))
+    sources += sorted(repo_file("tests").glob("*.c"))
+    assert len(sources) > 12
+    assert [path.name for path in sources if "pkg-config" in path.read_text()] == []
+    assert [path.name for path in sources if "gtk" in path.read_text().lower()] == []
+

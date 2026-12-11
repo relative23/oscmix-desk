@@ -2,11 +2,12 @@
 
 What the desk configures and verifies, compared with the pinned upstream
 backend `89ed835ecf8118a21d1d451be7d71944fa5ec384` plus the
-[backend/GTK patch series](../patches/backend-series.json). Listed GTK controls
+[backend patch series](../patches/backend-series.json). Listed GTK controls
 describe source bindings, not a claim that every control was hardware-tested.
-The upstream GTK mixer is no longer built or installed by oscmix-desk; its
-column says what the pinned source holds. The mixer window is the desktop app
-([README](../README.md#desktop-app-in-development)).
+The upstream GTK mixer is no longer built, installed or patched by oscmix-desk;
+its column says what the pinned source holds, and as upstream has it that
+mixer speaks UDP only and cannot reach the coordinated backend. The mixer
+window is the desktop app ([README](../README.md#desktop-app-in-development)).
 
 ## Mixer state
 
@@ -28,10 +29,10 @@ column says what the pinned source holds. The mixer window is the desktop app
 | Output balance | `pan =` in output sections accepts integers from -100 to 100. DEVICE feedback is verifiable; REMEMBER is the default, with `[pin] output.pan = pin` available. Direct warm linked measurements cover all 20 outputs; -100/+100 were measured via output 1. Linked partners follow the change. | The backend and GTK have output-pan controls, separate from route pan and a complete matrix editor. |
 | M/S processing | `msproc = true` or `false` in input sections; verifiable DEVICE feedback, REMEMBER by default, `[pin] input.msproc = pin` for later repair. Direct warm linked measurements cover all 20 inputs, with independent unlinked tests on 13/14. Register flags were measured; acoustic decoding and cold-start completeness were not qualified. | The backend has `/input/N/msproc`; GTK binds M/S processing. |
 | Playback mute | `mute =` in playback sections re-establishes the write-only state; REMEMBER is the default. Both members of a pair must be declared and agree. OFF requires the complete declared pair-to-20-output matrix, including silence; unknown cached columns cannot authorize unmute. Apply writes temporary ON before that matrix and final OFF after it. | `/playback/N/mute` has no DEVICE reporter. The prepared backend writes the complete column(s), including zero cells and repeated ON/OFF, in one bounded MIDI frame; this does not establish an atomic audio transition. Recorded with the shipped series on 2026-11-07 (usbmon): for each of the ten pairs, ON wrote zero to its 40 cells and OFF wrote back what each cell last carried; a tone through loopback was gone while muted and came back at the same level. |
-| Reverb and echo | Global sections expose their declared parameters, with parameter-specific numeric validation and comparisons. | Backend and GTK provide controls. GTK's High Damp slider binds the backend's `/reverb/highdamp` since patch 0015 (upstream GTK binds `/reverb/damp`, which the backend does not declare). GTK width bindings use integers while the backend uses fixed-point floats. Full GTK equivalence is not claimed. |
+| Reverb and echo | Global sections expose their declared parameters, with parameter-specific numeric validation and comparisons. | The backend provides the nodes. Upstream's GTK mixer, which no installation builds any more, binds its High Damp slider to `/reverb/damp`, which the backend does not declare (the node is `/reverb/highdamp`; the fix the series carried up to 0.10.2 is kept in `patches/retired/`), and its width bindings use integers while the backend uses fixed-point floats. |
 | Control room | Main output, mono, mute-enable, dim and recall settings are supported, with the register table's PIN/REMEMBER policies. | Backend handlers and GTK controls exist. |
 | Clock and hardware settings | Supported clock-source/word-clock and hardware options can be declared. Sample rate, DSP version/load and CC status are observations, not configurable rate-selection commands. | GTK displays the reported sample rate and binds clock/hardware controls. Opening an ALSA stream is a separate operation; the backend's sample-rate node has no setter. |
-| DURec | No transport, file deletion or recorder-management CLI/config interface. | The backend reports the recorder and takes the choice of a file. Since patch 0022 its play, stop, record and delete commands reach the interface, a record after the two words that set the interface's clock (measured on a UCX II on 2026-12-07 through the desktop app's keys: [record](../tests/data/durec-commands-ucx2.json)). GTK binds its transport and file buttons to these commands, which wrote nothing before: with this backend they act, and GTK's Delete deletes the chosen file without asking (read in GTK's source, not tried). The desktop app asks before it ends a recording and before a delete. The channels to record are marked by `/input/<n>/record` and `/output/<n>/record`: the desktop app's record view sets them with a `REC` key on every input and output, and a desk declares none. |
+| DURec | No transport, file deletion or recorder-management CLI/config interface. | The backend reports the recorder and takes the choice of a file. Since patch 0022 its play, stop, record and delete commands reach the interface, a record after the two words that set the interface's clock (measured on a UCX II on 2026-12-07 through the desktop app's keys: [record](../tests/data/durec-commands-ucx2.json)). Upstream's GTK mixer binds its transport and file buttons to these commands, which wrote nothing before: before a backend of this series started by hand in the uncoordinated UDP mode they act, and its Delete deletes the chosen file without asking (read in GTK's source, not tried). The desktop app asks before it ends a recording and before a delete. The channels to record are marked by `/input/<n>/record` and `/output/<n>/record`: the desktop app's record view sets them with a `REC` key on every input and output, and a desk declares none. |
 | Internal loopback | `loopback = on` or `off` in output sections: capture channel N then carries output N instead of input N, after Room EQ and before the output's volume fader (measured: the five declared routes read the same level through loopback with output volumes of 0, -6 and -18 dB). The device never reports it, so the read-back names it unverifiable and never confirmed; REMEMBER is the default, with `[pin] output.loopback = pin` available. Exports and captures cannot include it. | The backend's setter sends the output's own index since the `89ed835` pin. Measured on a UCX II on all 20 outputs: with the flag on, the output's capture channel carried the signal on that output (correlation 0.998 or more), with it off it did not; every register was given back. Each declared playback route was also verified through loopback for the 0.9.0 release (left and right tone apart). GTK has no loopback control. |
 | Names | Their write-only paths have no config domain. | The backend declares setters. |
 
@@ -59,9 +60,9 @@ are separate sources of capability information.
 | Playback mode | UCX II playback writes validate the exact active ALSA/USB mode before each write phase. Known incompatible modes are refused; idle playback is explicitly reported as unvalidated. |
 | Mixer window | The desktop app (`oscmix-desk-app`), in its own package beside the service's. The releases up to 0.10.2 brought the coordinated upstream GTK mixer instead (built by the source installation, packaged as `oscmix-desk-gtk`), which no installation brings any more. The app finds the backend by exact device and backend identity. Desk and app share observations; an edit made in the app during a whole desk operation is refused by the backend, waits in the app and goes out afterwards, and nothing is replayed after a disconnect. |
 
-The coordinated GTK uses the backend lease, while desk also holds its file
-lock for configuration and marker decisions. The old standalone UDP mode is
-uncoordinated and rejected by desk. Physical controls and direct raw-device
+The desktop app, in the role the protocol names GTK, is held to the backend
+lease, while desk also holds its file lock for configuration and marker
+decisions. The old standalone UDP mode is uncoordinated and rejected by desk. Physical controls and direct raw-device
 access remain outside the lease. Manual changes can be retained as REMEMBER
 state or replaced by PIN on an applicable desk operation; they never rewrite
 `routing.conf` automatically.

@@ -353,6 +353,14 @@
   desktop app's package where the GTK companion stood, and say how a layered pair of a
   release up to 0.10.2 is replaced. The procedure was run with the companion; with the
   app's package it has not been run on Silverblue yet.
+- The backend's patch series changes no file of upstream's GTK mixer any more. Patches
+  0007 and 0015, which changed nothing but files under `gtk/`, are out of the series;
+  0003 and 0005 lost their parts for those files and the words "and gtk" of their names.
+  What was taken out is kept, unapplied, in `patches/retired/`
+  ([patches](patches/README.md#retired-what-the-series-changed-in-upstreams-gtk-mixer)).
+  The backend and the bridge are the programs they were, but for the series' id, which
+  is new: an upgrade of a source installation builds them anew, as at every change of
+  the series.
 - `oscmix-session --status --json` reports schema 3. `desktop` describes the desktop
   app as its command tells it (`command`, `version`, `toolkit`, `problem`: not
   installed, another version than this service, toolkit not found) where schema 2
@@ -443,6 +451,22 @@
   mixer, its command line reports schema 3, and the module's unit evaluates without the
   companion's marker among its conditions. The NixOS lifecycle in a virtual machine was
   not run again.
+- The measurements taken with the series before are carried to the series without its
+  GTK parts by a fourth link in `tests/series_carry.py`: put together with what
+  `patches/retired/` keeps, each patch is the patch of the series before by its hash,
+  and nothing but files under `gtk/` left the series. Both series were prepared from the
+  pinned upstream commit and built (2026-12-11): every file outside `gtk/` is prepared
+  the same but for the header that holds the id, and `oscmix` and `alsaseqio` are the
+  same bytes once the id is exchanged (linked without the build-id note). The two checks
+  of the patched GTK mixer in the backend's qualification (`tests/gtk_notifications.c`
+  and the reverb bindings in `tests/backend_writes.py`) went with their patches, and
+  CI's backend job needs no GTK development files.
+- CI's backend job installs `libfontconfig1`, which the desktop app's toolkit loads
+  before it draws anything: without it the app's tests before the built backend could
+  not start their window on a system that holds only the job's packages. A test holds
+  the job's package list, and the tests the job runs and the C probes beside them to
+  asking `pkg-config` for nothing. The job's commands were run in bare Ubuntu 24.04 and
+  26.04 containers with those packages alone (2026-12-11): 99 tests pass in each.
 
 ## 0.10.2 -- 2026-11-16
 

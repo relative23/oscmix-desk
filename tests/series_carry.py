@@ -1,7 +1,8 @@
 """Measurements taken with one backend series, carried to a later one by source proofs (ADR 0008).
 
 A measurement names the series of the backend it ran with. Three times the user chose to carry
-the measurements over a patch instead of recording them again, and each choice is a link here:
+the measurements over a patch instead of recording them again, a fourth carry came with the GTK
+mixer's removal, and each is a link here:
 
 - 2026-11-15, patch 0020 (0.10.2), from the series of 0.10.1 (48a73594). It changes only the DURec
   file list handlers and fatal(), and on every run in which the backend of 0.10.1 did not exit it
@@ -21,12 +22,19 @@ the measurements over a patch instead of recording them again, and each choice i
   refresh says one message more and writes the one word it wrote before
   (tests/backend_mixer/durec_commands.c). What the commands do on the device has a
   measurement of its own (tests/data/durec-commands-ucx2.json).
+- 2026-12-11, from the series with 0022 (55b54cdf): the series loses what its patches changed
+  under gtk/, the upstream GTK mixer's sources, which no installation builds any more. Two
+  patches go whole, two lose their files under gtk/, and no other line of the series changes:
+  every file the backend and the bridge are built from is prepared as it was.
 
 This module holds each choice to what it rests on, offline: a link's manifest is the one its
 record names, the next manifest adds only the recorded patches to it, each of them changes
 nothing but what its link allows, and each carried record is the one recorded, in every link
-between its series and the shipped one. Any further change to the series breaks the chain, and
-the evidence has to be taken again or carried by a link of its own.
+between its series and the shipped one. The fourth link holds its manifest to the next in
+another way: put together again with what patches/retired/ keeps of them, the patches of the
+next manifest are the ones its own names, by their hashes, and all that was taken out lies
+under gtk/. Any further change to the series breaks the chain, and the evidence has to be
+taken again or carried by a link of its own.
 """
 
 import hashlib
@@ -45,6 +53,8 @@ CALL = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
 #: Where the code of a line stops: at a comment, or for the length of a string or a character.
 NOT_CODE = re.compile(r"""/\*|//|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])+'""")
 KEYWORDS = {"if", "for", "while", "switch", "return", "sizeof"}
+#: A hunk's header, with the number of lines it has of the old file.
+HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+\d+(?:,\d+)? @@")
 
 
 class Link(NamedTuple):
@@ -60,6 +70,8 @@ class Link(NamedTuple):
     #: The calls among them that write to the device, each with the functions whose added
     #: lines may make it.
     writes: dict = None
+    #: Instead of all that: the folder whose files the next series no longer changes.
+    without: str = None
 
 
 LINKS = (
@@ -99,6 +111,7 @@ LINKS = (
          calls=frozenset({"time", "localtime", "ctltoreg", "oscsend", "setdurecclock",
                           "durecdoes", "setreg", "setval"}),
          writes={"setreg": {"setdurecclock"}, "setval": {"setdurecstop"}}),
+    Link(("tests", "data", "series-carry-forward-without-gtk.json"), {}, without="gtk/"),
 )
 
 
@@ -240,10 +253,100 @@ def within(link, patch_text):
                                    for name, changed in functions.items())
 
 
+def sections(text):
+    """(what stands before the first file, [(path, that file's part of the patch)]).
+
+    A file's part begins at its ``diff --git`` line or, where a patch has none, at its ``---``
+    line. A hunk's lines of the old file are counted off as its header says, so that none of
+    them is taken for the beginning of a file; what a hunk has left after them are added
+    lines, and no file begins with one.
+    """
+    lines = re.findall(r"[^\n]*\n|[^\n]+", text)
+    starts, index, headed = [], 0, False
+    while index < len(lines):
+        line, hunk = lines[index], HUNK.match(lines[index])
+        index += 1
+        if hunk:
+            old = 1 if hunk.group(1) is None else int(hunk.group(1))
+            while old > 0 and index < len(lines):
+                old -= lines[index][0] in " -\n"
+                index += 1
+            headed = False
+        elif line.startswith("diff --git "):
+            starts.append([index - 1, named(*line.split()[2:4])])
+            headed = True
+        elif line.startswith("--- ") and lines[index:index + 1] \
+                and lines[index][:4] == "+++ ":
+            path = named(line[4:], lines[index][4:])
+            need(not headed or starts[-1][1] == path, "a patch names a file in two ways")
+            if not headed:
+                starts.append([index - 1, path])
+            index += 1
+    bounds = [start for start, _path in starts] + [len(lines)]
+    return "".join(lines[:bounds[0]]), [(path, "".join(lines[bounds[at]:bounds[at + 1]]))
+                                        for at, (_start, path) in enumerate(starts)]
+
+
+def named(old, new):
+    """The one file two names of a patch stand for, without the first part of the path."""
+    names = {name.split()[0].split("/", 1)[1] for name in (old, new)
+             if name.split()[0] != "/dev/null"}
+    need(len(names) == 1, "a patch moves a file")
+    return names.pop()
+
+
+def rejoined(kept, taken):
+    """One patch out of two halves of it, the files' parts in the order of their paths."""
+    head, files = sections(kept)
+    nothing, more = sections(taken)
+    need(not nothing, "what was taken out of a patch begins with more than a file")
+    return head + "".join(part for _path, part in sorted(files + more))
+
+
+def held_without(link, record, successor):
+    """The manifest a link carries from, once the manifest after it is that one without all
+    its patches changed under ``link.without``, and with nothing else different."""
+    old_bytes = record["from_manifest"].encode()
+    need(sha(old_bytes) == record["from_series_sha256"], "carried from another series")
+    old, new = json.loads(old_bytes), json.loads(successor)
+    need(old["upstream"] == new["upstream"], "the upstream pin changed")
+    retired, left = record["retired"], list(new["patches"])
+    need(set(retired) <= {entry["file"] for entry in old["patches"]},
+         "the record retires a patch its series does not hold")
+
+    def under(text):
+        files = sections(text)[1]
+        return [path.startswith(link.without) for path, _part in files]
+
+    for entry in old["patches"]:
+        fate = retired.get(entry["file"], {})
+        taken = repo_file("patches", "retired", fate["taken"]).read_bytes() if fate else b""
+        need(not fate or (any(under(taken.decode())) and all(under(taken.decode()))),
+             "more was taken out of a patch than its link allows")
+        if fate and "now" not in fate:
+            need(sha(taken) == entry["sha256"], "a retired patch is not the one of its series")
+            continue
+        need(left, "an earlier patch of the series changed")
+        kept = left.pop(0)
+        text = repo_file("patches", kept["file"]).read_bytes()
+        need(sha(text) == kept["sha256"], "patch differs from its manifest entry")
+        need(not any(under(text.decode())), "a patch still changes what its link takes out")
+        if fate:
+            need(kept["file"] == fate["now"]
+                 and sha(rejoined(text.decode(), taken.decode()).encode()) == entry["sha256"],
+                 "an earlier patch of the series changed")
+        else:
+            need(kept == entry, "an earlier patch of the series changed")
+    need(not left, "the series adds more than the carried patches")
+    return old_bytes
+
+
 def held(link, record, successor):
     """The manifest a link carries from, once its step to the manifest after it holds."""
     need(record.get("schema") == 1 and record.get("kind") == "backend-series-carry-forward",
          "not a carry-forward record")
+    if link.without:
+        return held_without(link, record, successor)
     old_bytes = record["from_manifest"].encode()
     need(sha(old_bytes) == record["from_series_sha256"], "carried from another series")
     old, new = json.loads(old_bytes), json.loads(successor)

@@ -320,10 +320,12 @@ jobs:
         with:
           python-version: "3.13"
       # Proves install.sh can build upstream oscmix on a clean system.
+      # libfontconfig1 (with FreeType) is what the desktop app's toolkit loads
+      # before it draws anything, also for the tests' window without a display.
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config libasound2-dev pipewire-bin
+            build-essential pkg-config libasound2-dev pipewire-bin libfontconfig1
       # The pinned revision, not master: the point of the pin is that CI
       # builds the same backend the hardware measurements were taken
       # against. install.sh carries the SHA.
