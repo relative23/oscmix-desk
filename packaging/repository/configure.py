@@ -360,7 +360,7 @@ def main():
     if OSTREE_BOOTED.exists() and args.action not in ('disable', 'package-remove'):
         print('oscmix-repository: subscription requires the native APT, DNF5 or zypper '
               'client; rpm-ostree does not run these verification hooks. '
-              'On Silverblue, install authenticated core/GTK RPM files with '
+              'On Silverblue, install the authenticated RPM files of service and app with '
               'the documented host layering procedure', file=sys.stderr)
         return 1
     try:

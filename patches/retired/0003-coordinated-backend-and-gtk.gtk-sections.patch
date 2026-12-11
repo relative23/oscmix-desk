@@ -1,0 +1,726 @@
+diff --git a/gtk/Makefile b/gtk/Makefile
+index 3df6eed..0bc5309 100644
+--- a/gtk/Makefile
++++ b/gtk/Makefile
+@@ -35,6 +35,7 @@ RES=\
+ all: oscmix-gtk gschemas.compiled
+ 
+ $(OBJ): channel.h scaleentry.h mixer.h eqplot.h
++mixer.o: ../control.h
+ 
+ resources.c: resources.xml $(RES)
+ 	$(GLIB_COMPILE_RESOURCES) --generate-source resources.xml
+diff --git a/gtk/main.c b/gtk/main.c
+index 40e799a..cc7df14 100644
+--- a/gtk/main.c
++++ b/gtk/main.c
+@@ -1,4 +1,6 @@
+ #include <stdbool.h>
++#include <stdlib.h>
++#include <limits.h>
+ #include <gtk/gtk.h>
+ #include "channel.h"
+ #include "mixer.h"
+@@ -53,10 +55,6 @@ static const char *const output_names[] = {
+ struct _OSCMixWindow {
+ 	GtkApplicationWindow base;
+ 	Mixer *osc;
+-	gpointer send_host;
+-	gpointer send_port;
+-	gpointer recv_host;
+-	gpointer recv_port;
+ 
+ 	gpointer reverb_enabled;
+ 	gpointer reverb_type;
+@@ -140,48 +138,9 @@ format_durec_position(GtkScale *scale, double value, gpointer ptr)
+ }
+ 
+ static void
+-address_resolved(GObject *obj, GAsyncResult *res, gpointer ptr)
++on_refresh(GtkButton *button, gpointer ptr)
+ {
+-	OSCMixWindow *self;
+-	GSocketAddress *addr;
+-	GError *err;
+-
+-	self = OSCMIX_WINDOW(ptr);
+-	err = NULL;
+-	addr = g_socket_address_enumerator_next_finish(G_SOCKET_ADDRESS_ENUMERATOR(obj), res, &err);
+-	if (!addr) {
+-		g_warning("failed to enumerate address: %s", err->message);
+-		return;
+-	}
+-	g_object_set(self->osc, "send-address", addr, NULL);
+-	g_object_unref(obj);
+-
+-	mixer_send(self->osc, "/refresh", NULL);
+-}
+-
+-static void
+-on_send_addr_changed(GtkEntry *entry, gpointer ptr)
+-{
+-	OSCMixWindow *self;
+-	GSocketConnectable *addr;
+-	GSocketAddressEnumerator *addrenum;
+-
+-	self = OSCMIX_WINDOW(ptr);
+-	addr = g_network_address_new(gtk_entry_get_text(self->send_host), gtk_adjustment_get_value(self->send_port));
+-	addrenum = g_socket_connectable_enumerate(addr);
+-	g_socket_address_enumerator_next_async(addrenum, NULL, address_resolved, self);
+-	g_object_unref(addr);
+-}
+-
+-static void
+-on_recv_addr_changed(GtkEntry *entry, gpointer ptr)
+-{
+-	OSCMixWindow *self;
+-	GSocketAddress *addr;
+-
+-	self = OSCMIX_WINDOW(ptr);
+-	addr = g_inet_socket_address_new_from_string(gtk_entry_get_text(self->recv_host), gtk_adjustment_get_value(self->recv_port));
+-	g_object_set(self->osc, "recv-address", addr, (char *)0);
++	mixer_send(OSCMIX_WINDOW(ptr)->osc, "/refresh", NULL);
+ }
+ 
+ static void
+@@ -418,10 +377,6 @@ oscmix_window_class_init(OSCMixWindowClass *class)
+ {
+ 	g_type_ensure(scale_entry_get_type());
+ 	gtk_widget_class_set_template_from_resource(GTK_WIDGET_CLASS(class), "/oscmix/oscmix.ui");
+-	gtk_widget_class_bind_template_child(GTK_WIDGET_CLASS(class), OSCMixWindow, send_host);
+-	gtk_widget_class_bind_template_child(GTK_WIDGET_CLASS(class), OSCMixWindow, send_port);
+-	gtk_widget_class_bind_template_child(GTK_WIDGET_CLASS(class), OSCMixWindow, recv_host);
+-	gtk_widget_class_bind_template_child(GTK_WIDGET_CLASS(class), OSCMixWindow, recv_port);
+ 	gtk_widget_class_bind_template_child(GTK_WIDGET_CLASS(class), OSCMixWindow, reverb_enabled);
+ 	gtk_widget_class_bind_template_child(GTK_WIDGET_CLASS(class), OSCMixWindow, reverb_type);
+ 	gtk_widget_class_bind_template_child(GTK_WIDGET_CLASS(class), OSCMixWindow, reverb_predelay);
+@@ -475,8 +430,6 @@ oscmix_window_class_init(OSCMixWindowClass *class)
+ 
+ 	gtk_widget_class_bind_template_callback(GTK_WIDGET_CLASS(class), format_durec_position);
+ 	gtk_widget_class_bind_template_callback(GTK_WIDGET_CLASS(class), on_reverb_type_changed);
+-	gtk_widget_class_bind_template_callback(GTK_WIDGET_CLASS(class), on_send_addr_changed);
+-	gtk_widget_class_bind_template_callback(GTK_WIDGET_CLASS(class), on_recv_addr_changed);
+ 	gtk_widget_class_bind_template_callback(GTK_WIDGET_CLASS(class), on_mainout_changed);
+ 	gtk_widget_class_bind_template_callback(GTK_WIDGET_CLASS(class), on_durec_stop);
+ 	gtk_widget_class_bind_template_callback(GTK_WIDGET_CLASS(class), on_durec_play);
+@@ -570,16 +523,14 @@ output_modify(GtkTreeModel *model, GtkTreeIter *iter, GValue *val, int col, gpoi
+ static void
+ oscmix_window_init(OSCMixWindow *self)
+ {
+-	GSettings *settings;
++	const char *socket_path, *pid_text;
++	char *end;
++	long pid = 0;
++	GtkWidget *header, *refresh;
+ 
+ 	gtk_widget_init_template(GTK_WIDGET(self));
+ 	self->osc = mixer_new();
+ 
+-	settings = g_settings_new("oscmix");
+-	g_settings_bind(settings, "send-host", self->send_host, "text", G_SETTINGS_BIND_DEFAULT);
+-	g_settings_bind(settings, "send-port", self->send_port, "value", G_SETTINGS_BIND_DEFAULT);
+-	g_settings_bind(settings, "recv-host", self->recv_host, "text", G_SETTINGS_BIND_DEFAULT);
+-	g_settings_bind(settings, "recv-port", self->recv_port, "value", G_SETTINGS_BIND_DEFAULT);
+ 
+ 	mixer_bind(self->osc, "/reverb", G_TYPE_INT, self->reverb_enabled, "active");
+ 	mixer_bind(self->osc, "/reverb/type", G_TYPE_INT, self->reverb_type, "active");
+@@ -639,8 +590,21 @@ oscmix_window_init(OSCMixWindow *self)
+ 	setup_channels(self, CHANNEL_TYPE_INPUT, self->inputs);
+ 	setup_channels(self, CHANNEL_TYPE_PLAYBACK, self->playbacks);
+ 
+-	g_signal_emit_by_name(self->send_host, "activate");
+-	g_signal_emit_by_name(self->recv_host, "activate");
++	header = gtk_window_get_titlebar(GTK_WINDOW(self));
++	g_object_bind_property(self->osc, "status", header, "subtitle", G_BINDING_SYNC_CREATE);
++	g_object_bind_property(self->osc, "writable", gtk_bin_get_child(GTK_BIN(self)), "sensitive", G_BINDING_SYNC_CREATE);
++	refresh = gtk_button_new_with_label("Refresh");
++	g_signal_connect(refresh, "clicked", G_CALLBACK(on_refresh), self);
++	gtk_header_bar_pack_end(GTK_HEADER_BAR(header), refresh);
++	gtk_widget_show(refresh);
++	socket_path = g_getenv("OSCMIX_CONTROL_SOCKET");
++	pid_text = g_getenv("OSCMIX_BACKEND_PID");
++	if (pid_text) {
++		pid = strtol(pid_text, &end, 10);
++		if (*end || pid <= 0 || pid > INT_MAX)
++			pid = 0;
++	}
++	mixer_start(self->osc, socket_path, pid, g_getenv("OSCMIX_DEVICE_SERIAL"));
+ }
+ 
+ static void
+@@ -664,6 +628,11 @@ main(int argc, char *argv[])
+ 	GtkApplication *app;
+ 	int ret;
+ 
++	if (argc == 2 && g_str_equal(argv[1], "--control-version")) {
++		g_print("ODK1\n");
++		return 0;
++	}
++
+ 	app = gtk_application_new(NULL,
+ #if GLIB_CHECK_VERSION(2, 74, 0)
+ 		G_APPLICATION_DEFAULT_FLAGS
+diff --git a/gtk/mixer.c b/gtk/mixer.c
+index e2a9ef5..5c161bb 100644
+--- a/gtk/mixer.c
++++ b/gtk/mixer.c
+@@ -1,15 +1,27 @@
++#define _GNU_SOURCE
+ #include <stdbool.h>
++#include <sys/socket.h>
++#include <sys/stat.h>
++#include <stdint.h>
++#include <stdlib.h>
++#include <unistd.h>
+ #include <stdio.h>
+ #include <gtk/gtk.h> // XXX
+ #include <gio/gio.h>
+ #include "mixer.h"
+ #include "../osc.h"
++#include "../control.h"
++#include "../intpack.h"
+ 
+ struct _Mixer {
+ 	GObject obj;
+ 	GSocket *socket;
+-	GSocketAddress *send_address;
+-	GSocketAddress *recv_address;
++	uint32_t sent, acknowledged, pending[32];
++	uint64_t generation, window;
++	pid_t backend_pid;
++	char *device_token;
++	guint hello_timeout;
++	bool connected, busy, refreshing, fresh, window_data, receiving, refresh_queued;
+ 	GHashTable *handlers;
+ 	GSource *source;
+ } _Mixer;
+@@ -26,8 +38,8 @@ typedef struct {
+ G_DEFINE_TYPE(Mixer, mixer, G_TYPE_OBJECT)
+ 
+ enum {
+-	PROP_SEND_ADDRESS = 1,
+-	PROP_RECV_ADDRESS,
++	PROP_WRITABLE = 1,
++	PROP_STATUS,
+ };
+ 
+ static void
+@@ -102,8 +114,10 @@ handle_packet(Mixer *self, struct oscmsg *msg)
+ 				case 'f':
+ 					g_value_init(&val, G_TYPE_FLOAT);
+ 					g_value_set_float(&val, oscgetfloat(msg));
+-				default:
+ 					break;
++				default:
++					msg->err = "unsupported OSC type";
++					return;
+ 				}
+ 				g_array_append_val(vals, val);
+ 			}
+@@ -116,92 +130,290 @@ handle_packet(Mixer *self, struct oscmsg *msg)
+ 	}
+ }
+ 
+-static gboolean
+-on_osc_data(GDatagramBased *socket, GIOCondition condition, gpointer ptr)
++static bool
++writable(Mixer *self)
+ {
+-	Mixer *self;
+-	unsigned char buf[8192];
+-	struct oscmsg msg;
+-	gssize ret;
++	return self->connected && !self->busy && !self->refreshing && self->fresh;
++}
+ 
+-	self = OSCMIX_MIXER(ptr);
+-	ret = g_socket_receive(G_SOCKET(socket), (gchar *)buf, sizeof buf, NULL, NULL);
+-	msg.err = NULL;
+-	msg.buf = buf;
+-	msg.end = buf + ret;
+-	msg.type = NULL;
+-	handle_packet(self, &msg);
+-	return true;
++static void
++changed(Mixer *self)
++{
++	g_object_notify(G_OBJECT(self), "writable");
++	g_object_notify(G_OBJECT(self), "status");
+ }
+ 
+ static void
+-setup_connection(Mixer *self)
++disconnect_backend(Mixer *self)
+ {
+-	if (self->source)
++	self->connected = false;
++	self->fresh = false;
++	if (self->hello_timeout) {
++		g_source_remove(self->hello_timeout);
++		self->hello_timeout = 0;
++	}
++	if (self->source) {
++		g_source_destroy(self->source);
+ 		g_source_unref(self->source);
+-	if (self->socket)
+-		g_object_unref(self->socket);
+-	self->socket = g_socket_new(g_socket_address_get_family(self->recv_address), G_SOCKET_TYPE_DATAGRAM, G_SOCKET_PROTOCOL_UDP, NULL);
+-	g_socket_bind(self->socket, self->recv_address, false, NULL);
+-	self->source = g_socket_create_source(self->socket, G_IO_IN, NULL);
+-	g_source_set_callback(self->source, (GSourceFunc)on_osc_data, self, NULL);
+-	g_source_attach(self->source, NULL);
++		self->source = NULL;
++	}
++	if (self->socket) {
++		g_socket_close(self->socket, NULL);
++		g_clear_object(&self->socket);
++	}
++	changed(self);
++}
++
++static bool
++send_control(Mixer *self, uint32_t kind, uint32_t code, const void *data, size_t len)
++{
++	unsigned char packet[CONTROL_PACKET];
++	gssize written;
++	GError *error = NULL;
++	if (!self->socket)
++		return false;
++	/* No edit queue or reconnect replay. A stalled connection loses authority. */
++	if (len > CONTROL_PAYLOAD || self->sent == UINT32_MAX ||
++	    self->sent - self->acknowledged >= G_N_ELEMENTS(self->pending)) {
++		disconnect_backend(self);
++		return false;
++	}
++	memcpy(packet, "ODK1", 4);
++	putbe32(packet + 4, kind);
++	putbe32(packet + 8, ++self->sent);
++	putbe32(packet + 12, code);
++	putbe32(packet + 16, self->generation >> 32);
++	putbe32(packet + 20, self->generation);
++	if (len)
++		memcpy(packet + CONTROL_HEADER, data, len);
++	self->pending[self->sent % G_N_ELEMENTS(self->pending)] = kind;
++	written = g_socket_send(self->socket, (char *)packet, CONTROL_HEADER + len, NULL, &error);
++	if (written != (gssize)(CONTROL_HEADER + len)) {
++		g_warning("control connection failed: %s", error ? error->message : "short packet");
++		g_clear_error(&error);
++		disconnect_backend(self);
++		return false;
++	}
++	return true;
+ }
+ 
+ static void
+-mixer_set_property(GObject *obj, guint id, const GValue *val, GParamSpec *spec)
++request_refresh(Mixer *self)
+ {
+-	Mixer *self;
++	if (!self->refresh_queued && self->connected) {
++		self->refresh_queued = true;
++		send_control(self, CONTROL_REFRESH, 0, NULL, 0);
++	}
++}
+ 
+-	self = OSCMIX_MIXER(obj);
+-	switch (id) {
+-	case PROP_SEND_ADDRESS:
+-		if (self->send_address)
+-			g_object_unref(self->send_address);
+-		self->send_address = G_SOCKET_ADDRESS(g_value_get_object(val));
+-		break;
+-	case PROP_RECV_ADDRESS:
+-		if (self->recv_address)
+-			g_object_unref(self->recv_address);
+-		self->recv_address = G_SOCKET_ADDRESS(g_value_get_object(val));
+-		setup_connection(self);
+-		break;
+-	default:
+-		G_OBJECT_WARN_INVALID_PROPERTY_ID(obj, id, spec);
+-		break;
++static gboolean
++on_control_data(GSocket *socket, GIOCondition condition, gpointer ptr)
++{
++	Mixer *self = OSCMIX_MIXER(ptr);
++	unsigned char buf[CONTROL_PACKET + 1];
++	GInputVector vector = {.buffer = buf, .size = sizeof buf};
++	GError *error = NULL;
++	gssize n;
++	int flags = 0;
++	uint32_t kind, request, code;
++	uint64_t sequence;
++	struct oscmsg msg;
++	if (condition & (G_IO_HUP | G_IO_ERR))
++		goto failed;
++	n = g_socket_receive_message(socket, NULL, &vector, 1, NULL, NULL, &flags, NULL, &error);
++	if (n < 0 && g_error_matches(error, G_IO_ERROR, G_IO_ERROR_WOULD_BLOCK)) {
++		g_clear_error(&error);
++		return G_SOURCE_CONTINUE;
++	}
++	g_clear_error(&error);
++	if (n < CONTROL_HEADER || n > CONTROL_PACKET || (flags & (MSG_TRUNC | MSG_CTRUNC)) ||
++	    memcmp(buf, "ODK1", 4))
++		goto failed;
++	kind = getbe32(buf + 4);
++	request = getbe32(buf + 8);
++	code = getbe32(buf + 12);
++	sequence = (uint64_t)getbe32(buf + 16) << 32 | getbe32(buf + 20);
++	n -= CONTROL_HEADER;
++	if (kind & CONTROL_REPLY) {
++		kind &= ~CONTROL_REPLY;
++		if (request != self->acknowledged + 1 || request > self->sent ||
++		    self->pending[request % G_N_ELEMENTS(self->pending)] != kind)
++			goto failed;
++		self->acknowledged = request;
++		if (kind == CONTROL_HELLO) {
++			if (self->connected || code != CONTROL_OK || n < 25 ||
++			    getbe32(buf + CONTROL_HEADER + 16) != (uint32_t)self->backend_pid ||
++			    getbe32(buf + CONTROL_HEADER + 20) != 1 ||
++			    buf[CONTROL_HEADER + n - 1] != 0 ||
++			    memchr(buf + CONTROL_HEADER + 24, 0, n - 25) ||
++			    !g_utf8_validate((char *)buf + CONTROL_HEADER + 24, -1, NULL) ||
++			    !strstr((char *)buf + CONTROL_HEADER + 24, self->device_token)) {
++				g_warning("backend identity or protocol mismatch");
++				goto failed;
++			}
++			self->connected = true;
++			self->generation = sequence;
++			g_source_remove(self->hello_timeout);
++			self->hello_timeout = 0;
++			request_refresh(self);
++		} else if (!self->connected || n ||
++		           (kind != CONTROL_REFRESH && kind != CONTROL_WRITE)) {
++			goto failed;
++		} else if (code != CONTROL_OK && code != CONTROL_BUSY && code != CONTROL_INVALID) {
++			goto failed;
++		} else if (kind == CONTROL_WRITE && code != CONTROL_OK) {
++			/* A rejected optimistic widget value must be refreshed, never replayed. */
++			self->fresh = false;
++			request_refresh(self);
++		}
++	} else if (!self->connected || request) {
++		goto failed;
++	} else if (kind == CONTROL_EVENT) {
++		bool was_busy = self->busy;
++		if (n || (code != CONTROL_OK && code != CONTROL_BUSY) || sequence < self->generation)
++			goto failed;
++		self->generation = sequence;
++		self->busy = code == CONTROL_BUSY;
++		if (self->busy)
++			self->fresh = false;
++		else if (was_busy) {
++			self->fresh = false;
++			request_refresh(self);
++		}
++	} else if (kind == CONTROL_WINDOW) {
++		if (n || (code != CONTROL_OK && code != CONTROL_BUSY))
++			goto failed;
++		if (code == CONTROL_BUSY) {
++			self->refresh_queued = false;
++			self->window = sequence;
++			self->window_data = false;
++			self->refreshing = true;
++			self->fresh = false;
++		} else if (self->window == sequence) {
++			self->refreshing = false;
++			self->fresh = self->window_data;
++		}
++	} else if (kind == CONTROL_OBSERVATION) {
++		if (code != CONTROL_DEVICE && code != CONTROL_DERIVED && code != CONTROL_METERS)
++			goto failed;
++		if (!n || n % 4)
++			goto failed;
++		msg = (struct oscmsg){.buf = buf + CONTROL_HEADER, .end = buf + CONTROL_HEADER + n};
++		self->receiving = true;
++		handle_packet(self, &msg);
++		self->receiving = false;
++		if (msg.err)
++			goto failed;
++		if (code == CONTROL_DEVICE && self->refreshing)
++			self->window_data = true;
++	} else {
++		goto failed;
++	}
++	changed(self);
++	return self->socket ? G_SOURCE_CONTINUE : G_SOURCE_REMOVE;
++failed:
++	disconnect_backend(self);
++	return G_SOURCE_REMOVE;
++}
++
++static gboolean
++hello_expired(gpointer ptr)
++{
++	Mixer *self = OSCMIX_MIXER(ptr);
++	self->hello_timeout = 0;
++	disconnect_backend(self);
++	return G_SOURCE_REMOVE;
++}
++
++void
++mixer_start(Mixer *self, const char *path, pid_t expected_pid, const char *serial)
++{
++	GSocketAddress *address;
++	GError *error = NULL;
++	struct ucred peer;
++	struct stat info;
++	socklen_t length = sizeof peer;
++	if (!path || !*path || expected_pid <= 0 || !serial || !*serial ||
++	    strspn(serial, "0123456789") != strlen(serial)) {
++		changed(self);
++		return;
+ 	}
++	self->device_token = g_strdup_printf("(%s)", serial);
++	if (lstat(path, &info) < 0 || !S_ISSOCK(info.st_mode))
++		goto failed;
++	self->socket = g_socket_new(G_SOCKET_FAMILY_UNIX, G_SOCKET_TYPE_SEQPACKET,
++	                           G_SOCKET_PROTOCOL_DEFAULT, &error);
++	if (!self->socket)
++		goto failed;
++	g_socket_set_timeout(self->socket, 2);
++	address = g_unix_socket_address_new(path);
++	bool connected = g_socket_connect(self->socket, address, NULL, &error);
++	g_object_unref(address);
++	if (!connected)
++		goto failed;
++	if (getsockopt(g_socket_get_fd(self->socket), SOL_SOCKET, SO_PEERCRED, &peer, &length) < 0 ||
++	    length != sizeof peer || peer.pid != expected_pid)
++		goto failed;
++	self->backend_pid = peer.pid;
++	/* The connect deadline must not become an idle receive timeout. */
++	g_socket_set_timeout(self->socket, 0);
++	g_socket_set_blocking(self->socket, false);
++	self->source = g_socket_create_source(self->socket, G_IO_IN | G_IO_HUP | G_IO_ERR, NULL);
++	g_source_set_callback(self->source, (GSourceFunc)on_control_data, self, NULL);
++	g_source_attach(self->source, NULL);
++	self->hello_timeout = g_timeout_add(3000, hello_expired, self);
++	unsigned char sources[4];
++	putbe32(sources, CONTROL_DEVICE | CONTROL_DERIVED | CONTROL_METERS);
++	send_control(self, CONTROL_HELLO, CONTROL_GUI, sources, sizeof sources);
++	return;
++failed:
++	g_warning("cannot connect to checked backend: %s", error ? error->message : "identity mismatch");
++	g_clear_error(&error);
++	disconnect_backend(self);
+ }
+ 
+ static void
+ mixer_get_property(GObject *obj, guint id, GValue *val, GParamSpec *spec)
+ {
+-	Mixer *self;
+-
+-	self = OSCMIX_MIXER(obj);
++	Mixer *self = OSCMIX_MIXER(obj);
+ 	switch (id) {
+-	case PROP_SEND_ADDRESS:
+-		g_value_set_object(val, G_OBJECT(self->send_address));
++	case PROP_WRITABLE:
++		g_value_set_boolean(val, writable(self));
+ 		break;
+-	case PROP_RECV_ADDRESS:
+-		g_value_set_object(val, G_OBJECT(self->recv_address));
++	case PROP_STATUS:
++		g_value_set_string(val, !self->connected ? "Disconnected; reopen mixer to connect" :
++		    self->busy ? "Desk is applying settings; controls are read-only" :
++		    self->refreshing ? "Refreshing device settings; controls are read-only" :
++		    !self->fresh ? "No device reply; refresh to try again" : "Connected");
+ 		break;
+ 	default:
+ 		G_OBJECT_WARN_INVALID_PROPERTY_ID(obj, id, spec);
+-		break;
+ 	}
+ }
+ 
++static void
++mixer_finalize(GObject *obj)
++{
++	Mixer *self = OSCMIX_MIXER(obj);
++	disconnect_backend(self);
++	g_hash_table_unref(self->handlers);
++	g_free(self->device_token);
++	G_OBJECT_CLASS(mixer_parent_class)->finalize(obj);
++}
++
+ static void
+ mixer_class_init(MixerClass *class)
+ {
+-	G_OBJECT_CLASS(class)->set_property = mixer_set_property;
+-	G_OBJECT_CLASS(class)->get_property = mixer_get_property;
+-	g_object_class_install_property(G_OBJECT_CLASS(class), PROP_SEND_ADDRESS,
+-		g_param_spec_object("send-address", NULL, NULL, G_TYPE_SOCKET_ADDRESS, G_PARAM_READWRITE));
+-	g_object_class_install_property(G_OBJECT_CLASS(class), PROP_RECV_ADDRESS,
+-		g_param_spec_object("recv-address", NULL, NULL, G_TYPE_SOCKET_ADDRESS, G_PARAM_READWRITE));
++	GObjectClass *object = G_OBJECT_CLASS(class);
++	object->get_property = mixer_get_property;
++	object->finalize = mixer_finalize;
++	g_object_class_install_property(object, PROP_WRITABLE,
++		g_param_spec_boolean("writable", NULL, NULL, false, G_PARAM_READABLE));
++	g_object_class_install_property(object, PROP_STATUS,
++		g_param_spec_string("status", NULL, NULL, NULL, G_PARAM_READABLE));
+ }
+ 
++
+ static void
+ mixer_init(Mixer *self)
+ {
+@@ -219,10 +431,13 @@ mixer_send(Mixer *self, const char *addr, GValue *val)
+ {
+ 	struct oscmsg msg;
+ 	unsigned char buf[512];
+-	gssize ret;
+-	GError *err;
+-
+-	if (!self->socket)
++	if (!self->connected || self->receiving)
++		return;
++	if (!strcmp(addr, "/refresh")) {
++		request_refresh(self);
++		return;
++	}
++	if (!writable(self))
+ 		return;
+ 	msg.type = NULL;
+ 	msg.buf = buf;
+@@ -254,10 +469,11 @@ mixer_send(Mixer *self, const char *addr, GValue *val)
+ 	} else {
+ 		oscputstr(&msg, ",");
+ 	}
+-	err = NULL;
+-	ret = g_socket_send_to(self->socket, self->send_address, (char *)buf, msg.buf - buf, NULL, &err);
+-	if (ret < 0)
+-		g_warning("%s", err->message);
++	if (msg.err) {
++		g_warning("cannot encode edit: %s", msg.err);
++		return;
++	}
++	send_control(self, CONTROL_WRITE, 0, buf, msg.buf - buf);
+ }
+ 
+ static bool in_osc_to_prop;
+diff --git a/gtk/mixer.h b/gtk/mixer.h
+index 28992d8..dcb521c 100644
+--- a/gtk/mixer.h
++++ b/gtk/mixer.h
+@@ -1,3 +1,4 @@
++#include <sys/types.h>
+ #ifndef MIXER_H
+ #define MIXER_H
+ 
+@@ -8,6 +9,7 @@ G_DECLARE_FINAL_TYPE(Mixer, mixer, OSCMIX, MIXER, GObject)
+ typedef void (*MixerCallback)(GValue *arg, guint len, gpointer data);
+ 
+ Mixer *mixer_new(void);
++void mixer_start(Mixer *, const char *path, pid_t expected_pid, const char *serial);
+ void mixer_bind(Mixer *, char *addr, GType type, gpointer ptr, const char *prop);
+ void mixer_send(Mixer *, const char *addr, GValue *val);
+ void mixer_connect(Mixer *, char *addr, MixerCallback func, gpointer ptr);
+diff --git a/gtk/oscmix.ui b/gtk/oscmix.ui
+index 124ad61..e946529 100644
+--- a/gtk/oscmix.ui
++++ b/gtk/oscmix.ui
+@@ -97,105 +97,6 @@
+ 								<property name="orientation">vertical</property>
+ 								<property name="spacing">10</property>
+ 								<property name="border-width">8</property>
+-								<child>
+-									<object class="GtkExpander">
+-										<property name="visible">true</property>
+-										<property name="expanded">true</property>
+-										<child type="label">
+-											<object class="GtkLabel">
+-												<property name="visible">true</property>
+-												<property name="label">OSC</property>
+-											</object>
+-										</child>
+-										<child>
+-											<object class="GtkBox">
+-												<property name="visible">true</property>
+-												<property name="orientation">vertical</property>
+-												<child>
+-													<object class="GtkLabel">
+-														<property name="visible">true</property>
+-														<property name="label">Send</property>
+-														<property name="halign">start</property>
+-													</object>
+-												</child>
+-												<child>
+-													<object class="GtkBox">
+-														<property name="visible">true</property>
+-														<style>
+-															<class name="linked"/>
+-														</style>
+-														<child>
+-															<object class="GtkEntry" id="send_host">
+-																<property name="visible">true</property>
+-																<property name="width-chars">10</property>
+-																<property name="hexpand">true</property>
+-																<property name="placeholder-text">Host</property>
+-																<signal name="activate" handler="on_send_addr_changed"/>
+-															</object>
+-														</child>
+-														<child>
+-															<object class="GtkAdjustment" id="send_port">
+-																<property name="lower">1</property>
+-																<property name="upper">65535</property>
+-																<property name="step-increment">1</property>
+-															</object>
+-															<object class="GtkSpinButton">
+-																<property name="visible">true</property>
+-																<property name="placeholder-text">Port</property>
+-																<property name="adjustment">send_port</property>
+-																<property name="width-chars">4</property>
+-																<signal name="activate" handler="on_send_addr_changed"/>
+-															</object>
+-														</child>
+-													</object>
+-												</child>
+-												<child>
+-													<object class="GtkLabel">
+-														<property name="visible">true</property>
+-														<property name="label">Receive</property>
+-														<property name="halign">start</property>
+-													</object>
+-												</child>
+-												<child>
+-													<object class="GtkBox">
+-														<property name="visible">true</property>
+-														<style>
+-															<class name="linked"/>
+-														</style>
+-														<child>
+-															<object class="GtkEntry" id="recv_host">
+-																<property name="visible">true</property>
+-																<property name="width-chars">10</property>
+-																<property name="hexpand">true</property>
+-																<property name="placeholder-text">Host</property>
+-																<signal name="activate" handler="on_recv_addr_changed"/>
+-															</object>
+-														</child>
+-														<child>
+-															<object class="GtkAdjustment" id="recv_port">
+-																<property name="lower">1</property>
+-																<property name="upper">65535</property>
+-																<property name="step-increment">1</property>
+-															</object>
+-															<object class="GtkSpinButton">
+-																<property name="visible">true</property>
+-																<property name="placeholder-text">Port</property>
+-																<property name="adjustment">recv_port</property>
+-																<property name="width-chars">4</property>
+-																<signal name="activate" handler="on_recv_addr_changed"/>
+-															</object>
+-														</child>
+-													</object>
+-												</child>
+-											</object>
+-										</child>
+-									</object>
+-								</child>
+-								<child>
+-									<object class="GtkSeparator">
+-										<property name="visible">true</property>
+-									</object>
+-								</child>
+ 								<child>
+ 									<object class="GtkExpander">
+ 										<property name="visible">true</property>

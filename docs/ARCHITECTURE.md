@@ -28,9 +28,9 @@ glue between them:
 │    `alsaseqio -x <client>:1 oscmix -c <socket>`, applies     │
 │    routing.conf through the coordinated owner.              │
 ├──────────────────────────────────────────────────────────────┤
-│ 4  frontend (desktop entry → bin/oscmix-launch → oscmix-gtk) │
-│    Checks exact device/backend identity and GTK protocol,   │
-│    then connects GTK to that same owner.                     │
+│ 4  frontend (desktop entry → oscmix-desk-app)                │
+│    The desktop app finds that same owner by the exact device │
+│    and backend identity and connects as a mixer window.      │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -101,10 +101,11 @@ acyclic graph.
 | `observation` | latest decoded classification for a fixed expectation set and one observation window; matches are revocable, and no observation performs a write |
 | `dump` | the other direction: what the device reports, recovered as routes and settings and rendered as a `routing.conf` |
 | `backend` | checked ODK1 connections, bounded leases/queues and provenance; shared read-only identity from `diagnostics` before connecting |
+| `guiclient` | a mixer window's kind of checked connection: the GUI role, which writes single values with the free generation, takes BUSY as a refusal that leaves the connection usable and never holds a lease; used by the desktop app, by nothing of the service |
 | `streams` | observe the exact interface's active ALSA/USB playback mode and enforce measured playback limits before write phases; no PCM or clock changes |
-| `diagnostics` | read-only socket, exact backend/bridge/device identity and service inspection, shared by commands, status and launcher; never opens the control protocol |
+| `diagnostics` | read-only socket, exact backend/bridge/device identity and service inspection, shared by commands, status and the desktop app; never opens the control protocol |
 | `hostservice` | root-owned OpenRC/runit registration, exact native-supervisor child identity, persistent maintenance fences and pidfd-scoped reload; no device transport or alternate supervision loop |
-| `desktop` | inspect the matching upstream GTK executable through its display-free protocol-version command |
+| `desktop` | ask the installed desktop app's command for its version and its toolkit's (`oscmix-desk-app --version`: no window, no toolkit, no connection) and say what is wrong: not installed, another version than the service, no toolkit |
 | `playstate` | the playback matrix the device never reports, as status states it: `known (CC Mix preset <name>)` (static evidence), `re-established by the desk` (a write record since the running backend started) or `unknown`, from the journals, the `seen` records and the backend's start time in procfs; never a hardware confirmation |
 | `status` | versioned read-only runtime report for source and native installations, including the playback matrix state and the last connect check; no OSC requests or service activation |
 | `preview` | compare two partial desk declarations for omitted matrix paths and changed link requirements |
@@ -113,7 +114,7 @@ acyclic graph.
 | `connectcheck` | the connect check: before a start's first write, one refresh compares the device's input mix for the declared input routes with the desk, within TotalMix FX's tolerances (0.07 dB, pan 0.007 of full scale); a difference is logged and recorded, never a refusal or a prompt; the same refresh supplies the AutoSet observation the apply would otherwise read itself |
 | `process` | the supervise loop (reload requests, `SIGTERM` then `SIGKILL` on stop); the unit's process and `systemctl` calls; associating the listening control inode with its executable and exclusive ALSA bridge, and ending an orphaned backend |
 | `pipewire` | generate named virtual sinks from the same config |
-| `locking` | the desk file lock and shared device endpoint path: location, permissions and bounded acquisition; backend leases additionally coordinate GTK |
+| `locking` | the desk file lock and shared device endpoint path: location, permissions and bounded acquisition; backend leases additionally coordinate a mixer window |
 | `marker` | which profile is in effect for each config file, persisted atomically beside it; `routing.conf` retains the legacy marker name |
 | `outcome` | the five `OutcomeState` results of a switch, with immutable paths, separate mismatched/missing/invalid feedback and validated persistence and service reload facts |
 | `profiles` | honour maintenance fences, then switch to `profiles/<name>.conf` under that lock: validate, write, check, finish the backend operation and persist the selection; hand over to the matching service, report exact outcomes and preserve the previous marker on incomplete operations |
@@ -124,10 +125,9 @@ acyclic graph.
 | `prechecks` | what an apply reads and refuses before it writes: AutoSet gain ownership, the input links mix writes depend on, the DSP limits, and the output volumes a peak-safe switch gives back |
 | `peaksafe` | `[desk] peak-safe`: an explicit apply sets every output it changes to the explicit zero first and gives each its declared, else reported, volume back last, on every path out |
 | `watch` | `[desk] enforce = watch`: one reader connection, opened before the start's apply, that judges device reports arriving outside every lease against the desk in effect -- only what a reconcile would write and the device reports -- and asks supervise for that reconcile; it never writes, and leaves a register the device keeps setting back to the device |
-| `launcher` | desktop entry point; checks GTK prerequisites and exact backend/desk identity before launch |
 | `reads` | the three actions that read the device and write nothing: `--snapshot`, `--diff`, `--dump-config` |
 | `cli` | one action per invocation and the exit-code mapping, including a switch's device, persistence and service reload facts |
-| `__init__` | the supported surface -- read a config, open a Desk operation, switch profiles, the errors and outcomes, and launch the mixer -- including `Policy` and the optional profile-backend type `Control`; the only module that re-exports |
+| `__init__` | the supported surface -- read a config, open a Desk operation, switch profiles, the errors and outcomes -- including `Policy` and the optional profile-backend type `Control`; the only module that re-exports |
 
 ## One profile switch, end to end
 
@@ -244,7 +244,7 @@ back over MIDI, and a `/mix` write that overtakes that echo is evaluated
 against the stale flag.
 
 The barrier waits for device-origin reports on the operation connection.
-GTK has its own subscription and cannot take away the desk receive path.
+A mixer window has its own subscription and cannot take away the desk receive path.
 A quiet device can time out without confirmation; connection failure cannot
 be translated into silence or a blind write.
 A contradicted link, cancellation or receive error stops dependent writes
@@ -301,9 +301,452 @@ because 1 already means a failure. A caller has to be able to tell *the
 desk drifted* from *the backend never answered*: conflating them makes a
 monitoring check report healthy silence while the backend is down.
 
+## The desktop app
+
+A second package, `src/oscmix_desk_app/`, holds a mixer window. It is in development: it
+shows the interface behind the service's backend, or a desk of example data, and no
+package installs it yet.
+
+- **The boundary.** Nothing in `oscmix_desk` imports the app or its toolkit, so the service
+  and the command line keep running on the standard library alone. Inside the app only
+  `adapter.py` imports the toolkit ([Slint](https://slint.dev) 1.19.1, through its Python
+  API, whose package Slint versions 1.19.1b1 while it calls that API a beta; pinned in
+  `requirements-app.txt`), and only `link.py` imports the service: the
+  checked connection, the desk's configuration and the reading of what the backend
+  delivers, module by module as `tests/test_app_architecture.py` lists them. That test
+  holds all three rules.
+- **The interface behind the window.** Four modules stand between the board and the
+  backend, and each does one thing. `wire.py` says the mixer as the values the interface
+  takes (`render`: a path and its arguments per value). A strip is one channel or a linked
+  pair, and a pair's values are said for both of its channels: the interface keeps them
+  per channel and carries a write over to the partner for some values only. An input gain
+  is each channel's own (`gain_offset`, how far the second channel's lies above the
+  first's), so a turn of the strip's knob moves both and evens nothing out. So is the
+  phase (`phase_right` is the second channel's): the pair's key turns both sides, the
+  settings panel has a key for each. `reports.py`
+  puts a report of the interface where the mixer keeps that value (`absorb`; either
+  channel of a pair speaks for the strip, because the interface tells a change of a pair
+  by its partner channel) and builds the mixer of an interface from everything it said
+  (`desk`: linked channels are one strip, and where the two differ the first one speaks,
+  except for the gain and the phase, which each keeps).
+  Both are pure and are each other's inverse, which a test holds for every value. `link.py` is a thread with one connection in the GUI role
+  (`oscmix_desk/guiclient.py`, no second implementation of the protocol): it looks for the
+  backend until there is one (where none is, it asks the service's `backend_status` and
+  says the two everyday reasons in a user's words: the interface is not found, or it is
+  and `oscmix.service` is not running; in the second case it tells whether the app may start
+  that service, which the service's `service_start_problem` decides: an enabled default
+  session of this desk under systemd. `Link.start_service` starts it through
+  `process.start_service`, `systemctl --user start --no-block`, and looks for the backend at
+  once), asks it to read the interface, hands reports and meters on,
+  and writes one value at a time, of a path asked twice only the newer value; while a desk
+  operation owns the interface the writes wait. A real interface reports without a pause
+  (its dynamics meters, some hundred a second): the line takes such news in batches, and a
+  value asked meanwhile ends the batch, so it goes out at once. The window never waits for it.
+  `session.py` runs in the window's thread and keeps the two the same: after every request
+  of a hand it writes what `render` says now and the interface does not hold (`flush`),
+  and every frame it takes what the line has to tell (`tick`), asking for a new picture
+  only when the board shows something else afterwards. A report is weighed by four
+  rules: of a value that is still settling after the app wrote it, it is an echo and
+  passed over; saying again what its path said last, it is no news (so a value the app
+  shows rounded, or a pair whose channels differ, does not look new at every reading);
+  saying what the app wrote or knew last, it is no news either, which is how a solo and
+  the control room's own doing are not taken for the kept mix; anything else is taken
+  into the mixer, and if the kept mix reads another way afterwards the history ends
+  there. Nothing is written when a desk is built (the read itself is the backend's
+  refresh, in which the backend writes back the mix cells it has not confirmed). What the
+  interface never reports (the
+  playback sends, names, loopback) starts as assumed and is handed on when the channels
+  are linked another way and the desk is built anew. A value that had not gone out when
+  the line was lost goes out when it stands again. Before the first desk is built the board
+  is marked `unread` (the bar's tag), and a first read that replaces what a hand had set
+  says so. `read_again` (F5) asks the line for the
+  interface's state once more; what it says is weighed by the same rules as every report.
+  On the way out `leave` writes the mix
+  as it is kept, so what the app did itself does not stay on the interface. For an app that
+  is killed, `standins.py` keeps a note in the user's state folder, one file for each
+  interface: before a value goes out in the mix's place (`wire.instead` says which), the
+  session notes the kept value and the one standing there, and it drops an entry once the
+  kept value went out again (`ended` does that for the last writes after `leave`). At the
+  first read of a later start `_put_back` writes a kept value back where the interface
+  still reports the noted stand-in and where it never reports the value; if every value
+  it does report differs, nothing is put back. The note's lock (`flock`, released by the
+  kernel however the process ends) belongs to one app: a second window neither notes nor
+  puts back.
+- **Who decides what.** `values.py` holds the laws between a level and a place on a control
+  and the wording of numbers; `mixer.py` holds the channels, their sends to every output and
+  what a control may ask of them, and says how a strip reads afterwards. `board.py` is the
+  one object the window talks to: the mixer with its history (`history.py`: undo and redo,
+  one step per gesture), groups, snapshots, layouts and view options; what a hand asks of
+  the effects, the control room, the matrix and the windows is written in `boardparts.py`,
+  what it asks of the recorder in `recorderkeys.py` and what it types into a fader's
+  level or a knob in `typed.py`,
+  as classes the board inherits from. A typed text is read where the value's law lives
+  (`values.typed_number`, `typed_level` and `typed_pan`, `knobs.typed` for a knob of a
+  table); the window only hands the text on (`ui/typein.slint` is the field, opened by
+  the knob, or by the strip for its fader's level). `panels.py` says what the toolbar and the side column
+  show, and `meters.py` what every meter shows frame by frame: a bar for each channel of the strip and the strip's held peak. The window's files (`ui/*.slint`) draw that
+  and ask for changes through one global (`ui/actions.slint`); they change nothing
+  themselves. Colours and measures live in `ui/tokens.slint` alone. Room is shared the
+  same way: `mixer.scale_marks` says from which length of a fader's way each number of
+  the scale stands (11 px from every number before it in the order unity, the two ends,
+  the rest), and the fader only compares that with its own way; what depends on the
+  window's own measures is decided in the window: a strip (`ui/strip.slint`) shows its
+  knobs only where they leave the fader a way as long as its cap, and on a wide strip
+  the height of the three panel keys beside it.
+- **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
+  auto level and settings as values that never change (a change makes a new one, so an
+  undo step and a snapshot keep them by holding on to them), and one table with the range,
+  the steps and the wording of every knob; ranges and names are those of
+  `oscmix_desk/devices.py`. `knobs.py` holds the laws such a row follows: how a knob turns,
+  steps and reads. `curves.py` is the mathematics of the two plots, with the
+  equalizer's formulas of oscmix-gtk. `handles.py` turns a move of a handle in a plot into
+  the values it sets. `channelviews.py` says what each panel shows: a curve is a path in a
+  box of fixed shape and a handle's place a part of its plot, so no number depends on the
+  size the window draws at. Phantom power and a channel's name are no part of the mix: no
+  undo step and no snapshot touches them.
+- **The effects and the control room.** They belong to the whole desk, not to a channel:
+  `effects.py` holds the reverb and the echo with a table of their knobs, `controlroom.py`
+  the main out, the phones and the switches the interface holds. Both are part of what an
+  undo step keeps. A snapshot keeps the effects and leaves the control room as it is: how a
+  room listens is no part of a mix. The service's device table declares a range for five
+  of the effects' sixteen values; the others take the ranges of the controls of both
+  upstream interfaces, read from their sources. A volume knob of the control room is the
+  fader of its output: it asks as the fader does, so grouped faders follow.
+  `quickviews.py` says what the two panels show, which stand at the end of the playback
+  and the output row.
+- **What the app does itself in the control room.** Speaker B, the external input, Mute FX
+  and talkback are no settings of the interface. `controlroom.py` keeps their switches and
+  what each is given; `monitoring.py` says what follows from them. The mix a hand has set
+  stays as it is kept, and `monitoring.feeds` tells what every output carries now: the
+  channels that reach it with level and pan, and the level of the effects' return. That
+  list, not the kept mix, is what `wire.render` sends to an interface; a solo is part of
+  it, as silence on every other channel. A switch
+  that lacks something (an output for Speaker B, an input to talk back with) is at work
+  only once it has it, and `monitoring.needs` words what is missing for the hand that
+  pressed its key.
+- **The matrix.** The window shows the mixer or the matrix. `matrix.py` holds what a hand
+  may do to a cell, `matrixviews.py` what the matrix shows. A cell and a strip are two views
+  of one send: the mixer keeps every send in one place (`Mixer.send`, `Mixer.set_send`), and
+  the strips show those to the output the mix is made for. The window draws the cells from
+  one list, line after line, and one area takes the pointer for all of them, so a cell stays
+  the same element while its value changes.
+- **The windows.** The effects, the room correction, the device, the preferences, the
+  recorder's files, the list of keys and About open
+  as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over
+  everything between the toolbar and the status bar.
+  The board keeps which of them are open and in what order; where a window stands is the
+  window's own business. `windowviews.py` says what each shows. A control that stands in a
+  panel and in a window is the same value twice, with the same name. What the preferences
+  hold is no part of the mix and no step of the history, except the output of the phones,
+  which belongs to the control room. `preferences.py` keeps them between two runs in one
+  file of the user's configuration folder: the window's look for the app, and for each
+  interface the places of the control room's own doing, each as the channel its strip
+  begins at. The entry point gives the board its look before the window opens; the
+  session gives every desk it builds from an interface that interface's places
+  (`apply_room`, so they also outlast a desk read anew) and writes the file at `flush`
+  when the board says something else than the file. A value in the file that the app
+  could not have written is passed over, one by one. `keptdesk.py` keeps beside them what
+  an interface's desk has outside the mix: given names, hidden channels, layouts, the
+  groups' members and the snapshots. The session gives it at the interface's first read
+  (`apply_desk`); the names before it takes what the interface holds (`apply_names`), so
+  a kept name is the interface's own and goes out at no connection. A channel is kept by
+  its row and the channel its strip begins at. A snapshot is kept as its record's fields,
+  with the strips of its desk and the digest of the slots' text, and given back only to a
+  desk with the same strips and with that digest; reading it checks every value for the
+  kind its field names (`_built`). `keep` compares the board's part with the one it wrote
+  last, so a flush with nothing new encodes nothing.
+- **What the interface says of itself.** Its clock, the options of the box and its DSP
+  are no part of the mixer: `device.py` names them (path, word, how the value reads), the
+  session hands the board what the interface reported of them at every look
+  (`Board.device`), and the device window shows a line for each (`ui/devicefacts.slint`).
+  The app writes none of them; the service's table pins them for the desk's file. A value
+  that was not reported, or is none of its path's, reads `Not reported`: unknown is not
+  off. A test holds the lists of words against the service's table.
+- **The recorder.** `recorder.py` reads what the interface says of its recorder
+  (`/durec/...`). The four reports that describe a file of the medium's list share their
+  path and carry the file's place as their first argument, so the session keeps them by
+  path and place (`recorder.place`) beside everything else it has heard, and hands the
+  board the recorder's part at every look (`Board.recorder`). `recorder.view` turns that
+  into the words of the side column's section (`ui/recorder.slint`), which `panels.py`
+  passes on. The backend reads the interface's 16-bit words signed: a time above 32767 s
+  and a space from 2048 GB on arrive negative and are put right here. The interface
+  reports a recorder value when it changes, and the
+  backend passes it on only where it differs from the one it holds. At a refresh, which the
+  app asks for when it connects and when it reads the interface again, the backend says the
+  recorder's state again from what it holds (patch 0021). Before a backend without that
+  patch an app that connects after the last change learns nothing until the next one.
+- **The recorder's keys.** `transport.py` says of each of the six keys what it lacks
+  before it can do anything (`lacks`), what is asked before its command goes out
+  (`question`: ending a recording, deleting a file) and the command itself (`order`: an
+  OSC message and the words for the status bar). `recorderkeys.py` is the board's part:
+  a press says what the key lacks, asks, or puts the command among `Board.orders`; an
+  answer sends the command only while it is still the one that was asked about (the same
+  file, still recording). The session takes the orders at every flush and writes them, or
+  drops them where the interface is not ready: a command goes out now or never. It keeps
+  nothing of a command, so no report is weighed against one and nothing of it is undone.
+  The choice of a file (`/durec/file`) is taken by every backend. Play, stop, record and
+  delete reach the interface only through a backend that gives them a register; such a
+  backend says `/durec/commands 1` at a refresh, and before one that does not the four
+  keys lack it. The backend of this tree says it (patch 0022); the backend of 0.10.2 does
+  not. The interface records the channels marked for recording: with none marked a
+  record starts nothing, so the record key lacks a mark then (`lacks(..., marked)`). On
+  the example desk
+  `transport.answered` stands in for the interface, so that the keys can be tried there.
+- **The stereo link.** How its channels are linked is the interface's to hold, and the
+  meaning of a cell of the mix depends on it, so the app predicts nothing: `pairs.py`
+  says what a strip's `Stereo` key asks (`change`: a pair is parted, a single channel is
+  linked with the single one beside it, an odd channel with the next), `LinkRequests` in
+  `boardparts.py` refuses it while a solo or a control room key of the app is on (what
+  stands in the mix's place would be read as the mix) and for an output the control room
+  works on, and leaves the request on the board (`relink`). `Session.flush` writes it
+  after every value that waits, as `/<row>/<first channel>/stereo`, and ends the history.
+  When the line says the link went out, the session takes what it knew of the two
+  channels' cells out of its view (`pairs.stale`), asks for the interface's state and
+  waits until every link was said again (or for its patience). Then the desk is built
+  from the reports as at any change of the links (`_build`), with two things more: the
+  values the app wrote to those cells are not handed on (`pairs.forget`), and where an
+  output rests as the second pair of speakers its kept mix is, as the example would read
+  it after the change, because the interface holds silence there. A link the interface
+  did not take leaves the desk, puts back what was known and is said. `Board.reshape`
+  takes the new desk and carries what stood on a strip to the strips that have its
+  channels now (`pairs.places`): groups, layouts, hidden channels, open panels, the
+  selection and the output the mix is made for; `reports.carry` does the same for a name
+  that was given and for the control room's places. The snapshots and the history end
+  with the desk they were of. On the example desk `pairs.answered` stands in for the
+  interface: a pair's send goes to both channels, hard left and right into a pair of
+  outputs, and of two channels' sends the louder is the pair's.
+- **The record view.** A channel keeps the mark the recorder takes it by
+  (`Channel.record`). Like phantom power it is no part of a kept mix: `Mixer.press` with
+  `record` sets it for an input or an output and never for a playback channel, and
+  `Board.press` hands that key to `recorderkeys.py` (`mark`), which makes no step of the
+  history. `wire.py` writes the mark as `/input/<n>/record` and `/output/<n>/record` for
+  every channel of a strip, and `reports.py` takes it as every switch of a pair: either
+  channel's word is the strip's, and where the two differ at once the first one speaks.
+  The service's register table has no register for a mark (a desk declares none), so
+  the wire's test holds these paths on their own and `tests/backend_app.py` holds their
+  registers before the built backend. `Board.record_view` is an option beside the RMS
+  bars and the two rows (`switch_option("record-view")`, a line of the View menu, the
+  key in the recorder's heading, kept by `preferences.py`); while it is on,
+  `panels.strip_views` gives every input and output `record_shown`, and
+  `ui/strip.slint` draws a `REC` key under the strip's keys. That key costs a strip 27
+  px of height, which the playback row has no use for: `ui/app.slint` gives the rows of
+  inputs and outputs a preferred height that is higher by it, so the layout leaves the
+  three rows' faders one length.
+- **The recorder's files.** A medium may hold more than a thousand files, so their window
+  (`ui/fileswindow.slint`) is handed only the lines that show: `recorderfiles.py` says
+  which twelve those are (around the chosen file while the list follows it, from
+  `Board.files_first` once a hand has moved the list by wheel or bar), how each reads, and
+  what the interface says of the order of play. Without a medium the list is empty,
+  whatever the interface still says of the last one. A press on a line is
+  `transport.choice`: the command that chooses the file, or the words why nothing is
+  asked. It goes the way of the keys' commands.
+- **Menus and keys.** `commands.py` holds every command once: its word, its key, whether it
+  can be done now, and what it does to the board. The menu bar, the keys and the window
+  that lists the keys are built from it, so they cannot disagree. A key reaches it only
+  when no control wanted it: the window's own scope is the last to be asked, so a knob
+  that has the keyboard keeps its arrow keys and a text field its letters. The two
+  commands that reach beyond the board (leaving the app, the full screen) are told to the
+  adapter.
+- **About.** The window the Help menu opens shows the notices the GNU General Public
+  License asks an interactive program to show: the version and the toolkit's, the
+  copyright line of `COPYRIGHT` (a test holds the two the same), the licence's terms and
+  that there is no warranty, the parts under other licences, and the folder with the
+  licence texts (`about.py`: `<prefix>/share/licenses/oscmix-desk-app` for an installed
+  app, the project's folder for a checkout). It names the contributors too: those of
+  oscmix-desk under the copyright line, those of oscmix with the backend's part, each
+  person once in the order of the first commit and bots not at all. A test holds the
+  first list to the project's history (it needs the whole history, not a shallow clone);
+  the second was read from oscmix's history at the revision `install.sh` builds, and a
+  test holds that revision to the pin, so another pin asks for the names again. The
+  toolkit is named by Slint's release, with the Python package's own version after it
+  (`Slint 1.19.1 (Python package 1.19.1b1)`); `--version` keeps the package's version
+  alone. `about.py` breaks the lines itself, so the window has no text to wrap. The version is the service's: the entry point hands it to
+  the window, because only `link.py` imports the service.
+- **A strip's menu.** It is one more menu of the same table (`Commands.strip_menu`), made
+  for the selected channel and drawn by the list the menu bar uses (`MenuList` in
+  `ui/menubar.slint`); a line of small keys is one kind of line more. A touch area takes
+  the press of every button, so a right press on a knob never reaches the strip around
+  it: every control of a strip passes its right press up, and the strip asks with the
+  place in the window. The board selects the channel, the adapter tells the window where
+  to open the list. The list was opened by a press, so it stays through the release and
+  goes when a line is chosen or a press falls beside it.
+- **The status bar.** The board says in words what it did where the window does not show
+  it by itself, and why a command did nothing (`Board.say`); a control that shows its own
+  change says nothing. `panels.py` says what the bar shows (`ui/statusbar.slint`). A
+  count goes with the words, so the same words said again are news again. Until
+  something was said the bar says `Ready` where the app is ready (before a read
+  interface, and on the example desk) and nothing where it is not. The session
+  keeps the bar's first field: the interface's name (without its serial number) and
+  sample rate, that it is being read, that a desk operation is setting it, or why there
+  is none, in the service's own words. The lamp before it says the same at a glance: red
+  without an interface, amber while it is read or set by a desk operation, green when
+  the app stands before it.
+- **The room correction.** `roomeq.py` holds an output's nine bands with a knob table of
+  its own (the ranges and types of `oscmix_desk/devices.py`), the curve they make and what
+  a handle does; `roomviews.py` says what its window shows. Its knobs, type keys and
+  handles ask as an equalizer's do, so they are steps of the history like those. Whether a
+  correction is on, and its delay, stay settings of the channel. The mixer refuses a
+  switch that would correct more than the sixteen channels the interface has room for
+  (`oscmix_desk/limits.py`).
+- **Starting.** `startup.py` settles the display before the toolkit is loaded: without a
+  Wayland or X11 display Slint would draw straight on the console's screen, so the app
+  refuses to start there and names its window backend. Started plainly the window opens
+  at once with a desk as the interface leaves the factory, and the line looks for the
+  backend beside it; `--demo` starts the example desk and no line. `--version` answers
+  before all of that and loads nothing: the app's version, which is the service's, and
+  its toolkit's as the installed record names it (`startup.version_text`), the two lines
+  `--status` reads. A request to end the
+  process (`SIGINT`, `SIGTERM`, `SIGHUP`) closes the window, so the app leaves the
+  interface as it does on Quit.
+- **The command and the payload.** `bin/oscmix-desk-app` is the app's entry point, as
+  `bin/oscmix-session` is the service's: beside `src/` in a checkout it runs with the
+  Slint of the Python that starts it, and in an installed tree it finds the app in
+  `lib/oscmix-desk` and the toolkit in `lib/oscmix-desk/vendor`, which it puts before
+  any other Slint that Python knows. `scripts/stage-app.py` assembles what a package
+  of the app holds: the app's files (a file of a kind it does not know stops it, so
+  nothing the window loads is left out silently), the command, the desktop entry
+  `oscmix-desk-app.desktop` with the icon, and the toolkit. The app's font goes with
+  the app's files and its licence with the package's licences. No distribution packages
+  Slint's Python API, so the toolkit is Slint's published wheel for the machine. It is
+  given as a local file, taken only when its SHA-256 is the one that
+  `packaging/slint-wheels.json` pins for the machine (the version of
+  `requirements-app.txt`), and its files are staged as they are, the package and its
+  metadata and nothing else. The pins name an aarch64 wheel too, but the packages are
+  built, tested and offered for x86-64 only. The stage uses no network and installs nothing.
+- **The app in a source installation.** `install.sh` ends with `scripts/install-app.py`,
+  which makes the same stage and puts its parts under the user's prefix: the app and the
+  toolkit beside the service's runtime in `~/.local/lib/oscmix-desk`, the command
+  beside the service's, the desktop entry with the command's full path (a desktop
+  session's `PATH` need not hold `~/.local/bin`), the icon, and the licence texts in
+  `~/.local/share/licenses/oscmix-desk-app`, the place the About window derives from the
+  app's own. The wheel comes from `--slint-wheel FILE`, from the installer's cache, or
+  from the address the pins name, and only the pinned hash lets it through. The app
+  imports the service's modules from the folder it shares with them, so no app of an
+  earlier installation stays beside a new service: one that cannot be installed, or
+  one left out with `--without-app`, takes the earlier one away.
+- **The app's package.** `scripts/build-package.py --with-app --slint-wheel FILE` makes
+  the payload a package, `oscmix-desk-app`, beside the service's, in the same three
+  formats and with the same record of what was built (`scripts/package_app.py`;
+  installed, the record is `/usr/share/oscmix-desk/app-package.json` and names the
+  wheel). The package needs the service's of exactly its version and revision, because
+  the app talks through the service's own modules. What the toolkit's native module is
+  linked against the package tools read from the module itself; what it opens by name
+  only when a window is made, no tool can see, so the package names it: the libraries
+  for a window on Wayland and on X11 are needed, the two for drawing through the
+  graphics card are recommended (Arch knows no recommendation and needs the small
+  library that finds a driver). The package holds every staged file as it was staged:
+  the RPM is built without the distribution's post-processing, which would strip the
+  module, and a build whose package differs from its stage in one file stops. It takes
+  the place of the GTK companion `oscmix-desk-gtk` of the releases up to 0.10.2, whose
+  icon it also holds: an older companion is replaced (DEB `Breaks` and `Replaces`, RPM
+  `Obsoletes`, Arch `conflicts` and `replaces`). The companion is no longer built; for
+  APT `scripts/package_transition.py` builds a transitional package of its name, at the
+  app's version, that holds only its notice and needs the app of exactly that version,
+  so that `apt upgrade` and `apt full-upgrade` change over by themselves. The backend of
+  the packages is built without its GTK mixer. The old companion's own
+  scripts take it away: each holds the guard it was built with, so the guard of the
+  packages no longer knows a component `gtk`, while a running `oscmix-gtk` still keeps
+  the service's package from changing. A signed repository is made of the service's
+  package, the app's and the repository client (`scripts/build-repository.py`): an APT
+  channel takes the transitional package only beside the app of exactly its version, an
+  RPM channel takes no package of the companion's name, one that a channel already holds
+  stays in its index, and a renewal signs again whatever a snapshot holds, also one from
+  before the app.
+- **The app's package and the maintenance markers.** The package has a marker of its
+  own, `/var/lib/oscmix-desk/app-package-update`, set before its files change and
+  cleared when it is configured or removed, by the same guard as the service's package
+  (`packaging/package-guard --component app`). It waits only for a running desktop app,
+  since nothing a service or a session runs from is in it, and neither the service nor
+  the desk's commands read its marker: a half-installed window must not keep a desk
+  from being applied. In the other direction a running app does keep the service's
+  package from changing, as the GTK mixer did. The guard knows a running program by a
+  word of its command line, and this package bears its program's name, which the
+  command that installs or removes it names too: the word `oscmix-desk-app` therefore
+  counts only as a process's own name or as a path to the program
+  (`/usr/bin/oscmix-desk-app`), or `apt install oscmix-desk-app` would wait for
+  itself. The app reads both markers before it
+  loads anything (`startup.maintenance_refusal`): while the service's package or its
+  own is being changed, or a change was left unfinished, it does not start and names
+  the marker, because run from a mixture of two versions it would write to the
+  interface. That covers a package unpacked beside a service of another version, which
+  `dpkg` leaves unconfigured with its marker standing. The app is not compiled by its
+  package; bytecode that a start as root left beside its files is removed with the
+  package.
+- **The app's package never gets ahead of its service.** The service's package refuses
+  a change while a mixer runs, and the app's does not wait for a service. What then
+  happens to a change of both differs by format. RPM goes on with the next package of
+  a transaction after one was refused, and would install the new app beside the old
+  service, whose guard then clears the app's marker: the app's RPM therefore asks for
+  its service itself (`package-guard install --component app --service BUILD`) and
+  goes on only when the service's own change is under way (its marker stands) or the
+  installed service is of exactly its build, as `/usr/share/oscmix-desk/package.json`
+  names it. RPM installs a required package first, so the question finds its answer.
+  pacman asks every hook before it changes anything and stops at the first refusal:
+  the service's hook is named to run before the app's, so that the app's has set no
+  marker by then. `dpkg` has no fixed order and is asked nothing: it unpacks the app's
+  package, leaves it unconfigured, and the standing marker keeps the app from starting.
+- **The application's name.** The adapter tells the toolkit the application id
+  `oscmix-desk-app` (`startup.APP_ID`) before the window is loaded, where alone it
+  counts. It is the desktop entry's name, by which a Wayland desktop joins window and
+  entry; the entry's `StartupWMClass` says the same for X11, where the id is the
+  window's class.
+- **The toolkit's notices.** Slint's wheel lists its components (a CycloneDX list in
+  its metadata) and holds no licence text, so the payload carries one file with them,
+  `Slint-NOTICES.txt`: Slint's own notice and the licence the package takes it under
+  (the GPL, version 3), what Slint's map of its files' licences says of files under
+  another licence or of another holder (icons, a font, its logo), the code inside the
+  binary that the list does not name (Skia and what Skia is built with, as far as it is
+  known), a line for every component with the texts its crate carries, and each
+  distinct text once. `scripts/slint-notices.py` writes it from one folder of inputs
+  and takes each only with a known hash: the wheels and Slint's source archive as
+  `packaging/slint-wheels.json` pins them, every crate by the hash the wheels' lists
+  state, and the further texts by the hashes in the pins, which also name where each
+  input comes from (`--list` prints that; the script fetches nothing). The result is
+  kept in the repository as `packaging/slint-notices.txt` with
+  `packaging/slint-components.json`, the record of the components and of the text's
+  hash. `scripts/stage-app.py` takes the notices only when the record names exactly the
+  components the wheel's own list names for the machine and the text is the one that
+  was written, so another Slint stops the stage until its notices are written.
+- **The font.** The window names one font for every text, Archivo, and brings the file
+  (`ui/fonts/Archivo.ttf`, imported by `ui/app.slint`, with its licence `OFL.txt`
+  beside it). A text is then as wide on any system as it was measured here, which the
+  narrow strips and the tests of the window rely on. Slint draws a family it does not
+  find with the system's font and says nothing, so `tests/test_app_font.py` holds the
+  widths of the menu bar's words as Archivo sets them. A character Archivo lacks
+  still comes from a font of the system. How the letters stand inside a text's width
+  is the system's doing: the toolkit draws them with the system's FreeType and
+  Fontconfig, and in the pictures of the package qualification the gaps between the
+  words of small texts are narrower on Fedora 44 and Arch than on Debian 13.
+  The font's name is bound to the window's width (`ui/app.slint`), which has every
+  text measured anew once the window has its size. Slint 1.19.1 measures the texts
+  for the window's first size before its Skia renderer, the one a package runs with,
+  has a surface, and that renderer empties its text cache when it gets one: what was
+  laid out from such a measure, a field as wide as its text, was never told of a
+  later text. The development binary of the window tests draws every picture whole
+  and does not show it, so the package qualification checks it on the installed app
+  (`tests/package_app_late.py`).
+- **Testing.** The plain modules are tested as functions. The window is tested as a running
+  process on Slint's headless backend: `tests/app_window.py` reads the elements with their
+  place, role, name and value, takes screenshots, and sends pointer and key events, so a
+  test does what a hand does. With an interface behind it the window is tested twice:
+  before a scripted backend that says what an interface says and keeps what the app
+  writes (`tests/test_app_liveui.py`), and before the built backend with simulated MIDI,
+  where a hand on a fader ends as a register on the MIDI side (`tests/backend_app.py`,
+  beside `tests/backend_gui.py` for the connection alone). The package qualification adds
+  the installed app, started by its command with the toolkit's own binary, before the
+  installed backend with simulated MIDI (`tests/package_app_backend.py`): what reaches the
+  interface while the app connects, stands by during operations of the command line and
+  finds a new backend, the colour of the status bar's lamp on the screen, and the window
+  as an assistive tool reads it (`tests/package_access.py`): the toolkit puts every
+  control and the status bar's texts on the session's accessibility bus, so the check
+  reads the bar's words and presses a key without a pointer. That reading does not
+  depend on who draws the screen, and the check runs inside a GNOME, a KDE and an Xfce
+  session as well (`tests/desktop_session.py`).
+
 ## Design constraints
 
-- **Python, standard library only.** The original implementation was shell
+- **Python, standard library only.** The app above is the one exception, in a package of
+  its own that the service never loads. The original implementation was shell
   + inline Python. A single Python process gives testable pure functions,
   real signal handling and process supervision, and error messages that
   name the section/option at fault -- without adding a single dependency
@@ -317,11 +760,13 @@ monitoring check report healthy silence while the backend is down.
   host changes and uses the per-user runtime fallback. Installation
   and explicit hardware activation remain separate operations on every target.
 
-- **`oscmix-launch` shares the read-only identity checks.** It uses the
-  ordinary config lookup, backend/manager inspection, companion inspection
-  and maintenance fence. It may start an explicitly enabled matching desk,
-  then passes the checked backend and device identity to GTK. It does not
-  import the routing/apply path or issue mixer writes.
+- **The desktop app shares the read-only identity checks.** It uses the
+  ordinary config lookup and backend inspection (`diagnostics.backend_status`,
+  through its `link.py`) and its own maintenance fence, and it starts no
+  service. `--status` in turn asks the app's command, never its code:
+  `oscmix-desk-app --version` prints the app's version and its toolkit's from
+  the installed record, before any refusal and without loading the toolkit,
+  and `desktop` compares the version with the service's.
 
 - **Routing lives in the config, not in code.** A new desk session applies
   its declared starting state through the backend. Later repair and reconcile
@@ -381,16 +826,12 @@ The source-installation layout is:
 
 ```
 ~/.local/bin/oscmix                  backend (built from upstream)
-~/.local/bin/oscmix-gtk              GTK mixer (built from upstream)
 ~/.local/bin/alsaseqio               ALSA sequencer bridge (built from upstream)
 ~/.local/bin/oscmix-session          backend supervisor (this project)
-~/.local/bin/oscmix-launch           desktop launcher (this project)
 ~/.local/lib/oscmix-desk/            the package (this project)
+~/.local/share/oscmix-desk/backend-source.json       (what the backend was built from)
 ~/.config/oscmix/routing.conf        your routing (never overwritten)
 ~/.config/systemd/user/oscmix.service
-~/.local/share/applications/oscmix-gtk.desktop
-~/.local/share/icons/hicolor/scalable/apps/oscmix.svg
-~/.local/share/glib-2.0/schemas/oscmix.gschema.xml   (needed by oscmix-gtk)
 /etc/udev/rules.d/90-rme-fireface.rules              (root)
 /usr/lib/systemd/system-sleep/oscmix                 (root; queue resume work)
 /usr/lib/systemd/system/oscmix-resume.service        (root; reload after user.slice thaws)

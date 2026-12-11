@@ -1,0 +1,233 @@
+// The dynamics' plot: the transfer line on its screen with a handle per
+// threshold, and the scales beside the screen.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Level } from "meter.slint";
+import { KnobData, PlotMark } from "panel.slint";
+import { Handle } from "plot.slint";
+
+// What a dynamics panel shows. The transfer line runs from the left
+// edge over two knees to the right edge; every place is a part of the
+// plot from 0 to 1, with 0, 0 at the top left.
+export struct DynamicsData {
+    index: int,
+    channel: string,
+    slot: int,
+    settings-before: int,
+    eq-before: int,
+    dynamics-before: int,
+    on: bool,
+    start-y: float,
+    end-y: float,
+    knee1-x: float,
+    knee1-y: float,
+    knee2-x: float,
+    knee2-y: float,
+    comp-x: float,
+    comp-y: float,
+    comp-value: string,
+    exp-x: float,
+    exp-y: float,
+    exp-value: string,
+    autolevel: bool,
+    compthres: KnobData,
+    compratio: KnobData,
+    expthres: KnobData,
+    expratio: KnobData,
+    gain: KnobData,
+    attack: KnobData,
+    release: KnobData,
+    maxgain: KnobData,
+    headroom: KnobData,
+    risetime: KnobData,
+}
+
+// The transfer line: what level leaves for a level that enters.
+export component TransferPlot inherits Rectangle {
+    in property <DynamicsData> data;
+    in property <string> tray;
+    in property <[PlotMark]> marks;
+    in property <Level> level;
+
+    property <length> side: screen.width;
+    property <int> near: touch.has-hover ? root.nearest(touch.mouse-x, touch.mouse-y) : -1;
+
+    // The line's height at a place across the plot, between its corners.
+    pure function line-y(x: float) -> float {
+        if (x <= root.data.knee1-x) {
+            return root.data.knee1-x <= 0 ? root.data.knee1-y : root.data.start-y + (root.data.knee1-y - root.data.start-y) * x / root.data.knee1-x;
+        }
+        if (x <= root.data.knee2-x) {
+            return root.data.knee1-y + (root.data.knee2-y - root.data.knee1-y) * (x - root.data.knee1-x) / (root.data.knee2-x - root.data.knee1-x);
+        }
+        return root.data.knee2-x >= 1 ? root.data.knee2-y : root.data.knee2-y + (root.data.end-y - root.data.knee2-y) * (x - root.data.knee2-x) / (1 - root.data.knee2-x);
+    }
+    // A handle stays whole on the screen at the ends of its way.
+    pure function spot(part: float) -> length {
+        return clamp(part * root.side, 8px, root.side - 8px);
+    }
+    pure function away(hx: float, hy: float, x: length, y: length) -> float {
+        return Math.sqrt(Math.pow((x - root.spot(hx)) / 1px, 2) + Math.pow((y - root.spot(hy)) / 1px, 2));
+    }
+    // 0 the compressor's handle, 1 the expander's, -1 none.
+    pure function nearest(x: length, y: length) -> int {
+        if (root.away(root.data.comp-x, root.data.comp-y, x, y) <= 12) {
+            return 0;
+        }
+        if (root.away(root.data.exp-x, root.data.exp-y, x, y) <= 12) {
+            return 1;
+        }
+        return -1;
+    }
+
+    for mark in root.marks: Text {
+        x: 0;
+        y: mark.place * root.side - self.height / 2;
+        width: 19px;
+        text: mark.label;
+        color: Theme.fg-2;
+        font-size: 10px;
+        font-weight: Theme.weight-label;
+        horizontal-alignment: right;
+        accessible-role: none;
+    }
+    for mark in root.marks: Text {
+        x: 24px + (1 - mark.place) * root.side - self.width / 2;
+        y: root.side + 3px;
+        text: mark.label;
+        color: Theme.fg-2;
+        font-size: 10px;
+        font-weight: Theme.weight-label;
+        accessible-role: none;
+    }
+
+    screen := Rectangle {
+        x: 24px;
+        y: 0;
+        width: parent.height - 14px;
+        height: self.width;
+        background: Theme.lcd;
+        border-width: 1px;
+        border-color: Theme.edge;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: root.data.channel + " transfer curve";
+
+        for mark in root.marks: Rectangle {
+            x: Math.round((1 - mark.place) * root.side / 1px) * 1px;
+            width: 1px;
+            background: Theme.plot-line;
+        }
+        for mark in root.marks: Rectangle {
+            y: Math.round(mark.place * root.side / 1px) * 1px;
+            height: 1px;
+            background: Theme.plot-line;
+        }
+        // Where the expander and the compressor work.
+        Rectangle {
+            x: 0;
+            width: root.data.exp-x * root.side;
+            background: Theme.expander.with-alpha(0.11);
+        }
+        Rectangle {
+            x: root.data.comp-x * root.side;
+            width: root.side - self.x;
+            background: Theme.compressor.with-alpha(0.11);
+        }
+        // What goes in comes out: the line of no change.
+        Path {
+            viewbox-width: 100;
+            viewbox-height: 100;
+            stroke: Theme.plot-zero;
+            stroke-width: 1px;
+            commands: "M 0 100 L 100 0";
+        }
+        Path {
+            viewbox-width: 100;
+            viewbox-height: 100;
+            stroke: Theme.fg;
+            stroke-width: 2px;
+            stroke-line-join: round;
+            opacity: root.data.on ? 1 : 0.5;
+            commands: "M 0 " + root.data.start-y * 100 + " L " + root.data.knee1-x * 100 + " " + root.data.knee1-y * 100 + " L " + root.data.knee2-x * 100 + " " + root.data.knee2-y * 100 + " L 100 " + root.data.end-y * 100;
+        }
+        // The signal, where it stands on the line right now.
+        if root.level.rms > 0: Rectangle {
+            x: root.level.rms * root.side - 4.5px;
+            y: clamp(root.line-y(root.level.rms), 0, 1) * root.side - 4.5px;
+            width: 9px;
+            height: 9px;
+            border-radius: 4.5px;
+            border-width: 1.5px;
+            border-color: Theme.lcd;
+            background: Theme.wait;
+        }
+        expander := Handle {
+            sign: "E";
+            colour: Theme.expander;
+            name: root.data.channel + " expander in the plot";
+            value: root.data.exp-value;
+            faint: !root.data.on;
+            hovered: root.near == 1;
+            size: 16px;
+            at-x: root.spot(root.data.exp-x);
+            at-y: root.spot(root.data.exp-y);
+            stepped(axis, steps, fine) => { Desk.handle-stepped(root.tray, root.data.index, "exp", axis, steps, fine); }
+        }
+        compressor := Handle {
+            sign: "C";
+            colour: Theme.compressor;
+            name: root.data.channel + " compressor in the plot";
+            value: root.data.comp-value;
+            faint: !root.data.on;
+            hovered: root.near == 0;
+            size: 16px;
+            at-x: root.spot(root.data.comp-x);
+            at-y: root.spot(root.data.comp-y);
+            stepped(axis, steps, fine) => { Desk.handle-stepped(root.tray, root.data.index, "comp", axis, steps, fine); }
+        }
+
+        // A threshold's handle moves sideways; the wheel sets its ratio.
+        touch := TouchArea {
+            property <int> taken: -1;
+            property <length> grip;
+
+            mouse-cursor: self.taken >= 0 || root.near >= 0 ? ew-resize : default;
+
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    self.taken = root.nearest(self.mouse-x, self.mouse-y);
+                    if (self.taken == 0) {
+                        self.grip = self.mouse-x - root.spot(root.data.comp-x);
+                        compressor.take-keys();
+                    } else if (self.taken == 1) {
+                        self.grip = self.mouse-x - root.spot(root.data.exp-x);
+                        expander.take-keys();
+                    }
+                    if (self.taken >= 0) {
+                        Desk.held(true);
+                    }
+                }
+                if ((event.kind == PointerEventKind.up && event.button == PointerEventButton.left) || event.kind == PointerEventKind.cancel) {
+                    if (self.taken >= 0) {
+                        Desk.held(false);
+                    }
+                    self.taken = -1;
+                }
+            }
+            moved => {
+                if (self.taken >= 0) {
+                    Desk.handle-moved(root.tray, root.data.index, self.taken == 0 ? "comp" : "exp", (self.mouse-x - self.grip) / root.side, 0);
+                }
+            }
+            scroll-event(event) => {
+                if (root.nearest(self.mouse-x, self.mouse-y) < 0) {
+                    return reject;
+                }
+                Desk.handle-stepped(root.tray, root.data.index, root.nearest(self.mouse-x, self.mouse-y) == 0 ? "comp" : "exp", "z", event.delta-y > 0 ? 1 : -1, event.modifiers.shift);
+                return accept;
+            }
+        }
+    }
+}

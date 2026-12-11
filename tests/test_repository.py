@@ -3,6 +3,7 @@
 import hashlib
 import importlib.util
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -115,7 +116,7 @@ def test_staging_cannot_write_inside_an_input_or_keyring(builder, tmp_path, sour
 
 @pytest.fixture
 def pair(tmp_path):
-    for component, name in [('core', 'oscmix-desk'), ('gtk', 'oscmix-desk-gtk')]:
+    for component, name in [('core', 'oscmix-desk'), ('app', 'oscmix-desk-app')]:
         artifact = tmp_path / (name + '.deb')
         artifact.write_bytes(component.encode())
         record = dict(artifact=artifact.name,
@@ -141,25 +142,125 @@ def test_invalid_pair_is_refused_before_signing(builder, pair, problem, monkeypa
     else:
         record['development'] = True
     manifest.write_text(json.dumps(record))
-    # Manifests sort GTK first; allow its read-only header inspection, but
+    # Manifests sort the app's first; allow its read-only header inspection, but
     # never permit signing while the complete pair has not been validated.
     def header(command, **kwargs):
         if command[-1] == 'Depends':
             return 'oscmix-desk (= 0.8.0-1)\n'
-        return 'Package: oscmix-desk-gtk\nVersion: 0.8.0-1\nArchitecture: amd64\n'
+        return 'Package: oscmix-desk-app\nVersion: 0.8.0-1\nArchitecture: amd64\n'
     monkeypatch.setattr(builder, 'run', header)
     with pytest.raises(ValueError, match=r'distribution|digest|development'):
         builder.read_packages(pair, 'debian13', False, 'a' * 40)
 
 
-def test_gtk_requires_an_exact_core_version_before_pair_is_accepted(builder, pair, monkeypatch):
+def test_the_app_requires_an_exact_core_version_before_pair_is_accepted(
+        builder, pair, monkeypatch):
     def header(command, **kwargs):
         if command[-1] == 'Depends':
             return 'oscmix-desk (>= 0.8.0-1)\n'
-        return 'Package: oscmix-desk-gtk\nVersion: 0.8.0-1\nArchitecture: amd64\n'
+        return 'Package: oscmix-desk-app\nVersion: 0.8.0-1\nArchitecture: amd64\n'
     monkeypatch.setattr(builder, 'run', header)
-    with pytest.raises(ValueError, match='exact core package version'):
+    with pytest.raises(ValueError, match='the app does not require the exact core package'):
         builder.read_packages(pair, 'debian13', False, 'a' * 40)
+
+
+def transitional(pair, kind='deb'):
+    """The transitional package of the former GTK companion beside the pair."""
+    artifact = pair / ('oscmix-desk-gtk.' + kind)
+    artifact.write_bytes(b'gtk')
+    record = json.loads((pair / 'oscmix-desk-app.deb.json').read_text())
+    record.update(artifact=artifact.name, component='gtk', package_name='oscmix-desk-gtk',
+                  sha256=hashlib.sha256(artifact.read_bytes()).hexdigest())
+    artifact.with_suffix('.' + kind + '.json').write_text(json.dumps(record))
+
+
+def headers(gtk_needs='oscmix-desk-app (= 0.8.0-1)'):
+    """What dpkg-deb says of the three packages, by the file it is asked about."""
+    def header(command, **kwargs):
+        name = Path(command[2]).stem
+        if command[-1] == 'Depends':
+            return {'oscmix-desk': 'python3 (>= 3.12)\n', 'oscmix-desk-gtk': gtk_needs + '\n'}.get(
+                name, 'oscmix-desk (= 0.8.0-1)\n')
+        return 'Package: %s\nVersion: 0.8.0-1\nArchitecture: amd64\n' % name
+    return header
+
+
+def test_an_apt_repository_takes_the_transitional_package_with_service_and_app(
+        builder, pair, monkeypatch):
+    transitional(pair)
+    monkeypatch.setattr(builder, 'run', headers())
+    packages = builder.read_packages(pair, 'debian13', False, 'a' * 40)
+    assert sorted(record['component'] for _, _, record in packages) == ['app', 'core', 'gtk']
+
+
+def test_the_transitional_package_needs_the_app_of_exactly_its_version(
+        builder, pair, monkeypatch):
+    transitional(pair)
+    monkeypatch.setattr(builder, 'run', headers('oscmix-desk-app (>= 0.8.0-1)'))
+    with pytest.raises(ValueError, match='does not require the exact app version'):
+        builder.read_packages(pair, 'debian13', False, 'a' * 40)
+
+
+def test_the_transitional_package_comes_only_with_the_app(builder, pair, monkeypatch):
+    transitional(pair)
+    for path in pair.glob('oscmix-desk-app.*'):
+        path.unlink()
+    monkeypatch.setattr(builder, 'run', headers())
+    with pytest.raises(ValueError, match='complete core/app pair'):
+        builder.read_packages(pair, 'debian13', False, 'a' * 40)
+
+
+def test_an_rpm_repository_takes_no_package_of_the_former_companion(builder, pair, monkeypatch):
+    # RPM and pacman need none: the app's package obsoletes the companion.
+    for path in pair.iterdir():
+        record = json.loads(path.read_text()) if path.suffix == '.json' else None
+        if record:
+            record.update(format='rpm', os_release='ID=fedora\nVERSION_ID=45\n',
+                          architecture='x86_64')
+            artifact = pair / record['artifact']
+            record['artifact'] = artifact.with_suffix('.rpm').name
+            artifact.rename(pair / record['artifact'])
+            path.unlink()
+            (pair / (record['artifact'] + '.json')).write_text(json.dumps(record))
+    manifest = pair / 'oscmix-desk-app.rpm.json'
+    record = json.loads(manifest.read_text())
+    record.update(component='gtk', package_name='oscmix-desk-gtk')
+    manifest.write_text(json.dumps(record))
+    monkeypatch.setattr(builder, 'run', lambda command, **kwargs: pytest.fail(
+        'a package of no known component was looked into'))
+    with pytest.raises(ValueError, match='unexpected package component'):
+        builder.read_packages(pair, 'fedora45', False, 'a' * 40)
+
+
+@pytest.mark.parametrize(('added', 'refused'), [([], False), (['repository'], True),
+                                               (['core', 'app'], False)])
+def test_a_snapshot_from_before_the_app_is_renewed_and_only_then_completed(
+        builder, tmp_path, monkeypatch, added, refused):
+    # The repositories of the releases up to 0.10 hold the GTK companion and no app.
+    held = [dict(name=name, version='0.10.2-1')
+            for name in ('oscmix-desk', 'oscmix-desk-gtk', 'oscmix-desk-repository')]
+    args = SimpleNamespace(output=tmp_path / 'out', packages=tmp_path / 'input' if added else None,
+                           previous=tmp_path / 'previous', gnupghome=tmp_path / 'keyring',
+                           target='fedora45', development=False, expected_commit='a' * 40)
+    names = dict(builder.PACKAGE_NAMES)
+    monkeypatch.setattr(builder, 'read_packages', lambda *_: [
+        (None, None, dict(component=component, package_name=names[component]))
+        for component in added])
+    monkeypatch.setattr(builder, 'Signer', lambda *_: None)
+    monkeypatch.setattr(builder, 'restore_previous', lambda *_: dict(packages=list(held)))
+
+    class Passed(Exception):
+        pass
+
+    def reached(*_):
+        raise Passed
+
+    # What comes after the rule in an RPM channel: the signatures of what it holds.
+    monkeypatch.setattr(builder, 'refresh_rpm_signatures', reached)
+    with pytest.raises(ValueError if refused else Passed) as said:
+        builder.build(args)
+    if refused:
+        assert str(said.value) == 'repository snapshot would lack a required package component'
 
 
 def test_repository_client_update_does_not_require_rebuilding_the_backend(
@@ -195,10 +296,33 @@ def test_initial_repository_requires_the_packaged_subscription(builder, tmp_path
                            development=True, expected_commit='a' * 40)
     monkeypatch.setattr(builder, 'read_packages',
                         lambda *_: [(None, None, dict(component='core')),
-                                    (None, None, dict(component='gtk'))])
+                                    (None, None, dict(component='app'))])
     with pytest.raises(ValueError, match='initial repository requires'):
         builder.build(args)
     assert not args.output.exists()
+
+
+class Signing(Exception):
+    """The build got as far as its signing key."""
+
+
+def test_an_initial_apt_repository_may_hold_the_transitional_package(
+        builder, tmp_path, monkeypatch):
+    args = SimpleNamespace(output=tmp_path / 'out', packages=tmp_path / 'input', previous=None,
+                           gnupghome=tmp_path / 'keyring', target='debian13',
+                           development=True, expected_commit='a' * 40)
+
+    def four(*_):
+        return [(None, None, dict(component=name))
+                for name in ('core', 'app', 'repository', 'gtk')]
+
+    def signer(*_):
+        raise Signing
+
+    monkeypatch.setattr(builder, 'read_packages', four)
+    monkeypatch.setattr(builder, 'Signer', signer)
+    with pytest.raises(Signing):
+        builder.build(args)
 
 
 @pytest.mark.parametrize('epoch', [99, 100])

@@ -16,8 +16,12 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-from package_formats import arch, guard, installed_metadata, rpm
+import package_app
+import package_transition
+from package_formats import arch, deb_version, dpkg_deb, guard, installed_metadata, rpm
 from package_repository_client import build as repository_client
+
+NAMES = {'core': 'oscmix-desk', 'app': package_app.NAME, 'gtk': package_transition.NAME}
 
 
 def run(args, cwd=None):
@@ -73,17 +77,16 @@ def metadata(root, development):
             'backend_protocol': 'ODK1'}
 
 
-def build_backend(root, source, work, gtk):
+def build_backend(root, source, work):
     backend = work / 'oscmix'
     run([sys.executable, root / 'scripts/prepare-backend.py',
          '--upstream', source, '--destination', backend])
+    # The source's GTK mixer is not built: the packages bring the desktop app.
     command = ['make', '-C', backend, 'CC=' + os.environ.get('CC', 'cc -std=c11'),
-               'GTK=' + ('y' if gtk else 'n'),
-               'oscmix', 'alsaseqio', *(['gtk'] if gtk else [])]
+               'GTK=n', 'oscmix', 'alsaseqio']
     transcript = run(command)
     run([sys.executable, root / 'scripts/prepare-backend.py', '--verify',
-         backend / 'oscmix', backend / 'alsaseqio',
-         *([backend / 'gtk/oscmix-gtk'] if gtk else [])])
+         backend / 'oscmix', backend / 'alsaseqio'])
     return backend, transcript
 
 
@@ -114,10 +117,9 @@ def packaged_hashes(artifact, kind, stage):
     return result
 
 
-def deb(root, stage, work, output, record, gtk):
-    name = 'oscmix-desk-gtk' if gtk else 'oscmix-desk'
-    version = (record['version'] + ('~dev' if record['development'] else '')
-               + '-' + str(record['package_revision']))
+def deb(root, stage, work, output, record):
+    name = 'oscmix-desk'
+    version = deb_version(record)
     architecture = run(['dpkg', '--print-architecture'])
     debian = work / 'debian'
     debian.mkdir()
@@ -125,9 +127,9 @@ def deb(root, stage, work, output, record, gtk):
         'Source: oscmix-desk\nMaintainer: oscmix-desk contributors '
         '<noreply@github.com>\nSection: sound\nPriority: optional\n\n'
         'Package: ' + name + '\nArchitecture: any\nDescription: Declarative UCX II mixer state\n')
-    binaries = ['oscmix-gtk'] if gtk else ['oscmix', 'alsaseqio']
     dependencies = run(['dpkg-shlibdeps', '-O', *['-e' + str(stage / 'usr/bin' / binary)
-                                               for binary in binaries]], cwd=work)
+                                               for binary in ('oscmix', 'alsaseqio')]],
+                       cwd=work)
     dependencies = dependencies.removeprefix('shlibs:Depends=')
     control = stage / 'DEBIAN'
     control.mkdir()
@@ -135,15 +137,13 @@ def deb(root, stage, work, output, record, gtk):
         'Package: ' + name + '\nVersion: ' + version + '\nArchitecture: ' + architecture
         + '\nMaintainer: oscmix-desk contributors <noreply@github.com>\nSection: sound\n'
         'Priority: optional\nPre-Depends: python3 (>= 3.12)\nDepends: ' + dependencies
-        + (', oscmix-desk (= ' + version + '), libglib2.0-bin' if gtk else ', adduser')
+        + ', adduser'
         + '\nRecommends: systemd, udev\nHomepage: https://github.com/relative23/oscmix-desk\n'
-        + ('Description: Optional upstream GTK mixer for oscmix-desk\n'
-           ' Uses the matching core backend; installing starts no mixer.\n' if gtk else
-           'Description: Declarative mixer state and lifecycle for the Fireface UCX II\n'
-           ' Includes the pinned oscmix backend. Review the desk, then activate it\n'
-           ' explicitly with oscmix-setup; installing starts no desk.\n'))
+        'Description: Declarative mixer state and lifecycle for the Fireface UCX II\n'
+        ' Includes the pinned oscmix backend. Review the desk, then activate it\n'
+        ' explicitly with oscmix-setup; installing starts no desk.\n')
     for script_name, action in [('preinst', 'install'), ('prerm', 'remove')]:
-        (control / script_name).write_text(guard(root, action, gtk))
+        (control / script_name).write_text(guard(root, action, 'core'))
         (control / script_name).chmod(0o755)
     (control / 'postinst').write_text('''#!/bin/sh
 set -eu
@@ -164,14 +164,6 @@ case "$1" in
     ;;
 esac
 ''')
-    if gtk:
-        (control / 'postinst').write_text('''#!/bin/sh
-set -eu
-if [ "$1" = configure ]; then
-    glib-compile-schemas /usr/share/glib-2.0/schemas
-    /usr/lib/oscmix-desk/package-guard finish --component gtk
-fi
-''')
     (control / 'postinst').chmod(0o755)
     # postrm runs after its installed helper has gone. Keep its tiny
     # completion operation self-contained, and preserve user config.
@@ -184,34 +176,33 @@ case "$1" in
         glib-compile-schemas /usr/share/glib-2.0/schemas
     fi
     /usr/bin/python3 -I <<'PYTHON_GUARD'
-''' + guard(root, 'finish', gtk) + '''
+''' + guard(root, 'finish', 'core') + '''
 PYTHON_GUARD
     ;;
 esac
 ''')
     (control / 'postrm').chmod(0o755)
-    record['package_version'] = version
-    record['architecture'] = architecture
-    release = dict(line.split('=', 1) for line in record['os_release'].splitlines() if '=' in line)
-    target = release.get('ID', '').strip('"') + release.get('VERSION_ID', '').strip('"')
-    if not re.fullmatch(r'[A-Za-z0-9.]+', target):
-        raise ValueError('cannot name a distribution-specific artifact from os-release')
-    artifact = output / (name + '_' + version + '_' + architecture + '_' + target + '.deb')
-    environment = dict(os.environ, SOURCE_DATE_EPOCH=str(record['source_date_epoch']))
-    subprocess.run(['dpkg-deb', '--build', '--root-owner-group', '--uniform-compression',
-                    str(stage), str(artifact)], check=True, env=environment)
-    return artifact
+    return dpkg_deb(stage, output, name, version, architecture, record)
 
 
 def main():
+    # A package's files keep the modes they are staged with, and a folder or a
+    # written file gets its mode from the umask of whoever builds. Under 077
+    # dpkg-deb refused the control folder, and the RPM and the Arch package
+    # held folders only root may open; under 0 dpkg-deb refused as well.
+    os.umask(0o022)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--format', choices=['deb', 'rpm', 'arch'], required=True)
     parser.add_argument('--backend-source', type=Path,
                         help='local oscmix git checkout containing the pinned commit')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--development', action='store_true')
-    parser.add_argument('--with-gtk', action='store_true',
-                        help='build the core and a separate, exactly dependent GTK companion')
+    parser.add_argument('--with-app', action='store_true',
+                        help="build the core and the desktop app's package, which needs "
+                             'exactly this core')
+    parser.add_argument('--slint-wheel', type=Path,
+                        help='the pinned Slint wheel for this machine, as a local file '
+                             '(needed by --with-app)')
     parser.add_argument('--repository-client-only', action='store_true',
                         help='build only the opt-in APT/RPM subscription integration')
     parser.add_argument('--package-revision', type=int, default=1)
@@ -220,9 +211,11 @@ def main():
                              'use the same path in clean Arch build environments')
     args = parser.parse_args()
     if not args.repository_client_only and args.backend_source is None:
-        parser.error('--backend-source is required for core/GTK packages')
-    if args.repository_client_only and (args.with_gtk or args.format == 'arch'):
-        parser.error('--repository-client-only cannot build GTK or Arch packages')
+        parser.error('--backend-source is required for the core and app packages')
+    if args.repository_client_only and (args.with_app or args.format == 'arch'):
+        parser.error('--repository-client-only cannot build app or Arch packages')
+    if args.with_app != (args.slint_wheel is not None):
+        parser.error('--with-app and --slint-wheel go together')
     root = Path(__file__).resolve().parents[1]
     record = metadata(root, args.development)
     if args.package_revision < 1:
@@ -243,8 +236,7 @@ def main():
                                          args.format, packaged_hashes)
             print('Built ' + str(artifact))
             return
-        backend, transcript = build_backend(
-            root, args.backend_source.resolve(), work, args.with_gtk)
+        backend, transcript = build_backend(root, args.backend_source.resolve(), work)
         record['format'] = args.format
         record['build_flags'] = {key: os.environ.get(key) for key in
                                  ('CC', 'CFLAGS', 'CPPFLAGS', 'LDFLAGS')}
@@ -252,27 +244,49 @@ def main():
         record['compiler'] = run([*shlex.split(record['build_flags']['CC']),
                                   '--version']).splitlines()[0]
         record['os_release'] = Path('/etc/os-release').read_text()
-        for gtk in ([False, True] if args.with_gtk else [False]):
-            package(root, backend, work, args.output.resolve(), record, transcript, gtk)
+        wheel = args.slint_wheel.resolve() if args.with_app else None
+        # APT alone needs the transitional package to change over by itself.
+        transitional = ['gtk'] if args.with_app and args.format == 'deb' else []
+        for component in ('core', *(['app'] if args.with_app else []), *transitional):
+            package(root, backend, work, args.output.resolve(), record, transcript,
+                    component, wheel)
 
 
-def package(root, backend, workspace_root, output, metadata_record, transcript, gtk):
-    record = dict(metadata_record, component='gtk' if gtk else 'core',
-                  package_name='oscmix-desk-gtk' if gtk else 'oscmix-desk')
-    work = workspace_root / record['component']
+def package(root, backend, workspace_root, output, metadata_record, transcript, component,
+            wheel=None):
+    record = dict(metadata_record, component=component, package_name=NAMES[component])
+    work = workspace_root / component
     work.mkdir()
     stage = work / 'stage'
-    run(['bash', root / 'scripts/stage-install.sh', '--destdir', stage,
-         '--backend', backend, *(['--gtk-only'] if gtk else [])], cwd=root)
-    installed_metadata(stage, record)
+    if component == 'app':
+        # Nothing is compiled for it: its log is what the stage said.
+        transcript = run([sys.executable, root / 'scripts/stage-app.py', '--destdir', stage,
+                          '--slint-wheel', wheel], cwd=root)
+        record['toolkit'] = package_app.toolkit(root)
+    elif component == 'gtk':
+        transcript = package_transition.stage(root, stage)
+    else:
+        run(['bash', root / 'scripts/stage-install.sh', '--destdir', stage, '--backend',
+             backend], cwd=root)
+    if component != 'gtk':
+        # The transitional package holds no record: the service's and the
+        # app's are where status and the guard read them.
+        installed_metadata(stage, record)
     record['staged_payload'] = {
         str(path.relative_to(stage)): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(stage.rglob('*')) if path.is_file()}
     for path in stage.rglob('*'):
         os.utime(path, (record['source_date_epoch'], record['source_date_epoch']))
-    build = {'deb': deb, 'rpm': rpm, 'arch': arch}[record['format']]
-    artifact = build(root, stage, work, output, record, gtk)
+    if component == 'app':
+        artifact = package_app.BUILD[record['format']](root, stage, work, output, record)
+    elif component == 'gtk':
+        artifact = package_transition.deb(stage, output, record)
+    else:
+        build = {'deb': deb, 'rpm': rpm, 'arch': arch}[record['format']]
+        artifact = build(root, stage, work, output, record)
     record['payload'] = packaged_hashes(artifact, record['format'], stage)
+    if component == 'app':
+        package_app.unchanged(record)
     artifact.with_suffix(artifact.suffix + '.build.log').write_text(transcript + '\n')
     record['artifact'] = artifact.name
     record['sha256'] = hashlib.sha256(artifact.read_bytes()).hexdigest()

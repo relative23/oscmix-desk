@@ -1,4 +1,4 @@
-# Runtime status and the upstream mixer
+# Runtime status and the mixer window
 
 These commands work in source and native installations.
 
@@ -8,11 +8,12 @@ oscmix-session --status --json
 ```
 
 Status reads configuration, procfs, installed files, the desk's records beside
-the device lock and service-manager metadata, and asks the GTK executable for
-its display-free protocol version.
+the device lock and service-manager metadata, and asks the desktop app's
+command for its version and its toolkit's (`oscmix-desk-app --version`, which
+opens no window and loads no toolkit).
 It sends no OSC request, binds no socket, opens no audio stream,
 starts no service and writes no files. It works while the interface is
-disconnected or the upstream GUI is open. Installer preflight
+disconnected or the desktop app is open. Installer preflight
 and `oscmix-setup --check` still diagnose their installation tasks.
 
 The displayed profile is the configuration selected for this invocation.
@@ -21,7 +22,7 @@ Neither a stored profile name nor an active/ready service establishes what
 the device currently holds. `verification` is always `not-performed`.
 Use `--diff` when you want a hardware read-back.
 
-## JSON schema 2
+## JSON schema 3
 
 Top-level fields are `schema_version`, `desk_version`, `read_only`,
 `configuration_valid`, `verification`, `sections` and `note`. Consumers
@@ -31,7 +32,7 @@ unknown/unavailable observations have an explicit state and a detail.
 
 | Section | Meaning |
 | --- | --- |
-| `installation` | Running Python/package path, entry point, resolved backend file/hash, native metadata and separate core/GTK maintenance markers |
+| `installation` | Running Python/package path, entry point, resolved backend file/hash, native metadata and, under `maintenance`, the markers of an unfinished change: `service` (host service), `core` (the service's package) and `app` (the desktop app's package) |
 | `configuration` | Main and selected file, stored/effective profile, device selector and legacy port fields; `loaded`, `fallback` or `invalid` |
 | `service` | Independent systemd or registered OpenRC/runit observation: `observed`, `unavailable` or `unknown`; never a verification result |
 | `backend` | Exact interface/ALSA-client association: `ready`, `absent`, `conflict` or `unknown`; PID only when identified |
@@ -40,13 +41,18 @@ unknown/unavailable observations have an explicit state and a detail.
 | `backend.endpoint` | Selected per-device Unix control socket path; status does not connect or reserve it |
 | `playback_matrix` | The tracked playback matrix: `known`, `re-established`, `unknown` or `not-applicable`, with `summary`, `evidence`, `detail` and `note`; never a verification result |
 | `connect_check` | The last connect check: `matched`, `mismatched`, `incomplete` or `not-checked`, with `at`, `compared`, the `mismatched` cells, `unreported`, `invalid` and whether it is `current` for the running backend |
-| `desktop` | Resolved GTK binary, supported control protocol and prerequisite/mismatch problem, or `null` when none |
+| `desktop` | The desktop app: its `command`, its `version` and its `toolkit`'s version as the command says them, and a `problem` (the app is not installed, it is of another version than this service, it does not find its toolkit, its answer is not understood), or `null` when none |
 
-Schema 2 removes schema 1's `receive_port` section: desk and GTK no longer
-compete for a UDP reply socket. `configuration.send_port` and `receive_port`
-remain accepted configuration data for compatibility; they do not select
-the coordinated endpoint. `desktop.connection` now describes ODK1 rather
-than saved UDP settings. Native host registration can supply `service.manager`.
+Schema 3 describes the desktop app in `desktop` (`command`, `version`,
+`toolkit`, `problem`) where schema 2 described the upstream GTK mixer
+(`binary`, `connection`, `problem`), and names the maintenance markers
+`service`, `core` and `app` where schema 2 had `service`, `core` and `gtk`.
+The text form says `problem: none` where nothing is wrong; it said `unknown`.
+Schema 2 removed schema 1's `receive_port` section: the desk and a mixer
+window no longer compete for a UDP reply socket. `configuration.send_port` and
+`receive_port` remain accepted configuration data for compatibility; they do
+not select the coordinated endpoint. Native host registration can supply
+`service.manager`.
 
 `ready` means that procfs associates the listening control endpoint with the
 selected interface, backend and exclusive ALSA bridge. This is a momentary
@@ -78,8 +84,8 @@ it wrote, and `playback_matrix.summary` is one of:
 
 | Summary | Evidence | What it rests on | What it does not prove |
 | --- | --- | --- | --- |
-| `known (CC Mix preset <name>)` | static | Since the interface appeared, the device reported CC Mode on and a CC Mix preset (`6ch + phones`, `8ch`, `20ch`), and no desk wrote playback since. In those modes the firmware routes playback by a fixed table of its own. | It is a reading of the firmware, not a read-back or a measurement. A playback write by a client without a journal, such as the GTK mixer, or by another host is not excluded. |
-| `re-established by the desk` | write record | Since the interface appeared, the desk wrote every playback register it declares, the latest recorded write of each holds the declared value, and the device reported CC Mix `TotalMix App`. | Never that the hardware holds the values. Writes by the GTK mixer, other OSC clients, the front panel or another host are not visible; undeclared playback cells are not covered. |
+| `known (CC Mix preset <name>)` | static | Since the interface appeared, the device reported CC Mode on and a CC Mix preset (`6ch + phones`, `8ch`, `20ch`), and no desk wrote playback since. In those modes the firmware routes playback by a fixed table of its own. | It is a reading of the firmware, not a read-back or a measurement. A playback write by a client without a journal, such as the desktop app, or by another host is not excluded. |
+| `re-established by the desk` | write record | Since the interface appeared, the desk wrote every playback register it declares, the latest recorded write of each holds the declared value, and the device reported CC Mix `TotalMix App`. | Never that the hardware holds the values. Writes by the desktop app, other OSC clients, the front panel or another host are not visible; undeclared playback cells are not covered. |
 | `unknown` | none | Anything else; `detail` says why: no running backend, the interface re-appeared since the writes or nothing was applied yet, another desk writer's latest write differs, the CC mode was not reported, or playback was written in a preset mode, where its effect is not established. | -- |
 
 "Since the interface appeared" means since the running backend process
@@ -96,36 +102,45 @@ the declared value (`level_db` is `-inf` for a silent cell). The start then
 applied the desk as it always does; the check never refuses or asks. `current`
 is false for a check recorded before the running backend started.
 
-## Opening the existing GTK mixer
+## Opening the mixer window
 
-Run `oscmix-launch` or use its app-menu entry. The launcher checks the
-companion's control protocol and installation maintenance state before
-considering a service start. It selects the exact backend socket, process
-and device serial; GTK checks the connected peer before requesting state.
-The old UDP GSettings no longer select a connection. An unmodified upstream
-or old companion must be upgraded together with the backend and bridge.
+Run `oscmix-desk-app` or use its menu entry, "oscmix-desk" (described as
+"Fireface Mixer"; a search for RME, Fireface or TotalMix finds it too). The command
+comes with the package `oscmix-desk-app`; a checkout runs it as
+`bin/oscmix-desk-app` ([README](../README.md#desktop-app-in-development)).
+`oscmix-desk-app --version` says its version and its toolkit's without opening
+a window; `--status` reports the same under `desktop`.
 
-A matching manual backend is reused. If none is running, start the
-desk with `oscmix-session` in a terminal, or explicitly enable automatic
-operation using the installation guide. The launcher starts only an enabled
-default service whose user/config paths agree. Custom service commands or
-environment files need an explicit start. For registered OpenRC/runit
-installations, the launcher waits for the already active supervisor; it does
-not request administrator activation. Missing hardware, an unrelated
-endpoint or incomplete maintenance produces a notification and nonzero exit.
+The app does not start while a maintenance marker of the service's package or
+of its own stands, and names the marker. It finds the backend of the configured
+interface as the desk does, by the exact backend socket, process and device
+serial, and it starts no service by itself. Without a backend its status bar
+says which of the two everyday reasons holds: the interface is not found, or it
+is found and `oscmix.service` does not run. Where that service is enabled and
+stopped, the bar offers a key "Start service" (also in the Device menu), which
+starts it with `systemctl --user start --no-block`; a session with a command or
+environment of its own, another desk's configuration, or an OpenRC or runit
+service is never offered. A backend that appears later is found by the app
+itself. Start the desk with `oscmix-session` in a terminal, or
+explicitly enable automatic operation using the installation guide; for
+registered OpenRC/runit installations the administrator starts the service.
+
+The upstream GTK mixer and its launcher `oscmix-launch`, which the releases up
+to 0.10.2 installed, are gone. The launcher started an enabled default service
+when no backend ran; the app does not.
 
 ## Read-back while using the mixer
 
-GTK can remain open during `--diff`, a profile switch or selective reload.
+The app can remain open during `--diff`, a profile switch or selective reload.
 Each consumer receives its own subscription. The backend coordinates refresh
 windows and bounds waiting; unavailable or damaged feedback is reported as
 failure rather than permission to write blindly.
 
 A desk write operation holds one lease through application, verification and
-repair. GTK keeps receiving observations and meters but disables editing
-during that lease, then waits for fresh device observations. Edits rejected
-while busy or disconnected are never replayed later. Closing GTK is necessary
-for software replacement, not ordinary desk read-back.
+repair. The app keeps receiving observations and meters during that lease; a
+change made in its window meanwhile waits and goes out when the operation has
+ended, and the app reads the interface's state afresh. Closing the app is
+necessary for software replacement, not ordinary desk read-back.
 
 To restore PIN values while retaining REMEMBER settings, use
 `systemctl --user reload oscmix.service`, or `oscmix-service reload` for a

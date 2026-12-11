@@ -1,8 +1,11 @@
 # Coordinated backend wire contract (ODK1)
 
-The local protocol between the patched oscmix backend, the desk and the GTK
-mixer. It uses one Linux `AF_UNIX/SOCK_SEQPACKET` connection; each packet
-contains one frame. It is not an additional hardware protocol.
+The local protocol between the patched oscmix backend, the desk and a mixer
+window: the desktop app (`oscmix_desk/guiclient.py`), in the role the protocol
+names GTK after the upstream mixer it was made for, which no installation
+brings any more and the patch series no longer teaches the protocol. It uses
+one Linux `AF_UNIX/SOCK_SEQPACKET` connection; each packet contains one frame.
+It is not an additional hardware protocol.
 
 All integers are unsigned big-endian. The 24-byte header is:
 
@@ -51,9 +54,13 @@ backend node handles is also answered 0: the reply says the message was parsed
 and dispatched, not that a register exists or changed. If an acknowledgement
 is lost, a submitted write may already have reached the device.
 
-GTK edits are never queued for later execution. During a desk operation
-they are rejected. Release advances the generation so an old edit also fails
+Edits of the GTK role are never queued for later execution. During a desk
+operation they are rejected. Release advances the generation so an old edit also fails
 when the backend becomes free. Readers cannot write or acquire leases.
+The desktop app is a client of the GTK role and is held to the same rule by
+the backend; it keeps a refused edit itself and sends its newest value once
+the lease event says the interface is free. A REFRESH from that role that
+cannot run at once is remembered by the backend and run after the operation.
 Every connection learns the lease state right after HELLO and on each change
 (event 16); with `[desk] enforce = watch` the service keeps one reader that
 subscribes to device reports only and judges none that arrive while a lease
@@ -93,6 +100,14 @@ A cached playback stereo flag is never hardware confirmation
 merely because it arrived over this connection.
 
 A refresh reply precedes its window-start event and resulting reports.
+With a refresh the backend says by itself, as derived values, what it holds and the device
+does not report again: every playback stereo flag and, since patch 0021, the recorder's
+state as the device last reported it (the file list sixteen files a delivery and 1050 files
+at most; nothing of what the device has not reported). Since patch 0022 it says
+`/durec/commands 1` before that state where the device has registers for the recorder's
+commands: play, stop, record and delete then reach the device, a record after the two
+words that set the device's clock to the host's local time, a delete only for a file of
+the reported list.
 A refresh is not write-free on the wire. Upstream oscmix writes every input mix
 cell the device reports back as the coefficient it derives from the report
 (`newmix()` -> `setlevel()`): 800 words per refresh on a UCX II, each cell
@@ -125,12 +140,22 @@ exports that commit without using upstream worktree edits:
 ```sh
 python3 scripts/prepare-backend.py --upstream /path/to/upstream-checkout \
     --destination /path/to/new-build
-make -C /path/to/new-build 'CC=cc -std=c11' oscmix alsaseqio gtk
+make -C /path/to/new-build 'CC=cc -std=c11' GTK=n oscmix alsaseqio
 OSCMIX_CONTROL_BINARY=/path/to/new-build/oscmix \
-    python3 -m pytest tests/backend_control.py tests/backend_mixer.py tests/backend_writes.py
+    python3 -m pytest tests/backend_control.py tests/backend_mixer.py tests/backend_writes.py \
+        tests/backend_gui.py tests/backend_app.py
 ```
 
-`tests/gtk_control.py` runs the actual GTK executable against the same
-backend with simulated MIDI. It requires `OSCMIX_QUALIFY_DESKTOP=1`,
-`--backend`, `--gtk`, a new `--output` directory and the system Python's
-GI/AT-SPI packages, under Xvfb and a private `dbus-run-session`.
+`tests/backend_gui.py` qualifies a mixer window's connection, and
+`tests/backend_app.py` the desktop app's window in front of it (headless;
+skipped without `slint` and `slint-dev` of `requirements-dev.txt`).
+
+`tests/package_app_backend.py` does the same for the installed desktop app and
+the installed command line in a package qualification run: it starts
+`oscmix-desk-app` by its command before `/usr/bin/oscmix` with simulated MIDI
+and reads what reaches the interface, the colour of the lamp in the window's
+status bar, and the window's texts and keys by the accessibility bus (it needs
+the system Python's GI/AT-SPI packages for that). It runs only as an ordinary
+user in a disposable container, under Xvfb and a private `dbus-run-session`;
+with `--desktop` it runs inside a desktop session that
+`tests/desktop_session.py` starts.

@@ -208,6 +208,70 @@ def test_signed_site_does_not_override_build_identity(site, channels, problem):
     assert not channels.output.exists()
 
 
+def held(site, directory, snapshot, components):
+    """Let the Debian channel hold these packages, each a component at a version."""
+    names = dict(site.BUILDER.PACKAGE_NAMES, gtk='oscmix-desk-gtk')
+    template = json.loads((directory / snapshot['packages'][0]['build_manifest']).read_text())
+    snapshot['packages'] = []
+    for component, version in components:
+        filename = '%s-%s.deb' % (names[component], version)
+        data = (component + version).encode()
+        digest = site.hashlib.sha256(data).hexdigest()
+        package = directory / 'pool' / digest / filename
+        package.parent.mkdir(parents=True, exist_ok=True)
+        package.write_bytes(data)
+        manifest = directory / 'provenance' / (filename + '.json')
+        manifest.write_text(json.dumps(dict(
+            template, artifact=filename, package_name=names[component], component=component,
+            package_version=version, version=version.split('-')[0], sha256=digest)))
+        row = dict(name=names[component], version=version,
+                   path=str(package.relative_to(directory)), sha256=digest,
+                   unsigned_sha256=digest, build_manifest=str(manifest.relative_to(directory)))
+        snapshot['files'][row['path']] = digest
+        snapshot['packages'].append(row)
+    return snapshot
+
+
+BEFORE_THE_APP = [('core', '0.10.2-1'), ('gtk', '0.10.2-1'), ('repository', '0.10.2-1')]
+
+
+@pytest.mark.parametrize(('components', 'names'), [
+    # What the repositories of the releases up to 0.10 hold: a renewal serves it again.
+    (BEFORE_THE_APP, ['oscmix-desk', 'oscmix-desk-gtk', 'oscmix-desk-repository']),
+    # A release with the app beside one that had the GTK companion.
+    ([*BEFORE_THE_APP, ('core', '0.11.0-1'), ('app', '0.11.0-1')],
+     ['oscmix-desk', 'oscmix-desk-gtk', 'oscmix-desk-repository', 'oscmix-desk',
+      'oscmix-desk-app']),
+])
+def test_a_site_keeps_the_gtk_companion_of_the_releases_that_had_it(
+        site, channels, components, names):
+    directory = channels.channels / 'debian13'
+    snapshot = held(site, directory, json.loads((directory / 'repository.json').read_text()),
+                    components)
+    packages, _ = site.package_records(directory, snapshot, 'debian13', False)
+    assert [row['name'] for row, _, _ in packages] == names
+
+
+@pytest.mark.parametrize(('components', 'said'), [
+    ([('core', '0.11.0-1'), ('repository', '0.11.0-1')],
+     'site contains an incomplete version pair of the service'),
+    ([('core', '0.11.0-1'), ('gtk', '0.11.0-1'), ('app', '0.11.0-1'), ('repository', '0.11.0-1')],
+     'site contains an incomplete version pair of the service'),
+    ([*BEFORE_THE_APP, ('app', '0.11.0-1')],
+     'site contains an incomplete version pair of the service'),
+    ([('core', '0.11.0-1'), ('app', '0.11.0-1')], 'site is missing a required package component'),
+    ([('gtk', '0.11.0-1'), ('app', '0.11.0-1'), ('repository', '0.11.0-1')],
+     'site is missing a required package component'),
+])
+def test_a_site_serves_the_service_only_with_the_package_built_beside_it(
+        site, channels, components, said):
+    directory = channels.channels / 'debian13'
+    snapshot = held(site, directory, json.loads((directory / 'repository.json').read_text()),
+                    components)
+    with pytest.raises(ValueError, match='^' + said + '$'):
+        site.package_records(directory, snapshot, 'debian13', False)
+
+
 def test_existing_immutable_archive_is_never_replaced(site, channels):
     channels.output.write_bytes(b'previous archive')
     with pytest.raises(ValueError, match='replace an existing'):

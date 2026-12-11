@@ -1,0 +1,345 @@
+// The side column's recorder: how the interface says it stands, the keys
+// that command it, and the question before a recording is ended or a file
+// is deleted.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { ActionKey } from "key.slint";
+
+// What the interface says of its recorder, in words.
+export struct RecorderData {
+    status: string,
+    // How the state reads at a glance: "record", "play", "wait", "bad" or nothing.
+    tone: string,
+    // Whether the interface has said a state at all.
+    known: bool,
+    time: string,
+    // How far the file that plays has come, from 0 to 1.
+    position: float,
+    file: string,
+    holds: string,
+    medium: string,
+    usb: string,
+    // Whether the medium's connection has lost something.
+    errors: bool,
+}
+
+// The recorder's keys.
+export struct TransportData {
+    // Which of the keys can do something now; the others say what they lack.
+    can-previous: bool,
+    can-stop: bool,
+    can-play: bool,
+    can-record: bool,
+    can-next: bool,
+    can-delete: bool,
+    // Whether the play key pauses: the interface has one command for both.
+    pauses: bool,
+    // What is asked before a command goes out, while it is asked, with
+    // the word of the answer that sends it and that key's name.
+    question: string,
+    answer: string,
+    answer-name: string,
+}
+
+// A line of the recorder: words at its left end, and more at its right.
+component RecorderLine inherits Rectangle {
+    in property <string> name;
+    in property <string> words;
+    in property <string> more;
+    in property <color> more-colour: Theme.fg-2;
+
+    height: 12px;
+    accessible-role: text;
+    accessible-label: root.name;
+    accessible-value: root.words + (root.words != "" && root.more != "" ? ", " : "") + root.more;
+
+    Text {
+        x: 0;
+        width: parent.width - end.width - 6px;
+        height: parent.height;
+        text: root.words;
+        color: Theme.fg;
+        font-size: Theme.text-small;
+        font-weight: Theme.weight-label;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    end := Text {
+        x: parent.width - self.width;
+        width: Math.min(self.preferred-width, parent.width / 2);
+        height: parent.height;
+        text: root.more;
+        color: root.more-colour;
+        font-size: Theme.text-small;
+        font-weight: Theme.weight-label;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+        overflow: elide;
+        accessible-role: none;
+    }
+}
+
+// The recorder, as the interface reports it.
+component RecorderFacts inherits Rectangle {
+    in property <RecorderData> data;
+
+    // The state's lamp: red while it records, green while it plays,
+    // amber while it is paused, and dark while it stands still.
+    property <color> lamp: root.data.tone == "record" || root.data.tone == "bad" ? Theme.bad
+        : root.data.tone == "play" ? Theme.ok
+        : root.data.tone == "wait" ? Theme.wait : Theme.track;
+
+    height: 61px;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 18px;
+        accessible-role: text;
+        accessible-label: "Recorder state";
+        accessible-value: root.data.status;
+
+        Rectangle {
+            x: 0;
+            y: 5px;
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.edge;
+            background: root.lamp;
+        }
+        Text {
+            x: 14px;
+            width: parent.width - 14px - time.width - 6px;
+            height: parent.height;
+            text: root.data.status;
+            color: root.data.known ? Theme.fg : Theme.fg-3;
+            font-size: 11.5px;
+            font-weight: Theme.weight-value;
+            font-italic: !root.data.known;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+    time := Text {
+        x: parent.width - self.width;
+        y: 0;
+        width: self.preferred-width;
+        height: 18px;
+        text: root.data.time;
+        color: Theme.fg;
+        font-size: 15px;
+        font-weight: Theme.weight-value;
+        vertical-alignment: center;
+        accessible-role: text;
+        accessible-label: "Recorder time";
+        accessible-value: self.text;
+    }
+    // How far the file that plays has come.
+    Rectangle {
+        x: 0;
+        y: 23px;
+        width: parent.width;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.track;
+        accessible-role: text;
+        accessible-label: "Recorder position";
+        accessible-value: Math.round(root.data.position * 100) + " %";
+
+        Rectangle {
+            x: 0;
+            width: parent.width * root.data.position;
+            height: parent.height;
+            border-radius: 2px;
+            background: root.lamp;
+        }
+    }
+    RecorderLine {
+        x: 0;
+        y: 32px;
+        width: parent.width;
+        name: "Recorder file";
+        words: root.data.file;
+        more: root.data.holds;
+    }
+    RecorderLine {
+        x: 0;
+        y: 49px;
+        width: parent.width;
+        name: "Recorder medium";
+        words: root.data.medium;
+        more: root.data.usb;
+        more-colour: root.data.errors ? Theme.bad : Theme.fg-2;
+    }
+}
+
+// A key of the recorder: a glyph drawn in a box of 24 by 24. One that can
+// do nothing now stands dimmed and says what it lacks when it is pressed.
+component TransportKey inherits ActionKey {
+    in property <string> glyph;
+    in property <bool> can;
+    in property <color> ink: Theme.fg;
+
+    Path {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 14px;
+        height: 14px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        // A key that shows a state keeps its ink while it can do nothing more.
+        fill: root.can || root.active ? root.ink : Theme.fg-3;
+        commands: root.glyph;
+    }
+}
+
+// The six keys in a row: the file before, stop, play or pause, record,
+// the file after, delete. The keys of play and of record are lit in the
+// colour of the state's lamp while the recorder is in their state, and
+// only then: a key that merely has the focus wears the accent as every
+// key does.
+component RecorderKeys inherits Rectangle {
+    in property <TransportData> data;
+    in property <string> tone;
+
+    property <length> pitch: (root.width + 4px) / 6;
+    property <length> key: root.pitch - 4px;
+
+    height: Theme.key-height;
+
+    TransportKey {
+        x: 0;
+        width: root.key;
+        name: "Previous file";
+        can: root.data.can-previous;
+        glyph: "M 6 5 h 2 v 14 H 6 z M 20 5 v 14 L 9 12 z";
+        pressed => { Desk.recorder-pressed("previous"); }
+    }
+    TransportKey {
+        x: root.pitch;
+        width: root.key;
+        name: "Stop";
+        can: root.data.can-stop;
+        glyph: "M 6 6 h 12 v 12 H 6 z";
+        pressed => { Desk.recorder-pressed("stop"); }
+    }
+    TransportKey {
+        x: 2 * root.pitch;
+        width: root.key;
+        name: root.data.pauses ? "Pause" : "Play";
+        can: root.data.can-play;
+        active: root.tone == "play" || root.tone == "wait";
+        tint: root.tone == "wait" ? Theme.wait : root.tone == "play" ? Theme.ok : Theme.accent;
+        glyph: root.data.pauses ? "M 7 5 h 4 v 14 H 7 z M 13 5 h 4 v 14 h -4 z" : "M 7 5 v 14 l 12 -7 z";
+        pressed => { Desk.recorder-pressed("play"); }
+    }
+    TransportKey {
+        x: 3 * root.pitch;
+        width: root.key;
+        name: "Record";
+        can: root.data.can-record;
+        active: root.tone == "record";
+        tint: self.active ? Theme.bad : Theme.accent;
+        ink: Theme.bad;
+        // A disc: an arc is not drawn by every renderer the same way.
+        glyph: "M 12 6 C 15.3 6 18 8.7 18 12 C 18 15.3 15.3 18 12 18 C 8.7 18 6 15.3 6 12 C 6 8.7 8.7 6 12 6 z";
+        pressed => { Desk.recorder-pressed("record"); }
+    }
+    TransportKey {
+        x: 4 * root.pitch;
+        width: root.key;
+        name: "Next file";
+        can: root.data.can-next;
+        glyph: "M 16 5 h 2 v 14 h -2 z M 4 5 v 14 l 11 -7 z";
+        pressed => { Desk.recorder-pressed("next"); }
+    }
+    TransportKey {
+        x: 5 * root.pitch;
+        width: root.key;
+        name: "Delete file";
+        can: root.data.can-delete;
+        glyph: "M 9 4 h 6 l 1 2 h 4 v 2 H 4 V 6 h 4 z M 6 9 h 12 l -1 11 H 7 z";
+        pressed => { Desk.recorder-pressed("delete"); }
+    }
+}
+
+// The question before a recording is ended or a file is deleted. It takes
+// the room of the state and the keys while it waits for its answer.
+component RecorderQuestion inherits Rectangle {
+    in property <TransportData> data;
+
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.bad;
+    background: Theme.well;
+    accessible-role: groupbox;
+    accessible-label: root.data.question;
+
+    Text {
+        x: 8px;
+        y: 7px;
+        width: parent.width - 16px;
+        text: root.data.question;
+        color: Theme.fg;
+        font-size: 11.5px;
+        font-weight: Theme.weight-value;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+    HorizontalLayout {
+        x: 8px;
+        y: parent.height - self.height - 8px;
+        width: parent.width - 16px;
+        height: Theme.key-height;
+        spacing: 6px;
+        alignment: start;
+
+        ActionKey {
+            text: root.data.answer;
+            name: root.data.answer-name;
+            tint: Theme.bad;
+            pressed => { Desk.recorder-answered(true); }
+        }
+        ActionKey {
+            text: "Cancel";
+            name: "Leave the recorder as it is";
+            pressed => { Desk.recorder-answered(false); }
+        }
+    }
+}
+
+// The recorder's part of the side column: the state above the keys, or
+// the question in the room of both.
+export component Recorder inherits Rectangle {
+    in property <RecorderData> data;
+    in property <TransportData> keys;
+
+    property <bool> asking: root.keys.question != "";
+
+    height: 88px;
+
+    if !root.asking: RecorderFacts {
+        x: 0;
+        y: 0;
+        width: root.width;
+        data: root.data;
+    }
+    if !root.asking: RecorderKeys {
+        x: 0;
+        y: root.height - self.height;
+        width: root.width;
+        data: root.keys;
+        tone: root.data.tone;
+    }
+    if root.asking: RecorderQuestion {
+        width: root.width;
+        height: root.height;
+        data: root.keys;
+    }
+}

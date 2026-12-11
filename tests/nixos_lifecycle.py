@@ -30,6 +30,12 @@ entry = Path('/run/current-system/sw/bin/oscmix-session')
 guard = Path('/run/current-system/sw/bin/oscmix-package-guard')
 fence = Path('/var/lib/oscmix-desk/package-update')
 qa = Path('/etc/nixos/oscmix-qualification.nix')
+USER = '    user = "tester";\n'
+# The same sources as another package: one more attribute gives the build
+# another store path, which is what a changed deployment is to the module.
+SECOND_PACKAGE = ('    package = (pkgs.callPackage /work/packaging/nix/package.nix { })'
+                  '.overrideAttrs (_: {\n'
+                  '      qualificationBuild = "second";\n    });\n')
 result_path = Path('/root/nixos-lifecycle.json')
 transcript = Path('/root/nixos-lifecycle-' + args.phase + '.log')
 
@@ -124,12 +130,11 @@ if args.phase == 'before-reboot':
     assert './hardware-configuration.nix' in original
     configuration.write_text(original.replace('./hardware-configuration.nix',
                                               './hardware-configuration.nix ./' + qa.name))
-    qa.write_text('''{ ... }: {
+    qa.write_text('''{ pkgs, ... }: {
   imports = [ /work/packaging/nix/module.nix ];
   services.oscmix-desk = {
     enable = true;
     user = "tester";
-    withGtk = false;
     activate = false;
   };
 }
@@ -213,7 +218,8 @@ if not (p/'active-profile').exists():
     assert refused.returncode == 2
     assert 'maintenance' in refused.stderr
     core_generation = os.readlink('/run/current-system')
-    qa.write_text(qa.read_text().replace('withGtk = false;', 'withGtk = true;'))
+    assert USER in qa.read_text()
+    qa.write_text(qa.read_text().replace(USER, USER + SECOND_PACKAGE))
     command(['nixos-rebuild', 'switch'])
     assert fence.exists()
     assert status()['MainPID'] == '0'
@@ -235,11 +241,11 @@ else:
     package = entry.resolve().parent.parent
     assert str(package) != result['process']['package']
     series = hashlib.sha256(Path('/work/patches/backend-series.json').read_bytes()).hexdigest()
-    for binary in ('oscmix', 'alsaseqio', 'oscmix-gtk'):
+    for binary in ('oscmix', 'alsaseqio'):
         assert command([package / 'bin' / binary, '--desk-build-id']).stdout.strip() == series
         assert command([package / 'bin' / binary, '--control-version']).stdout.strip() == 'ODK1'
     command([guard, 'finish'])
-    gtk_process = start_identity()
+    second_process = start_identity()
     # The same globally installed unit is unavailable to the root user.
     command(['systemctl', '--user', 'start', 'oscmix.service'])
     assert command(['systemctl', '--user', 'show', '-p', 'MainPID', '--value',
@@ -261,7 +267,8 @@ else:
     assert service('reload', check=False).returncode != 0
     assert status()['MainPID'] == '0'
     command([guard, 'install'])
-    qa.write_text(qa.read_text().replace('withGtk = true;', 'withGtk = false;')
+    assert SECOND_PACKAGE in qa.read_text()
+    qa.write_text(qa.read_text().replace(SECOND_PACKAGE, '')
                   .replace('activate = true;', 'activate = false;'))
     command(['nixos-rebuild', 'switch'])
     assert not Path('/etc/oscmix-desk/nixos-active').exists()
@@ -280,7 +287,7 @@ else:
     assert user_state() == result['user_state']
     command([old_guard, 'check'])
     result.update(phase='passed', reboot=boot, maintenance_survived_reboot=True,
-                  gtk_generation=gtk_process, rollback_generation=core_process,
+                  second_generation=second_process, rollback_generation=core_process,
                   foreign_user_activation_refused=True, stop_seconds=round(stop_seconds, 3),
                   reload_kept_stopped=True, disable_refused_start=True,
                   removal_preserved_user_state=True)

@@ -1,5 +1,94 @@
 # Upgrade and recovery
 
+## The GTK companion package is replaced by the desktop app
+
+This applies to the native packages built from the sources after 0.10.2; no
+release carries them yet.
+
+The packages hold no GTK mixer any more. The desktop app's package
+`oscmix-desk-app` takes its place and cannot be installed beside the GTK
+companion `oscmix-desk-gtk`. For APT, the next release brings a transitional
+package of the companion's name that needs the app and holds nothing else; it
+can be removed once it is installed. RPM and pacman need none. Close the GTK
+mixer and stop the service first, as for any change of the packages: while a
+mixer runs, the upgrade is refused and the older packages stay as they are.
+
+Install the service's and the app's package in one step (with APT, the
+transitional package too). That takes the installed companion's place:
+
+```sh
+sudo apt install ./oscmix-desk_VERSION_amd64_TARGET.deb ./oscmix-desk-app_VERSION_amd64_TARGET.deb ./oscmix-desk-gtk_VERSION_amd64_TARGET.deb
+sudo rpm -U ./oscmix-desk-VERSION.x86_64_TARGET.rpm ./oscmix-desk-app-VERSION.x86_64_TARGET.rpm
+sudo pacman -U ./oscmix-desk-VERSION-x86_64.pkg.tar.zst ./oscmix-desk-app-VERSION-x86_64.pkg.tar.zst
+```
+
+Use the actual file names. `pacman` asks whether `oscmix-desk-gtk` may be
+removed; answer yes. Configuration, profiles and the activation stay as they
+are. Open the mixer with `oscmix-desk-app` afterwards.
+
+From a repository, `sudo apt upgrade` does the whole step: it upgrades the
+service, puts the transitional package in the companion's place and installs
+the app. APT counts the app as brought in for the transitional package, so
+mark it as chosen before removing the empty package, or `apt autoremove`
+takes the app too: `sudo apt-mark manual oscmix-desk-app`, then
+`sudo apt remove oscmix-desk-gtk`. `dpkg -i` with the service's and the app's
+file alone upgrades the service and refuses the app's package beside the
+companion; give it the transitional package's file too, or remove
+`oscmix-desk-gtk` first.
+
+## The GTK mixer and its launcher are gone everywhere
+
+This applies to the sources after 0.10.2; no release carries the change yet.
+
+No kind of installation brings the upstream GTK mixer any more, and the
+launcher `oscmix-launch` with its menu entry is removed. The mixer window is
+the desktop app `oscmix-desk-app`.
+
+- **Packages.** `/usr/bin/oscmix-launch` is no longer in the service's package.
+- **Source installation.** `install.sh` no longer builds `oscmix-gtk` and needs
+  neither GTK's development files nor `glib-compile-schemas`. An upgrade removes
+  what an earlier installation left of the mixer: `~/.local/bin/oscmix-gtk`,
+  `~/.local/bin/oscmix-launch`, the menu entry `oscmix-gtk.desktop` with its
+  icon `oscmix.svg` and the settings schema `oscmix.gschema.xml`, with the
+  installer's backups of them. The compiled schemas, the menu's database and
+  the icon cache are made anew where their tools are installed.
+  The mixer's own preferences in dconf are left alone. Close the GTK mixer
+  before the upgrade, as before any change of the installed files. The
+  installer puts the desktop app in the mixer's place, with the same icon; it
+  downloads the app's toolkit once (about 40 MB) unless `--slint-wheel FILE`
+  gives it or `--without-app` leaves the app out
+  ([installation](INSTALLATION.md#source-installation)).
+- **NixOS.** The option `services.oscmix-desk.withGtk` and the package's
+  argument `withGtk` are gone; a configuration that still sets one no longer
+  evaluates. Remove the line in a fenced switch
+  ([Nix guide](../packaging/nix/README.md)).
+- **Backend.** The patch series no longer changes upstream's GTK mixer, so its
+  id is new while the backend and the bridge are the programs they were. The
+  packages bring the new build; `install.sh` builds it at the upgrade, as at
+  every change of the series
+  ([patches](../patches/README.md#retired-what-the-series-changed-in-upstreams-gtk-mixer)).
+- **Fedora Silverblue.** Replace the layered pair in one transaction and name
+  the companion among what goes
+  ([Silverblue guide](SILVERBLUE.md#upgrade-interruption-and-rollback)). The
+  procedure was run with the companion; with the app's package it has not been
+  run on Silverblue yet.
+- **Starting the service.** The launcher started an enabled default service
+  when no backend ran. The desktop app starts none: it says in its status bar
+  that `oscmix.service` is not running. Enable automatic operation, or start
+  the service yourself.
+- **`--status --json` reports schema 3.** `desktop` describes the desktop app
+  (`command`, `version`, `toolkit`, `problem`) instead of the GTK mixer
+  (`binary`, `connection`, `problem`), and `installation.maintenance` names the
+  markers `service`, `core` and `app` instead of `service`, `core` and `gtk`.
+  Scripts must check the schema version; see
+  [the field meanings](STATUS.md#json-schema-3). The text form says
+  `problem: none` where it said `problem: unknown` although nothing was wrong.
+- **The companion's marker.** Nothing waits for
+  `/var/lib/oscmix-desk/gtk-package-update` any more, neither the packages'
+  unit nor the host service of a source installation nor the NixOS unit, and
+  `--status` no longer reports it: no package is left that could clear a
+  marker which an interrupted change of an older companion left behind.
+
 ## Upgrading to 0.10.2
 
 Configs, profiles and the profile marker carry over; nothing in them needs to change.
@@ -336,7 +425,7 @@ back; a disconnected client never replays old writes into a new backend.
 `--status --json` now reports schema 2. It removes the obsolete `receive_port`
 section, identifies the Unix control endpoint, and describes the GTK control
 protocol instead of UDP connection settings. Scripts must check the schema
-version; see [the field meanings](STATUS.md#json-schema-2). Status remains
+version; see [the field meanings](STATUS.md#json-schema-3). Status remains
 read-only and never connects to the backend. Existing `[osc]` port syntax
 is retained and validated for compatibility but no longer selects transport.
 

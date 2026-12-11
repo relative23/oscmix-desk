@@ -1,0 +1,484 @@
+// One channel: its name and kind, its knobs, its keys, and below them the
+// meter, the scale and the fader, with the level in a field at the foot.
+
+import { Theme } from "tokens.slint";
+import { Knob } from "knob.slint";
+import { Key } from "key.slint";
+import { Fader, ScaleMark } from "fader.slint";
+import { Meter, Level } from "meter.slint";
+import { SideKey } from "sidekeys.slint";
+import { Desk } from "actions.slint";
+import { TypeIn } from "typein.slint";
+
+// What a strip shows. The texts are final: the app's logic words them.
+export struct StripData {
+    index: int,
+    name: string,
+    kind: string,
+    // What the control room uses an output for: MAIN, SPK B, PH or
+    // nothing; and whether it is the one of the two speaker pairs that
+    // plays nothing now.
+    role: string,
+    role-silent: bool,
+    badges: string,
+    target: bool,
+    shown: bool,
+    slot: int,
+    has-gain: bool,
+    gain-text: string,
+    gain-name: string,
+    gain-position: float,
+    gain-caption: string,
+    pan-text: string,
+    pan-position: float,
+    pan-caption: string,
+    pan-name: string,
+    fader-position: float,
+    fader-text: string,
+    fader-name: string,
+    mute: bool,
+    solo: bool,
+    phase: bool,
+    phase-part: int,
+    has-phase: bool,
+    // The mark the recorder takes the channel by, and whether the record
+    // view shows its key.
+    record: bool,
+    record-shown: bool,
+    selected: bool,
+    // The keys at the strip's side that open its panels: whether the
+    // channel has an equalizer and dynamics, what is on, what is open,
+    // and the equalizer's curve in a box 40 wide and 20 high.
+    has-eq: bool,
+    eq-on: bool,
+    dynamics-on: bool,
+    eq-curve: string,
+    settings-open: bool,
+    eq-open: bool,
+    dynamics-open: bool,
+    // How many panels of each kind stand open to the strip's left.
+    settings-before: int,
+    eq-before: int,
+    dynamics-before: int,
+}
+
+// The three keys of a strip's side: settings, equalizer and dynamics.
+// A playback channel has settings only.
+component SideKeys inherits Rectangle {
+    in property <StripData> data;
+    in property <string> tray;
+    // Below each other beside the fader, or side by side in a row.
+    in property <bool> upright;
+
+    callback context(length, length);
+
+    property <length> step: root.upright ? 32px : (self.width + 3px) / 3;
+    property <length> key-width: root.upright ? self.width : self.step - 3px;
+    property <length> key-height: root.upright ? 28px : self.height;
+
+    SideKey {
+        x: 0;
+        y: 0;
+        width: root.key-width;
+        height: root.key-height;
+        name: root.data.name + " settings panel";
+        sign: "M 12 15.5 a 3.5 3.5 0 1 0 0 -7 a 3.5 3.5 0 0 0 0 7 Z M 19.4 13.5 a 7.6 7.6 0 0 0 0 -3 l 2 -1.6 l -2 -3.4 l -2.4 1 a 7.6 7.6 0 0 0 -2.6 -1.5 L 14 2.5 h -4 l -0.4 2.5 A 7.6 7.6 0 0 0 7 6.5 l -2.4 -1 l -2 3.4 l 2 1.6 a 7.6 7.6 0 0 0 0 3 l -2 1.6 l 2 3.4 l 2.4 -1 a 7.6 7.6 0 0 0 2.6 1.5 l 0.4 2.5 h 4 l 0.4 -2.5 a 7.6 7.6 0 0 0 2.6 -1.5 l 2.4 1 l 2 -3.4 Z";
+        open: root.data.settings-open;
+        pressed => { Desk.panel-toggled(root.tray, root.data.index, "settings"); }
+        context(x, y) => { root.context(x, y); }
+    }
+    if root.data.has-eq: SideKey {
+        x: root.upright ? 0px : root.step;
+        y: root.upright ? root.step : 0px;
+        width: root.key-width;
+        height: root.key-height;
+        text: "EQ";
+        name: root.data.name + " EQ panel";
+        open: root.data.eq-open;
+        has-lamp: true;
+        lit: root.data.eq-on;
+        lamp: Theme.lamp-eq;
+        curve: root.data.eq-curve;
+        pressed => { Desk.panel-toggled(root.tray, root.data.index, "eq"); }
+        context(x, y) => { root.context(x, y); }
+    }
+    if root.data.has-eq: SideKey {
+        x: root.upright ? 0px : root.step * 2;
+        y: root.upright ? root.step * 2 : 0px;
+        width: root.key-width;
+        height: root.key-height;
+        text: "D";
+        name: root.data.name + " dynamics panel";
+        open: root.data.dynamics-open;
+        has-lamp: true;
+        lit: root.data.dynamics-on;
+        lamp: Theme.lamp-dynamics;
+        pressed => { Desk.panel-toggled(root.tray, root.data.index, "dynamics"); }
+        context(x, y) => { root.context(x, y); }
+    }
+}
+
+export component Strip inherits Rectangle {
+    in property <StripData> data;
+    in property <Level> level;
+    in property <[ScaleMark]> marks;
+    in property <brush> fader-line: Theme.cap-light;
+    // The row the strip stands in; its index in the row comes with its data.
+    in property <string> tray;
+    in property <bool> show-rms: true;
+    property <int> index: root.data.index;
+    // A narrow strip takes smaller knobs and a slimmer meter and scale.
+    property <bool> tight: self.width < 100px;
+    // A wide strip has room for the panel keys beside its fader; on a
+    // narrower one they stand in a row below the other keys.
+    property <bool> wide: self.width >= 108px;
+    // The fader comes first: the knobs stand only where they leave it a
+    // way at least as long as its cap (34 px between the half caps at its
+    // ends, 70 px in all), and on a wide strip the 92 px its three panel
+    // keys stand high beside it. What the other parts take without the
+    // knobs: the paddings, the plate, the keys, the level's field, the
+    // gaps between them, and the row of panel keys on a strip that is not
+    // wide; the knobs take their size, their caption and one more gap.
+    // In the record view the REC key takes a line of keys more.
+    property <length> knob-size: root.tight ? 38px : 44px;
+    property <length> parts: 2 * (root.tight ? 5px : 6px) + 20px + 22px + 24px + 3 * 5px + (root.wide ? 0px : 26px) + (root.data.record-shown ? 27px : 0px);
+    property <bool> knobbed: self.height - self.parts - (self.knob-size + 18px) >= (root.wide ? 92px : 70px);
+
+    // A right press anywhere on the strip asks for the channel's menu,
+    // at the place of the window where the pointer is. Every control of
+    // the strip passes its own right press on to here.
+    function ask(x: length, y: length) {
+        Desk.menu-asked(root.tray, root.index, x, y);
+    }
+    // The field of the level is open for a typed value, begun with a
+    // sign or with the level it shows.
+    property <bool> typing;
+    property <string> first;
+    function type(first: string) {
+        self.first = first;
+        self.typing = true;
+    }
+
+    border-radius: 7px;
+    border-width: root.data.selected ? 1.5px : 1px;
+    border-color: root.data.selected ? Theme.accent : Theme.edge;
+    background: @linear-gradient(180deg, Theme.panel 0%, Theme.panel-low 100%);
+    accessible-role: groupbox;
+    accessible-label: root.data.name;
+
+    ground := TouchArea {
+        clicked => { Desk.chosen(root.tray, root.index); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.ask(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+
+    VerticalLayout {
+        padding: root.tight ? 5px : 6px;
+        spacing: 5px;
+
+        // The name on its plate.
+        plate := Rectangle {
+            property <length> badge-room: root.data.badges.character-count * 6px + 12px;
+            property <bool> badged: root.data.badges != "" && full.preferred-width * 9px / Theme.text <= self.width - 10px - self.badge-room;
+
+            height: 20px;
+            border-radius: 4px;
+            background: Theme.plate;
+            // The plate is the strip's handle: a click on it chooses the strip.
+            accessible-role: button;
+            accessible-label: root.data.name + " select";
+            accessible-checkable: true;
+            accessible-checked: root.data.selected;
+            accessible-action-default => { Desk.chosen(root.tray, root.index); }
+
+            TouchArea {
+                clicked => { Desk.chosen(root.tray, root.index); }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                        root.ask(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                    }
+                }
+            }
+
+            // The groups the channel belongs to. On a narrow strip the name
+            // comes first: the groups show only where the name still fits
+            // beside them at its smallest size.
+            if plate.badged: Rectangle {
+                x: parent.width - self.width - 3px;
+                y: 3px;
+                width: badges.preferred-width + 8px;
+                height: parent.height - 6px;
+                border-radius: 3px;
+                background: Theme.track;
+
+                badges := Text {
+                    text: root.data.badges;
+                    color: Theme.fg;
+                    font-size: 9px;
+                    font-weight: Theme.weight-head;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    accessible-label: root.data.name + " groups";
+                    accessible-value: root.data.badges;
+                }
+            }
+            // The name shrinks before it is cut: measured at full size, then
+            // set as small as it needs, down to 9 px.
+            full := Text {
+                visible: false;
+                text: root.data.name;
+                font-size: Theme.text;
+                font-weight: Theme.weight-value;
+            }
+            Text {
+                property <length> room: parent.width - 10px - (plate.badged ? plate.badge-room : 0px);
+
+                x: 5px;
+                width: self.room;
+                height: parent.height;
+                accessible-role: none;
+                text: root.data.name;
+                color: Theme.fg;
+                font-size: max(9px, Theme.text * min(1, self.room / full.preferred-width));
+                font-weight: Theme.weight-value;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        // The kind of the channel; a short strip gives its room to the fader.
+        if root.height >= 300px: HorizontalLayout {
+            height: 15px;
+            alignment: start;
+            spacing: 3px;
+
+            // The pair that plays wears its role filled, the silent one
+            // only its outline.
+            if root.data.role != "": Rectangle {
+                border-radius: 3px;
+                border-width: 1px;
+                border-color: Theme.accent;
+                background: root.data.role-silent ? transparent : Theme.accent;
+
+                HorizontalLayout {
+                    padding-left: 5px;
+                    padding-right: 5px;
+
+                    Text {
+                        text: root.data.role;
+                        color: root.data.role-silent ? Theme.accent : Theme.on-light;
+                        font-size: 9px;
+                        font-weight: Theme.weight-head;
+                        vertical-alignment: center;
+                        accessible-label: root.data.name + " role";
+                        accessible-value: root.data.role;
+                        accessible-description: root.data.role-silent ? "silent" : "";
+                    }
+                }
+            }
+            Rectangle {
+                border-radius: 3px;
+                background: Theme.plate;
+
+                HorizontalLayout {
+                    padding-left: 5px;
+                    padding-right: 5px;
+
+                    Text {
+                        text: root.data.kind;
+                        color: Theme.fg-2;
+                        font-size: 9.5px;
+                        font-weight: Theme.weight-label;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        if root.knobbed: HorizontalLayout {
+            alignment: space-around;
+
+            if root.data.has-gain: Knob {
+                position: root.data.gain-position;
+                text: root.data.gain-text;
+                caption: root.data.gain-caption;
+                size: root.knob-size;
+                name: root.data.gain-name;
+                turned(place) => { Desk.knob-turned(root.tray, root.index, "gain", place); }
+                stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.index, "gain", steps, fine); }
+                reset => { Desk.knob-reset(root.tray, root.index, "gain"); }
+                typed(text) => { Desk.knob-typed(root.tray, root.index, "gain", text); }
+                grabbed => { Desk.held(true); }
+                released => { Desk.held(false); }
+                context(x, y) => { root.ask(x, y); }
+            }
+            Knob {
+                position: root.data.pan-position;
+                text: root.data.pan-text;
+                caption: root.data.pan-caption;
+                size: root.knob-size;
+                name: root.data.pan-name;
+                bipolar: true;
+                arc: Theme.arc-pan;
+                turned(place) => { Desk.knob-turned(root.tray, root.index, "pan", place); }
+                stepped(steps, fine) => { Desk.knob-stepped(root.tray, root.index, "pan", steps, fine); }
+                reset => { Desk.knob-reset(root.tray, root.index, "pan"); }
+                typed(text) => { Desk.knob-typed(root.tray, root.index, "pan", text); }
+                grabbed => { Desk.held(true); }
+                released => { Desk.held(false); }
+                context(x, y) => { root.ask(x, y); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 3px;
+
+            Key {
+                text: "M";
+                name: root.data.name + " mute";
+                on: root.data.mute;
+                lit: Theme.bad;
+                pressed => { Desk.key-pressed(root.tray, root.index, "mute"); }
+                context(x, y) => { root.ask(x, y); }
+            }
+            Key {
+                text: "S";
+                name: root.data.name + " solo";
+                on: root.data.solo;
+                lit: Theme.wait;
+                pressed => { Desk.key-pressed(root.tray, root.index, "solo"); }
+                context(x, y) => { root.ask(x, y); }
+            }
+            if root.data.has-phase: Key {
+                text: "Ø";
+                name: root.data.name + " phase";
+                on: root.data.phase;
+                part: root.data.phase-part;
+                pressed => { Desk.key-pressed(root.tray, root.index, "phase"); }
+                context(x, y) => { root.ask(x, y); }
+            }
+        }
+
+        if root.data.record-shown: Key {
+            text: "REC";
+            name: root.data.name + " record";
+            on: root.data.record;
+            lit: Theme.bad;
+            pressed => { Desk.key-pressed(root.tray, root.index, "record"); }
+            context(x, y) => { root.ask(x, y); }
+        }
+
+        if !root.wide: SideKeys {
+            height: 21px;
+            data: root.data;
+            tray: root.tray;
+            context(x, y) => { root.ask(x, y); }
+        }
+
+        // Meter and fader share the height that is left.
+        HorizontalLayout {
+            spacing: 3px;
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                spacing: 2px;
+                width: root.tight ? 24px : 30px;
+
+                Text {
+                    text: root.level.text;
+                    color: Theme.fg-2;
+                    font-size: 9.5px;
+                    font-weight: Theme.weight-value;
+                    horizontal-alignment: center;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    vertical-stretch: 1;
+
+                    Meter {
+                        level: root.level;
+                        show-rms: root.show-rms;
+                        width: root.tight ? 16px : 20px;
+                        name: root.data.name + " level";
+                    }
+                }
+            }
+            fader := Fader {
+                position: root.data.fader-position;
+                marks: root.marks;
+                name: root.data.fader-name;
+                value-text: root.data.fader-text;
+                line: root.fader-line;
+                scale-width: root.tight ? 20px : 24px;
+                horizontal-stretch: 1;
+                moved(place) => { Desk.fader-moved(root.tray, root.index, place); }
+                stepped(steps) => { Desk.fader-stepped(root.tray, root.index, steps); }
+                reset => { Desk.fader-reset(root.tray, root.index); }
+                keyed(first) => { root.type(first); }
+                grabbed => { Desk.held(true); }
+                released => { Desk.held(false); }
+                context(x, y) => { root.ask(x, y); }
+            }
+            if root.wide: SideKeys {
+                width: 27px;
+                data: root.data;
+                tray: root.tray;
+                upright: true;
+                context(x, y) => { root.ask(x, y); }
+            }
+        }
+
+        // The level, as a number. A press on it opens it for a typed
+        // level, as Return, a digit or a sign on the fader does.
+        Rectangle {
+            height: 24px;
+            border-radius: 4px;
+            background: Theme.lcd;
+            border-width: 1px;
+            // The output the mix is made for wears the accent on its level.
+            border-color: root.data.target ? Theme.arc : Theme.edge;
+            accessible-role: button;
+            accessible-label: root.data.fader-name + " field";
+            accessible-action-default => { root.type(""); }
+
+            Text {
+                text: root.data.fader-text;
+                color: Theme.fg;
+                font-size: 12.5px;
+                font-weight: Theme.weight-value;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea {
+                mouse-cursor: text;
+                clicked => { root.type(""); }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                        root.ask(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                    }
+                }
+            }
+            if root.typing: TypeIn {
+                width: parent.width;
+                height: parent.height;
+                font: 12.5px;
+                initial: root.first != "" ? root.first : root.data.fader-text;
+                chosen: root.first == "";
+                name: root.data.fader-name + " typed";
+                done(text) => {
+                    root.typing = false;
+                    fader.take-keys();
+                    Desk.fader-typed(root.tray, root.index, text);
+                }
+                dropped => {
+                    root.typing = false;
+                    fader.take-keys();
+                }
+                left => { root.typing = false; }
+            }
+        }
+    }
+}

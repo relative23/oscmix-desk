@@ -700,7 +700,7 @@ def measure_and_restore(device, listener, targets, before, note=None, step=0):
 def measure_chunks(device, targets, note=None):
     """Each parity chunk/attempt has its own fresh baseline and complete lease.
 
-    GTK may edit between operations. The next operation observes those edits
+    A mixer window may edit between operations. The next operation observes those edits
     as its new baseline; it never restores a snapshot from a released lease.
     Records keep each baseline separately so that boundary stays visible.
     """

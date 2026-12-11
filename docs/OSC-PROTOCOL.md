@@ -1,14 +1,15 @@
 # The oscmix OSC interface
 
 [oscmix](https://github.com/michaelforney/oscmix) implements the OSC paths
-described here. Since 0.8.0, desk and its matching GTK companion carry those
+described here. Since 0.8.0, desk and its mixer window (the GTK companion up
+to 0.10.2, the desktop app since) carry those
 payloads over the [ODK1 control connection](BACKEND-CONTROL.md), with shared
 observations, device identity checks and coordinated write ownership.
 The coordinated backend opens no UDP command or reply port.
 
 Unmodified upstream and its separate standalone mode use UDP commands at
 `127.0.0.1:7222` and one reply destination at `127.0.0.1:8222`. That mode is
-uncoordinated and rejected by desk and its launcher. Changing legacy `[osc]`
+uncoordinated and rejected by desk. Changing legacy `[osc]`
 port values does not create a second transport or select the ODK1 endpoint.
 
 ## The mix matrix
@@ -96,6 +97,11 @@ is not read back.
 | `/output/<n>/loopback` | `,i` 0/1 | capture channel n carries output n; never reported |
 | `/input/<n>/gain` | `,f` | input gain |
 | `/mix/<out>/input/<in>` | `,fi` | hardware input → output routing |
+| `/durec/status` | `,is` | the recorder's state by number and name; this and the other `/durec/` values are reported when they change, and said again from the backend's cache at a refresh (patch 0021) |
+| `/durec/commands` | `,i` 1 | said by the backend at a refresh where play, stop, record and delete reach the device (patch 0022); a backend without the patch does not say it and writes nothing for the four |
+| `/durec/play`, `/durec/stop`, `/durec/record` | none | the recorder's commands; a record first sets the device's clock to the host's local time, and starts nothing where no channel is marked by `/input/<n>/record` or `/output/<n>/record` |
+| `/durec/delete` | `,i` | delete the file at this place of the reported list (from 0); a place outside the list writes nothing |
+| `/durec/file` | `,i` | choose the file at this place of the list |
 | `/refresh` | none | request the backend's device refresh; reports can be partial and include derived values |
 
 The path list is in the pinned upstream `oscmix.c`. ODK1 permits refresh only

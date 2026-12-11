@@ -1,4 +1,4 @@
-"""Read-only process, port and service inspection shared by CLI and launcher."""
+"""Read-only process, port and service inspection for the command line and the desktop app."""
 
 from __future__ import annotations
 
@@ -113,10 +113,12 @@ def service_status() -> dict[str, str]:
 
 
 def service_start_problem(config_path: Path | None, service: dict[str, str]) -> str | None:
-    """Only launch an enabled default session belonging to this desk.
+    """Why the desktop app may not start the service, or None when it may.
 
-    Custom commands/environment files need an explicit manual start. A
-    desktop click must not accidentally apply another session's config.
+    Only an enabled default session belonging to this desk is started:
+    custom commands and environment files need an explicit manual start,
+    and a press in the desktop app must not apply another session's
+    configuration.
     """
     if service.get("LoadState") != "loaded":
         return "no installed service; start oscmix-session in a terminal for manual operation"
@@ -129,7 +131,7 @@ def service_start_problem(config_path: Path | None, service: dict[str, str]) -> 
                 or service.get("ConfiguredHome") != os.environ.get("HOME")
                 or config_path is None
                 or Path(service.get("Configuration", "")).resolve() != config_path.resolve()):
-            return "host service and launcher belong to different user/configuration paths"
+            return "host service and desktop app belong to different user/configuration paths"
         if service.get("ActiveState") != "active":
             return ("no matching host desk process is running; inspect oscmix-service status "
                     "or wait for its supervised restart")
@@ -154,7 +156,7 @@ def service_start_problem(config_path: Path | None, service: dict[str, str]) -> 
         if (environment.get("HOME") != os.environ.get("HOME") or
                 (theirs.resolve() if theirs else None) !=
                 (config_path.resolve() if config_path else None)):
-            return "service and launcher resolve different user/configuration paths"
+            return "service and desktop app resolve different user/configuration paths"
     except (OSError, ValueError) as exc:
         return "cannot establish service configuration: %s" % exc
     return None

@@ -141,13 +141,10 @@ def test_the_import_graph_is_acyclic():
         visit(module, [])
 
 
-@pytest.mark.parametrize("name", ["oscmix-session", "oscmix-launch"])
-def test_the_entry_points_stay_shims(name):
+def test_the_entry_point_stays_a_shim():
     # Logic in bin/ is logic that unit tests cannot reach, because the
     # files have no .py suffix and are only ever run as subprocesses.
-    # The launcher was the last exception to this and to everything else
-    # item 1 established; it is a shim now too.
-    tree = parse(PROJECT_ROOT / "bin" / name)
+    tree = parse(PROJECT_ROOT / "bin" / "oscmix-session")
     defined = [node.name for node in tree.body
                if isinstance(node, (ast.FunctionDef, ast.ClassDef))]
     assert defined == ["_package_root"], (
@@ -369,7 +366,7 @@ def test_the_supported_surface_is_this_and_grows_by_decision(session_mod):
         "ConfigError", "DeviceAmbiguous", "DeviceLockUnavailable",
         "BackendControlError", "ReceivePortError", "WriteFailed",
         # entry points and their contract
-        "launch_mixer", "EXIT_OK", "EXIT_FAILURE", "EXIT_DIFFERS",
+        "EXIT_OK", "EXIT_FAILURE", "EXIT_DIFFERS",
         "EXIT_CONFIG", "EXIT_NOT_PERSISTED", "EXIT_RELOAD_FAILED", "__version__",
     }
     # Gone from the root, reachable through their modules as they always

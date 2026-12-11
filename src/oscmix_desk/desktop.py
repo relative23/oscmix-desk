@@ -1,32 +1,50 @@
-"""Inspect the matching upstream GTK companion without opening its mixer."""
+"""Inspect the desktop app without opening its window."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass
 
+from .constants import __version__
 from .diagnostics import query
 from .discovery import resolve_binary
+
+#: The desktop app's command, and the variable that names another one.
+COMMAND = "oscmix-desk-app"
+OVERRIDE = "OSCMIX_BIN_APP"
+#: What the command answers to ``--version``: its version, then its toolkit's.
+ANSWER = re.compile(r"oscmix-desk-app (\S+)\nSlint (?:not found|(\S+))")
 
 
 @dataclass(frozen=True)
 class DesktopStatus:
-    """Desktop prerequisites; inspection changes no connection settings."""
+    """The desktop app as its own command tells it; asking opens no display
+    and connects to nothing."""
 
-    binary: str | None
+    command: str | None
     problem: str | None
-    connection: dict[str, object] = field(default_factory=dict)
+    version: str | None = None
+    toolkit: str | None = None
 
 
-def inspect_desktop(binary: str | None = None) -> DesktopStatus:
-    """The companion's version-only command opens no GTK display or socket."""
-    binary = binary or resolve_binary("oscmix-gtk", "OSCMIX_BIN_GTK")
-    if binary is None:
-        return DesktopStatus(None, "oscmix-gtk is not installed; install the GTK companion")
+def inspect_desktop(command: str | None = None) -> DesktopStatus:
+    """Ask the app's command for its version and its toolkit's. The app answers
+    before it loads the toolkit, so no window opens and no display is needed."""
+    command = command or resolve_binary(COMMAND, OVERRIDE)
+    if command is None:
+        return DesktopStatus(None, "%s is not installed; its package or ./install.sh brings "
+                             "the mixer window" % COMMAND)
     try:
-        protocol = query([binary, "--control-version"])
+        answer = ANSWER.fullmatch(query([command, "--version"]))
     except OSError as exc:
-        return DesktopStatus(binary, "cannot identify the coordinated GTK companion: %s" % exc)
-    if protocol != "ODK1":
-        return DesktopStatus(binary, "GTK companion has an incompatible control protocol")
-    return DesktopStatus(binary, None, {"protocol": protocol,
-                         "endpoint": "selected and checked by oscmix-launch"})
+        return DesktopStatus(command, "cannot ask the desktop app for its version: %s" % exc)
+    if answer is None:
+        return DesktopStatus(command, "the desktop app's answer to --version is not understood")
+    version, toolkit = answer.groups()
+    problem = None
+    if version != __version__:
+        problem = ("the desktop app is of version %s, this service of %s; install both from "
+                   "one build" % (version, __version__))
+    elif toolkit is None:
+        problem = "the desktop app does not find its toolkit, Slint; install the app again"
+    return DesktopStatus(command, problem, version, toolkit)

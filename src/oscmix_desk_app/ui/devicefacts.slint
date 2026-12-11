@@ -1,0 +1,91 @@
+// What the interface says of itself, in the device window: its clock,
+// the options of the box and its DSP, a line each. The app shows them
+// and sets none of them, so a line is words and no control.
+
+import { Theme } from "tokens.slint";
+import { Card } from "window.slint";
+
+// A line: what it is called, the word before it and how its value reads.
+export struct FactLine { name: string, label: string, text: string }
+
+export struct DeviceFacts { clock: [FactLine], hardware: [FactLine], dsp: [FactLine] }
+
+component FactRow inherits Rectangle {
+    in property <FactLine> line;
+    // Where the value begins, after the word.
+    in property <length> lead;
+
+    height: 18px;
+    accessible-role: text;
+    accessible-label: root.line.name;
+    accessible-value: root.line.text;
+
+    Text {
+        x: 0;
+        width: root.lead - 8px;
+        height: parent.height;
+        text: root.line.label;
+        color: Theme.fg-2;
+        font-size: 11.5px;
+        font-weight: Theme.weight-label;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    Text {
+        x: root.lead;
+        width: parent.width - root.lead;
+        height: parent.height;
+        text: root.line.text;
+        color: Theme.fg;
+        font-size: 11.5px;
+        font-weight: Theme.weight-value;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+}
+
+// A card of such lines, as high as they need.
+component FactCard inherits Card {
+    in property <[FactLine]> lines;
+
+    height: 58px + root.lines.length * 18px;
+
+    for line[index] in root.lines: FactRow {
+        y: index * 18px;
+        width: root.inner;
+        line: line;
+        lead: 164px;
+    }
+}
+
+export component DeviceFactsColumn inherits Rectangle {
+    in property <DeviceFacts> facts;
+
+    out property <length> high: clock.height + hardware.height + dsp.height + 20px;
+
+    height: self.high;
+
+    clock := FactCard {
+        x: 0;
+        y: 0;
+        width: root.width;
+        title: "Clock";
+        lines: root.facts.clock;
+    }
+    hardware := FactCard {
+        x: 0;
+        y: clock.height + 10px;
+        width: root.width;
+        title: "Hardware options";
+        lines: root.facts.hardware;
+    }
+    dsp := FactCard {
+        x: 0;
+        y: clock.height + hardware.height + 20px;
+        width: root.width;
+        title: "DSP";
+        lines: root.facts.dsp;
+    }
+}

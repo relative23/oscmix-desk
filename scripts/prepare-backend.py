@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare an exact upstream revision plus the versioned backend/GTK patch series.
+"""Prepare an exact upstream revision plus the versioned backend patch series.
 
 This only creates a new source directory. It neither installs nor activates
 hardware. Existing worktrees and installed binaries remain outside this step.

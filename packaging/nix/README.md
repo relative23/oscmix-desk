@@ -4,12 +4,27 @@ These expressions are shipped by oscmix-desk, not part of the NixOS package
 collection.
 
 `nix-build packaging/nix` uses the pinned NixOS 26.05 package set
-`c508844df6c28fa6dabc1b6af70f3ccbd65c5201`. `--arg withGtk false` builds only the
-core. Both variants use the same hash-checked upstream commit and the ordinary
-`prepare-backend.py` patch/provenance path. Core, bridge and optional GTK live
-in one immutable output; their headless identity checks run during the build.
-The Python runtime still uses only the standard library. No pip installation
-or extra hardware transport is involved.
+`c508844df6c28fa6dabc1b6af70f3ccbd65c5201`. It uses the hash-checked upstream
+commit and the ordinary `prepare-backend.py` patch/provenance path. Service,
+backend and bridge live in one immutable output; the identity checks of the
+two binaries run during the build. The Python runtime still uses only the
+standard library. No pip installation or extra hardware transport is involved.
+
+On x86-64 the package also holds the mixer window, the desktop app
+`oscmix-desk-app`, with its menu entry. No package set holds Slint's Python API,
+so the app takes the Slint wheel that `packaging/slint-wheels.json` pins, fetched
+by its hash, and stages it as the other packages of the app do. Only the
+toolkit's library is patched: it finds the C++ runtime, Fontconfig and FreeType
+it links against, and its search path names the window libraries it opens
+itself (xkbcommon, Wayland, the X libraries and libglvnd). The backend's
+binaries stay as built and checked. The session's wrapper names the app, so
+`oscmix-session --status` reports it. `withApp = false` (the package's
+argument) leaves the app out. Slint is taken under the GPLv3, the font under the
+OFL; the licences of Slint's components are in
+`share/licenses/oscmix-desk-app/Slint-NOTICES.txt`. Releases up to 0.10.2 built
+the upstream GTK mixer into the package (`withGtk`) and started it by
+`oscmix-launch`; both are gone, and a configuration that still sets `withGtk` no
+longer evaluates: remove the line.
 
 The NixOS module uses the host's declared `pkgs`, so a host's security updates
 also update its compiler and library closure. Pin that system's nixpkgs input
@@ -26,7 +41,6 @@ Import the module from the reviewed source and name an existing normal user:
   services.oscmix-desk = {
     enable = true;
     user = "alice";
-    withGtk = true;
     activate = false;
   };
 }
@@ -51,7 +65,7 @@ oscmix-session --dry-run
 
 Review the device serial and every routing declaration before enabling
 hardware control. `configFile` can select another absolute writable file.
-Configuration, profiles, the marker and GTK preferences remain user state;
+Configuration, profiles and the marker remain user state;
 the module does not copy them into the Nix store or replace them on upgrades.
 
 To activate, set `services.oscmix-desk.activate = true`. Then:
@@ -71,9 +85,9 @@ reloads a running service, targeting its main process through the existing
 
 ## Generation changes and recovery
 
-Before changing the package, selected user, configuration path, GTK variant
-or activation setting, close GTK and manual sessions, stop the service and
-set the persistent maintenance fence:
+Before changing the package, selected user, configuration path or
+activation setting, close the desktop app and manual sessions, stop the
+service and set the persistent maintenance fence:
 
 ```sh
 systemctl --user stop oscmix.service
@@ -94,7 +108,7 @@ the fence merely to silence a failed check.
 For rollback, follow the same stop/fence sequence and run
 `sudo nixos-rebuild switch --rollback`; retain its source configuration if
 subsequent rebuilds should continue to use it. A generation rollback restores
-code and system integration, not mixer state, profiles or GTK preferences.
+code and system integration, not mixer state or profiles.
 
 If the saved generation is not the immediately preceding profile, choose it
 explicitly. Repeated `--rollback` calls can traverse other retained test or

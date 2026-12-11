@@ -1,0 +1,126 @@
+// A level meter: peak as a bar of segments, the RMS level as a brighter
+// core, and a line that holds the last peak. A pair has a bar for each of
+// its channels in the room of one. Places run from 0 (the meter's floor)
+// to 1 (full scale); the law is the caller's.
+
+import { Theme } from "tokens.slint";
+
+// `text` is the held peak as a number. `peak-right` and `rms-right` are a
+// pair's second channel; the held peak is the strip's.
+export struct Level {
+    peak: float,
+    rms: float,
+    pair: bool,
+    peak-right: float,
+    rms-right: float,
+    hold: float,
+    over: bool,
+    text: string,
+}
+
+// One channel's bar.
+component Bar inherits Rectangle {
+    in property <float> peak;
+    in property <float> rms;
+    in property <float> hold;
+    in property <bool> over;
+    in property <bool> show-rms;
+
+    property <brush> scale: @linear-gradient(0deg, Theme.meter-low 0%, Theme.meter-low 78%, Theme.meter-mid 90%, Theme.meter-high 100%);
+
+    // The whole scale, dimmed, so the range a signal can reach is visible.
+    Rectangle {
+        background: root.scale;
+        opacity: 0.13;
+    }
+
+    // Peak: the lit part of the scale, cut at the level.
+    Rectangle {
+        y: root.height * (1 - clamp(root.peak, 0, 1));
+        height: root.height * clamp(root.peak, 0, 1);
+        clip: true;
+
+        Rectangle {
+            y: -parent.y;
+            height: root.height;
+            background: root.scale;
+            opacity: 0.6;
+        }
+    }
+
+    // RMS: the same scale at full strength.
+    if root.show-rms: Rectangle {
+        y: root.height * (1 - clamp(root.rms, 0, 1));
+        height: root.height * clamp(root.rms, 0, 1);
+        clip: true;
+
+        Rectangle {
+            y: -parent.y;
+            height: root.height;
+            background: root.scale;
+        }
+    }
+
+    // Segments: a dark line every three pixels over everything lit.
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: @image-url("img/segments.svg");
+        vertical-tiling: repeat;
+        horizontal-tiling: repeat;
+    }
+
+    // The held peak.
+    if root.hold > 0: Rectangle {
+        y: root.height * (1 - clamp(root.hold, 0, 1));
+        height: 2px;
+        background: root.over ? Theme.meter-high : Theme.meter-mid;
+    }
+}
+
+export component Meter inherits Rectangle {
+    in property <Level> level;
+    in property <string> name;
+    in property <bool> show-rms: true;
+
+    // Between the two bars of a pair the meter's ground shows.
+    property <length> gap: 2px;
+    property <length> bar: root.level.pair ? (self.width - 4px - self.gap) / 2 : self.width - 4px;
+
+    width: 20px;
+    border-radius: 3px;
+    background: Theme.meter-ground;
+    border-width: 1px;
+    border-color: Theme.edge;
+    clip: true;
+    accessible-role: progress-indicator;
+    accessible-label: root.name;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 1;
+    // Of a pair, the louder channel.
+    accessible-value: root.level.pair ? max(root.level.peak, root.level.peak-right) : root.level.peak;
+
+    Bar {
+        x: 2px;
+        y: 2px;
+        width: root.bar;
+        height: root.height - 4px;
+        peak: root.level.peak;
+        rms: root.level.rms;
+        hold: root.level.hold;
+        over: root.level.over;
+        show-rms: root.show-rms;
+    }
+
+    if root.level.pair: Bar {
+        x: 2px + root.bar + root.gap;
+        y: 2px;
+        width: root.bar;
+        height: root.height - 4px;
+        peak: root.level.peak-right;
+        rms: root.level.rms-right;
+        hold: root.level.hold;
+        over: root.level.over;
+        show-rms: root.show-rms;
+    }
+}

@@ -134,11 +134,9 @@ ALLOWED_IMPORTS = {
     "locking": {"constants", "log"},
     "marker": {"errors", "log", "paths"},
     "outcome": set(),
-    "launcher": {"config", "constants", "desktop", "diagnostics", "discovery", "hostservice",
-                 "errors", "model", "paths"},
     "diagnostics": {"constants", "discovery", "errors", "hostservice", "locking", "model",
                     "paths", "process"},
-    "desktop": {"diagnostics", "discovery"},
+    "desktop": {"constants", "diagnostics", "discovery"},
     "status": {"constants", "desktop", "diagnostics", "discovery", "errors", "hostservice",
                "marker", "model", "paths", "playstate", "profiles", "streams"},
     "preview": {"model", "reconcile"},
@@ -169,6 +167,9 @@ ALLOWED_IMPORTS = {
     # Shared read-only identity below every command; connection/lease ownership
     # above it. Diagnostics never imports this transport or a write command.
     "backend": {"constants", "diagnostics", "discovery", "errors", "model", "osc", "protocol"},
+    # A mixer window's kind of connection: the checked connection in the
+    # GUI role. Nothing of the service uses it; the desktop app does.
+    "guiclient": {"backend", "model", "osc", "protocol"},
     # Pure: config + the message shapes + the register table. No
     # socket, no clock -- which is what lets it be tested against
     # recordings instead of hardware.
@@ -184,8 +185,7 @@ ALLOWED_IMPORTS = {
     # The supported surface and nothing else since 0.7.0: what it imports
     # is what it re-exports, and the leaves it used to pull in for the
     # sake of their internals are reached through their own modules.
-    "__init__": {"backend", "config", "constants", "desk", "errors", "launcher", "marker",
-                 "model", "outcome", "paths", "pipewire", "profiles", "reconcile", "registers",
-                 "verify"},
+    "__init__": {"backend", "config", "constants", "desk", "errors", "marker", "model",
+                 "outcome", "paths", "pipewire", "profiles", "reconcile", "registers", "verify"},
 
 }

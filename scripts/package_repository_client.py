@@ -51,9 +51,10 @@ def stage(root, destination, record):
     record['primary'] = key['primary_fingerprint']
     record['url'] = key['endpoint'] + record['target'] + '/'
     shutil.copyfile(public, data / 'archive-key.asc')
-    license_file = destination / 'usr/share/licenses/oscmix-desk-repository/LICENSE'
-    license_file.parent.mkdir(parents=True)
-    shutil.copyfile(root / 'LICENSE', license_file)
+    texts = destination / 'usr/share/licenses/oscmix-desk-repository'
+    texts.mkdir(parents=True)
+    for name in ('LICENSE', 'COPYRIGHT'):
+        shutil.copyfile(root / name, texts / name)
     record['owned_payload'] = {
         str(path.relative_to(destination)): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(destination.rglob('*')) if path.is_file() and not path.is_symlink()}
@@ -123,7 +124,7 @@ def rpm(root, payload, work, output, record):
 Version: @VERSION@
 Release: @RELEASE@
 Summary: Scoped signed repository integration for oscmix-desk
-License: MIT
+License: GPL-3.0-or-later
 URL: https://github.com/relative23/oscmix-desk
 Source0: payload.tar
 Requires: python3 >= 3.12

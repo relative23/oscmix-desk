@@ -1,0 +1,224 @@
+// A fader with its scale. The slot is as long as the way the cap's centre
+// travels, the scale spans it from end to end, and the cap's centre line
+// stands on the number of its value: one geometry for all three, so they
+// cannot drift apart.
+
+import { Theme } from "tokens.slint";
+import { Typing } from "typein.slint";
+
+// A mark of the scale: its place from the top of the way (0 to 1), its
+// number (empty for a plain mark), whether it is the unity mark, and the
+// length of the way, in px, from which its number has room.
+export struct ScaleMark { place: float, label: string, unity: bool, room: float }
+
+export component Fader inherits Rectangle {
+    // 0 at the bottom end (silent), 1 at the top end.
+    in property <float> position;
+    in property <[ScaleMark]> marks;
+    in property <string> name;
+    in property <string> value-text;
+    in property <brush> line: Theme.cap-light;
+    in property <length> cap-width: 19px;
+    in property <length> cap-height: 34px;
+    in property <length> scale-width: 24px;
+
+    // A drag or a press on the slot asks for a place; wheel and arrow keys
+    // ask for steps of half a decibel; a double-click asks for 0 dB.
+    callback moved(float);
+    callback stepped(int);
+    callback reset();
+    // The hand takes the fader and lets it go, told at once from the
+    // pointer event, before the first request of the drag.
+    callback grabbed();
+    callback released();
+    // A right press, at a place of the window.
+    callback context(length, length);
+    // Return, a digit or a sign while the fader has the keyboard asks for
+    // the field of its level: the sign that begins the value, or none.
+    callback keyed(string);
+
+    // After a typed level the fader has the keyboard again.
+    public function take-keys() {
+        scope.focus();
+    }
+
+    // Half a cap above and below the way, so the cap stays inside.
+    out property <length> pad: self.cap-height / 2 + 1px;
+    out property <length> way: self.height - 2 * self.pad;
+
+    min-width: self.scale-width + self.cap-width + 12px;
+    accessible-role: slider;
+    accessible-label: root.name;
+    accessible-value: root.value-text;
+    accessible-action-increment => { root.stepped(1); }
+    accessible-action-decrement => { root.stepped(-1); }
+
+    property <length> lane-x: self.scale-width;
+    property <length> lane-width: self.width - self.scale-width;
+    property <length> centre-x: self.lane-x + self.lane-width / 2;
+    // A short fader has no room for the plain marks; each number knows the room it needs.
+    property <bool> tight: self.way < 96px;
+
+    // The scale: numbers on the left, a pair of dashes beside the slot.
+    for mark in root.marks: Rectangle {
+        y: root.pad + root.way * mark.place - self.height / 2;
+        height: 12px;
+        width: root.width;
+
+        if mark.label != "" && root.way >= mark.room * 1px: Text {
+            x: 0;
+            width: root.scale-width - 4px;
+            height: parent.height;
+            text: mark.label;
+            color: mark.unity ? Theme.fg : Theme.fg-2;
+            font-size: 9px;
+            font-weight: Theme.weight-value;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            visible: mark.label != "" || !root.tight;
+            x: root.centre-x - (mark.unity ? 15px : 12px);
+            y: (parent.height - self.height) / 2;
+            width: mark.unity ? 8px : 5px;
+            height: mark.unity ? 2px : 1px;
+            background: mark.unity ? Theme.fg-2 : Theme.fg-3;
+            opacity: mark.unity ? 1 : 0.55;
+        }
+        Rectangle {
+            visible: mark.label != "" || !root.tight;
+            x: root.centre-x + 7px;
+            y: (parent.height - self.height) / 2;
+            width: mark.unity ? 8px : 5px;
+            height: mark.unity ? 2px : 1px;
+            background: mark.unity ? Theme.fg-2 : Theme.fg-3;
+            opacity: mark.unity ? 1 : 0.55;
+        }
+    }
+
+    scope := FocusScope {
+        x: root.lane-x;
+        width: root.lane-width;
+
+        key-pressed(event) => {
+            if (event.text == Key.Return || (Typing.begins(event.text) && !event.modifiers.control)) {
+                root.keyed(event.text == Key.Return ? "" : event.text);
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                root.stepped(1);
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                root.stepped(-1);
+                return accept;
+            }
+            if (event.text == Key.PageUp) {
+                root.stepped(12);
+                return accept;
+            }
+            if (event.text == Key.PageDown) {
+                root.stepped(-12);
+                return accept;
+            }
+            return reject;
+        }
+
+        // The slot: as long as the way, plus the 3 px a lever is thick.
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: root.pad - 3px;
+            width: 4px;
+            height: root.way + 6px;
+            border-radius: 2px;
+            background: Theme.track;
+            border-width: 1px;
+            border-color: Theme.slot-edge;
+        }
+
+        touch := TouchArea {
+            mouse-cursor: self.pressed ? grabbing : grab;
+            // Where on the cap the hand took it, so the cap does not jump.
+            property <length> grip;
+
+            pointer-event(event) => {
+                if ((event.kind == PointerEventKind.up && event.button == PointerEventButton.left) || event.kind == PointerEventKind.cancel) {
+                    root.released();
+                }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    scope.focus();
+                    root.grabbed();
+                    if (self.mouse-y >= cap.y && self.mouse-y <= cap.y + cap.height) {
+                        self.grip = self.mouse-y - (cap.y + cap.height / 2);
+                    } else {
+                        self.grip = 0;
+                        root.moved(clamp(1 - (self.mouse-y - root.pad) / root.way, 0, 1));
+                    }
+                }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+            moved => {
+                // Only the left button moves the cap.
+                if (self.pressed) {
+                    root.moved(clamp(1 - (self.mouse-y - self.grip - root.pad) / root.way, 0, 1));
+                }
+            }
+            double-clicked => {
+                root.reset();
+            }
+            scroll-event(event) => {
+                root.stepped(event.delta-y > 0 ? 1 : -1);
+                return accept;
+            }
+        }
+
+        // The cap: narrow and tall, light metal with a dark slot for its line.
+        cap := Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: root.pad + root.way * (1 - clamp(root.position, 0, 1)) - self.height / 2;
+            width: root.cap-width;
+            height: root.cap-height;
+            border-radius: 3px;
+            border-width: 1px;
+            border-color: scope.has-focus ? Theme.accent : Theme.cap-edge;
+            background: @linear-gradient(180deg, Theme.cap-light 0%, Theme.cap-upper 46%, Theme.cap-lower 54%, Theme.cap-dark 100%);
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-offset-y: 3px;
+            drop-shadow-blur: 6px;
+
+            // Ridges: one dark line every three pixels, above and below the line.
+            for i in 4: Rectangle {
+                x: 1px;
+                y: 4px + i * 3px;
+                width: parent.width - 2px;
+                height: 1px;
+                background: Theme.cap-ridge;
+            }
+            for i in 4: Rectangle {
+                x: 1px;
+                y: parent.height - 5px - i * 3px;
+                width: parent.width - 2px;
+                height: 1px;
+                background: Theme.cap-ridge;
+            }
+            Rectangle {
+                x: 0;
+                y: (parent.height - self.height) / 2;
+                width: parent.width;
+                height: 4px;
+                background: Theme.cap-slot;
+
+                Rectangle {
+                    x: 2px;
+                    y: 1px;
+                    width: parent.width - 4px;
+                    height: 2px;
+                    border-radius: 1px;
+                    background: root.line;
+                }
+            }
+        }
+    }
+}

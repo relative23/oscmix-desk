@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "kind": "backend-series-carry-forward",
+  "decided": "2026-12-07",
+  "decision": "The measurements that reached the series with patch 0020 are carried to the series that adds patch 0021 by a source proof instead of being recorded again (the user, 2026-12-07).",
+  "from_series_sha256": "ceaa59abf694ad498264e5ac941fde45153729d06ce15973d6faf2bc886d6e7e",
+  "from_manifest": "{\n  \"patches\": [\n    {\n      \"file\": \"0003-coordinated-backend-and-gtk.patch\",\n      \"sha256\": \"2375fae9b29a231754a84c2adbc8ea57c1e188e742b0938740494ca60e50f9c3\"\n    },\n    {\n      \"file\": \"0004-require-complete-input-mix-observations.patch\",\n      \"sha256\": \"98009d8e98bc1c1ee355fc86790909511cbf72c986c21d256eca4c60b8204dce\"\n    },\n    {\n      \"file\": \"0005-identify-the-exact-backend-and-gtk-build.patch\",\n      \"sha256\": \"3933324f9a89ae98b038dc727a114d70f49a4f1738366140481224009513a562\"\n    },\n    {\n      \"file\": \"0006-refuse-lost-midi-input.patch\",\n      \"sha256\": \"66a7ce13e78afea7f0a36481f453fd1ff2c8512d2c1e7bebc8ec866d3875f47d\"\n    },\n    {\n      \"file\": \"0007-notify-gtk-connection-changes-only.patch\",\n      \"sha256\": \"4c304a9e1c6bd6d18f40d7798495c0f829100ef10ecdd8c65db0ae20098b5819\"\n    },\n    {\n      \"file\": \"0008-drain-writable-client-queues-before-overflow.patch\",\n      \"sha256\": \"b4224643382f7f026e985542b99e97f896fc9c7fa29828fdfd9430d8c530965a\"\n    },\n    {\n      \"file\": \"0009-bound-observation-queues-by-actual-payload-size.patch\",\n      \"sha256\": \"945143f38eb8074446d8085851bc5da6268905edff15584f86a4a1fdfcb9b0ea\"\n    },\n    {\n      \"file\": \"0010-enlarge-the-sequencer-input-pool.patch\",\n      \"sha256\": \"55987385720fa6b8d198de420b259da886dcc3677c8489c9335d9936603d811c\"\n    },\n    {\n      \"file\": \"0011-reconstruct-stereo-pan-without-singularities.patch\",\n      \"sha256\": \"78750ad964aca6a93e16f31786771ca63b0bc30e321b251af6f0ffcc07ec43b6\"\n    },\n    {\n      \"file\": \"0012-reestablish-playback-mute-with-bounded-bulk.patch\",\n      \"sha256\": \"20cb5dcb044a6fdea2ea26f54f7833206fe667c9c3963ae654c25993e579310a\"\n    },\n    {\n      \"file\": \"0013-publish-mix-coefficients-and-metadata-in-one-bulk.patch\",\n      \"sha256\": \"c5decc7a1682e6b5521d4efdcb9d1e3deb88aedc03d51fea5f60ff7046629313\"\n    },\n    {\n      \"file\": \"0014-observe-canonical-stereo-silence-from-fresh-db-floors.patch\",\n      \"sha256\": \"4d844ec2a95ca22d1bf155b315f827a2e57eaab5715038ef99aa197490758c1e\"\n    },\n    {\n      \"file\": \"0015-bind-gtk-high-damp-to-the-backend-node.patch\",\n      \"sha256\": \"dbd0101cf9438a7aa17eb3bf9c9e184a96c7d63de29e1633b9e4f3acc353b19a\"\n    },\n    {\n      \"file\": \"0016-let-an-owner-write-renew-the-lease-idle-time.patch\",\n      \"sha256\": \"ecf5f40b045863530c05243a2c6b7e851bd8535f5504f1cc6106bb06ee56b5db\"\n    },\n    {\n      \"file\": \"0017-encode-half-scale-mix-coefficients-in-the-x8-form.patch\",\n      \"sha256\": \"533cff9e422bac41e7ff0fab6bde505c42e6668976939ad38e43adfaaca5d0ce\"\n    },\n    {\n      \"file\": \"0018-apply-phase-to-the-mix-coefficients.patch\",\n      \"sha256\": \"b2c4e6953b51d2af0486e17294bbc1a1b008e202c1c353bd931de5e1df57a568\"\n    },\n    {\n      \"file\": \"0019-do-not-write-back-confirming-mix-reports.patch\",\n      \"sha256\": \"3d690980ecc54f4478c1f52b604d6072272214782554b40f4606dd2ffd12261c\"\n    },\n    {\n      \"file\": \"0020-tolerate-durec-file-list-reports.patch\",\n      \"sha256\": \"661c2a9f964ca748e1aafa90d09097dca8944f4681e1690d6edd68332cd04ff7\"\n    }\n  ],\n  \"protocol\": \"ODK1\",\n  \"schema\": 1,\n  \"upstream\": \"89ed835ecf8118a21d1d451be7d71944fa5ec384\"\n}\n",
+  "added_patches": [
+    "0021-say-the-durec-state-again-at-a-refresh.patch"
+  ],
+  "evidence": {
+    "tests/data/coefficient-half-ucx2.json": "dd9d03a3439825d202a2a977f9962c4311c83c7aba3cb9ec833e4fbc2cd22535",
+    "tests/data/output-loopback-probes-ucx2.json": "f58f8620befe95c67eedc816d780886b24c2dcb784e36258b59fe1a2d70c7bd3",
+    "tests/data/phase-probes-ucx2.json": "445d52d484fcdd41ffbf63ea281be07617904c7b40c47cf94b0ae946b545ed1c",
+    "tests/data/playback-mute-wire-ucx2.json": "1042c568e8fef431e9ee357887f479bd64ab6516566d2fd3c7ef63631938d91c",
+    "tests/data/refresh-echo-ucx2.json": "5dea0729fd7737143ede21f3a2ba560ecbe8d41d5da41e195882bdbd1497eab4"
+  },
+  "why_the_evidence_still_holds": [
+    "oscmix.c: only the DURec report handlers newdurecstatus, newdurecfileslen and newdurecnext, the new senddurec and its call in setrefresh change, with the declaration of the recorder's cache, three constants and the names of two enumerations",
+    "the three handlers are reached only from the DURec registers 0x3580, 0x3586 and 0x3588 and differ only in the messages they send to clients: the first report of a register is passed on where it is zero too, and the two tables of names moved out of them",
+    "senddurec sends messages to clients and writes nothing to the device: every call the patch adds is to oscsend, oscsendenum, oscflush, isnan, LEN, resizedurecfiles or senddurec",
+    "a refresh writes to the device the one word it wrote before",
+    "the carried records hold what the device did (signal through loopback, register words on the wire, the device's own reports in a dump): what senddurec sends is marked as derived by the backend, and a dump of these records keeps reports of the device only"
+  ],
+  "checked": [
+    "tests/series_carry.py: every changed line of the added patch lies in those functions or is one of those declarations, and no line it adds calls another function",
+    "tests/backend_mixer/durec_refresh.c, built against the prepared sources of the series with 0021: the bytes a refresh writes to the device are the twelve of the one refresh word, whatever the recorder's state (2026-12-07)",
+    "tests/backend_control.py, backend_mixer.py, backend_writes.py, backend_gui.py and backend_app.py pass with the backend built from the series with 0021 (2026-12-07)"
+  ],
+  "not_claimed": [
+    "a measurement with the series that adds 0021",
+    "what the UCX II reports of its recorder with a medium, or when",
+    "that a dump taken at a backend's first refresh equals a later one: the first report of each DURec register is a report of the device and is passed on once, now also where it is zero"
+  ]
+}

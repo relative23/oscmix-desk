@@ -13,8 +13,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 LIMIT = 500
 #: The same files ruff checks.
-PATTERNS = ("src/oscmix_desk/*.py", "tests/*.py", "scripts/*.py", "packaging/repository/*.py")
-SINGLES = ("bin/oscmix-session", "bin/oscmix-launch", "service/run-session",
+PATTERNS = ("src/oscmix_desk/*.py", "src/oscmix_desk_app/*.py", "src/oscmix_desk_app/ui/*.slint",
+            "tests/*.py", "scripts/*.py", "packaging/repository/*.py")
+SINGLES = ("bin/oscmix-session", "service/run-session",
            "packaging/oscmix-setup", "packaging/package-guard")
 #: Longer than LIMIT on 2026-11-04, with the length each may not exceed.
 LONGER = {
@@ -40,7 +41,6 @@ LONGER = {
     "tests/test_hostservice.py": 592,
     "tests/test_input_route_pan_evidence.py": 970,
     "tests/test_install_sh.py": 704,
-    "tests/test_launcher.py": 554,
     "tests/test_playback_mute.py": 532,
     "tests/test_process.py": 608,
     "tests/test_profiles.py": 735,

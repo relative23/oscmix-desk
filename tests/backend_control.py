@@ -7,8 +7,6 @@ Missing binaries fail qualification; these tests never open a hardware device.
 
 import json
 import os
-import select
-import shlex
 import signal
 import subprocess
 import time
@@ -98,40 +96,6 @@ def test_the_actual_bridge_asks_for_the_largest_input_pool(binary, tmp_path):
     assert result.returncode == 1
 
 
-def test_gtk_observations_do_not_notify_global_connection_properties(binary, tmp_path):
-    """Value delivery must not repeatedly rebind the entire GTK window."""
-    probe = tmp_path / 'gtk-notifications'
-    flags = shlex.split(subprocess.check_output(
-        ['pkg-config', '--cflags', '--libs', 'gtk+-3.0'], text=True, timeout=10))
-    subprocess.run(['cc', '-std=c11', '-I', str(binary.parent),
-                    str(repo_file('tests/gtk_notifications.c')),
-                    str(binary.parent / 'gtk/mixer.c'), str(binary.parent / 'osc.c'),
-                    '-o', str(probe), *flags, '-lm'],
-                   check=True, capture_output=True, timeout=30)
-    midi = SimulatedMidi(binary, tmp_path / 'g.sock')
-    child = None
-    try:
-        wait_for(lambda: midi.path.exists())
-        child = subprocess.Popen([str(probe), str(midi.path), str(midi.child.pid)],
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        wait_for(lambda: (0x3e04, 0x67cd) in midi.registers())
-        midi.inject((0x600, -330))
-        assert select.select([child.stdout], [], [], 3)[0]
-        assert child.stdout.readline() == 'READY\n'
-        for index in range(100):
-            midi.inject((0x600, -300 - index))
-        midi.inject((0x600, -440))
-        stdout, stderr = child.communicate(timeout=5)
-        assert child.returncode == 0, stderr
-        assert json.loads(stdout) == {'reports': 101, 'connection_notifications': 0}
-        assert 'disconnecting slow consumer' not in midi.log()
-    finally:
-        if child is not None and child.poll() is None:
-            child.kill()
-            child.wait(timeout=3)
-        midi.close()
-
-
 def test_full_queue_recovers_when_the_peer_resumes_reading(binary, tmp_path):
     probe = tmp_path / 'queue-recovery'
     subprocess.run(['cc', '-std=c11', '-I', str(binary.parent),
@@ -197,7 +161,7 @@ def test_refresh_cache_is_never_labelled_as_hardware(desk, midi):
     assert desk.request(REFRESH)[2] == OK
     packet = desk.observation(DERIVED)
     assert ('/playback/1/stereo', 'i', (1,)) in messages(packet)
-    assert all('/playback/' in path for path, _, _ in messages(packet))
+    assert [m[0] for m in messages(packet) if '/playback/' not in m[0]] == ['/durec/commands']
     wait_for(lambda: (0x3e04, 0x67cd) in midi.registers())
     assert desk.request(REFRESH)[2] == BUSY
     assert midi.registers().count((0x3e04, 0x67cd)) == 1
@@ -515,8 +479,8 @@ def test_desk_client_refresh_keeps_cache_provenance_and_discards_old_reports(mid
         delivery = client.next_delivery(2)
         assert delivery is not None
         assert delivery.origin == DERIVED
-        assert all(path.startswith('/playback/') for path, _, _ in
-                   (decode_osc(raw) for raw in iter_osc_messages(delivery.payload)))
+        paths = [decode_osc(raw)[0] for raw in iter_osc_messages(delivery.payload)]
+        assert [path for path in paths if not path.startswith('/playback/')] == ['/durec/commands']
         assert client.next_delivery(0.05) is None
     finally:
         client.close()

@@ -1,0 +1,265 @@
+// The effects panel at the end of the playback row: the reverb and the
+// echo, each one unit of its switch, its type and its knobs. A high
+// panel shows five of the reverb's values beside its volume, a low one
+// two; an effect that is off shows its knobs dimmed.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Knob } from "knob.slint";
+import { Chooser } from "chooser.slint";
+import { PanelSize, Panel, Switch } from "panel.slint";
+
+// One knob of an effect: which value it sets, and how it stands and reads.
+export struct EffectKnobData {
+    path: string,
+    name: string,
+    caption: string,
+    unit: string,
+    text: string,
+    value: string,
+    position: float,
+}
+
+export struct EffectsData {
+    reverb-on: bool,
+    reverb-type: string,
+    reverb-at: int,
+    // The five values the reverb's type uses first, then its volume.
+    reverb1: EffectKnobData,
+    reverb2: EffectKnobData,
+    reverb3: EffectKnobData,
+    reverb4: EffectKnobData,
+    reverb5: EffectKnobData,
+    reverb-volume: EffectKnobData,
+    echo-on: bool,
+    echo-type: string,
+    echo-at: int,
+    echo-delay: EffectKnobData,
+    echo-feedback: EffectKnobData,
+    echo-volume: EffectKnobData,
+}
+
+// A knob of an effect in its cell of a grid, three wide in the panel.
+// An effect's value has no neutral one to return to, so a double-click
+// does nothing.
+export component EffectKnob inherits Knob {
+    in property <EffectKnobData> data;
+    in property <int> cell;
+    in property <int> columns: 3;
+    in property <length> column;
+    in property <length> pitch;
+    // The caption names the unit where the column has room for it.
+    in property <bool> with-unit;
+
+    x: Math.mod(root.cell, root.columns) * root.column + (root.column - self.width) / 2;
+    y: Math.floor(root.cell / root.columns) * root.pitch;
+    position: root.data.position;
+    text: root.data.text;
+    value: root.data.value;
+    name: root.data.name;
+    caption: root.with-unit && root.data.unit != "" ? root.data.caption + " " + root.data.unit : root.data.caption;
+    arc: Theme.arc-pan;
+    turned(place) => { Desk.effect-turned(root.data.path, place); }
+    stepped(steps, fine) => { Desk.effect-stepped(root.data.path, steps, fine); }
+    typed(text) => { Desk.effect-typed(root.data.path, text); }
+    grabbed => { Desk.held(true); }
+    released => { Desk.held(false); }
+}
+
+// The head of an effect: its switch, its name and its type. A narrow
+// panel gives the name's room to the type.
+component EffectHead inherits Rectangle {
+    in property <string> name;
+    in property <bool> on;
+    in property <string> kind;
+    in property <[string]> kinds;
+    in property <int> at;
+    in property <bool> named;
+
+    callback switched();
+    callback chosen(int);
+
+    height: 20px;
+
+    Switch {
+        x: 0;
+        y: (parent.height - self.height) / 2;
+        on: root.on;
+        name: root.name + " on";
+        pressed => { root.switched(); }
+    }
+    if root.named: Text {
+        x: 37px;
+        height: parent.height;
+        text: root.name;
+        color: Theme.fg;
+        font-size: 11.5px;
+        font-weight: Theme.weight-value;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    Chooser {
+        x: root.named ? 84px : 37px;
+        y: 0;
+        width: parent.width - self.x;
+        height: 20px;
+        name: root.name + " type";
+        text: root.kind;
+        choices: root.kinds;
+        selected: root.at;
+        text-size: 11px;
+        ground: Theme.lcd;
+        chosen(choice) => { root.chosen(choice); }
+    }
+}
+
+export component EffectsPanel inherits Panel {
+    in property <EffectsData> data;
+    in property <[string]> reverb-types;
+    in property <[string]> echo-types;
+    // The window with every value of both effects stands open.
+    in property <bool> window-open;
+
+    property <length> room: PanelSize.room(self.height);
+    property <length> inner: self.width - 18px;
+    // A second row of the reverb's knobs where the panel is high enough;
+    // below that the knobs shrink before anything is left out.
+    property <bool> tall: self.room >= 289px;
+    property <length> knob: self.tall ? 44px : clamp(Math.floor((self.room - 87px) / 2px) * 1px, 34px, 44px);
+    property <length> pitch: self.knob + 18px;
+    property <length> column: self.inner / 3;
+    property <bool> named: self.inner >= 190px;
+    property <bool> with-unit: self.column >= 74px;
+    // The reverb's head and knobs, and where the echo begins below them.
+    property <length> reverb-height: 24px + (self.tall ? 2 * self.pitch : self.pitch) - 5px;
+    property <length> echo-y: self.reverb-height + 13px;
+
+    title: "Effects";
+    fixed: true;
+    more: "Edit\u{2026}";
+    more-name: "Every value of the effects";
+    more-open: root.window-open;
+    more-pressed => { Desk.window-toggled("effects"); }
+
+    EffectHead {
+        x: 0;
+        y: 0;
+        width: root.inner;
+        name: "Reverb";
+        on: root.data.reverb-on;
+        kind: root.data.reverb-type;
+        kinds: root.reverb-types;
+        at: root.data.reverb-at;
+        named: root.named;
+        switched => { Desk.effect-switched("reverb"); }
+        chosen(choice) => { Desk.effect-picked("reverb.type", choice); }
+    }
+    Rectangle {
+        x: 0;
+        y: 24px;
+        width: root.inner;
+        height: root.reverb-height - 24px;
+        opacity: root.data.reverb-on ? 1 : 0.5;
+
+        EffectKnob {
+            column: root.column;
+            pitch: root.pitch;
+            with-unit: root.with-unit;
+            size: root.knob;
+            data: root.data.reverb1;
+        }
+        EffectKnob {
+            cell: 1;
+            column: root.column;
+            pitch: root.pitch;
+            with-unit: root.with-unit;
+            size: root.knob;
+            data: root.data.reverb2;
+        }
+        if root.tall: EffectKnob {
+            cell: 2;
+            column: root.column;
+            pitch: root.pitch;
+            with-unit: root.with-unit;
+            size: root.knob;
+            data: root.data.reverb3;
+        }
+        if root.tall: EffectKnob {
+            cell: 3;
+            column: root.column;
+            pitch: root.pitch;
+            with-unit: root.with-unit;
+            size: root.knob;
+            data: root.data.reverb4;
+        }
+        if root.tall: EffectKnob {
+            cell: 4;
+            column: root.column;
+            pitch: root.pitch;
+            with-unit: root.with-unit;
+            size: root.knob;
+            data: root.data.reverb5;
+        }
+        EffectKnob {
+            cell: root.tall ? 5 : 2;
+            column: root.column;
+            pitch: root.pitch;
+            with-unit: root.with-unit;
+            size: root.knob;
+            data: root.data.reverb-volume;
+            arc: Theme.arc;
+        }
+    }
+    Rectangle {
+        x: 0;
+        y: root.reverb-height + 6px;
+        width: root.inner;
+        height: 1px;
+        background: Theme.edge;
+    }
+    EffectHead {
+        x: 0;
+        y: root.echo-y;
+        width: root.inner;
+        name: "Echo";
+        on: root.data.echo-on;
+        kind: root.data.echo-type;
+        kinds: root.echo-types;
+        at: root.data.echo-at;
+        named: root.named;
+        switched => { Desk.effect-switched("echo"); }
+        chosen(choice) => { Desk.effect-picked("echo.type", choice); }
+    }
+    Rectangle {
+        x: 0;
+        y: root.echo-y + 24px;
+        width: root.inner;
+        height: root.pitch - 5px;
+        opacity: root.data.echo-on ? 1 : 0.5;
+
+        EffectKnob {
+            column: root.column;
+            pitch: root.pitch;
+            with-unit: root.with-unit;
+            size: root.knob;
+            data: root.data.echo-delay;
+        }
+        EffectKnob {
+            cell: 1;
+            column: root.column;
+            pitch: root.pitch;
+            with-unit: root.with-unit;
+            size: root.knob;
+            data: root.data.echo-feedback;
+        }
+        EffectKnob {
+            cell: 2;
+            column: root.column;
+            pitch: root.pitch;
+            with-unit: root.with-unit;
+            size: root.knob;
+            data: root.data.echo-volume;
+            arc: Theme.arc;
+        }
+    }
+}

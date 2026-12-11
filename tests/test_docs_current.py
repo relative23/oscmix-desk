@@ -174,3 +174,22 @@ def test_every_link_between_the_files_resolves():
             elif anchor and resolved.endswith(".md") and anchor not in slugs(text(resolved)):
                 broken.append("%s -> %s (no such heading)" % (name, target))
     assert broken == [], broken
+
+
+def test_what_the_service_says_and_ships_names_no_gtk_mixer():
+    # The mixer window is the desktop app. The service's notes about other
+    # writers, its example configuration and the licence notice of every
+    # package still named the GTK mixer after nothing built or installed one.
+    sources = sorted(repo_file("src", "oscmix_desk").glob("*.py"))
+    assert len(sources) > 40
+    sources += [repo_file("config", "routing.conf.example"), repo_file("COPYRIGHT")]
+    assert [path.name for path in sources if "gtk" in path.read_text().lower()] == []
+    notes = [line for line in text("docs", "STATUS.md").splitlines()
+             if line.startswith(("| `known (CC Mix preset", "| `re-established by the desk`"))]
+    assert len(notes) == 2
+    assert all("desktop app" in line and "GTK" not in line for line in notes)
+    shown = text("README.md")
+    assert "docs/img/oscmix-desk-app.png" in shown
+    assert "oscmix-gtk.png" not in shown
+    assert "docs/img/oscmix-gtk.png" not in tracked()
+

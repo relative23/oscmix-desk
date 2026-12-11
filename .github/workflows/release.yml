@@ -52,6 +52,10 @@ jobs:
           python -m pytest -q build/extracted/oscmix-desk-*/tests/test_install_sh.py
           cd build/release
           sha256sum --check SHA256SUMS
+      # The app's packages hold Slint's binary, taken under the GPLv3: its
+      # source goes beside them, each input only with its pinned hash.
+      - name: Mirror the source of the desktop app's toolkit
+        run: python scripts/slint-source.py --fetch --inputs build/slint-inputs --output build/release
       - name: Collect all qualified native packages before publication
         env:
           GH_TOKEN: ${{ github.token }}
@@ -70,7 +74,11 @@ jobs:
               assert len(files) >= 4, 'Incomplete package assets: ' + target
               manifests = [json.loads(path.read_text()) for path in files
                            if path.name.endswith(('.deb.json', '.rpm.json', '.zst.json'))]
-              components = {'core', 'gtk'} if target == 'arch' else {'core', 'gtk', 'repository'}
+              # APT's targets bring the transitional package of the former GTK
+              # companion (scripts/package_transition.py).
+              components = ({'core', 'app'} if target == 'arch' else
+                            {'core', 'app', 'repository'} if target.startswith(('fedora', 'opensuse'))
+                            else {'core', 'app', 'gtk', 'repository'})
               assert {row['component'] for row in manifests} == components, target
               assert len(manifests) == len(components), 'Expected one manifest per component'
               for row in manifests:
@@ -130,7 +138,8 @@ jobs:
                    if path.is_file() and '__pycache__' not in path.parts
                    and path.suffix not in ('.pyc', '.pyo')]
           paths += [Path(name) for name in ('pyproject.toml', 'requirements-dev.txt',
-                                            'requirements-mutation.txt', 'Makefile')]
+                                            'requirements-mutation.txt', 'requirements-app.txt',
+                                            'Makefile')]
           tested = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
           assert software['tested_files_sha256'] == tested, 'Software qualification predates these files'
           support = [Path('install.sh'), Path('uninstall.sh'), Path('quality/vulture-allowlist.py')]

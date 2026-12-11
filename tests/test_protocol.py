@@ -45,8 +45,8 @@ def defines(header):
     return dict(re.findall(r"^#define\s+(\w+)\s+(.+)$", header, re.MULTILINE))
 
 
-HEADER = added_file("0003-coordinated-backend-and-gtk.patch", "control.h")
-SOURCE = added_file("0003-coordinated-backend-and-gtk.patch", "control.c")
+HEADER = added_file("0003-coordinated-backend.patch", "control.h")
+SOURCE = added_file("0003-coordinated-backend.patch", "control.c")
 
 
 def test_only_the_first_patch_of_the_series_defines_control_h():
@@ -54,7 +54,7 @@ def test_only_the_first_patch_of_the_series_defines_control_h():
     # stale without failing anything, so that is refused outright.
     series = json.loads(repo_file("patches", "backend-series.json").read_text())
     files = [entry["file"] for entry in series["patches"]]
-    assert files[0] == "0003-coordinated-backend-and-gtk.patch"
+    assert files[0] == "0003-coordinated-backend.patch"
     for name in files[1:]:
         assert "diff --git a/control.h" not in repo_file("patches", name).read_text(), name
 

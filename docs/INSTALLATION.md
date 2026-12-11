@@ -29,12 +29,10 @@ receive the required capabilities without guessed package names.
 The installer prepares the exact upstream commit and hash-checked patches
 from `patches/backend-series.json` in a fresh build directory. An existing
 `build/oscmix` checkout supplies Git objects; its working files are preserved.
-Backend, ALSA bridge and optional GTK companion identify the same exact patch
-series before installation. `--no-build` accepts only that series, including
-any installed GTK companion. An unmodified upstream or 0.7.3 executable is
-incompatible. Build all three together when upgrading; install GTK headers
-if an existing companion also needs replacement. Changing `OSCMIX_REF` alone
-cannot bypass this contract.
+Backend and ALSA bridge identify the same exact patch series before
+installation. `--no-build` accepts only that series. An unmodified upstream or
+0.7.3 executable is incompatible. Build both together when upgrading. Changing
+`OSCMIX_REF` alone cannot bypass this contract.
 
 The source record is installed at
 `$XDG_DATA_HOME/oscmix-desk/backend-source.json` (normally under
@@ -89,9 +87,32 @@ system sleep services so user managers have been thawed before it contacts them.
 It neither enables nor starts a user desk. Its journal reports reload failures;
 the helper has a 30-second deadline. NixOS uses its native ordered resume action.
 
-The existing upstream GTK companion is optional. Without GTK development
-libraries, the installer builds the headless backend and creates no new
-desktop shortcut. This does not implement the deferred oscmix-desk GUI.
+The mixer window is the desktop app
+([README](../README.md#desktop-app-in-development)), and the installer installs
+it last, after the service: the app beside the service's runtime in
+`~/.local/lib/oscmix-desk`, its toolkit in `vendor` there, the command
+`~/.local/bin/oscmix-desk-app`, the menu entry `oscmix-desk-app.desktop` with
+the command's full path, the icon, and the licence texts in
+`~/.local/share/licenses/oscmix-desk-app`, where the app's About window names
+them. The toolkit is the Slint wheel that `packaging/slint-wheels.json` pins for
+the machine (x86-64): the installer downloads it from PyPI once, about 40 MB,
+and keeps it in `~/.cache/oscmix-desk`; `--slint-wheel FILE` gives it as a file,
+as on a machine without a network. Whatever its origin, a wheel is taken only
+with the pinned hash. `--without-app` leaves the app out. Where the app cannot be
+installed (no network, another file) everything else is installed, the
+installer says so and ends with status 1, and an app of an earlier installation
+is taken away rather than left beside the new service, whose modules it would
+load. `--without-app` takes such an app away too. A cache of the user's icons
+that an earlier release made is made anew; where there is none, none is made.
+
+Releases up to 0.10.2 built the upstream GTK mixer where GTK's development files
+were found, and installed it with a launcher (`oscmix-launch`) and a menu entry.
+The installer no longer builds it (the backend is built with `GTK=n`), and it
+removes what an earlier installation left of it: `oscmix-gtk`, `oscmix-launch`,
+the menu entry `oscmix-gtk.desktop` and the mixer's settings schema, with the
+installer's backups of them; the icon `oscmix.svg` is the app's now. Nothing
+would hand that mixer its backend any more, and an entry left in the menu would
+lead nowhere.
 
 ## Foreground operation without systemd
 
@@ -132,8 +153,7 @@ Install the ordinary source payload as the intended audio user. The host kernel
 must provide ALSA sequencer support (`/dev/snd/seq`); a cloud kernel without the
 sound modules cannot operate the interface. Add the user to `audio` and start a
 new login session before using it. Build prerequisites are reported by
-`./install.sh --check --manual`; GTK additionally needs `gtk+3.0-dev` on Alpine
-or `gtk+3-devel glib-devel` on Void.
+`./install.sh --check --manual`.
 
 ```sh
 ./install.sh --manual --no-udev
@@ -158,8 +178,9 @@ user-installed code. It creates the shared `root:audio` lock directory with mode
 or a crashed backend with at least five seconds between process starts. A
 running desk process does not certify connected or verified hardware.
 `start`, `stop`, `reload` and `disable` are explicit administrator operations.
-The GTK launcher reuses a matching running session; it cannot enable a host
-service implicitly. A profile switch signals only the identified desk process.
+The desktop app connects to the backend of a running session; it neither
+starts nor enables a host service. A profile switch signals only the identified
+desk process.
 
 Use `sudo oscmix-service reload` when the caller needs a synchronous result.
 Reload pins the identified child and waits up to five seconds for its SIGHUP
@@ -190,7 +211,7 @@ sudo oscmix-service maintenance-finish
 An interrupted update leaves a persistent fence across reboot; repeat the
 failed installation/update step before finishing maintenance. The installer
 refuses replacement of a registered home without a confirmed stop. Finish
-checks configuration and the exact core/bridge/GTK build pairing as the audio
+checks configuration and the exact core/bridge build pairing as the audio
 user, then restores the previous active/enabled state. Configuration, profiles
 and the active marker retain their user ownership and contents. Software
 rollback does not roll hardware state back.
@@ -204,7 +225,9 @@ systemd unit's sandbox.
 ## NixOS
 
 The [Nix package and module](../packaging/nix/README.md) build the common payload
-in one immutable store output, with or without the matching upstream GTK mixer.
+(service, backend and bridge) and, on x86-64, the desktop app with the Slint
+wheel the project pins, in one immutable store output (`withApp = false` leaves
+the app out). The option `withGtk` of the releases up to 0.10.2 is gone.
 `services.oscmix-desk.enable` installs integration for a selected normal user;
 the separate `activate` setting defaults to false. Configuration, profiles and
 the marker remain writable user files. The module uses the existing systemd
@@ -215,7 +238,9 @@ Follow that guide for generation switches, reboot, rollback and removal.
 ## Fedora Silverblue
 
 Use the [host RPM-layering procedure](SILVERBLUE.md) with the matching Fedora
-core/GTK pair. It keeps the common systemd user unit, explicit setup opt-in and
+RPMs. It was run with the releases up to 0.10.2 and their GTK companion; the
+desktop app's package, which stands in the companion's place, has not been run
+on Silverblue yet. It keeps the common systemd user unit, explicit setup opt-in and
 user-owned configuration. The live host's maintenance fence must be managed
 explicitly across deployment, reboot and rollback; RPM hooks in the deployment
 sandbox cannot own it. The guide includes audio-group provisioning and removal.
@@ -224,7 +249,7 @@ sandbox cannot own it. The guide includes audio-group provisioning and removal.
 
 Use a package built for your distribution release and architecture: Debian 13
 and Ubuntu 24.04/26.04 DEBs, Fedora 44/45 and openSUSE Leap 16 RPMs, and Arch, all
-x86_64 (Fedora 45 packages start with 0.10.0; releases before 0.8.0 cover Ubuntu
+x86_64, the desktop app's package too (Fedora 45 packages start with 0.10.0; releases before 0.8.0 cover Ubuntu
 24.04, Fedora 44, openSUSE Leap 16 and Arch). A Fedora RPM is not an openSUSE binary, and a newer Ubuntu binary is
 not compatible with an older Ubuntu. Verify downloaded packages as described in
 [release artifacts](RELEASE-ARTIFACTS.md), or use the
@@ -253,17 +278,31 @@ The package includes its exact backend revision. Installed provenance is
 readable at `/usr/share/oscmix-desk/package.json`; the artifact manifest
 also hashes the actual packaged files after distribution build processing.
 
-The optional `oscmix-desk-gtk` package supplies the existing upstream GTK
-mixer, GSettings schema, icon and desktop entry. It depends on the exact
-core package version/revision and owns none of the core files. Install the
-two matching files with your distribution's package manager; GTK is not a
-dependency of the headless core. Removing the companion leaves the backend,
-configuration and activation state in place. Schema caches are refreshed
-on companion installation and removal. Nothing is enabled or started.
+The optional `oscmix-desk-app` package supplies the desktop app, the mixer
+window of oscmix-desk's own: the command `oscmix-desk-app`, a desktop entry, the
+icon and the Slint toolkit the app was tested with. It depends on the exact core
+package version/revision and owns none of the core files. Install the two
+matching files with your distribution's package manager; the headless core needs
+no library for a window. Removing the app's package leaves the backend,
+configuration and activation state in place. Nothing is enabled or started. No
+release carries the package yet.
+
+The releases up to 0.10.2 had the upstream GTK mixer as the companion package
+`oscmix-desk-gtk`. The packages hold no GTK mixer any more. The app's package
+takes its place and cannot be installed beside it: both hold the application's
+icon. Installing the service's and the app's package in one step with `apt`,
+`dnf`, `zypper` or `pacman` replaces an installed companion. For APT the
+next release brings a transitional `oscmix-desk-gtk` that needs the app and
+holds nothing else, so that `apt upgrade` brings the app by itself; it can be
+removed afterwards;
+[upgrading](UPGRADING.md#the-gtk-companion-package-is-replaced-by-the-desktop-app)
+names the commands.
 
 Use `oscmix-session --status` to inspect installed resources and connection
-settings, then `oscmix-launch` to open the mixer against the reviewed desk.
-The [mixer workflow](STATUS.md) explains manual sessions and read-back.
+settings (it names the installed app, its version and its toolkit's), then
+`oscmix-desk-app` to open the desktop app against the reviewed desk.
+`oscmix-launch`, which opened the upstream GTK mixer, is no longer in the core
+package. The [mixer workflow](STATUS.md) explains manual sessions and read-back.
 
 ## Migrating an existing source installation
 
@@ -337,12 +376,25 @@ package. Package hooks refuse replacement or removal while a mixer is
 running. Do not start manual sessions during the package transaction.
 This is coordinated maintenance, not exclusion of arbitrary local writers.
 
-The root-owned `/var/lib/oscmix-desk/package-update` (core) and
-`/var/lib/oscmix-desk/gtk-package-update` (companion) markers prevent vendor
-unit startup while files are being changed. They persist across a reboot.
-A successful package configuration/removal clears its own marker; an interrupted
+The root-owned marker `/var/lib/oscmix-desk/package-update` of the core package
+prevents vendor unit startup while files are being changed. It persists across a
+reboot. A successful package configuration/removal clears it; an interrupted
 transaction leaves automatic operation blocked until the package is repaired.
-Repairing GTK never clears an incomplete core transaction, or vice versa.
+
+The desktop app's package has a marker of its own,
+`/var/lib/oscmix-desk/app-package-update`. Close the desktop app before changing
+that package; a running service does not keep it from changing, and its marker
+does not block the service. The core package is not changed while the desktop
+app runs. The desktop app does not start while its own marker or the core
+package's stands, and names the marker. Repairing one package never clears the
+marker of an incomplete change of the other.
+
+The app's package never gets ahead of its service. Where the core package
+refuses a change of both because a mixer is running, an RPM and an Arch
+transaction leave both packages as they were. `dpkg -i` goes on to the app's
+package and unpacks it; it stays unconfigured, its marker keeps the app from
+starting, and installing both packages after the mixer is stopped finishes the
+change.
 Finish or reinstall the selected package using the package manager before
 enabling the service. Do not remove the marker merely to bypass a failure.
 
@@ -352,7 +404,9 @@ A package rollback restores files, not mixer state or audio already played.
 
 Run the build on the target distribution with its packaging tools installed,
 as an ordinary build user. Both project and backend inputs are Git revisions;
-release builds require a clean project checkout.
+release builds require a clean project checkout. The build sets the umask 022
+itself: the modes inside a package do not depend on the shell it is started
+from.
 
 ```sh
 python3 scripts/build-package.py --format deb \
@@ -366,7 +420,13 @@ only that new scratch directory; an existing directory is refused. It records
 the truthful build location instead of rewriting package provenance afterward.
 `--package-revision` is the native packaging revision, separate from the
 application version. The common staging script never enables host services.
-Add `--with-gtk` to build both packages from the same pin and build metadata.
-It produces a separate companion, not an alternative core package with
-overlapping files. The installed companion manifest is
-`/usr/share/oscmix-desk/gtk-package.json`.
+The backend is built without its GTK mixer, and no package holds one.
+
+Add `--with-app --slint-wheel FILE` to build the desktop app's package from the
+same pin and build metadata: a separate package, not an alternative core package
+with overlapping files. `FILE` is the Slint wheel for the machine as
+`packaging/slint-wheels.json` pins it, downloaded beforehand: the build takes it
+only with the pinned hash and uses no network. On Debian and Ubuntu the build
+host needs `libfontconfig1`, `libfreetype6` and `libstdc++6` installed, from
+which `dpkg-shlibdeps` reads what the toolkit's module needs. The installed
+manifest is `/usr/share/oscmix-desk/app-package.json`.

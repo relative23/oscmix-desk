@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = oscmix-desk-app
+
+[Action]
+Description = Refusing changes to the mixer app while it is running
+When = PreTransaction
+Exec = /usr/lib/oscmix-desk/package-guard remove --component app
+AbortOnFail

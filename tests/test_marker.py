@@ -139,7 +139,7 @@ def test_the_marker_goes_through_a_temporary_file_and_a_rename(tmp_path,
     assert source.endswith(".tmp")
     assert source != "active-profile.tmp"
     assert (tmp_path / "active-profile").read_text() == "tracking\n"
-    # World-readable like before, not mkstemp's 0600: the launcher reads it.
+    # World-readable as it has always been, not mkstemp's 0600.
     assert stat.S_IMODE((tmp_path / "active-profile").stat().st_mode) == 0o644
     assert list(tmp_path.glob("*.tmp")) == []
 

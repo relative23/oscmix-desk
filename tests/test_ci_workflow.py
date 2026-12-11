@@ -16,7 +16,7 @@ import re
 
 from support import repo_file
 
-WORKFLOW = ("quality", "test", "coverage", "flake", "mutation", "mutation-score",
+WORKFLOW = ("quality", "test", "window", "coverage", "flake", "mutation", "mutation-score",
             "build-oscmix")
 #: The nightly jobs: the mutation shards and the job that judges them together.
 NIGHTLY = ("mutation", "mutation-score")
@@ -200,6 +200,26 @@ def test_the_release_fingerprints_every_requirements_file():
         assert "'%s'" % name in workflow, name
 
 
+def test_the_release_collects_the_packages_a_native_run_builds():
+    # A release takes one manifest for each package of a target and refuses
+    # any other set: the names are the components the repository builder knows,
+    # Arch has no repository client, and only APT's targets bring the
+    # transitional package of the former GTK companion.
+    workflow = repo_file(".github", "workflows", "release.yml").read_text()
+    assert ("              components = ({'core', 'app'} if target == 'arch' else\n"
+            "                            {'core', 'app', 'repository'} if target.startswith"
+            "(('fedora', 'opensuse'))\n"
+            "                            else {'core', 'app', 'gtk', 'repository'})\n") in workflow
+    builder = repo_file("scripts", "build-repository.py").read_text()
+    assert ("PACKAGE_NAMES = {'core': 'oscmix-desk', 'app': 'oscmix-desk-app',\n"
+            "                 'repository': 'oscmix-desk-repository'}\n") in builder
+    assert "FORMER_NAMES = {'gtk': 'oscmix-desk-gtk'}\nTRANSITIONAL = {'deb': FORMER_NAMES}\n" in (
+        builder)
+    targets = re.search(r"for target in \((.*?)\):", workflow, re.DOTALL).group(1)
+    assert sorted(re.findall(r"'(\w+)'", targets)) == [
+        "arch", "debian13", "fedora44", "fedora45", "opensuse16", "ubuntu2404", "ubuntu2604"]
+
+
 def test_the_workflow_is_scheduled_at_all():
     """A job conditioned on `schedule` in a workflow with no schedule
     never runs again, and nothing would say so."""
@@ -223,3 +243,42 @@ def test_the_release_check_reads_the_sweep_format_the_tool_writes():
                   "after_messages"):
         assert "'%s'" % field in workflow, field
         assert re.search(r"""['"]%s['"]|\b%s=""" % (field, field), tool), field
+
+
+def test_every_test_and_script_a_run_names_is_in_the_tree():
+    # A job that names a removed file fails only when it runs: the GTK check
+    # and the launcher's tests were named by a workflow and by the source
+    # qualification's list when they went.
+    sources = sorted(repo_file(".github", "workflows").glob("*.yml"))
+    sources.append(repo_file("scripts", "test-distribution.sh"))
+    named = set()
+    for source in sources:
+        named.update(re.findall(r"\b((?:tests|scripts)/[\w./-]+\.(?:py|sh))\b",
+                                source.read_text()))
+    assert len(named) > 30
+    assert "tests/backend_app.py" in named
+    assert "tests/test_install_former_mixer.py" in named
+    assert not sorted(name for name in named if not repo_file(*name.split("/")).is_file())
+
+
+def test_the_backend_job_s_tests_ask_for_no_library_the_job_does_not_install():
+    # A test that asks pkg-config for a library passes on a developer's machine and
+    # fails on the runner: one built a probe against gtk+-3.0 after libgtk-3-dev
+    # had gone from the job's packages (2026-12-11).
+    workflow = repo_file(".github", "workflows", "ci.yml").read_text()
+    job = workflow[workflow.index("name: Build Upstream oscmix"):
+                   workflow.index("Parse generated named sinks")]
+    packages = re.search(r"apt-get install -y --no-install-recommends \\\n(.*)\n", job).group(1)
+    assert packages.split() == ["build-essential", "pkg-config", "libasound2-dev", "pipewire-bin",
+                                "libfontconfig1"]
+    tests = re.findall(r"tests/\w+\.py", job[job.index("python -m pytest -q"):])
+    assert tests == ["tests/backend_control.py", "tests/backend_mixer.py",
+                     "tests/backend_writes.py", "tests/backend_gui.py", "tests/backend_app.py",
+                     "tests/test_backend_series.py"]
+    sources = [repo_file(*name.split("/")) for name in tests]
+    sources += sorted(repo_file("tests", "backend_mixer").glob("*.c"))
+    sources += sorted(repo_file("tests").glob("*.c"))
+    assert len(sources) > 12
+    assert [path.name for path in sources if "pkg-config" in path.read_text()] == []
+    assert [path.name for path in sources if "gtk" in path.read_text().lower()] == []
+

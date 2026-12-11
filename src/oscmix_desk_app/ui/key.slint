@@ -1,0 +1,148 @@
+// A key that holds a state: mute, solo, phase. Lit in the colour of its
+// meaning while on. One corner, one hover and one press for every key.
+// A key of two sides of which one is on is lit on that half (`part`).
+
+import { Theme } from "tokens.slint";
+
+export component Key inherits Rectangle {
+    in property <string> text;
+    in property <string> name;
+    in property <bool> on;
+    in property <color> lit: Theme.accent;
+    // The half that is on where the other is not: -1 the left, 1 the right.
+    in property <int> part;
+
+    callback pressed();
+    // A right press, at a place of the window.
+    callback context(length, length);
+
+    height: Theme.key-height;
+    min-width: 22px;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: scope.has-focus ? Theme.accent : Theme.edge;
+    background: root.on
+        ? root.lit
+        : @linear-gradient(180deg, Theme.panel.brighter(touch.has-hover ? 0.28 : 0.12), Theme.panel-2.brighter(touch.has-hover ? 0.14 : 0));
+    drop-shadow-color: root.on ? root.lit.with-alpha(0.55) : transparent;
+    drop-shadow-blur: root.on ? 7px : 0px;
+
+    accessible-role: button;
+    accessible-label: root.name != "" ? root.name : root.text;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.pressed(); }
+
+    if root.part != 0: Rectangle {
+        x: root.part < 0 ? 1px : root.width / 2;
+        y: 1px;
+        width: root.width / 2 - 1px;
+        height: root.height - 2px;
+        border-top-left-radius: root.part < 0 ? root.border-radius - 1px : 0px;
+        border-bottom-left-radius: self.border-top-left-radius;
+        border-top-right-radius: root.part > 0 ? root.border-radius - 1px : 0px;
+        border-bottom-right-radius: self.border-top-right-radius;
+        background: root.lit.with-alpha(0.75);
+    }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        Text {
+            y: (parent.height - self.height) / 2 + (touch.pressed ? 0.5px : 0px);
+            width: parent.width;
+            text: root.text;
+            color: root.on ? Theme.on-light : Theme.fg;
+            font-size: Theme.text;
+            font-weight: Theme.weight-value;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        touch := TouchArea {
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+        }
+    }
+}
+
+// A key that does something, or that shows a choice: an action in a
+// heading, a slot, an option. `active` marks the chosen one, softly; a
+// `dimmed` key has nothing behind it yet.
+export component ActionKey inherits Rectangle {
+    in property <string> text;
+    in property <string> name;
+    in property <bool> active;
+    in property <bool> dimmed;
+    in property <bool> enabled: true;
+    in property <bool> italic;
+    in property <color> tint: Theme.accent;
+    in property <TextHorizontalAlignment> align: center;
+    in property <length> text-size: Theme.text;
+
+    callback pressed();
+
+    height: Theme.key-height;
+    min-width: label.preferred-width + 16px;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: scope.has-focus || root.active ? root.tint : Theme.edge;
+    background: root.active
+        ? root.tint.with-alpha(0.2)
+        : @linear-gradient(180deg, Theme.panel.brighter(touch.has-hover ? 0.28 : 0.12), Theme.panel-2.brighter(touch.has-hover ? 0.14 : 0));
+    opacity: root.enabled ? 1 : 0.45;
+
+    accessible-role: button;
+    accessible-label: root.name != "" ? root.name : root.text;
+    accessible-checkable: true;
+    accessible-checked: root.active;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.pressed(); }
+
+    scope := FocusScope {
+        enabled: root.enabled;
+
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        label := Text {
+            x: root.align == TextHorizontalAlignment.left ? 8px : (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2 + (touch.pressed ? 0.5px : 0px);
+            width: min(self.preferred-width, parent.width - 10px);
+            text: root.text;
+            color: root.dimmed ? Theme.fg-3 : Theme.fg;
+            font-size: root.text-size;
+            font-weight: Theme.weight-value;
+            font-italic: root.italic;
+            overflow: elide;
+            // The key carries the name; its print is no second element.
+            accessible-role: none;
+        }
+
+        touch := TouchArea {
+            enabled: root.enabled;
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+        }
+    }
+}

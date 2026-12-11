@@ -1,0 +1,335 @@
+// The equalizer's plot: the curve on its screen with a handle per band
+// and the low cut's tab, and the scales beside the screen.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { KnobData, PlotMark } from "panel.slint";
+import { Handle } from "plot.slint";
+
+// One band: its type, its three knobs, and its handle in the plot. `x`
+// and `y` are the handle's place in the plot from 0 to 1; `whisker` is
+// half the width a peak band covers, as a part of the plot's width.
+export struct BandData {
+    kind: string,
+    steps: bool,
+    has-gain: bool,
+    x: float,
+    y: float,
+    whisker: float,
+    value: string,
+    gain: KnobData,
+    freq: KnobData,
+    q: KnobData,
+}
+
+// What an equalizer panel shows. The curves are paths in a box 300 wide
+// and 200 high.
+export struct EqData {
+    index: int,
+    channel: string,
+    slot: int,
+    settings-before: int,
+    eq-before: int,
+    dynamics-before: int,
+    on: bool,
+    curve: string,
+    area: string,
+    fill1: string,
+    fill2: string,
+    fill3: string,
+    band1: BandData,
+    band2: BandData,
+    band3: BandData,
+    cut-on: bool,
+    cut-x: float,
+    cut-value: string,
+    cut-freq: KnobData,
+    cut-slope: KnobData,
+}
+
+// The curve on its screen, the scales beside it. The screen shows curves
+// and handles only, so no curve runs over a number.
+export component EqPlot inherits Rectangle {
+    in property <EqData> data;
+    in property <string> tray;
+    in property <[PlotMark]> frequencies;
+    in property <[PlotMark]> levels;
+    // The band whose knobs are under the hand: its area lights up.
+    in property <int> lit: -1;
+
+    property <length> across: screen.width;
+    property <length> down: screen.height;
+    property <length> reach: clamp(Math.round(self.down / 15px) * 1px, 7px, 10px);
+    // The handle under the pointer or in the hand: 0 to 2 a band, 3 the
+    // low cut's tab, -1 none.
+    property <int> near: touch.has-hover ? root.nearest(touch.mouse-x, touch.mouse-y) : -1;
+    property <int> active: touch.taken >= 0 ? touch.taken : first.focused ? 0 : second.focused ? 1 : third.focused ? 2 : root.near < 3 ? root.near : -1;
+
+    pure function away(band: BandData, x: length, y: length) -> float {
+        return Math.sqrt(Math.pow((x - root.spot-x(band)) / 1px, 2) + Math.pow((y - root.spot-y(band)) / 1px, 2));
+    }
+    // A handle stays whole on the screen at the ends of its way.
+    pure function spot-x(band: BandData) -> length {
+        return clamp(band.x * root.across, 8px, root.across - 8px);
+    }
+    pure function spot-y(band: BandData) -> length {
+        return clamp(band.y * root.down, 8px, root.down - 8px);
+    }
+    pure function cut-x() -> length {
+        return max(12px, root.data.cut-x * root.across);
+    }
+    pure function nearest(x: length, y: length) -> int {
+        if (root.away(root.data.band3, x, y) <= root.reach / 1px + 4) {
+            return 2;
+        }
+        if (root.away(root.data.band2, x, y) <= root.reach / 1px + 4) {
+            return 1;
+        }
+        if (root.away(root.data.band1, x, y) <= root.reach / 1px + 4) {
+            return 0;
+        }
+        if (root.data.cut-on && Math.abs((x - root.cut-x()) / 1px) <= 13 && y >= root.down - 18px) {
+            return 3;
+        }
+        return -1;
+    }
+    pure function handle-name(which: int) -> string {
+        return which == 0 ? "band1" : which == 1 ? "band2" : which == 2 ? "band3" : "lowcut";
+    }
+
+    // The levels, left of the screen.
+    for mark in root.levels: Text {
+        visible: !mark.minor || root.down >= 110px;
+        x: 0;
+        y: mark.place * root.down - self.height / 2;
+        width: 19px;
+        text: mark.label;
+        color: Theme.fg-2;
+        font-size: 10px;
+        font-weight: Theme.weight-label;
+        horizontal-alignment: right;
+        accessible-role: none;
+    }
+    // The frequencies, below it.
+    for mark in root.frequencies: Text {
+        visible: !mark.minor || root.across >= 300px;
+        x: 24px + mark.place * root.across - self.width / 2;
+        y: root.down + 3px;
+        text: mark.label;
+        color: mark.minor ? Theme.fg-3 : Theme.fg-2;
+        font-size: 10px;
+        font-weight: Theme.weight-label;
+        accessible-role: none;
+    }
+
+    screen := Rectangle {
+        x: 24px;
+        y: 0;
+        width: parent.width - 24px;
+        height: parent.height - 14px;
+        background: Theme.lcd;
+        border-width: 1px;
+        border-color: Theme.edge;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: root.data.channel + " EQ response";
+
+        for mark in root.frequencies: Rectangle {
+            x: Math.round(mark.place * root.across / 1px) * 1px;
+            width: 1px;
+            background: mark.minor ? Theme.plot-line-minor : Theme.plot-line;
+        }
+        for mark in root.levels: Rectangle {
+            y: Math.round(mark.place * root.down / 1px) * 1px;
+            height: 1px;
+            background: mark.place == 0.5 ? Theme.plot-zero : Theme.plot-line;
+        }
+        // What the low cut takes away lies in shade.
+        if root.data.cut-on: Rectangle {
+            x: 0;
+            width: root.data.cut-x * root.across;
+            background: Theme.plot-shade;
+        }
+        Path {
+            viewbox-width: 300;
+            viewbox-height: 200;
+            fill: Theme.band-colours[0].with-alpha(root.active == 0 || root.lit == 0 ? 0.4 : 0.13);
+            commands: root.data.fill1;
+        }
+        Path {
+            viewbox-width: 300;
+            viewbox-height: 200;
+            fill: Theme.band-colours[1].with-alpha(root.active == 1 || root.lit == 1 ? 0.4 : 0.13);
+            commands: root.data.fill2;
+        }
+        Path {
+            viewbox-width: 300;
+            viewbox-height: 200;
+            fill: Theme.band-colours[2].with-alpha(root.active == 2 || root.lit == 2 ? 0.4 : 0.13);
+            commands: root.data.fill3;
+        }
+        Path {
+            viewbox-width: 300;
+            viewbox-height: 200;
+            fill: Theme.plot-area;
+            commands: root.data.area;
+        }
+        Path {
+            viewbox-width: 300;
+            viewbox-height: 200;
+            stroke: Theme.fg;
+            stroke-width: 2px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            opacity: root.data.on ? 1 : 0.5;
+            commands: root.data.curve;
+        }
+        // The low cut: a line at its frequency and a tab to take it by.
+        if root.data.cut-on: Rectangle {
+            x: Math.round(root.data.cut-x * root.across / 1px) * 1px;
+            width: 1px;
+            background: Theme.fg-2;
+        }
+        tab := Rectangle {
+            visible: root.data.cut-on;
+            x: root.cut-x() - 11px;
+            y: root.down - 15px;
+            width: 22px;
+            height: 13px;
+            border-radius: 3px;
+            border-width: 1px;
+            border-color: Theme.lcd;
+            background: root.near == 3 || tab-scope.has-focus ? Theme.fg : Theme.fg-2;
+            accessible-role: slider;
+            accessible-label: root.data.channel + " low cut in the plot";
+            accessible-value: root.data.cut-value;
+            accessible-action-increment => { Desk.handle-stepped(root.tray, root.data.index, "lowcut", "x", 1, false); }
+            accessible-action-decrement => { Desk.handle-stepped(root.tray, root.data.index, "lowcut", "x", -1, false); }
+
+            tab-scope := FocusScope {
+                key-pressed(event) => {
+                    if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                        Desk.handle-stepped(root.tray, root.data.index, "lowcut", "x", event.text == Key.RightArrow ? 1 : -1, event.modifiers.shift);
+                        return accept;
+                    }
+                    return reject;
+                }
+
+                Text {
+                    text: "LC";
+                    color: Theme.on-light;
+                    font-size: 9px;
+                    font-weight: Theme.weight-head;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+        }
+        // The width of a peak band, as whiskers of its handle.
+        for band[at] in [root.data.band1, root.data.band2, root.data.band3]: Rectangle {
+            visible: band.whisker > 0;
+            x: root.spot-x(band) - band.whisker * root.across;
+            y: root.spot-y(band) - 1px;
+            width: band.whisker * root.across * 2;
+            height: 2px;
+            border-radius: 1px;
+            background: Theme.band-colours[at];
+            opacity: root.data.on ? 0.85 : 0.4;
+        }
+        first := Handle {
+            sign: "1";
+            colour: Theme.band-colours[0];
+            name: root.data.channel + " EQ band 1";
+            value: root.data.band1.value;
+            faint: !root.data.on;
+            hovered: root.near == 0;
+            size: root.reach * 2;
+            at-x: root.spot-x(root.data.band1);
+            at-y: root.spot-y(root.data.band1);
+            stepped(axis, steps, fine) => { Desk.handle-stepped(root.tray, root.data.index, "band1", axis, steps, fine); }
+        }
+        second := Handle {
+            sign: "2";
+            colour: Theme.band-colours[1];
+            name: root.data.channel + " EQ band 2";
+            value: root.data.band2.value;
+            faint: !root.data.on;
+            hovered: root.near == 1;
+            size: root.reach * 2;
+            at-x: root.spot-x(root.data.band2);
+            at-y: root.spot-y(root.data.band2);
+            stepped(axis, steps, fine) => { Desk.handle-stepped(root.tray, root.data.index, "band2", axis, steps, fine); }
+        }
+        third := Handle {
+            sign: "3";
+            colour: Theme.band-colours[2];
+            name: root.data.channel + " EQ band 3";
+            value: root.data.band3.value;
+            faint: !root.data.on;
+            hovered: root.near == 2;
+            size: root.reach * 2;
+            at-x: root.spot-x(root.data.band3);
+            at-y: root.spot-y(root.data.band3);
+            stepped(axis, steps, fine) => { Desk.handle-stepped(root.tray, root.data.index, "band3", axis, steps, fine); }
+        }
+
+        // One hand for the whole screen: it takes the handle it lands on
+        // and keeps the place where it took it, so the handle does not
+        // jump under it.
+        touch := TouchArea {
+            property <int> taken: -1;
+            property <length> grip-x;
+            property <length> grip-y;
+
+            mouse-cursor: self.taken >= 0 ? grabbing : root.near >= 0 ? grab : default;
+
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    self.taken = root.nearest(self.mouse-x, self.mouse-y);
+                    if (self.taken == 3) {
+                        self.grip-x = self.mouse-x - root.data.cut-x * root.across;
+                        self.grip-y = 0;
+                        tab-scope.focus();
+                    } else if (self.taken >= 0) {
+                        self.grip-x = self.mouse-x - root.spot-x(self.taken == 0 ? root.data.band1 : self.taken == 1 ? root.data.band2 : root.data.band3);
+                        self.grip-y = self.mouse-y - root.spot-y(self.taken == 0 ? root.data.band1 : self.taken == 1 ? root.data.band2 : root.data.band3);
+                        if (self.taken == 0) {
+                            first.take-keys();
+                        } else if (self.taken == 1) {
+                            second.take-keys();
+                        } else {
+                            third.take-keys();
+                        }
+                    }
+                    if (self.taken >= 0) {
+                        Desk.held(true);
+                    }
+                }
+                if ((event.kind == PointerEventKind.up && event.button == PointerEventButton.left) || event.kind == PointerEventKind.cancel) {
+                    if (self.taken >= 0) {
+                        Desk.held(false);
+                    }
+                    self.taken = -1;
+                }
+            }
+            moved => {
+                if (self.taken >= 0) {
+                    Desk.handle-moved(root.tray, root.data.index, root.handle-name(self.taken), (self.mouse-x - self.grip-x) / root.across, (self.mouse-y - self.grip-y) / root.down);
+                }
+            }
+            double-clicked => {
+                if (root.nearest(self.mouse-x, self.mouse-y) >= 0 && root.nearest(self.mouse-x, self.mouse-y) < 3) {
+                    Desk.handle-reset(root.tray, root.data.index, root.handle-name(root.nearest(self.mouse-x, self.mouse-y)));
+                }
+            }
+            scroll-event(event) => {
+                if (root.nearest(self.mouse-x, self.mouse-y) < 0) {
+                    return reject;
+                }
+                Desk.handle-stepped(root.tray, root.data.index, root.handle-name(root.nearest(self.mouse-x, self.mouse-y)), "z", event.delta-y > 0 ? 1 : -1, event.modifiers.shift);
+                return accept;
+            }
+        }
+    }
+}

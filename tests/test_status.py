@@ -45,7 +45,7 @@ def test_status_preserves_override_names_and_positional_json(world, capsys, oper
             kwargs['as_json'] = True
         assert status.print_status(path, *positional, **kwargs) == 0
         report = json.loads(capsys.readouterr().out)
-    assert report['schema_version'] == 2
+    assert report['schema_version'] == 3
     assert report['read_only'] is True
     assert report['verification'] == 'not-performed'
     section = report['sections']['configuration']
@@ -72,7 +72,7 @@ def test_json_describes_the_observation_without_claiming_verified(world, capsys)
     write_card(proc, recorded())
     assert cli.main(['--config', str(path), '--status', '--json']) == 0
     report = json.loads(capsys.readouterr().out)
-    assert report['schema_version'] == 2
+    assert report['schema_version'] == 3
     assert report['read_only'] is True
     assert report['verification'] == 'not-performed'
     sections = report['sections']
@@ -82,7 +82,10 @@ def test_json_describes_the_observation_without_claiming_verified(world, capsys)
     assert sections['backend']['endpoint'].endswith('12345678.control')
     assert sections['backend']['pid'] == 101
     assert 'receive_port' not in sections
-    assert sections['desktop']['binary'] is None
+    assert sections['desktop'] == {
+        'command': None, 'version': None, 'toolkit': None,
+        'problem': 'oscmix-desk-app is not installed; its package or ./install.sh brings the '
+                   'mixer window'}
     assert sections['service']['state'] == 'unavailable'
 
 
@@ -232,19 +235,34 @@ def test_missing_backend_file_is_diagnosed(world, monkeypatch):
     assert 'gone' in info['detail']
 
 
+def test_the_markers_are_the_ones_the_service_and_the_desktop_app_wait_for():
+    from oscmix_desk_app import startup
+
+    assert [marker[:2] for marker in status.MARKERS] == [
+        ('service', 'service-update'), ('core', 'package-update'), ('app', 'app-package-update')]
+    assert tuple(marker[:2] for marker in status.MARKERS[:2]) == hostservice.MAINTENANCE_FILES
+    assert tuple('/var/lib/oscmix-desk/' + marker[1]
+                 for marker in status.MARKERS[1:]) == startup.MAINTENANCE
+
+
 def test_incomplete_component_maintenance_and_failed_inspection_are_distinct(world):
     path, _ = world
     (path.parent / 'package-update').touch()
     (path.parent / 'service-update').write_text('{"stopped":true}')
-    gtk = path.parent / 'gtk-package-update'
-    gtk.symlink_to(gtk)
+    app = path.parent / 'app-package-update'
+    app.symlink_to(app)
     info = status.collect_status(path, CommandLine())['sections']['installation']['maintenance']
-    assert info['core']['pending'] is True
-    assert info['gtk']['pending'] is None
-    assert 'gtk-package-update' in info['gtk']['detail']
-    assert info['service']['pending'] is True
-    assert 'host service' in info['service']['detail']
-    assert 'repair' in info['core']['detail']
+    assert info['core'] == {'pending': True, 'detail': 'repair/reinstall this package before '
+                            'starting the service or the desktop app'}
+    assert info['app']['pending'] is None
+    assert 'app-package-update' in info['app']['detail']
+    assert info['service'] == {'pending': True, 'detail': 'finish host service maintenance '
+                               'before starting the service'}
+    app.unlink()
+    app.touch()
+    info = status.collect_status(path, CommandLine())['sections']['installation']['maintenance']
+    assert info['app'] == {'pending': True, 'detail': 'repair/reinstall this package before '
+                           'starting the desktop app'}
 
 
 @pytest.mark.parametrize('same', [False, True])
@@ -271,8 +289,21 @@ def test_running_binary_is_compared_with_resolved_binary(world, monkeypatch, sam
 
 def test_status_can_report_a_valid_installed_desktop(world, monkeypatch):
     path, _ = world
-    monkeypatch.setattr(status, 'inspect_desktop', lambda: DesktopStatus('/gtk', None))
-    assert status.collect_status(path, CommandLine())['sections']['desktop']['problem'] is None
+    monkeypatch.setattr(status, 'inspect_desktop', lambda: DesktopStatus(
+        '/usr/bin/oscmix-desk-app', None, '0.11.0', '1.19.1b1'))
+    assert status.collect_status(path, CommandLine())['sections']['desktop'] == {
+        'command': '/usr/bin/oscmix-desk-app', 'problem': None, 'version': '0.11.0',
+        'toolkit': '1.19.1b1'}
+
+
+def test_text_status_says_none_where_the_desktop_app_has_no_problem(world, monkeypatch, capsys):
+    path, _ = world
+    monkeypatch.setattr(status, 'inspect_desktop', lambda: DesktopStatus(
+        '/usr/bin/oscmix-desk-app', None, '0.11.0', None))
+    assert cli.main(['--config', str(path), '--status']) == 0
+    out = capsys.readouterr().out
+    assert ('  desktop:\n    command: /usr/bin/oscmix-desk-app\n    problem: none\n'
+            '    version: 0.11.0\n    toolkit: unknown\n') in out
 
 
 @pytest.mark.parametrize('args', [
@@ -327,7 +358,7 @@ def test_installation_status_identifies_the_interpreter_and_absent_binary(world,
     assert info['package_metadata'] is None
     assert info['provenance_note']
     assert info['maintenance'] == {
-        'core': {'pending': False}, 'gtk': {'pending': False}, 'service': {'pending': False}}
+        'core': {'pending': False}, 'app': {'pending': False}, 'service': {'pending': False}}
 
 
 def test_status_resolves_and_hashes_the_explicit_backend_without_executing_it(world, monkeypatch):

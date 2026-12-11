@@ -1,0 +1,70 @@
+// What the two plots share: the handle a value is taken by.
+
+import { Theme } from "tokens.slint";
+
+// A handle in a plot: a disc with a sign, with a name and a value of its
+// own, moved by keys while it has the keyboard. The pointer is the plot's.
+export component Handle inherits Rectangle {
+    in property <string> sign;
+    in property <color> colour;
+    in property <string> name;
+    in property <string> value;
+    in property <bool> faint;
+    in property <bool> hovered;
+    in property <length> size: 18px;
+    // Where its centre stands in the plot.
+    in property <length> at-x;
+    in property <length> at-y;
+    out property <bool> focused: scope.has-focus;
+
+    // Steps along an axis: "x" and "y" for the arrow keys, "z" for the
+    // page keys; the flag is Shift, a fine step.
+    callback stepped(string, int, bool);
+
+    public function take-keys() {
+        scope.focus();
+    }
+
+    x: root.at-x - self.size / 2;
+    y: root.at-y - self.size / 2;
+    width: self.size;
+    height: self.size;
+    border-radius: self.size / 2;
+    border-width: 2px;
+    border-color: scope.has-focus || root.hovered ? Theme.fg : Theme.lcd;
+    background: root.colour;
+    opacity: root.faint ? 0.45 : 1;
+    accessible-role: slider;
+    accessible-label: root.name;
+    accessible-value: root.value;
+    accessible-action-increment => { root.stepped("y", 1, false); }
+    accessible-action-decrement => { root.stepped("y", -1, false); }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                root.stepped("x", event.text == Key.RightArrow ? 1 : -1, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                root.stepped("y", event.text == Key.UpArrow ? 1 : -1, event.modifiers.shift);
+                return accept;
+            }
+            if (event.text == Key.PageUp || event.text == Key.PageDown) {
+                root.stepped("z", event.text == Key.PageUp ? 1 : -1, event.modifiers.shift);
+                return accept;
+            }
+            return reject;
+        }
+
+        Text {
+            text: root.sign;
+            color: Theme.on-light;
+            font-size: 10px;
+            font-weight: Theme.weight-head;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}

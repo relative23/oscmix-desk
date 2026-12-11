@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+import suite_parts
 from _pytest.monkeypatch import MonkeyPatch
 from backend_doubles import (
     RecordingBackend,
@@ -26,6 +27,9 @@ from backend_doubles import (
     echo_link_flags_only,
     echo_within_traits,
 )
+
+# The hooks that mark and shard the window tests (the suite's two parts).
+from suite_parts import pytest_addoption, pytest_collection_modifyitems  # noqa: F401
 from support import PROJECT_ROOT, remove_short_directories, short_directory, signed
 
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
@@ -89,6 +93,7 @@ def pytest_configure(config):
     Many tests bind Unix sockets under ``tmp_path``, and a socket path is
     limited to 107 bytes. An explicit ``--basetemp`` is left alone.
     """
+    suite_parts.configure(config)
     try:
         from hypothesis import settings
     except ImportError:
@@ -211,8 +216,7 @@ def _no_real_systemctl(monkeypatch):
     """No test reaches the machine's own user manager.
 
     process._systemctl and process._systemctl_output are the two places
-    the package runs systemctl outside the launcher (whose tests stub
-    their own). Every call answers "not active" or "no output" here; the
+    `process` runs systemctl. Every call answers "not active" or "no output" here; the
     tests of the real functions (`real_systemctl`,
     `real_systemctl_output`) patch subprocess.
     The integration suite once started the developer's oscmix.service
@@ -298,8 +302,8 @@ def _no_real_config(tmp_path_factory, monkeypatch):
     XDG_CONFIG_HOME, HOME and /etc; the action-pair tests reached the
     real ~/.config/oscmix/routing.conf that way (0.6.10). An empty,
     absolute XDG_CONFIG_HOME ends the search before HOME, and the system
-    location points nowhere -- through the variable, which a session or
-    launcher started as a subprocess inherits, and through the module
+    location points nowhere -- through the variable, which a session
+    started as a subprocess inherits, and through the module
     defaults, which a mutant renaming the variable falls back to.
     A test that wants a desk sets its own.
     """
@@ -323,7 +327,7 @@ def session_mod():
 
 @pytest.fixture(autouse=True)
 def _no_real_diagnostic_queries(monkeypatch):
-    """Status/GTK tests cannot inspect the actual user's service or GSettings."""
+    """Status tests cannot ask the actual user's service or the desktop app installed here."""
     from oscmix_desk import desktop, diagnostics
 
     def unavailable(_command):
@@ -482,14 +486,6 @@ def pipewire_mod():
     from oscmix_desk import pipewire
 
     return pipewire
-
-
-@pytest.fixture(scope="session")
-def launch_mod():
-    """The launcher, now a package module rather than a standalone script."""
-    from oscmix_desk import launcher
-
-    return launcher
 
 
 @pytest.fixture

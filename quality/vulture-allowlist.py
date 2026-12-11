@@ -47,8 +47,8 @@ _.supported                      # noqa: F821
 _.doctype                        # noqa: F821
 
 # protocol.Status and protocol.Role: the complete enums of control.h, which
-# tests/test_protocol.py compares member by member. GUI is the GTK client's
-# role; the backend defines the three statuses but sends none of them.
+# tests/test_protocol.py compares member by member. GUI is the mixer window's
+# role (the protocol's GTK); the backend defines the three statuses but sends none of them.
 EXPIRED                          # noqa: F821
 SHUTDOWN                         # noqa: F821
 OVERFLOW                         # noqa: F821
@@ -68,3 +68,38 @@ REFRESH_WINDOW                   # noqa: F821
 # parity; the probes read only the host's messages (bulks), and
 # tests/test_usb_midi_words.py holds the decoder to both directions through it.
 register_words                   # noqa: F821
+
+# The desktop app's window (oscmix_desk_app.adapter): properties declared
+# in the .slint files, which the toolkit reads when the window opens.
+_.start_width                    # noqa: F821  -- the size the window opens with
+_.start_height                   # noqa: F821  -- likewise
+_.presets                        # noqa: F821  -- the names in a panel's preset list
+_.reverb_types                   # noqa: F821  -- the choices of the reverb's type list
+_.echo_types                     # noqa: F821  -- the choices of the echo's type list
+_.echo_highcuts                  # noqa: F821  -- the choices of the echo's high cut
+_.room_marks                     # noqa: F821  -- the lines of the room correction's plot
+_.key_pressed_anywhere           # noqa: F821  -- the window's request for a key no control took
+_.menu_asked                     # noqa: F821  -- the window's request for a strip's menu
+_.strip_menu_x                   # noqa: F821  -- where in the window that menu opens
+_.strip_menu_y                   # noqa: F821  -- likewise
+
+# The desktop app's channel values (oscmix_desk_app.processing): fields a
+# knob reads and writes by the name its row of PARAMETERS gives, which is
+# a string, so no use of the field itself is written anywhere.
+_.attack                         # noqa: F821
+_.maxgain                        # noqa: F821
+_.headroom                       # noqa: F821
+_.risetime                       # noqa: F821
+_.fx                             # noqa: F821
+_.roomdelay                      # noqa: F821
+_.volumecal                      # noqa: F821
+
+# The same for the two effects (oscmix_desk_app.effects): their knobs are
+# rows of its PARAMETERS, and the echo's high cut is set by a list that
+# names the field as a string.
+_.predelay                       # noqa: F821
+_.highcut                        # noqa: F821
+_.highdamp                       # noqa: F821
+_.smooth                         # noqa: F821
+_.roomscale                      # noqa: F821
+_.feedback                       # noqa: F821

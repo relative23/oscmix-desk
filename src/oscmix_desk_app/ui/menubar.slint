@@ -1,0 +1,302 @@
+// The menu bar: the menus in a row, each opening a list of its commands.
+// A line shows its word, its key and whether it is chosen; one that
+// cannot be done now waits dimmed. An open menu takes the arrow keys,
+// Return and Escape. The same list serves the menu of a strip.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+
+// One line of a menu: a command ("item"), a "separator", a "heading", or
+// "choices": small keys under one word, the first of them the command
+// with the line's argument and each further one with the next, lit as
+// `marks` says. `top` is where the line stands in the list; `next` and
+// `previous` are the lines the arrow keys go to from it.
+export struct MenuLine {
+    kind: string,
+    label: string,
+    // What the line is called, where its word alone is not enough.
+    name: string,
+    key: string,
+    checked: bool,
+    enabled: bool,
+    command: string,
+    argument: int,
+    marks: [bool],
+    top: int,
+    next: int,
+    previous: int,
+}
+
+export struct MenuData {
+    title: string,
+    items: [MenuLine],
+    height: int,
+    first: int,
+    last: int,
+}
+
+// The list of a menu: its lines on their plate, with the keyboard while
+// it is shown.
+export component MenuList inherits Rectangle {
+    in property <MenuData> menu;
+
+    // A line was chosen, or Escape pressed: the list is to go.
+    callback done();
+
+    Rectangle {
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: Theme.panel;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-offset-y: 8px;
+        drop-shadow-blur: 20px;
+    }
+
+    // A press on the list that chooses nothing: the list goes, as it does
+    // by the line that is chosen.
+    TouchArea {
+        clicked => { root.done(); }
+    }
+
+    keys := FocusScope {
+        // The line the arrow keys stand on, or none; and on a line of
+        // small keys, the key among them.
+        property <int> at: -1;
+        property <int> sub;
+
+        init => {
+            self.focus();
+        }
+        key-pressed(event) => {
+            if (event.text == Key.DownArrow) {
+                self.at = self.at < 0 ? root.menu.first : root.menu.items[self.at].next;
+                self.sub = 0;
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                self.at = self.at < 0 ? root.menu.last : root.menu.items[self.at].previous;
+                self.sub = 0;
+                return accept;
+            }
+            if ((event.text == Key.RightArrow || event.text == Key.LeftArrow) && self.at >= 0 && root.menu.items[self.at].kind == "choices") {
+                self.sub = clamp(self.sub + (event.text == Key.RightArrow ? 1 : -1), 0, root.menu.items[self.at].marks.length - 1);
+                return accept;
+            }
+            if (event.text == Key.Return && self.at >= 0) {
+                Desk.menu-chosen(root.menu.items[self.at].command, root.menu.items[self.at].argument + (root.menu.items[self.at].kind == "choices" ? self.sub : 0));
+                root.done();
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                root.done();
+                return accept;
+            }
+            return accept;
+        }
+
+        for line[index] in root.menu.items: Rectangle {
+            x: 5px;
+            y: line.top * 1px;
+            width: parent.width - 10px;
+            height: line.kind == "separator" ? 9px : line.kind == "heading" ? 22px : 26px;
+
+            if line.kind == "separator": Rectangle {
+                x: 2px;
+                y: 4px;
+                width: parent.width - 4px;
+                height: 1px;
+                background: Theme.edge;
+            }
+            if line.kind == "heading": Text {
+                x: 8px;
+                height: parent.height;
+                text: line.label.to-uppercase();
+                color: Theme.fg-3;
+                font-size: 10px;
+                font-weight: Theme.weight-label;
+                letter-spacing: 0.6px;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            if line.kind == "item": Rectangle {
+                // The line under the pointer or under the arrow keys.
+                property <bool> lit: line.enabled && (line-touch.has-hover || keys.at == index);
+
+                border-radius: 4px;
+                background: self.lit ? Theme.accent : transparent;
+                accessible-role: button;
+                accessible-label: root.menu.title + " menu: " + line.name;
+                accessible-value: line.key;
+                accessible-checkable: true;
+                accessible-checked: line.checked;
+                accessible-enabled: line.enabled;
+                accessible-action-default => {
+                    if (line.enabled) {
+                        Desk.menu-chosen(line.command, line.argument);
+                    }
+                }
+
+                if line.checked: Path {
+                    x: 7px;
+                    y: (parent.height - self.height) / 2;
+                    width: 11px;
+                    height: 11px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    stroke: parent.lit ? Theme.on-light : Theme.fg;
+                    stroke-width: 2.4px;
+                    stroke-line-cap: round;
+                    stroke-line-join: round;
+                    commands: "M 4 13 L 10 19 L 20 6";
+                }
+                Text {
+                    x: 26px;
+                    width: parent.width - 34px - key.preferred-width;
+                    height: parent.height;
+                    text: line.label;
+                    color: !line.enabled ? Theme.fg-3 : parent.lit ? Theme.on-light : Theme.fg;
+                    opacity: line.enabled ? 1 : 0.6;
+                    font-size: 12.5px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+                key := Text {
+                    x: parent.width - self.width - 8px;
+                    height: parent.height;
+                    text: line.key;
+                    color: parent.lit ? Theme.on-light : Theme.fg-3;
+                    opacity: line.enabled ? 1 : 0.6;
+                    font-size: 11px;
+                    font-weight: Theme.weight-label;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+
+                line-touch := TouchArea {
+                    enabled: line.enabled;
+                    clicked => {
+                        Desk.menu-chosen(line.command, line.argument);
+                        root.done();
+                    }
+                }
+            }
+            if line.kind == "choices": Rectangle {
+                Text {
+                    x: 26px;
+                    height: parent.height;
+                    text: line.label;
+                    color: Theme.fg;
+                    font-size: 12.5px;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                for on[place] in line.marks: Rectangle {
+                    // The key under the pointer or under the arrow keys.
+                    property <bool> lit: key-touch.has-hover || (keys.at == index && keys.sub == place);
+
+                    x: parent.width - 6px - (line.marks.length - place) * 27px;
+                    y: 4px;
+                    width: 24px;
+                    height: 18px;
+                    border-radius: 4px;
+                    border-width: 1px;
+                    border-color: self.lit ? Theme.accent : Theme.edge;
+                    background: on ? Theme.accent : Theme.well;
+                    accessible-role: button;
+                    accessible-label: root.menu.title + " menu: " + line.name + " " + (place + 1);
+                    accessible-checkable: true;
+                    accessible-checked: on;
+                    accessible-action-default => {
+                        Desk.menu-chosen(line.command, line.argument + place);
+                    }
+
+                    Text {
+                        text: place + 1;
+                        color: on ? Theme.on-light : Theme.fg-2;
+                        font-size: 11px;
+                        font-weight: Theme.weight-value;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+
+                    key-touch := TouchArea {
+                        clicked => {
+                            Desk.menu-chosen(line.command, line.argument + place);
+                            root.done();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Menu inherits Rectangle {
+    in property <MenuData> menu;
+
+    width: title.preferred-width + 18px;
+    border-radius: 5px;
+    background: touch.has-hover || scope.has-focus ? Theme.panel-2 : transparent;
+    accessible-role: button;
+    accessible-label: root.menu.title + " menu";
+    accessible-action-default => { list.show(); }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return || event.text == Key.DownArrow) {
+                list.show();
+                return accept;
+            }
+            return reject;
+        }
+
+        title := Text {
+            text: root.menu.title;
+            color: Theme.fg;
+            font-size: 12.5px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+
+        touch := TouchArea {
+            clicked => { list.show(); }
+        }
+    }
+
+    list := PopupWindow {
+        x: 0;
+        y: root.height + 2px;
+        width: 290px;
+        height: root.menu.height * 1px;
+
+        MenuList {
+            menu: root.menu;
+            done => { list.close(); }
+        }
+    }
+}
+
+export component MenuBar inherits Rectangle {
+    in property <[MenuData]> menus;
+
+    height: 26px;
+    background: Theme.chrome;
+    accessible-role: groupbox;
+    accessible-label: "Menu bar";
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        spacing: 1px;
+        alignment: start;
+
+        for menu in root.menus: Menu {
+            menu: menu;
+        }
+    }
+}

@@ -1,0 +1,359 @@
+// The main window: the toolbar, the side column and, left of it, the
+// mixer with its three rows or the matrix.
+
+// The app's own font, so that every text is as wide on any system as it
+// was measured here. Its licence is fonts/OFL.txt.
+import "fonts/Archivo.ttf";
+import { Theme } from "tokens.slint";
+import { StripData } from "strip.slint";
+import { ScaleMark } from "fader.slint";
+import { Level } from "meter.slint";
+import { Desk } from "actions.slint";
+import { Toolbar, ToolbarData } from "toolbar.slint";
+import { Sidebar, SlotData, GroupData, RecorderData, TransportData } from "sidebar.slint";
+import { KnobData, PlotMark } from "panel.slint";
+import { SettingsData } from "settings.slint";
+import { EqData, BandData } from "eq.slint";
+import { DynamicsData } from "dynamics.slint";
+import { EffectsData, EffectKnobData } from "effects.slint";
+import { RoomData, VolumeData, KnobScale } from "room.slint";
+import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
+import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
+import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
+import { RoomEqData, RoomOutput, RoomMarks, KeyLine, DeviceFacts } from "windows.slint";
+import { FilesData, FileLine, AboutData } from "windows.slint";
+import { MenuBar, MenuList, MenuData, MenuLine } from "menubar.slint";
+import { StatusBar, StatusData } from "statusbar.slint";
+
+export { StripData, ScaleMark, Level, Desk, ToolbarData, SlotData, GroupData }
+export { KnobData, PlotMark, SettingsData, EqData, BandData, DynamicsData }
+export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCount, PlotMarks }
+export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
+export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
+export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine, StatusData }
+export { DeviceFacts, RecorderData, TransportData, FilesData, FileLine }
+
+export component AppWindow inherits Window {
+    in property <[StripData]> inputs;
+    in property <[StripData]> playback;
+    in property <[StripData]> outputs;
+    in property <[Level]> input-levels;
+    in property <[Level]> playback-levels;
+    in property <[Level]> output-levels;
+    // How many strips of each row are shown.
+    in property <int> inputs-shown;
+    in property <int> playback-shown;
+    in property <int> outputs-shown;
+    in property <[ScaleMark]> marks;
+    in property <ToolbarData> toolbar;
+    in property <[string]> output-names;
+    in property <int> submix;
+    in property <[SlotData]> snapshots;
+    in property <bool> storing;
+    in property <[GroupData]> groups;
+    in property <bool> group-editing;
+    in property <[SlotData]> layouts;
+    in property <int> hidden-count;
+    in property <bool> show-rms: true;
+    in property <bool> two-rows;
+    in property <bool> record-view;
+    // The panels that stand open beside the strips of each row.
+    in property <[SettingsData]> input-settings;
+    in property <[SettingsData]> playback-settings;
+    in property <[SettingsData]> output-settings;
+    in property <[EqData]> input-equalizers;
+    in property <[EqData]> output-equalizers;
+    in property <[DynamicsData]> input-dynamics;
+    in property <[DynamicsData]> output-dynamics;
+    in property <PanelCount> input-open;
+    in property <PanelCount> playback-open;
+    in property <PanelCount> output-open;
+    in property <PlotMarks> plot-marks;
+    in property <[string]> presets;
+    // The panels the playback and the output row end in.
+    in property <EffectsData> effects;
+    in property <[string]> reverb-types;
+    in property <[string]> echo-types;
+    in property <RoomData> room;
+    in property <[string]> main-choices;
+    in property <KnobScale> volume-scale;
+    // What stands left of the side column, "mixer" or "matrix", and what
+    // the matrix shows: its columns, its lines, its cells line after
+    // line, the bar of the chosen cell, and how many lines are inputs.
+    in property <string> view: "mixer";
+    in property <[MatrixHead]> matrix-heads;
+    in property <[MatrixLine]> matrix-lines;
+    in property <[MatrixCell]> matrix-cells;
+    in property <MatrixBar> matrix-bar;
+    in property <int> matrix-inputs;
+    // The windows over the mixer: which stand open and in what order,
+    // and what each of them shows.
+    in property <WindowOrder> window-order;
+    in property <EffectsWindowData> effects-window;
+    in property <[string]> echo-highcuts;
+    in property <[FxLevel]> fx-sends;
+    in property <[FxLevel]> fx-returns;
+    in property <DeviceData> device-window;
+    // What the interface says of itself: its clock, its options, its DSP.
+    in property <DeviceFacts> device-facts;
+    // What the interface says of its recorder, for the side column.
+    in property <RecorderData> recorder;
+    // Which of the recorder's keys can act, and the question that waits.
+    in property <TransportData> transport;
+    // The window of the recorder's files, and the lines of its list that show.
+    in property <FilesData> files-window;
+    // The notices of the app and its licence, set once.
+    in property <AboutData> about-window;
+    in property <[FileLine]> file-lines;
+    // The inputs a list of the device window offers, and none as the last.
+    in property <[string]> input-choices;
+    in property <PreferencesData> preferences-window;
+    in property <[string]> hold-choices;
+    in property <RoomEqData> roomeq-window;
+    in property <[RoomOutput]> room-outputs;
+    in property <[BandData]> room-bands;
+    in property <RoomMarks> room-marks;
+    // The menu bar, and the two lists of the window that tells the keys:
+    // what the keyboard does and what the pointer does.
+    in property <[MenuData]> menus;
+    in property <[KeyLine]> key-lines;
+    in property <[KeyLine]> mouse-lines;
+    // A number that changes when a strip is chosen: the keys then go to
+    // the window again, so that the arrow keys move on from that strip.
+    in property <int> selection;
+    in property <bool> wants-full-screen;
+    // The menu of a strip: its lines, the place of the window where it
+    // was asked for, and a number that changes with every asking.
+    in property <MenuData> strip-menu;
+    in property <length> strip-menu-x;
+    in property <length> strip-menu-y;
+    in property <int> strip-menu-asked;
+    in property <StatusData> status;
+    // How far each row of the mixer is moved to the left: kept here, so
+    // that the rows stand where they stood after a look at the matrix.
+    property <length> inputs-at;
+    property <length> playback-at;
+    property <length> outputs-at;
+    // The size the window opens with.
+    in property <length> start-width: 1440px;
+    in property <length> start-height: 900px;
+
+    // The room a strip gets, with the gap to its neighbour, where a row
+    // of so many strips has this width to share. The panel a row ends in
+    // counts as two strips, or as its least width where two strips are
+    // narrower than that.
+    pure function share(lane: length, strips: int, last: bool) -> length {
+        return !last ? (lane + 6px) / max(1, strips)
+            : (lane + 6px) / (strips + 2) * 2 >= LastPanel.least + 6px ? (lane + 6px) / (strips + 2)
+            : (lane - LastPanel.least) / max(1, strips);
+    }
+
+    title: "oscmix-desk";
+    // The font's name hangs on the window's width so that every text is
+    // measured anew once the window has its size. Slint measures the texts
+    // for the window's size before its Skia renderer has a surface, and that
+    // renderer forgets what it measured when it gets one: a field that is as
+    // wide as its text then kept its first width whatever the text became.
+    default-font-family: self.width > 0px ? "Archivo" : "Archivo";
+    full-screen: self.wants-full-screen;
+    forward-focus: keys;
+    changed selection => {
+        keys.focus();
+    }
+    changed strip-menu-asked => {
+        // The keys are the window's again once the menu is gone.
+        keys.focus();
+        strip-list.show();
+    }
+    preferred-width: self.start-width;
+    preferred-height: self.start-height;
+    min-width: 960px;
+    // Three rows of this height still hold a panel's grid of knobs,
+    // between the toolbar and the status bar.
+    min-height: 768px;
+    background: Theme.ground;
+
+    // The keys that no control wanted come here: the app's own keys.
+    keys := FocusScope {
+        key-pressed(event) => {
+            return Desk.key-pressed-anywhere(event.text, event.modifiers.control, event.modifiers.shift) ? accept : reject;
+        }
+
+        VerticalLayout {
+            menu := MenuBar {
+                menus: root.menus;
+            }
+            bar := Toolbar {
+                data: root.toolbar;
+                outputs: root.output-names;
+                submix: root.submix;
+                view: root.view;
+                windows: root.window-order;
+            }
+            HorizontalLayout {
+                vertical-stretch: 1;
+
+                if root.view != "matrix": rows := VerticalLayout {
+                    // One width for every strip of the window: as wide as the
+                    // fullest row allows, between a strip that still holds its
+                    // controls and the design's widest. Below that the row
+                    // scrolls sideways.
+                    property <length> fullest: min(root.share(first.lane, root.inputs-shown, false), min(root.two-rows ? 1000px : root.share(first.lane, root.playback-shown, true), root.share(first.lane, root.outputs-shown, true)));
+                    property <length> strip-width: clamp(Math.floor(self.fullest / 1px) * 1px - 6px, 88px, 128px);
+                    // In the record view an input and an output have a line of
+                    // keys more than a playback channel: their rows are higher
+                    // by it, so the faders of all three rows stay one length.
+                    property <length> key-line: root.record-view ? 27px : 0px;
+
+                    padding: 8px;
+                    spacing: 6px;
+                    horizontal-stretch: 1;
+
+                    first := Row {
+                        preferred-height: 170px + rows.key-line;
+                        title: "Inputs";
+                        strip-width: rows.strip-width;
+                        at <=> root.inputs-at;
+                        id: "input";
+                        colour: Theme.row-input;
+                        strips: root.inputs;
+                        levels: root.input-levels;
+                        marks: root.marks;
+                        shown: root.inputs-shown;
+                        show-rms: root.show-rms;
+                        settings: root.input-settings;
+                        equalizers: root.input-equalizers;
+                        dynamics: root.input-dynamics;
+                        open: root.input-open;
+                        plot-marks: root.plot-marks;
+                        presets: root.presets;
+                        settings-knobs: 2;
+                    }
+                    if !root.two-rows: second := Row {
+                        preferred-height: 170px;
+                        title: "Playback";
+                        strip-width: rows.strip-width;
+                        at <=> root.playback-at;
+                        id: "playback";
+                        colour: Theme.row-playback;
+                        strips: root.playback;
+                        levels: root.playback-levels;
+                        marks: root.marks;
+                        shown: root.playback-shown;
+                        show-rms: root.show-rms;
+                        settings: root.playback-settings;
+                        open: root.playback-open;
+                        last: "effects";
+                        effects: root.effects;
+                        reverb-types: root.reverb-types;
+                        echo-types: root.echo-types;
+                        effects-window-open: root.window-order.effects > 0;
+                    }
+                    third := Row {
+                        preferred-height: 170px + rows.key-line;
+                        title: "Outputs";
+                        strip-width: rows.strip-width;
+                        at <=> root.outputs-at;
+                        id: "output";
+                        colour: Theme.row-output;
+                        strips: root.outputs;
+                        levels: root.output-levels;
+                        marks: root.marks;
+                        shown: root.outputs-shown;
+                        show-rms: root.show-rms;
+                        fader-line: Theme.arc;
+                        settings: root.output-settings;
+                        equalizers: root.output-equalizers;
+                        dynamics: root.output-dynamics;
+                        open: root.output-open;
+                        plot-marks: root.plot-marks;
+                        presets: root.presets;
+                        settings-knobs: 4;
+                        last: "room";
+                        room: root.room;
+                        main-choices: root.main-choices;
+                        volume-scale: root.volume-scale;
+                    }
+                }
+                if root.view == "matrix": VerticalLayout {
+                    padding: 8px;
+                    horizontal-stretch: 1;
+
+                    matrix := MatrixView {
+                        heads: root.matrix-heads;
+                        lines: root.matrix-lines;
+                        cells: root.matrix-cells;
+                        bar: root.matrix-bar;
+                        inputs: root.matrix-inputs;
+                        input-levels: root.input-levels;
+                        playback-levels: root.playback-levels;
+                    }
+                }
+                side := Sidebar {
+                    snapshots: root.snapshots;
+                    storing: root.storing;
+                    groups: root.groups;
+                    group-editing: root.group-editing;
+                    layouts: root.layouts;
+                    hidden-count: root.hidden-count;
+                    show-rms: root.show-rms;
+                    two-rows: root.two-rows;
+                    recorder: root.recorder;
+                    transport: root.transport;
+                    files-open: root.window-order.files > 0;
+                    record-view: root.record-view;
+                }
+            }
+            status := StatusBar {
+                data: root.status;
+            }
+        }
+
+        // The windows stand over everything between the toolbar and the
+        // status bar.
+        WindowLayer {
+            x: 0;
+            y: menu.height + bar.height;
+            width: root.width;
+            height: root.height - menu.height - bar.height - status.height;
+            order: root.window-order;
+            effects: root.effects-window;
+            reverb-types: root.reverb-types;
+            echo-types: root.echo-types;
+            echo-highcuts: root.echo-highcuts;
+            sends: root.fx-sends;
+            returns: root.fx-returns;
+            device: root.device-window;
+            device-facts: root.device-facts;
+            preferences: root.preferences-window;
+            outputs: root.main-choices;
+            inputs: root.input-choices;
+            hold-choices: root.hold-choices;
+            roomeq: root.roomeq-window;
+            room-outputs: root.room-outputs;
+            room-bands: root.room-bands;
+            room-marks: root.room-marks;
+            key-lines: root.key-lines;
+            mouse-lines: root.mouse-lines;
+            files: root.files-window;
+            about: root.about-window;
+            file-lines: root.file-lines;
+        }
+    }
+
+    // The menu of a strip, where the pointer asked for it. It was opened
+    // by a press, so the release that follows must not close it: it goes
+    // when a line is chosen or a press falls beside it.
+    strip-list := PopupWindow {
+        x: root.strip-menu-x;
+        y: root.strip-menu-y;
+        width: 236px;
+        height: root.strip-menu.height * 1px;
+        close-policy: close-on-click-outside;
+
+        MenuList {
+            menu: root.strip-menu;
+            done => { strip-list.close(); }
+        }
+    }
+}

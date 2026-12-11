@@ -10,7 +10,7 @@ filterwarnings = ["error::pytest.PytestUnhandledThreadExceptionWarning"]
 [tool.ruff]
 # The runtime package plus the extension-less executables in bin/.
 include = ["src/**/*.py", "tests/**/*.py", "scripts/**/*.py", "packaging/repository/*.py",
-           "bin/oscmix-session", "bin/oscmix-launch",
+           "bin/oscmix-session",
            "packaging/oscmix-setup", "packaging/package-guard", "service/run-session"]
 # mutants/ holds machine-rewritten copies of the source; linting them
 # measures the mutation engine, not this project.
@@ -69,7 +69,7 @@ ignore = [
 # they use every parameter.
 "tests/*" = ["S101", "S311", "ARG001", "ARG005", "RUF005"]
 # The harness and policy scripts are CLIs: printing is their output, and
-# os.execv in the launcher is deliberate.
+# where one replaces itself with another program, that is deliberate.
 "scripts/*" = ["S606"]
 # Verbatim /proc/net/udp fixtures -- wrapping them would break the parser
 # under test.
@@ -127,3 +127,6 @@ fail_under = 98
 # a mutant would.
 source_paths = ["src/oscmix_desk/"]
 pytest_add_cli_args_test_selection = ["tests/"]
+# The desktop app's window tests reach none of the service's code in their own
+# process and take most of the suite's time (tests/suite_parts.py).
+pytest_add_cli_args = ["-m", "not window"]

@@ -106,21 +106,13 @@ def test_a_device_the_kernel_has_not_authorized_is_present_and_named(
     assert discovery.usb_device_authorized("2a39:3fd9", empty_sysfs) is True
 
 
-def test_the_launcher_entry_point_is_exported(session_mod, launch_mod):
-    # The launcher moved into the package in 0.2.0; it was the last file
-    # outside the architecture test, the mutation scope and the coverage
-    # everything else is held to.
-    assert session_mod.launch_mixer is launch_mod.main
-
-
-def test_the_launcher_no_longer_duplicates_device_detection(launch_mod):
-    # It used to carry its own copies of usb_device_present and
-    # udp_port_listening so it could stand alone. The package is
-    # installed beside it now, so the copies bought nothing but a second
-    # place for the same bug.
+def test_the_diagnostics_do_not_duplicate_device_detection():
+    # The launcher of the GTK mixer once carried its own copies of
+    # usb_device_present and udp_port_listening so it could stand alone:
+    # a second place for the same bug. What inspects a device reads the
+    # one detection.
     from oscmix_desk import diagnostics, discovery
 
-    assert launch_mod.backend_status is diagnostics.backend_status
     assert diagnostics.resolve_device is discovery.resolve_device
     from oscmix_desk import process
 

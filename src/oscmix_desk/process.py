@@ -365,12 +365,12 @@ def supervise(child: subprocess.Popen[bytes],
 def _systemctl(*verb: str) -> int:
     """``systemctl --user <verb...>``: its exit status, or 1 without systemctl.
 
-    One of the two places this package runs systemctl outside the
-    launcher (``_systemctl_output`` is the other), so a single autouse
+    One of the two places this module runs systemctl
+    (``_systemctl_output`` is the other), so a single autouse
     fixture in the tests can stub both. The
     integration suite once started the developer's own oscmix.service
-    through a launcher that reached the real binary (0.6.1); nothing
-    in-process may be able to do the same.
+    through the launcher of the mixer window of that time, which reached the real binary
+    (0.6.1); nothing in-process may be able to do the same.
     """
     try:
         return subprocess.run(["systemctl", "--user", *verb], check=False,
@@ -483,3 +483,11 @@ def reload_service() -> str:
     if _systemctl("reload", SERVICE_UNIT) != 0:
         return RELOAD_FAILED
     return RELOAD_DONE
+
+
+def start_service() -> bool:
+    """Start the user's oscmix.service without waiting for it, for the
+    desktop app's key; whether systemd took the job. A unit that failed
+    before is reset first, as a start by hand would need."""
+    _systemctl("reset-failed", SERVICE_UNIT)
+    return _systemctl("start", "--no-block", SERVICE_UNIT) == 0

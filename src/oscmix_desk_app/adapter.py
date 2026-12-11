@@ -1,0 +1,335 @@
+"""The one module that knows the toolkit.
+
+It loads the window from the ``.slint`` files, fills it from the board,
+passes every request of a control on to the board and draws the answer.
+Nothing is decided here; Slint calls its Python API a beta, and an update
+of it should touch this file and no other.
+"""
+
+import datetime
+import time
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Any
+
+import slint
+
+from . import (
+    about,
+    channelviews,
+    effects,
+    matrixviews,
+    panels,
+    processing,
+    quickviews,
+    roomviews,
+    windowviews,
+)
+from .board import Board
+from .commands import Commands, key_lines, mouse_lines
+from .meters import Levels, Meters
+from .mixer import ROWS, scale_marks
+from .session import Session
+from .startup import APP_ID
+
+#: The directory of the window's files; its project file names the main one.
+UI = Path(__file__).parent / "ui"
+#: The window's properties that hold a row's strips, its levels and the
+#: number of its shown strips.
+_STRIPS = {"input": "inputs", "playback": "playback", "output": "outputs"}
+_LEVELS = {"input": "input_levels", "playback": "playback_levels",
+           "output": "output_levels"}
+_SHOWN = {"input": "inputs_shown", "playback": "playback_shown", "output": "outputs_shown"}
+#: The window's properties that hold a row's open panels of each kind, and
+#: the function that says what each of them shows. The playback row has
+#: settings only.
+_PANELS: dict[str, tuple[str, Callable[[Board, str], list[dict[str, object]]]]] = {
+    "settings": ("%s_settings", channelviews.settings_views),
+    "eq": ("%s_equalizers", channelviews.eq_views),
+    "dynamics": ("%s_dynamics", channelviews.dynamics_views),
+}
+#: Meters are redrawn sixty times a second.
+FRAME = datetime.timedelta(milliseconds=16)
+
+
+def shaped(view: object) -> Any:
+    """A view as the window takes it: every list in it becomes a model."""
+    if isinstance(view, dict):
+        return {name: shaped(value) for name, value in view.items()}
+    if isinstance(view, list):
+        return slint.ListModel([shaped(entry) for entry in view])
+    return view
+
+
+class Rows:
+    """A list the window shows, rewritten row by row where it changed.
+
+    A row that stays keeps its element in the window, so a control under
+    the hand is not drawn anew while the hand moves it.
+    """
+
+    def __init__(self, make: Callable[..., Any], views: Sequence[dict[str, object]]) -> None:
+        self._make = make
+        self._views = list(views)
+        self.model: Any = slint.ListModel([make(**view) for view in views])
+
+    def show(self, views: Sequence[dict[str, object]]) -> None:
+        for row, view in enumerate(views[:len(self._views)]):
+            if self._views[row] != view:
+                self._views[row] = view
+                self.model[row] = self._make(**view)
+        for view in views[len(self._views):]:
+            self._views.append(view)
+            self.model.append(self._make(**view))
+        while len(self._views) > len(views):
+            self._views.pop()
+            del self.model[len(self._views)]
+
+
+class Values:
+    """Single values the window shows, each written only when it changed:
+    a list that is written anew closes the chooser that shows it, and a
+    panel that is written anew is drawn anew."""
+
+    def __init__(self, window: Any) -> None:
+        self._window = window
+        self._shown: dict[str, object] = {}
+
+    def show(self, name: str, value: object) -> None:
+        if name not in self._shown or self._shown[name] != value:
+            self._shown[name] = value
+            setattr(self._window, name, shaped(value))
+
+
+class MixerWindow:
+    """The main window, bound to a board and to a source of levels. With
+    a session, what the board holds is kept the same as an interface."""
+
+    def __init__(self, board: Board, levels: Levels,
+                 clock: Callable[[], float] = time.monotonic,
+                 session: Session | None = None, version: str = "") -> None:
+        # The id counts only when it is set before the window is there.
+        slint.set_xdg_app_id(APP_ID)
+        self._ui = slint.load_file(UI)
+        self.window: Any = self._ui.AppWindow()
+        self._board = board
+        self._session = session
+        self._levels = Meters(board, levels, clock)
+        self.window.marks = slint.ListModel(
+            [self._ui.ScaleMark(**mark) for mark in scale_marks()])
+        self.window.reverb_types = slint.ListModel(list(effects.REVERB_TYPES))
+        self.window.echo_types = slint.ListModel(list(effects.ECHO_TYPES))
+        self.window.echo_highcuts = slint.ListModel(list(effects.ECHO_HIGHCUTS))
+        self.window.hold_choices = slint.ListModel(windowviews.hold_choices())
+        self.window.room_marks = shaped(roomviews.marks())
+        self.window.key_lines = shaped(key_lines())
+        self.window.mouse_lines = shaped(mouse_lines())
+        self.window.about_window = shaped(
+            about.about_window(version or "not known", Path(__file__).parent))
+        self._commands = Commands(board, leave=slint.quit_event_loop,
+                                  read=session.read_again if session is not None else None,
+                                  start=session.start_service if session is not None else None)
+        #: Counts the strips that were chosen, so the window can tell, and
+        #: the menus of strips that were asked for.
+        self._chosen = 0
+        self._asked = 0
+        self.window.volume_scale = quickviews.volume_scale()
+        self._values = Values(self.window)
+        self._strips = {row: Rows(self._ui.StripData, panels.strip_views(board, row))
+                        for row in ROWS}
+        self._meters = {row: Rows(self._ui.Level, views)
+                        for row, views in self._levels.frame().items()}
+        for row in ROWS:
+            setattr(self.window, _STRIPS[row], self._strips[row].model)
+            setattr(self.window, _LEVELS[row], self._meters[row].model)
+        self._snapshots = Rows(self._ui.SlotData, panels.snapshot_views(board))
+        self._layouts = Rows(self._ui.SlotData, panels.layout_views(board))
+        self._groups = Rows(self._ui.GroupData, panels.group_views(board))
+        self.window.snapshots = self._snapshots.model
+        self.window.layouts = self._layouts.model
+        self.window.groups = self._groups.model
+        self.window.plot_marks = shaped(channelviews.plot_marks())
+        self.window.presets = slint.ListModel(list(processing.PRESETS))
+        self._panels: dict[tuple[str, str], Rows] = {}
+        for row in ROWS:
+            for kind, (name, _) in _PANELS.items():
+                if row == "playback" and kind != "settings":
+                    continue
+                self._panels[row, kind] = Rows(lambda **view: shaped(view), [])
+                setattr(self.window, name % row, self._panels[row, kind].model)
+        self._matrix = {part: Rows(lambda **view: shaped(view), [])
+                        for part in ("heads", "lines", "cells")}
+        for part, rows in self._matrix.items():
+            setattr(self.window, "matrix_%s" % part, rows.model)
+        self._fx = {part: Rows(lambda **view: shaped(view), []) for part in ("sends", "returns")}
+        for part, rows in self._fx.items():
+            setattr(self.window, "fx_%s" % part, rows.model)
+        self._room = {part: Rows(lambda **view: shaped(view), []) for part in ("outputs", "bands")}
+        for part, rows in self._room.items():
+            setattr(self.window, "room_%s" % part, rows.model)
+        self._files = Rows(lambda **view: shaped(view), [])
+        self.window.file_lines = self._files.model
+        self._bind()
+        self._draw()
+        self._timer = slint.Timer()
+        self._timer.start(slint.TimerMode.Repeated, FRAME, self._tick)
+
+    def _bind(self) -> None:
+        """Pass every request of a control to the board and draw the answer."""
+        board = self._board
+        requests: dict[str, Callable[..., None]] = {
+            "fader_moved": board.move_fader, "fader_stepped": board.step_fader,
+            "fader_reset": board.reset_fader, "fader_typed": board.type_fader,
+            "knob_typed": board.type_knob, "effect_typed": board.type_effect,
+            "room_typed": board.type_room, "cell_knob_typed": board.type_cell_knob,
+            "knob_turned": board.turn,
+            "knob_stepped": board.step_knob, "knob_reset": board.reset_knob,
+            "key_pressed": board.press, "held": board.hold,
+            "undo": board.undo, "redo": board.redo, "mix_for": board.mix_for,
+            "clear_solo": board.clear_solo, "snapshot_pressed": board.press_snapshot,
+            "snapshot_store": board.store_mode, "group_pressed": board.press_group,
+            "group_edit": board.edit_groups, "group_clear": board.clear_groups,
+            "layout_pressed": board.press_layout, "layout_store": board.store_layout,
+            "layout_show_all": board.show_all, "option_pressed": board.switch_option,
+            "panel_toggled": board.toggle_panel, "picked": board.pick,
+            "handle_moved": board.move_handle, "handle_stepped": board.step_handle,
+            "handle_reset": board.reset_handle, "renamed": board.rename,
+            "phantom_asked": board.ask_phantom, "phantom_answered": board.answer_phantom,
+            "recorder_pressed": board.press_recorder,
+            "recorder_answered": board.answer_recorder,
+            "recorder_file_chosen": board.choose_file,
+            "recorder_files_moved": board.move_files, "recorder_files_put": board.put_files,
+            "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
+            "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
+            "room_pressed": board.press_room, "room_picked": board.pick_main,
+            "room_assigned": board.assign_room,
+            "view_chosen": board.show, "column_chosen": board.choose_column,
+            "cell_chosen": board.choose_cell, "cell_stepped": board.step_cell,
+            "cell_toggled": board.toggle_cell, "cell_knob_turned": board.turn_cell,
+            "cell_knob_stepped": board.step_cell_knob,
+            "cell_knob_reset": board.reset_cell_knob, "cell_pressed": board.press_cell,
+            "window_toggled": board.toggle_window, "window_raised": board.raise_window,
+            "window_closed": board.close_window, "room_turned": board.turn_room,
+            "room_stepped": board.step_room, "phones_picked": board.pick_phones,
+            "hold_picked": board.pick_hold, "room_output_chosen": board.choose_room_output,
+            "menu_chosen": self._commands.run, "naming_done": board.naming_done,
+        }
+        for name, request in requests.items():
+            setattr(self.window.Desk, name, self._answering(request))
+        self.window.Desk.chosen = self._choosing
+        self.window.Desk.menu_asked = self._asking
+        self.window.Desk.key_pressed_anywhere = self._pressing
+
+    def _answering(self, request: Callable[..., None]) -> Callable[..., None]:
+        def answer(*arguments: object) -> None:
+            request(*arguments)
+            self._draw()
+        return answer
+
+    def _choosing(self, row: str, index: int) -> None:
+        """A strip was chosen: the window is told, so that its keys go on
+        from that strip."""
+        self._chosen += 1
+        self._board.choose(row, index)
+        self._draw()
+
+    def _asking(self, row: str, index: int, x: float, y: float) -> None:
+        """A strip is asked for its menu: the window is told where, and
+        that it was asked."""
+        self._asked += 1
+        self._board.ask_menu(row, index)
+        self.window.strip_menu_x = x
+        self.window.strip_menu_y = y
+        self._draw()
+
+    def _pressing(self, text: str, control: bool, shift: bool) -> bool:
+        """A key that no control wanted: true if it was one of the app's."""
+        taken = self._commands.press(text, control, shift)
+        if taken:
+            self._draw()
+        return taken
+
+    def _draw(self) -> None:
+        """Write everything the board shows; only what changed reaches the
+        window. What a request changed in the mix goes to the interface first."""
+        board, window = self._board, self.window
+        if self._session is not None:
+            self._session.flush()
+        for row in ROWS:
+            views = panels.strip_views(board, row)
+            self._strips[row].show(views)
+            setattr(window, _SHOWN[row], sum(1 for view in views if view["shown"]))
+            setattr(window, "%s_open" % row, channelviews.panel_counts(board, row))
+        for (row, kind), rows in self._panels.items():
+            rows.show(_PANELS[kind][1](board, row))
+        self._snapshots.show(panels.snapshot_views(board))
+        self._layouts.show(panels.layout_views(board))
+        self._groups.show(panels.group_views(board))
+        self._values.show("output_names", panels.output_names(board))
+        self._values.show("main_choices", quickviews.main_choices(board))
+        self._values.show("input_choices", windowviews.input_choices(board))
+        self._values.show("effects", quickviews.effects_view(board))
+        self._values.show("room", quickviews.room_view(board))
+        if board.view == "matrix":
+            # The matrix is filled before it is shown, and only while it is.
+            self._matrix["heads"].show(matrixviews.heads(board))
+            self._matrix["lines"].show(matrixviews.lines(board))
+            self._matrix["cells"].show(matrixviews.cells(board))
+            self._values.show("matrix_bar", matrixviews.bar(board))
+            self._values.show("matrix_inputs", len(board.mixer.row("input")))
+        self._values.show("view", board.view)
+        if "effects" in board.windows:
+            self._values.show("effects_window", windowviews.effects_window(board))
+            self._fx["sends"].show(windowviews.fx_levels(board, "input"))
+            self._fx["returns"].show(windowviews.fx_levels(board, "output"))
+        if "roomeq" in board.windows:
+            self._room["outputs"].show(roomviews.outputs(board))
+            self._room["bands"].show(roomviews.bands(board))
+            self._values.show("roomeq_window", roomviews.window(board))
+        if "files" in board.windows:
+            self._files.show(windowviews.file_lines(board))
+            self._values.show("files_window", windowviews.files_window(board))
+        self._values.show("device_window", windowviews.device_window(board))
+        self._values.show("device_facts", windowviews.device_facts(board))
+        self._values.show("preferences_window", windowviews.preferences_window(board))
+        self._values.show("window_order", windowviews.order(board))
+        self._values.show("menus", self._commands.menus())
+        self._values.show("strip_menu", self._commands.strip_menu())
+        self._values.show("strip_menu_asked", self._asked)
+        self._values.show("status", panels.status_view(board))
+        self._values.show("recorder", panels.recorder_view(board))
+        self._values.show("transport", panels.transport_view(board))
+        self._values.show("selection", self._chosen)
+        self._values.show("wants_full_screen", self._commands.full_screen)
+        shown: dict[str, object] = {
+            "toolbar": self._ui.ToolbarData(**panels.toolbar_view(board)),
+            "submix": board.mixer.submix,
+            "storing": board.storing,
+            "group_editing": board.groups.editing is not None,
+            "hidden_count": len(board.hidden),
+            "show_rms": board.show_rms,
+            "two_rows": board.two_rows,
+            "record_view": board.record_view,
+        }
+        for name, value in shown.items():
+            setattr(window, name, value)
+
+    def _tick(self) -> None:
+        """One frame: what the interface had to tell is drawn, and every
+        meter whose picture changed is written again."""
+        if self._session is not None and self._session.tick():
+            self._draw()
+        for row, views in self._levels.frame().items():
+            self._meters[row].show(views)
+
+    def open_at(self, width: int, height: int) -> None:
+        """Set the size the window opens with; of no effect once it is shown."""
+        self.window.start_width = width
+        self.window.start_height = height
+
+    def run(self) -> None:
+        self.window.run()
+
+    def close(self) -> None:
+        """End the run, as the Quit command does."""
+        slint.quit_event_loop()

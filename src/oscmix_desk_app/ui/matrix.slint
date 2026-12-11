@@ -1,0 +1,415 @@
+// The matrix: every send of every source to every output, one cell each.
+// A bar above it holds the chosen cell with its level and its pan
+// (cellbar.slint).
+//
+// The cells are drawn from one list, line after line, and one area takes
+// the pointer for all of them: a cell is a few shapes and no more, and
+// it stays the same element when its value changes, so a double-click
+// finds the cell the first click chose.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Level } from "meter.slint";
+import { CellBar, MatrixBar, CellKnob } from "cellbar.slint";
+
+export { MatrixBar, CellKnob }
+
+// A column: an output, its pair, and whether the mix is made for it.
+export struct MatrixHead { name: string, pair: string, target: bool }
+
+// A line: a source and what kind of channel it is.
+export struct MatrixLine { name: string, detail: string }
+
+// A cell: `position` is where a fader would stand for its level.
+export struct MatrixCell { on: bool, text: string, position: float, name: string, value: string }
+
+// The heading of a group of lines.
+component Heading inherits Rectangle {
+    in property <string> text;
+
+    background: Theme.panel-2;
+
+    Text {
+        x: 9px;
+        height: parent.height;
+        text: root.text;
+        color: Theme.fg-3;
+        font-size: 10px;
+        font-weight: Theme.weight-label;
+        letter-spacing: 0.8px;
+        vertical-alignment: center;
+    }
+}
+
+export component MatrixView inherits Rectangle {
+    in property <[MatrixHead]> heads;
+    in property <[MatrixLine]> lines;
+    in property <[MatrixCell]> cells;
+    in property <MatrixBar> bar;
+    // How many of the lines are inputs; the playback channels follow.
+    in property <int> inputs;
+    in property <[Level]> input-levels;
+    in property <[Level]> playback-levels;
+
+    property <int> columns: max(1, self.heads.length);
+    property <int> count: self.lines.length;
+    property <length> bar-height: 62px;
+    property <length> head: 34px;
+    property <length> group: 22px;
+    // The lines share the height that is left, between a line that still
+    // holds a number and its bar and one as high as the design's.
+    property <length> line: clamp(Math.floor((self.height - self.bar-height - 10px - self.head - 2 * self.group) / max(1, self.count) / 1px) * 1px, 22px, 34px);
+    property <length> names: clamp(Math.round(self.width * 0.16 / 1px) * 1px, 132px, 200px);
+    property <length> column: (self.width - 2px - self.names) / self.columns;
+    property <length> body-height: 2 * self.group + self.count * self.line;
+
+    // Where a line begins below the head: the inputs under their
+    // heading, the playback channels under theirs.
+    pure function top(line: int) -> length {
+        return (line < root.inputs ? root.group : 2 * root.group) + line * root.line;
+    }
+    // The line at a height of the body; none on a heading.
+    pure function line-at(y: length) -> int {
+        return y < root.group ? -1
+            : y < root.group + root.inputs * root.line ? Math.floor((y - root.group) / root.line)
+            : y < 2 * root.group + root.inputs * root.line ? -1
+            : min(root.count - 1, Math.floor((y - 2 * root.group) / root.line));
+    }
+    pure function column-at(x: length) -> int {
+        return clamp(Math.floor(x / root.column), 0, root.columns - 1);
+    }
+
+    accessible-role: groupbox;
+    accessible-label: "Matrix";
+
+    bar := CellBar {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.bar-height;
+        data: root.bar;
+    }
+
+    Rectangle {
+        x: 0;
+        y: root.bar-height + 8px;
+        width: root.width;
+        height: root.head + root.body-height + 2px;
+        border-radius: 7px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: Theme.panel;
+        clip: true;
+
+        // The columns' heads. A click on one makes the mix for its
+        // output and shows it in the mixer.
+        heads := Rectangle {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            height: root.head;
+            background: Theme.panel-2;
+
+            Text {
+                x: 9px;
+                height: parent.height;
+                text: "Source \u{2193} \u{00b7} Output \u{2192}";
+                color: Theme.fg-3;
+                font-size: 10.5px;
+                font-weight: Theme.weight-value;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            for head[index] in root.heads: Rectangle {
+                x: root.names + index * root.column;
+                width: root.column;
+                height: parent.height;
+                background: head-touch.has-hover ? Theme.panel : transparent;
+                accessible-role: button;
+                accessible-label: head.name + " column";
+                accessible-description: head.target ? "The mix is made for this output" : "Mix for this output in the mixer";
+                accessible-checkable: true;
+                accessible-checked: head.target;
+                accessible-action-default => { Desk.column-chosen(index); }
+
+                // The name shrinks before it is cut, as a strip's does.
+                full := Text {
+                    visible: false;
+                    text: head.name;
+                    font-size: 11.5px;
+                    font-weight: Theme.weight-value;
+                }
+                Text {
+                    x: 3px;
+                    y: 4px;
+                    width: parent.width - 6px;
+                    height: 15px;
+                    text: head.name;
+                    color: Theme.fg;
+                    font-size: max(9px, 11.5px * min(1, self.width / full.preferred-width));
+                    font-weight: Theme.weight-value;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+                Rectangle {
+                    x: 0;
+                    width: 1px;
+                    background: Theme.edge;
+                }
+                Text {
+                    x: 3px;
+                    y: 19px;
+                    width: parent.width - 6px;
+                    text: head.pair;
+                    color: Theme.fg-3;
+                    font-size: 10px;
+                    font-weight: Theme.weight-label;
+                    horizontal-alignment: center;
+                    accessible-role: none;
+                }
+                if head.target: Rectangle {
+                    y: parent.height - 3px;
+                    height: 3px;
+                    background: Theme.accent;
+                }
+
+                head-touch := TouchArea {
+                    clicked => { Desk.column-chosen(index); }
+                }
+            }
+        }
+
+        Rectangle {
+            x: 1px;
+            y: 1px + root.head;
+            width: parent.width - 2px;
+            height: root.body-height;
+
+            Heading {
+                y: 0;
+                height: root.group;
+                text: "HARDWARE INPUTS";
+            }
+            Heading {
+                y: root.group + root.inputs * root.line;
+                height: root.group;
+                text: "SOFTWARE PLAYBACK";
+            }
+
+            cells := Rectangle {
+                x: root.names;
+                y: 0;
+                width: parent.width - root.names;
+                height: parent.height;
+
+                for cell[index] in root.cells: Rectangle {
+                    property <int> at-line: Math.floor(index / root.columns);
+                    property <int> at-column: Math.mod(index, root.columns);
+                    // A louder send is a fuller cell.
+                    property <float> heat: 0.12 + cell.position * 0.88;
+
+                    x: self.at-column * root.column;
+                    y: root.top(self.at-line);
+                    width: root.column;
+                    height: root.line;
+                    background: cell.on
+                        ? @linear-gradient(180deg, Theme.accent.with-alpha(self.heat * 0.42) 0%, Theme.accent.with-alpha(self.heat * 0.26) 100%)
+                        : transparent;
+                    accessible-role: slider;
+                    accessible-label: cell.name;
+                    accessible-value: cell.value;
+                    accessible-checkable: true;
+                    accessible-checked: root.bar.has-cell && self.at-line == root.bar.line && self.at-column == root.bar.column;
+                    accessible-action-default => { Desk.cell-chosen(self.at-line, self.at-column); }
+                    accessible-action-increment => { Desk.cell-stepped(self.at-line, self.at-column, 1); }
+                    accessible-action-decrement => { Desk.cell-stepped(self.at-line, self.at-column, -1); }
+
+                    if cell.on: Text {
+                        y: (parent.height - self.height) / 2 - 2px;
+                        text: cell.text;
+                        color: Theme.fg;
+                        font-size: 11.5px;
+                        font-weight: Theme.weight-value;
+                        horizontal-alignment: center;
+                        accessible-role: none;
+                    }
+                    if cell.on: Rectangle {
+                        x: 6px;
+                        y: parent.height - 6px;
+                        width: parent.width - 12px;
+                        height: 3px;
+                        border-radius: 1.5px;
+                        background: Theme.lamp-off;
+
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * cell.position;
+                            border-radius: 1.5px;
+                            background: Theme.accent;
+                        }
+                    }
+                }
+            }
+
+            // The sources, each with a line that shows whether it
+            // carries a signal.
+            sources := Rectangle {
+                x: 0;
+                y: 0;
+                width: root.names;
+                height: parent.height;
+
+                for line[index] in root.lines: source := Rectangle {
+                    property <Level> level: index < root.inputs ? root.input-levels[index] : root.playback-levels[index - root.inputs];
+                    property <bool> two-lines: root.line >= 28px;
+
+                    y: root.top(index);
+                    height: root.line;
+                    accessible-role: text;
+                    accessible-label: line.name + " line";
+                    accessible-value: line.detail;
+
+                    Rectangle {
+                        x: 9px;
+                        y: (parent.height - self.height) / 2;
+                        width: 20px;
+                        height: 5px;
+                        border-radius: 2.5px;
+                        background: Theme.meter-ground;
+                        clip: true;
+
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * source.level.peak;
+                            background: Theme.meter-low;
+                        }
+                    }
+                    Text {
+                        x: 36px;
+                        y: source.two-lines ? 3px : (parent.height - self.height) / 2;
+                        width: parent.width - 42px;
+                        text: line.name;
+                        color: Theme.fg;
+                        font-size: 11.5px;
+                        font-weight: Theme.weight-value;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    if source.two-lines: Text {
+                        x: 36px;
+                        y: parent.height - self.height - 3px;
+                        width: parent.width - 42px;
+                        text: line.detail;
+                        color: Theme.fg-3;
+                        font-size: 10px;
+                        font-weight: Theme.weight-label;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                }
+            }
+
+            // The grid's lines, and the column the mix is made for
+            // between two soft ones.
+            for line[index] in root.lines: Rectangle {
+                y: root.top(index) + root.line - 1px;
+                height: 1px;
+                background: Theme.edge;
+            }
+            for head[index] in root.heads: Rectangle {
+                x: root.names + index * root.column;
+                width: 1px;
+                background: Theme.edge;
+            }
+            for head[index] in root.heads: Rectangle {
+                visible: head.target;
+                x: root.names + index * root.column + 1px;
+                width: root.column - 1px;
+
+                Rectangle {
+                    x: 0;
+                    width: 2px;
+                    background: Theme.accent-soft;
+                }
+                Rectangle {
+                    x: parent.width - 2px;
+                    width: 2px;
+                    background: Theme.accent-soft;
+                }
+            }
+
+            // One area takes the pointer and the keys for every cell.
+            scope := FocusScope {
+                x: root.names;
+                y: 0;
+                width: parent.width - root.names;
+                height: parent.height;
+
+                key-pressed(event) => {
+                    if (!root.bar.has-cell) {
+                        return reject;
+                    }
+                    if (event.text == Key.LeftArrow) {
+                        Desk.cell-chosen(root.bar.line, max(0, root.bar.column - 1));
+                        return accept;
+                    }
+                    if (event.text == Key.RightArrow) {
+                        Desk.cell-chosen(root.bar.line, min(root.columns - 1, root.bar.column + 1));
+                        return accept;
+                    }
+                    if (event.text == Key.UpArrow) {
+                        Desk.cell-chosen(max(0, root.bar.line - 1), root.bar.column);
+                        return accept;
+                    }
+                    if (event.text == Key.DownArrow) {
+                        Desk.cell-chosen(min(root.count - 1, root.bar.line + 1), root.bar.column);
+                        return accept;
+                    }
+                    return reject;
+                }
+
+                touch := TouchArea {
+                    property <int> at-line: root.line-at(self.mouse-y);
+                    property <int> at-column: root.column-at(self.mouse-x);
+
+                    clicked => {
+                        scope.focus();
+                        if (self.at-line >= 0) {
+                            Desk.cell-chosen(self.at-line, self.at-column);
+                        }
+                    }
+                    double-clicked => {
+                        if (self.at-line >= 0) {
+                            Desk.cell-toggled(self.at-line, self.at-column);
+                        }
+                    }
+                    scroll-event(event) => {
+                        if (self.at-line < 0 || event.delta-y == 0) {
+                            return reject;
+                        }
+                        Desk.cell-stepped(self.at-line, self.at-column, event.delta-y > 0 ? 1 : -1);
+                        return accept;
+                    }
+                }
+
+                if touch.has-hover && touch.at-line >= 0: Rectangle {
+                    x: touch.at-column * root.column;
+                    y: root.top(touch.at-line);
+                    width: root.column;
+                    height: root.line;
+                    background: Theme.accent.with-alpha(0.1);
+                }
+                if root.bar.has-cell: Rectangle {
+                    x: root.bar.column * root.column;
+                    y: root.top(root.bar.line) - 1px;
+                    width: root.column + 1px;
+                    height: root.line + 1px;
+                    border-width: 2px;
+                    border-color: scope.has-focus ? Theme.accent : Theme.fg;
+                }
+            }
+        }
+    }
+}

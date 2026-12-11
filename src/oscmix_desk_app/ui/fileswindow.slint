@@ -1,0 +1,377 @@
+// The window of the recorder's files: the medium's list, a line a file,
+// and in what order the interface plays. A press on a line asks the
+// recorder for that file. A long list shows a part: the wheel and the
+// bar at its right move it, and the app is told, which hands over the
+// lines of the part that shows.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Card } from "window.slint";
+
+// A file of the medium: its place in the list, how it reads, and
+// whether it is the chosen one.
+export struct FileLine {
+    place: int,
+    number: string,
+    name: string,
+    length: string,
+    rate: string,
+    channels: string,
+    // Length, rate and channels in one, for whoever cannot see the columns.
+    says: string,
+    chosen: bool,
+}
+
+export struct FilesData {
+    // The files of the medium, the first line shown and how many show at once.
+    count: int,
+    first: int,
+    rows: int,
+    total: string,
+    // What stands in the list's room while it has no line.
+    empty: string,
+    play-mode: string,
+    next: string,
+    // Why no file can be chosen now; nothing where one can.
+    lacks: string,
+}
+
+// A word of a line or of the head above the lines.
+component Cell inherits Text {
+    y: 0;
+    height: 20px;
+    font-size: 11.5px;
+    font-weight: Theme.weight-value;
+    vertical-alignment: center;
+    overflow: elide;
+    accessible-role: none;
+}
+
+// The columns: where each begins and how wide it is.
+global Columns {
+    out property <length> number: 18px;
+    out property <length> number-width: 30px;
+    out property <length> name: 58px;
+    out property <length> name-width: 126px;
+    out property <length> length: 190px;
+    out property <length> length-width: 60px;
+    out property <length> rate: 256px;
+    out property <length> rate-width: 54px;
+    out property <length> channels: 316px;
+    out property <length> channels-width: 40px;
+    out property <length> wide: 362px;
+}
+
+component FileRow inherits Rectangle {
+    in property <FileLine> line;
+    // Whether a press can choose the file; it says why where it cannot.
+    in property <bool> can;
+
+    property <color> ink: root.can || root.line.chosen ? Theme.fg : Theme.fg-3;
+
+    height: 20px;
+    border-radius: 4px;
+    background: root.line.chosen ? Theme.accent-soft : touch.has-hover ? Theme.highlight : transparent;
+    accessible-role: button;
+    accessible-label: root.line.name + ".wav";
+    accessible-value: root.line.says;
+    accessible-checkable: true;
+    accessible-checked: root.line.chosen;
+    accessible-action-default => { Desk.recorder-file-chosen(root.line.place); }
+
+    Rectangle {
+        x: 5px;
+        y: 6px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: root.line.chosen ? Theme.accent : Theme.lamp-off;
+    }
+    Cell {
+        x: Columns.number;
+        width: Columns.number-width;
+        text: root.line.number;
+        color: Theme.fg-3;
+        font-weight: Theme.weight-label;
+        horizontal-alignment: right;
+    }
+    Cell {
+        x: Columns.name;
+        width: Columns.name-width;
+        text: root.line.name;
+        color: root.ink;
+    }
+    Cell {
+        x: Columns.length;
+        width: Columns.length-width;
+        text: root.line.length;
+        color: root.ink;
+        horizontal-alignment: right;
+    }
+    Cell {
+        x: Columns.rate;
+        width: Columns.rate-width;
+        text: root.line.rate;
+        color: root.can || root.line.chosen ? Theme.fg-2 : Theme.fg-3;
+        horizontal-alignment: right;
+    }
+    Cell {
+        x: Columns.channels;
+        width: Columns.channels-width;
+        text: root.line.channels;
+        color: root.can || root.line.chosen ? Theme.fg-2 : Theme.fg-3;
+        horizontal-alignment: right;
+    }
+    touch := TouchArea {
+        clicked => { Desk.recorder-file-chosen(root.line.place); }
+    }
+}
+
+// A line of what the interface says: the word and its value.
+component Said inherits Rectangle {
+    in property <string> name;
+    in property <string> label;
+    in property <string> words;
+
+    height: 18px;
+    accessible-role: text;
+    accessible-label: root.name;
+    accessible-value: root.words;
+
+    Cell {
+        x: 0;
+        width: 110px;
+        height: 18px;
+        text: root.label;
+        color: Theme.fg-2;
+        font-weight: Theme.weight-label;
+    }
+    Cell {
+        x: 118px;
+        width: parent.width - 118px;
+        height: 18px;
+        text: root.words;
+        color: Theme.fg;
+    }
+}
+
+export component FilesContent inherits Rectangle {
+    in property <FilesData> data;
+    in property <[FileLine]> lines;
+
+    // The height of a line, and of the room the lines have: as many as
+    // the list holds, at least four and at most those that show at once.
+    property <length> pitch: 20px;
+    property <length> shown: max(4, min(root.data.count, root.data.rows)) * root.pitch;
+    // Whether the list is longer than what shows.
+    property <bool> long: root.data.count > root.data.rows;
+
+    // Wide enough for the columns and, right of them, a long list's bar.
+    out property <length> wide: 420px;
+    out property <length> high: 12px + list.height + 12px + order.height + 12px;
+
+    list := Card {
+        x: 12px;
+        y: 12px;
+        width: root.wide - 24px;
+        height: 58px + 18px + root.shown + 18px;
+        title: "Files on the medium";
+
+        // How many there are, at the head's right end.
+        Text {
+            x: list.inner - self.width;
+            y: -46px;
+            width: self.preferred-width;
+            height: 36px;
+            text: root.data.total;
+            color: Theme.fg-2;
+            font-size: 11.5px;
+            font-weight: Theme.weight-label;
+            vertical-alignment: center;
+            accessible-role: text;
+            accessible-label: "Files on the medium, number";
+            accessible-value: self.text;
+        }
+        // The head above the columns.
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: Columns.wide;
+            height: 16px;
+
+            Cell {
+                x: Columns.name;
+                width: Columns.name-width;
+                height: 16px;
+                text: "File";
+                color: Theme.fg-3;
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-label;
+            }
+            Cell {
+                x: Columns.length;
+                width: Columns.length-width;
+                height: 16px;
+                text: "Length";
+                color: Theme.fg-3;
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-label;
+                horizontal-alignment: right;
+            }
+            Cell {
+                x: Columns.rate;
+                width: Columns.rate-width;
+                height: 16px;
+                text: "Rate";
+                color: Theme.fg-3;
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-label;
+                horizontal-alignment: right;
+            }
+            Cell {
+                x: Columns.channels;
+                width: Columns.channels-width;
+                height: 16px;
+                text: "Ch";
+                color: Theme.fg-3;
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-label;
+                horizontal-alignment: right;
+            }
+        }
+        // The lines, and the wheel that moves a long list line by line.
+        wheel := TouchArea {
+            // What the wheel has turned and no line has answered yet.
+            property <length> rest;
+
+            x: 0;
+            y: 18px;
+            width: Columns.wide;
+            height: root.shown;
+            scroll-event(event) => {
+                // A short list has nothing to move, and keeps the wheel
+                // from what lies under the window.
+                if (!root.long) {
+                    return accept;
+                }
+                self.rest += event.delta-y;
+                if (Math.abs(self.rest / 1px) >= root.pitch / 1px) {
+                    Desk.recorder-files-moved(self.rest > 0 ? -Math.floor(self.rest / root.pitch) : Math.floor(-self.rest / root.pitch));
+                    self.rest = 0px;
+                }
+                return accept;
+            }
+
+            for line[index] in root.lines: FileRow {
+                x: 0;
+                y: index * root.pitch;
+                width: parent.width;
+                line: line;
+                can: root.data.lacks == "";
+            }
+            if root.data.empty != "": Text {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                text: root.data.empty;
+                color: Theme.fg-3;
+                font-size: 11.5px;
+                font-weight: Theme.weight-value;
+                font-italic: true;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: text;
+                accessible-label: "Files on the medium, none";
+                accessible-value: self.text;
+            }
+        }
+        // The bar of a long list: where the shown part lies, and a grip
+        // to move it by.
+        if root.long: Rectangle {
+            x: list.inner - 6px;
+            y: 18px;
+            width: 6px;
+            height: root.shown;
+            border-radius: 3px;
+            background: Theme.well;
+            accessible-role: slider;
+            accessible-label: "Files on the medium, position";
+            accessible-value-minimum: 0;
+            accessible-value-maximum: root.data.count - root.data.rows;
+            accessible-value: root.data.first;
+            accessible-action-increment => { Desk.recorder-files-moved(1); }
+            accessible-action-decrement => { Desk.recorder-files-moved(-1); }
+
+            Rectangle {
+                x: 1px;
+                y: root.data.first / root.data.count * parent.height;
+                width: 4px;
+                height: max(12px, root.data.rows / root.data.count * parent.height);
+                border-radius: 2px;
+                background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
+                opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
+            }
+            grip := TouchArea {
+                // The first line when the grip was taken.
+                property <int> from;
+
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) {
+                        self.from = root.data.first;
+                    }
+                }
+                moved => {
+                    // Only the left button moves the list.
+                    if (self.pressed) {
+                        Desk.recorder-files-put(self.from + Math.round((self.mouse-y - self.pressed-y) / self.height * root.data.count));
+                    }
+                }
+                scroll-event(event) => {
+                    Desk.recorder-files-moved(event.delta-y > 0 ? -3 : 3);
+                    return accept;
+                }
+            }
+        }
+        // Why a press chooses nothing now.
+        Text {
+            x: 0;
+            y: 18px + root.shown + 4px;
+            width: list.inner;
+            height: 14px;
+            text: root.data.lacks;
+            color: Theme.fg-3;
+            font-size: Theme.text-small;
+            font-weight: Theme.weight-label;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: text;
+            accessible-label: "Files on the medium, note";
+            accessible-value: self.text;
+        }
+    }
+    order := Card {
+        x: 12px;
+        y: 24px + list.height;
+        width: root.wide - 24px;
+        height: 58px + 2 * 18px;
+        title: "Order of play";
+
+        Said {
+            y: 0;
+            width: order.inner;
+            name: "Recorder play mode";
+            label: "Play mode";
+            words: root.data.play-mode;
+        }
+        Said {
+            y: 18px;
+            width: order.inner;
+            name: "Recorder next file";
+            label: "Next file";
+            words: root.data.next;
+        }
+    }
+}

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "kind": "backend-series-carry-forward",
+  "decided": "2026-12-11",
+  "decision": "The measurements that reached the series with patch 0022, and the measurement of the recorder's commands taken with that series, are carried to the series without its files under gtk/ by a source proof instead of being recorded again.",
+  "from_series_sha256": "55b54cdf99ece9879014a08ab32a1ad0c2eb51ec20dd62af3b92485a2dda91c2",
+  "from_manifest": "{\n  \"patches\": [\n    {\n      \"file\": \"0003-coordinated-backend-and-gtk.patch\",\n      \"sha256\": \"2375fae9b29a231754a84c2adbc8ea57c1e188e742b0938740494ca60e50f9c3\"\n    },\n    {\n      \"file\": \"0004-require-complete-input-mix-observations.patch\",\n      \"sha256\": \"98009d8e98bc1c1ee355fc86790909511cbf72c986c21d256eca4c60b8204dce\"\n    },\n    {\n      \"file\": \"0005-identify-the-exact-backend-and-gtk-build.patch\",\n      \"sha256\": \"3933324f9a89ae98b038dc727a114d70f49a4f1738366140481224009513a562\"\n    },\n    {\n      \"file\": \"0006-refuse-lost-midi-input.patch\",\n      \"sha256\": \"66a7ce13e78afea7f0a36481f453fd1ff2c8512d2c1e7bebc8ec866d3875f47d\"\n    },\n    {\n      \"file\": \"0007-notify-gtk-connection-changes-only.patch\",\n      \"sha256\": \"4c304a9e1c6bd6d18f40d7798495c0f829100ef10ecdd8c65db0ae20098b5819\"\n    },\n    {\n      \"file\": \"0008-drain-writable-client-queues-before-overflow.patch\",\n      \"sha256\": \"b4224643382f7f026e985542b99e97f896fc9c7fa29828fdfd9430d8c530965a\"\n    },\n    {\n      \"file\": \"0009-bound-observation-queues-by-actual-payload-size.patch\",\n      \"sha256\": \"945143f38eb8074446d8085851bc5da6268905edff15584f86a4a1fdfcb9b0ea\"\n    },\n    {\n      \"file\": \"0010-enlarge-the-sequencer-input-pool.patch\",\n      \"sha256\": \"55987385720fa6b8d198de420b259da886dcc3677c8489c9335d9936603d811c\"\n    },\n    {\n      \"file\": \"0011-reconstruct-stereo-pan-without-singularities.patch\",\n      \"sha256\": \"78750ad964aca6a93e16f31786771ca63b0bc30e321b251af6f0ffcc07ec43b6\"\n    },\n    {\n      \"file\": \"0012-reestablish-playback-mute-with-bounded-bulk.patch\",\n      \"sha256\": \"20cb5dcb044a6fdea2ea26f54f7833206fe667c9c3963ae654c25993e579310a\"\n    },\n    {\n      \"file\": \"0013-publish-mix-coefficients-and-metadata-in-one-bulk.patch\",\n      \"sha256\": \"c5decc7a1682e6b5521d4efdcb9d1e3deb88aedc03d51fea5f60ff7046629313\"\n    },\n    {\n      \"file\": \"0014-observe-canonical-stereo-silence-from-fresh-db-floors.patch\",\n      \"sha256\": \"4d844ec2a95ca22d1bf155b315f827a2e57eaab5715038ef99aa197490758c1e\"\n    },\n    {\n      \"file\": \"0015-bind-gtk-high-damp-to-the-backend-node.patch\",\n      \"sha256\": \"dbd0101cf9438a7aa17eb3bf9c9e184a96c7d63de29e1633b9e4f3acc353b19a\"\n    },\n    {\n      \"file\": \"0016-let-an-owner-write-renew-the-lease-idle-time.patch\",\n      \"sha256\": \"ecf5f40b045863530c05243a2c6b7e851bd8535f5504f1cc6106bb06ee56b5db\"\n    },\n    {\n      \"file\": \"0017-encode-half-scale-mix-coefficients-in-the-x8-form.patch\",\n      \"sha256\": \"533cff9e422bac41e7ff0fab6bde505c42e6668976939ad38e43adfaaca5d0ce\"\n    },\n    {\n      \"file\": \"0018-apply-phase-to-the-mix-coefficients.patch\",\n      \"sha256\": \"b2c4e6953b51d2af0486e17294bbc1a1b008e202c1c353bd931de5e1df57a568\"\n    },\n    {\n      \"file\": \"0019-do-not-write-back-confirming-mix-reports.patch\",\n      \"sha256\": \"3d690980ecc54f4478c1f52b604d6072272214782554b40f4606dd2ffd12261c\"\n    },\n    {\n      \"file\": \"0020-tolerate-durec-file-list-reports.patch\",\n      \"sha256\": \"661c2a9f964ca748e1aafa90d09097dca8944f4681e1690d6edd68332cd04ff7\"\n    },\n    {\n      \"file\": \"0021-say-the-durec-state-again-at-a-refresh.patch\",\n      \"sha256\": \"53b4063995f93de082483e207b997e460ac976e379ad2390a5b41c1014c2aace\"\n    },\n    {\n      \"file\": \"0022-send-the-durec-commands-to-the-device.patch\",\n      \"sha256\": \"dd1990efa5d44f5a5f58bd03058b90d3b62306828ff9e3ed85f9f06a5b95227c\"\n    }\n  ],\n  \"protocol\": \"ODK1\",\n  \"schema\": 1,\n  \"upstream\": \"89ed835ecf8118a21d1d451be7d71944fa5ec384\"\n}\n",
+  "retired": {
+    "0003-coordinated-backend-and-gtk.patch": {
+      "now": "0003-coordinated-backend.patch",
+      "taken": "0003-coordinated-backend-and-gtk.gtk-sections.patch"
+    },
+    "0005-identify-the-exact-backend-and-gtk-build.patch": {
+      "now": "0005-identify-the-exact-backend-build.patch",
+      "taken": "0005-identify-the-exact-backend-and-gtk-build.gtk-sections.patch"
+    },
+    "0007-notify-gtk-connection-changes-only.patch": {
+      "taken": "0007-notify-gtk-connection-changes-only.patch"
+    },
+    "0015-bind-gtk-high-damp-to-the-backend-node.patch": {
+      "taken": "0015-bind-gtk-high-damp-to-the-backend-node.patch"
+    }
+  },
+  "evidence": {
+    "tests/data/coefficient-half-ucx2.json": "dd9d03a3439825d202a2a977f9962c4311c83c7aba3cb9ec833e4fbc2cd22535",
+    "tests/data/durec-commands-ucx2.json": "a22bee97d6919c133ab5fc32fce904f18ec2d4e5b85ce950fe7f116b898041b2",
+    "tests/data/output-loopback-probes-ucx2.json": "f58f8620befe95c67eedc816d780886b24c2dcb784e36258b59fe1a2d70c7bd3",
+    "tests/data/phase-probes-ucx2.json": "445d52d484fcdd41ffbf63ea281be07617904c7b40c47cf94b0ae946b545ed1c",
+    "tests/data/playback-mute-wire-ucx2.json": "1042c568e8fef431e9ee357887f479bd64ab6516566d2fd3c7ef63631938d91c",
+    "tests/data/refresh-echo-ucx2.json": "5dea0729fd7737143ede21f3a2ba560ecbe8d41d5da41e195882bdbd1497eab4"
+  },
+  "why_the_evidence_still_holds": [
+    "the series is the one before it without every part of a patch that changed a file under gtk/: patches 0007 and 0015 changed nothing else and are gone, patches 0003 and 0005 lost those parts and the words \"and gtk\" of their names, and the other sixteen are the same files",
+    "gtk/ holds the sources of upstream's GTK mixer. The backend oscmix and the bridge alsaseqio are built from files outside it, and both series prepare every one of those files the same, but for the header that holds the series' id",
+    "built from the two series, the backend and the bridge are the same programs but for that id and for the linker's hash of the program, which follows it",
+    "the carried records hold what the device did and what the backend said and wrote; the programs that took them are the service's own and no mixer window"
+  ],
+  "checked": [
+    "tests/series_carry.py: put together with what patches/retired/ keeps of them, the patches of this series are the patches of the series before, each by its hash; all that was taken out lies under gtk/; no patch of this series changes a file there; the two manifests differ in nothing else",
+    "by hand (2026-12-11), both series prepared from the pinned upstream commit: of the 62 files outside gtk/ only desk-build-id.h, which holds the id, and the list of the prepared files differ, and gtk/ of this series is upstream's own",
+    "by hand (2026-12-11), both built with GTK=n by GCC 16.2.1: linked without the build-id note, oscmix (110792 bytes) and alsaseqio (22464 bytes) of the two series are the same bytes once the id is exchanged; linked as an installation links them, 80 bytes differ in each, 60 in the id and 20 in the note, none elsewhere",
+    "tests/backend_control.py, backend_mixer.py, backend_writes.py, backend_gui.py and backend_app.py pass with the backend built from this series, in a bare Ubuntu 24.04 container that holds the packages the workflow's backend job installs (2026-12-11)"
+  ],
+  "not_claimed": [
+    "a measurement taken with this series: at the release of the desktop app the carried records are to be taken again with the release's series",
+    "anything of upstream's GTK mixer, which this series leaves as upstream has it and no installation builds: unpatched it does not speak the coordinated backend's protocol"
+  ]
+}

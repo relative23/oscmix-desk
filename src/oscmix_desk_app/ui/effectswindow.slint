@@ -1,0 +1,369 @@
+// The effects window: every value of the reverb and of the echo, and
+// which channels send to them and take them back. A value the reverb's
+// type does not use keeps its place and waits dimmed, so no knob moves
+// when the type changes.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Chooser } from "chooser.slint";
+import { EffectKnob, EffectKnobData } from "effects.slint";
+import { Card, FieldLabel } from "window.slint";
+
+export struct EffectsWindowData {
+    reverb-on: bool,
+    reverb-type: string,
+    reverb-at: int,
+    reverb-predelay: EffectKnobData,
+    reverb-attack: EffectKnobData,
+    reverb-hold: EffectKnobData,
+    reverb-release: EffectKnobData,
+    reverb-roomscale: EffectKnobData,
+    reverb-time: EffectKnobData,
+    reverb-lowcut: EffectKnobData,
+    reverb-highcut: EffectKnobData,
+    reverb-highdamp: EffectKnobData,
+    reverb-smooth: EffectKnobData,
+    reverb-width: EffectKnobData,
+    reverb-volume: EffectKnobData,
+    // Which of its values the reverb's type uses.
+    uses-roomscale: bool,
+    uses-attack: bool,
+    uses-hold: bool,
+    uses-release: bool,
+    uses-time: bool,
+    uses-highdamp: bool,
+    echo-on: bool,
+    echo-type: string,
+    echo-at: int,
+    echo-highcut: string,
+    echo-highcut-at: int,
+    echo-delay: EffectKnobData,
+    echo-feedback: EffectKnobData,
+    echo-width: EffectKnobData,
+    echo-volume: EffectKnobData,
+}
+
+// A channel that sends to the effects or takes them back, and how much.
+export struct FxLevel { name: string, text: string, position: float }
+
+// A knob of the window: larger cells than the panel's, the unit always
+// in the caption.
+component WindowKnob inherits EffectKnob {
+    pitch: 66px;
+    with-unit: true;
+}
+
+// The channels whose send or return is on, in two columns of six.
+component LevelList inherits Rectangle {
+    in property <[FxLevel]> levels;
+    in property <string> empty;
+
+    property <length> column: self.width / 2;
+
+    if root.levels.length == 0: Text {
+        x: 0;
+        y: 0;
+        text: root.empty;
+        color: Theme.fg-3;
+        font-size: 11px;
+    }
+    for level[index] in root.levels: Rectangle {
+        x: Math.floor(index / 6) * root.column;
+        y: Math.mod(index, 6) * 16px;
+        width: root.column - 12px;
+        height: 16px;
+        accessible-role: text;
+        accessible-label: level.name;
+        accessible-value: level.text + " dB";
+
+        Text {
+            x: 0;
+            width: parent.width - 108px;
+            height: parent.height;
+            text: level.name;
+            color: Theme.fg;
+            font-size: 11px;
+            font-weight: Theme.weight-label;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Rectangle {
+            x: parent.width - 102px;
+            y: (parent.height - self.height) / 2;
+            width: 56px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.lamp-off;
+
+            Rectangle {
+                x: 0;
+                width: parent.width * level.position;
+                border-radius: 2px;
+                background: Theme.arc;
+            }
+        }
+        Text {
+            x: parent.width - 40px;
+            width: 40px;
+            height: parent.height;
+            text: level.text;
+            color: Theme.fg-2;
+            font-size: 11px;
+            font-weight: Theme.weight-value;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}
+
+export component EffectsContent inherits Rectangle {
+    in property <EffectsWindowData> data;
+    in property <[string]> reverb-types;
+    in property <[string]> echo-types;
+    in property <[string]> echo-highcuts;
+    in property <[FxLevel]> sends;
+    in property <[FxLevel]> returns;
+
+    out property <length> wide: 880px;
+    out property <length> high: 420px;
+
+    reverb := Card {
+        x: 12px;
+        y: 12px;
+        width: 520px;
+        height: 234px;
+        title: "Reverb";
+        has-switch: true;
+        on: root.data.reverb-on;
+        switched => { Desk.effect-switched("reverb"); }
+
+        FieldLabel {
+            x: 0;
+            y: 0;
+            height: 22px;
+            text: "Type";
+        }
+        Chooser {
+            x: 40px;
+            y: 0;
+            width: 190px;
+            height: 22px;
+            name: "Reverb type";
+            text: root.data.reverb-type;
+            choices: root.reverb-types;
+            selected: root.data.reverb-at;
+            text-size: 11.5px;
+            ground: Theme.lcd;
+            chosen(choice) => { Desk.effect-picked("reverb.type", choice); }
+        }
+        Rectangle {
+            x: 0;
+            y: 34px;
+            width: reverb.inner;
+            height: 124px;
+            opacity: root.data.reverb-on ? 1 : 0.5;
+
+            WindowKnob {
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-predelay;
+            }
+            WindowKnob {
+                cell: 1;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-attack;
+                enabled: root.data.uses-attack;
+            }
+            WindowKnob {
+                cell: 2;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-hold;
+                enabled: root.data.uses-hold;
+            }
+            WindowKnob {
+                cell: 3;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-release;
+                enabled: root.data.uses-release;
+            }
+            WindowKnob {
+                cell: 4;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-roomscale;
+                enabled: root.data.uses-roomscale;
+            }
+            WindowKnob {
+                cell: 5;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-time;
+                enabled: root.data.uses-time;
+            }
+            WindowKnob {
+                cell: 6;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-lowcut;
+            }
+            WindowKnob {
+                cell: 7;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-highcut;
+            }
+            WindowKnob {
+                cell: 8;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-highdamp;
+                enabled: root.data.uses-highdamp;
+            }
+            WindowKnob {
+                cell: 9;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-smooth;
+            }
+            WindowKnob {
+                cell: 10;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-width;
+            }
+            WindowKnob {
+                cell: 11;
+                columns: 6;
+                column: reverb.inner / 6;
+                data: root.data.reverb-volume;
+                arc: Theme.arc;
+            }
+        }
+        Text {
+            x: 0;
+            y: 160px;
+            width: reverb.inner;
+            text: "A value the type does not use waits dimmed.";
+            color: Theme.fg-3;
+            font-size: 10.5px;
+        }
+    }
+
+    echo := Card {
+        x: 544px;
+        y: 12px;
+        width: 324px;
+        height: 234px;
+        title: "Echo";
+        has-switch: true;
+        on: root.data.echo-on;
+        switched => { Desk.effect-switched("echo"); }
+
+        FieldLabel {
+            x: 0;
+            y: 0;
+            height: 22px;
+            text: "Type";
+        }
+        Chooser {
+            x: 36px;
+            y: 0;
+            width: 122px;
+            height: 22px;
+            name: "Echo type";
+            text: root.data.echo-type;
+            choices: root.echo-types;
+            selected: root.data.echo-at;
+            text-size: 11.5px;
+            ground: Theme.lcd;
+            chosen(choice) => { Desk.effect-picked("echo.type", choice); }
+        }
+        FieldLabel {
+            x: 168px;
+            y: 0;
+            height: 22px;
+            text: "High cut";
+        }
+        Chooser {
+            x: 222px;
+            y: 0;
+            width: echo.inner - 222px;
+            height: 22px;
+            name: "Echo high cut";
+            text: root.data.echo-highcut;
+            choices: root.echo-highcuts;
+            selected: root.data.echo-highcut-at;
+            text-size: 11.5px;
+            ground: Theme.lcd;
+            chosen(choice) => { Desk.effect-picked("echo.highcut", choice); }
+        }
+        Rectangle {
+            x: 0;
+            y: 34px;
+            width: echo.inner;
+            height: 58px;
+            opacity: root.data.echo-on ? 1 : 0.5;
+
+            WindowKnob {
+                columns: 4;
+                column: echo.inner / 4;
+                data: root.data.echo-delay;
+            }
+            WindowKnob {
+                cell: 1;
+                columns: 4;
+                column: echo.inner / 4;
+                data: root.data.echo-feedback;
+            }
+            WindowKnob {
+                cell: 2;
+                columns: 4;
+                column: echo.inner / 4;
+                data: root.data.echo-width;
+            }
+            WindowKnob {
+                cell: 3;
+                columns: 4;
+                column: echo.inner / 4;
+                data: root.data.echo-volume;
+                arc: Theme.arc;
+            }
+        }
+    }
+
+    sends := Card {
+        x: 12px;
+        y: 258px;
+        width: 428px;
+        height: 150px;
+        title: "FX sends of the inputs";
+
+        LevelList {
+            x: 0;
+            y: 0;
+            width: sends.inner;
+            levels: root.sends;
+            empty: "No input sends to the effects.";
+        }
+    }
+    returns := Card {
+        x: 452px;
+        y: 258px;
+        width: 416px;
+        height: 150px;
+        title: "FX returns of the outputs";
+
+        LevelList {
+            x: 0;
+            y: 0;
+            width: returns.inner;
+            levels: root.returns;
+            empty: "No output takes the effects back.";
+        }
+    }
+}

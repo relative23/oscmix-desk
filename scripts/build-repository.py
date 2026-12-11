@@ -29,8 +29,12 @@ TARGETS = {
     'opensuse16': ('opensuse-leap16.0', 'rpm', 'x86_64'),
 }
 MANIFEST = 'repository.json'
-PACKAGE_NAMES = {'core': 'oscmix-desk', 'gtk': 'oscmix-desk-gtk',
+PACKAGE_NAMES = {'core': 'oscmix-desk', 'app': 'oscmix-desk-app',
                  'repository': 'oscmix-desk-repository'}
+# The GTK mixer's companion package of the releases up to 0.10: one a repository
+# holds stays in it, and APT's may take a transitional one that needs the app.
+FORMER_NAMES = {'gtk': 'oscmix-desk-gtk'}
+TRANSITIONAL = {'deb': FORMER_NAMES}
 PROJECT = 'relative23/oscmix-desk'
 PUBLICATION_WORKFLOW = PROJECT + '/.github/workflows/repository-publication.yml'
 
@@ -93,12 +97,15 @@ def verify_rpm(package, public_key, database):
         raise ValueError('RPM has no verified package signature')
 
 
-def validate_pair(core, gtk):
+def validate_pair(core, beside):
+    """The service's package and the one built beside it (the app, formerly
+    the GTK companion) come from one build."""
     for field in ('package_version', 'source_commit', 'backend_commit', 'backend_protocol',
                   'backend_series_sha256', 'development', 'dirty'):
         # Authenticated historical 0.7.3 packages predate the ODK1 series fields.
-        if core.get(field) != gtk.get(field):
-            raise ValueError('core/GTK build identities differ: ' + field)
+        if core.get(field) != beside.get(field):
+            raise ValueError('core/%s build identities differ: %s'
+                             % (beside['component'], field))
 
 
 class Verifier:
@@ -178,7 +185,7 @@ class Signer(Verifier):
 def read_packages(directory, target, development, commit):
     os_target, kind, architecture = TARGETS[target]
     manifests = sorted(directory.glob('*.' + kind + '.json'))
-    if not 1 <= len(manifests) <= 3:
+    if not 1 <= len(manifests) <= 4:
         raise ValueError('expected one manifest per native package component in ' + str(directory))
     packages = []
     for manifest in manifests:
@@ -195,8 +202,9 @@ def read_packages(directory, target, development, commit):
             raise ValueError('package source differs from the expected commit')
         if not development and (record['development'] or record['dirty']):
             raise ValueError('development or dirty package cannot enter a release repository')
-        if (record['component'] not in PACKAGE_NAMES
-                or record['package_name'] != PACKAGE_NAMES[record['component']]):
+        names = {**PACKAGE_NAMES, **TRANSITIONAL.get(kind, {})}
+        if (record['component'] not in names
+                or record['package_name'] != names[record['component']]):
             raise ValueError('unexpected package component')
         if kind == 'deb':
             identity = run(['dpkg-deb', '-f', artifact, 'Package', 'Version', 'Architecture'])
@@ -214,16 +222,21 @@ def read_packages(directory, target, development, commit):
             dependency = run(['rpm', '-qp', '--requires', artifact])
             exact = 'oscmix-desk(x86-64) = ' + record['package_version']
         dependencies = dependency.strip().split(', ') if kind == 'deb' else dependency.splitlines()
-        if record['component'] == 'gtk' and exact not in dependencies:
-            raise ValueError('GTK does not require the exact core package version')
+        if record['component'] == 'app' and exact not in dependencies:
+            raise ValueError('the app does not require the exact core package version')
+        if (record['component'] == 'gtk'
+                and 'oscmix-desk-app (= ' + record['package_version'] + ')' not in dependencies):
+            raise ValueError('the transitional package does not require the exact app version')
         packages.append((artifact, manifest, record))
     components = {record['component'] for _, _, record in packages}
-    if len(components) != len(packages) or components not in (
-            {'core', 'gtk'}, {'repository'}, {'core', 'gtk', 'repository'}):
-        raise ValueError('updates require a complete core/GTK pair or the repository client')
-    pair = [record for _, _, record in packages if record['component'] in ('core', 'gtk')]
-    if pair:
-        validate_pair(*pair)
+    if len(components) != len(packages) or components - {'gtk'} not in (
+            {'core', 'app'}, {'repository'}, {'core', 'app', 'repository'}) or (
+            'gtk' in components and 'app' not in components):
+        raise ValueError('updates require a complete core/app pair or the repository client')
+    pair = {record['component']: record for _, _, record in packages
+            if record['component'] in ('core', 'app', 'gtk')}
+    for beside in sorted(pair.keys() - {'core'}):
+        validate_pair(pair['core'], pair[beside])
     return packages
 
 
@@ -359,9 +372,9 @@ def build(args):
             raise ValueError('staging output must be outside inputs and the private keyring')
     packages = (read_packages(args.packages, args.target, args.development, args.expected_commit)
                 if args.packages else [])
-    if (args.previous is None
-            and {row['component'] for _, _, row in packages} != set(PACKAGE_NAMES)):
-        raise ValueError('an initial repository requires core, GTK and repository client packages')
+    components = {row['component'] for _, _, row in packages} - set(FORMER_NAMES)
+    if args.previous is None and components != set(PACKAGE_NAMES):
+        raise ValueError('an initial repository requires core, app and repository client packages')
     args.output.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix='oscmix-sign-') as temporary:
         scratch = Path(temporary)
@@ -371,7 +384,9 @@ def build(args):
         retained = previous.get('retained_packages', []) if previous else []
         available = {item['name'] for item in records} | {
             record['package_name'] for _, _, record in packages}
-        if not set(PACKAGE_NAMES.values()) <= available:
+        # A renewal signs again what a snapshot holds, also one from before
+        # the app's package; whatever adds packages leaves all three there.
+        if packages and not set(PACKAGE_NAMES.values()) <= available:
             raise ValueError('repository snapshot would lack a required package component')
         if TARGETS[args.target][1] == 'rpm':
             refresh_rpm_signatures(args, signer, records, retained, scratch)
@@ -432,7 +447,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--target', required=True, choices=TARGETS)
     parser.add_argument('--packages', type=Path,
-                        help='new core/GTK pair; omit only when renewing previous metadata')
+                        help='new core/app pair; omit only when renewing previous metadata')
     parser.add_argument('--previous', type=Path)
     parser.add_argument('--previous-publication-commit',
                         help='independent publisher workflow commit for expired/revoked history')

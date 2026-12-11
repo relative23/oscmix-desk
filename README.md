@@ -1,7 +1,7 @@
 # oscmix-desk
 
 [![CI](https://github.com/relative23/oscmix-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/relative23/oscmix-desk/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 **Your RME Fireface UCX II, described in a text file.** Write down what the
 desk should look like -- routing, faders, EQ, dynamics, reverb, the clock --
@@ -13,8 +13,6 @@ SysEx protocol and provides a GTK mixer similar to TotalMix FX. oscmix-desk
 adds the declarative desk, profiles, verification and the Linux integration.
 
 The latest release is **0.10.2**.
-
-![oscmix-gtk showing the Fireface UCX II hardware mixer](docs/img/oscmix-gtk.png)
 
 ## Features
 
@@ -30,20 +28,20 @@ The latest release is **0.10.2**.
 | `[desk]` | `base` makes a desk the whole matrix (TotalMix "Reset Mix", DAW mode); `enforce = watch` reconciles when a report contradicts a pinned value; `peak-safe = true` quiets a switch |
 | `--pipewire-sinks` | named outputs ("Monitors", "Headphones") in the desktop's sound settings |
 | service integration | systemd user service, udev hotplug and resume; OpenRC, runit, NixOS and Fedora Silverblue |
-| mixer | the upstream GTK mixer can stay open; desk operations and mixer edits do not interleave |
+| mixer | the desktop app, a mixer window of its own (in development), can stay open; desk operations and mixer edits do not interleave |
 
 ## Requirements
 
 - Linux with ALSA; a Fireface UCX II in class-compliant mode
 - Python 3.12 or newer (standard library only)
   CI covers 3.12 through 3.15.
-- To build the backend: `git`, `make`, a C compiler, `pkg-config`, the ALSA
-  headers and, for the mixer GUI, GTK 3
+- To build the backend: `git`, `make`, a C compiler, `pkg-config` and the ALSA
+  headers
 
 ```sh
-sudo apt install build-essential git pkg-config libasound2-dev libgtk-3-dev libglib2.0-dev-bin  # Debian/Ubuntu
-sudo dnf install gcc make git pkgconf-pkg-config alsa-lib-devel gtk3-devel                     # Fedora
-sudo pacman -S --needed base-devel git alsa-lib gtk3                                            # Arch
+sudo apt install build-essential git pkg-config libasound2-dev  # Debian/Ubuntu
+sudo dnf install gcc make git pkgconf-pkg-config alsa-lib-devel # Fedora
+sudo pacman -S --needed base-devel git alsa-lib                 # Arch
 ```
 
 ## Install
@@ -63,6 +61,14 @@ hotplug starts while keeping the installed desk.
 Native packages, signed package repositories, OpenRC/runit, NixOS and
 Silverblue are covered in the [installation guide](docs/INSTALLATION.md).
 Read the [upgrade notes](docs/UPGRADING.md) before upgrading an existing desk.
+
+The installer also installs the mixer window, the
+[desktop app](#desktop-app-in-development), with its menu entry. Its toolkit is the
+Slint wheel that `packaging/slint-wheels.json` pins by hash: downloaded from PyPI once
+(about 40 MB, kept in `~/.cache/oscmix-desk`), or given as a file with
+`--slint-wheel FILE`. `--without-app` leaves the app out. Releases up to 0.10.2 built
+the GTK mixer of oscmix and installed it with a launcher (`oscmix-launch`) and a menu
+entry; the installer no longer does, and an upgrade removes all of them.
 
 The user running the desk must be in the `audio` group.
 
@@ -223,6 +229,157 @@ oscmix-session --status
 See [troubleshooting](docs/TROUBLESHOOTING.md) and
 [status and the mixer](docs/STATUS.md).
 
+## Desktop app (in development)
+
+![The desktop app with its example desk](docs/img/oscmix-desk-app.png)
+
+A mixer window of oscmix-desk's own is being built in `src/oscmix_desk_app/` with
+[Slint](https://slint.dev): channel strips in three rows, a toolbar with undo and the
+output the mix is made for, snapshots, groups and layouts, the interface's recorder as it
+reports it, panels for a channel's
+settings, equalizer and dynamics, panels for the reverb and the echo and for the control
+room (Speaker B, the external input, Mute FX and talkback are done by the app, since the
+interface has none of them), a matrix of every send, windows for the effects, the room
+correction, the device, the preferences and the recorder's files, a menu bar with keys
+for the commands, a
+menu on every strip (right button) and a status bar. In a low window the fader comes
+first: a strip leaves out its knobs before its fader would have less way than its cap is
+long, and the scale beside it keeps only the numbers that have room. Two rows (View menu)
+give every strip more height. A value can be typed: a click on the level below a fader
+opens it as a field, and Return or a digit on a knob or a fader that has the keyboard
+opens one there (`-12,5`, `2.8k`, `L30`, `-inf`; Return sets it, Escape keeps the old
+value). The package `oscmix-desk-app` installs it beside the service's package, and
+`./install.sh` beside a source installation; no release carries it yet. From a checkout:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt
+.venv/bin/python bin/oscmix-desk-app          # the interface of this desk
+.venv/bin/python bin/oscmix-desk-app --demo   # example data, no interface
+```
+
+`oscmix-desk-app` is the command the package installs, with the exactly pinned Slint
+beside the app and the notices of Slint's components among its licenses. The package is
+built with the service's (`scripts/build-package.py --with-app`, see
+[Installation](docs/INSTALLATION.md#building-a-native-artifact)) and needs exactly that
+one beside it. It asks for the libraries the toolkit opens for a window, and it takes
+the place of the GTK companion `oscmix-desk-gtk` of the releases up to 0.10.2, which an
+upgrade to service and app replaces (with APT by a transitional package of that name,
+which needs the app and can be removed afterwards). The
+window carries the application's name `oscmix-desk-app`, so a desktop knows it and its
+entry in the menu as one. The app brings its own font, Archivo, and draws every text with
+it, whatever fonts a system has. The system's libraries still draw the letters, so small
+texts stand a little differently from one distribution to the next.
+
+Started plainly it connects to the backend the service runs for the interface, as a
+client beside the desk. It reads the interface and builds its
+desk from what it reports, writes what a hand changes, follows what the interface or
+another program changes, shows the interface's meters (a pair's two channels as two bars
+in one meter), and waits while a desk operation
+(a start, a reload, a profile switch) owns the interface; its changes go out afterwards.
+The app writes nothing when it connects, with one exception: where an app that was killed
+left a solo or a control room key on the interface, the next start puts the kept mix back
+(see below). The read it asks for is the backend's refresh,
+in which the backend itself writes back, at the level reported, every mix cell the
+interface reports and the backend has not confirmed. F5 (Device menu) asks for that read
+once more: what the interface holds and the app did not know shows afterwards. The status
+bar says which interface
+it stands before, or why there is none (the interface is not found: not connected, switched
+off or not in class-compliant mode; or it is found and `oscmix.service` is not running); the
+app looks again by itself. The app starts no service on its own: where `oscmix.service` is
+enabled and stopped, a key "Start service" in the status bar (and a line of the Device menu)
+starts it, and the app finds its backend at once. The lamp beside it is red
+without an interface, amber while the interface is read or set by a desk operation, and
+green when the app is ready.
+
+What to know before using it on a real interface:
+
+- Until the interface has been read the window shows a desk as the app assumes it, and
+  the status bar marks it `Not read yet`. What a hand sets there is written nowhere; the
+  first read takes its place, and the bar says so.
+- The interface never reports its playback mix or a channel's name. The app starts both
+  as it assumes them (playback sends silent) and writes them only when a hand changes them.
+- Linked channels are one strip. What a hand sets on it is written to both channels; where
+  the two differ on the interface the strip shows the first, and nothing is evened out
+  until a hand touches that value. An input gain is the exception, because the interface
+  keeps one per channel in a linked pair too (a UCX II was read with 45 dB and 0 dB in one
+  pair): the strip's knob shows the first channel's gain and names the second's beneath it
+  where it differs (`R 0 dB`, in the settings too), a turn moves both by the same amount,
+  and a double-click brings both to zero. The phase is each channel's own as well: a pair's settings have a
+  key for each side (`Phase L`, `Phase R`), and the key at the strip turns both and is lit
+  on one half while only that side is turned.
+- The key `Stereo` in a strip's settings links the channel with the one beside it (an odd
+  channel with the next), or parts the pair. The link is the interface's to hold: the app
+  writes it, reads the interface anew and builds its desk from what the interface says
+  then, so the strips change a moment after the press. A link is no step of the history;
+  the steps before it and the snapshots end there, because they were of the desk before,
+  while groups, layouts, hidden channels and open panels go with their channels. No link
+  is changed while a solo or one of the app's control room keys is on, and the main out,
+  the phones' output and the second pair of speakers stay pairs. After a link of playback
+  channels the sends of the strips that changed start silent, as every playback send the
+  interface never reports. It has not been tried on an interface.
+- Solo, Speaker B, the external input, Mute FX and talkback are done by the app: they
+  reach the interface as levels of the mix. When the app closes, or is asked to end, it
+  writes the mix back as it is kept. A process that is killed cannot do that, so the app
+  notes on disk what stands in the mix's place (`~/.local/state/oscmix-desk/app/`, or
+  under `XDG_STATE_HOME`), before the value goes out. The next start reads the interface,
+  finds the note and puts each kept value back where the interface still holds what the
+  app had put there, and where the interface never says the value (the playback mix); the
+  status bar says so. A value somebody has set since stays, and when every value the
+  interface can be asked for was set anew, nothing is put back. A second window of the app
+  on the same interface keeps no note and puts nothing back.
+- The app keeps its preferences between two runs in
+  `~/.config/oscmix-desk/app/preferences.json` (or under `XDG_CONFIG_HOME`): for itself the
+  peak hold, the RMS bars, whether the playback row is hidden and the record view; for
+  each interface the
+  output of the phones, the second pair of speakers, the inputs of the external input and
+  of talkback, the external input's gain and talkback's dim, and what its desk has beside
+  the mix: the names given to channels, the hidden channels and the six layouts, the
+  members of the groups and the snapshots. The file is written when one of them changes.
+  A channel is kept by where its strip begins, so it follows a link made elsewhere; a
+  snapshot comes back only to a desk whose channels are linked as they were and only as
+  the app wrote it. A kept name is taken as the interface's own: the interface never
+  reports its names, and the app writes none of them when it connects. The four switches
+  and whether a group is on are not kept and start off. One thing follows: a
+  second pair of speakers that was kept rests again as soon as the interface has been
+  read, so a mix of its own on that pair is silenced then, without a hand asking, and
+  comes back when the app closes. The example desk (`--demo`) keeps nothing.
+- A change at the interface ends the steps Undo could take back: taking one back would
+  undo what the interface or another program did.
+- It has been tried on one UCX II: the window showed what the interface reported, and a
+  mute and a volume step on one pair reached the interface and were taken back by Undo.
+  Meters with a signal, long runs and a second mixer window beside it were not tried.
+- The device window shows what the interface says of itself: its clock (source, sample
+  rate, the three word clock switches), the options of the box (optical out, SPDIF
+  format, class-compliant mode and mix, standalone ARC and MIDI, the keys) and its DSP
+  (version, load). The app sets none of them: they describe the installation, and
+  `routing.conf` does, in `[clock]` and `[hardware]`. A value the interface has not said
+  reads `Not reported`.
+- The side column shows the interface's recorder (DURec) as the interface reports it: its
+  state, the time, the chosen file with its length, sample rate and channels, the
+  medium's free space and the load or the errors of its USB connection. Six keys stand
+  under it: the file before and the file after, stop, play or pause, record and delete.
+  A key that can do nothing now stands dimmed and says what it lacks; ending a recording
+  and deleting a file are asked about first; a command cannot be undone, and what it did
+  is what the interface reports afterwards. The choice of a file is taken by every
+  backend. Play, stop, record and delete need a backend that passes them on to the
+  interface and says so (`/durec/commands`): the backend of this tree does (patch 0022),
+  the backend of 0.10.2 does not, so before that one those four stand dimmed. A record
+  first sets the interface's clock to the computer's local time. The interface records
+  the channels marked for recording. The record view (the key `Rec view` in the
+  recorder's heading, or the View menu) gives every input and output a `REC` key that
+  sets the mark, for both channels of a pair; a mark is no step of the history and no
+  part of a snapshot. With no channel marked a record starts nothing on the interface,
+  so the record key stands dimmed then and says so. A window lists the files of the
+  medium (the key `Files` in the recorder's heading, or the Device menu) with each file's
+  length, sample rate and channels, and says in what order the interface plays; a press
+  on a line chooses that file while the recorder stands still. The interface reports
+  its recorder only when something changes; the backend of this tree tells an app that
+  connects how the recorder stands (patch 0021). The backend of 0.10.2 does not: before it
+  an app started after the last change reads `Not reported` until the recorder's state
+  changes again.
+
+The service and the command line do not need the app: they stay on the standard library.
+
 ## Other Fireface models
 
 Only the UCX II is supported. The pinned backend cannot operate a Fireface
@@ -249,9 +406,21 @@ Only the UCX II is supported. The pinned backend cannot operate a Fireface
 
 ## Credits and license
 
-The protocol work is done by [oscmix] (ISC license). oscmix-desk is MIT
-licensed, see [LICENSE](LICENSE). The backend and mixer built from oscmix
+The protocol work is done by [oscmix] (ISC license). oscmix-desk is free
+software under the GNU General Public License, version 3 or (at your option)
+any later version, and comes without any warranty: the notice is in
+[COPYRIGHT](COPYRIGHT), the license in [LICENSE](LICENSE). Releases up to
+0.10.2 were published under the MIT license and stay under it. The changes to
+oscmix in [`patches/`](patches/README.md) are offered under ISC, oscmix's own
+license, so that oscmix can take them. The backend and mixer built from oscmix
 include its `intpack.h`, which is under the Unlicense, so the packages
-declare MIT, ISC and Unlicense.
+declare GPL-3.0-or-later, ISC and Unlicense. The desktop app's font, Archivo, is
+under the SIL Open Font License 1.1
+([OFL.txt](src/oscmix_desk_app/ui/fonts/OFL.txt)). A package of the desktop app
+holds the Slint toolkit, which it takes under the GNU General Public License,
+version 3; the notices of Slint, of its components and of the code inside its
+binary are in [packaging/slint-notices.txt](packaging/slint-notices.txt). Every
+release that ships the app offers that Slint's source beside its packages, as the
+asset `slint-<version>-source.tar` ([release artifacts](docs/RELEASE-ARTIFACTS.md)).
 
 [oscmix]: https://github.com/michaelforney/oscmix

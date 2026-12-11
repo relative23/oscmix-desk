@@ -19,8 +19,6 @@ from pathlib import Path
 
 import pytest
 from support import (
-    control_owner,
-    fake_proc,
     free_udp_port,
     read_until_ready,
     short_directory,
@@ -30,7 +28,6 @@ from oscmix_desk import osc
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SESSION_BIN = PROJECT_ROOT / "bin" / "oscmix-session"
-LAUNCH_BIN = PROJECT_ROOT / "bin" / "oscmix-launch"
 
 # These drive real subprocesses. The entry point resolves the package from
 # its own location, so a subprocess loads the checked-out source and never
@@ -129,8 +126,8 @@ def make_env(tmp_path, *, with_client, with_usb, port=None, reply_port=None):
 def _guard_systemctl(tmp_path, env):
     """Keep every subprocess here away from the real `systemctl`.
 
-    The launcher starts oscmix.service when the backend is not up, and
-    one test ran it with a faked device and the real PATH: on a machine
+    The launcher of the GTK mixer started oscmix.service when the backend
+    was not up, and one test ran it with a faked device and the real PATH: on a machine
     with the project installed that started the *developer's* user
     service. Observed 2026-09-05 -- `Starting oscmix.service` in the
     journal with no USB event, 30 s of waiting for a device the fake
@@ -456,69 +453,6 @@ def test_dry_run_prints_plan_without_starting(tmp_path):
     assert "would run: alsaseqio -x 42:1" in result.stdout
     assert "/mix/5/playback/1" in result.stdout
     assert not (stub_dir / "argv.json").exists()  # nothing was spawned
-
-
-def launch_env(tmp_path, request, *, connected=True):
-    """Real launcher, isolated identity files and a headless companion stand-in."""
-    env, _, _ = make_env(tmp_path, with_client=connected, with_usb=connected)
-    proc = fake_proc(tmp_path / 'launch-proc', boxes=[(42, '00000000')] if connected else [])
-    if connected:
-        endpoint = Path(env['OSCMIX_LOCK_DIR']) / '2a39-3fd9-00000000.control'
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
-        request.addfinalizer(sock.close)
-        sock.bind(str(endpoint))
-        sock.listen(1)
-        control_owner(proc, endpoint, 40000, 42)
-    gtk = tmp_path / 'guard-bin/oscmix-gtk'
-    gtk.write_text('#!/bin/sh\nif [ "$1" = --control-version ]; then echo ODK1; fi\n')
-    gtk.chmod(0o755)
-    config = tmp_path / 'launcher.conf'
-    config.write_text('')
-    env.update(OSCMIX_PROC_ROOT=str(proc), OSCMIX_CONFIG=str(config),
-               OSCMIX_NO_NOTIFY='1', OSCMIX_BACKEND_WAIT='0.3', OSCMIX_BIN_GTK=str(gtk))
-    return env
-
-
-def test_launcher_exits_one_without_device(tmp_path, request):
-    env = launch_env(tmp_path, request, connected=False)
-    result = subprocess.run(
-        [sys.executable, str(LAUNCH_BIN)],
-        env=env, capture_output=True, text=True, timeout=30,
-    )
-    assert result.returncode == 1
-    assert "not connected" in result.stderr
-
-
-def test_launcher_reuses_a_matching_backend_and_execs_gui(tmp_path, request):
-    env = launch_env(tmp_path, request)
-    result = subprocess.run(
-        [sys.executable, str(LAUNCH_BIN)],
-        env=env, capture_output=True, text=True, timeout=30,
-    )
-    assert result.returncode == 0
-    assert not (tmp_path / 'systemctl-guard.log').exists()
-
-
-def test_launcher_reports_an_unexecutable_companion_before_starting_anything(tmp_path, request):
-    # os.execv only returns by failing. A desktop-icon launch must end in
-    # a readable error, not a traceback.
-    env = launch_env(tmp_path, request)
-    broken = tmp_path / "broken-gtk"
-    broken.write_text("#!/nonexistent/interpreter\n")
-    broken.chmod(0o755)
-    env.update({
-        "OSCMIX_NO_NOTIFY": "1",
-        "OSCMIX_BACKEND_WAIT": "0.3",
-        "OSCMIX_BIN_GTK": str(broken),
-    })
-    result = subprocess.run(
-        [sys.executable, str(LAUNCH_BIN)],
-        env=env, capture_output=True, text=True, timeout=30,
-    )
-    assert result.returncode == 1
-    assert "cannot identify the coordinated GTK companion" in result.stderr
-    assert "Traceback" not in result.stderr
-    assert not (tmp_path / 'systemctl-guard.log').exists()
 
 
 def test_the_stub_dies_with_the_session_that_started_it(tmp_path):

@@ -89,7 +89,7 @@ def test_failed_validation_retains_fence_and_stopped_service(admin, monkeypatch)
     module.lifecycle('maintenance-begin', record)
 
     def mismatch(_):
-        raise ValueError('GTK has another build series')
+        raise ValueError('the bridge has another build series')
 
     monkeypatch.setattr(module, 'validate', mismatch)
     with pytest.raises(ValueError, match='build series'):
@@ -197,16 +197,70 @@ def test_validation_runs_user_code_only_after_selecting_uid_groups_and_clean_hom
     assert 'LD_PRELOAD' not in options['env']
 
 
-@pytest.mark.parametrize('condition', ['active', 'stopped', 'disabled', 'service', 'core', 'gtk'])
+def answers(monkeypatch, **builds):
+    """The script with its real check of an installation, and the selected
+    user's commands answered from a table: each program's protocol word and
+    its build."""
+    spec = importlib.util.spec_from_file_location('install_service_checked',
+                                                  repo_file('scripts/install-service.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    record = dict(user='tester', uid=os.getuid(), home='/home/tester',
+                  config='/home/tester/.config/oscmix/routing.conf',
+                  command='/home/tester/.local/bin/oscmix-session')
+    asked = []
+
+    def as_user(record, arguments, *, check=True):
+        asked.append([str(argument) for argument in arguments])
+        program, question = asked[-1][0].rsplit('/', 1)[1], asked[-1][1]
+        said = {'--control-version': 'ODK1', '--desk-build-id': builds.get(program, 'a' * 64),
+                '--dry-run': ''}[question]
+        return SimpleNamespace(stdout=said + '\n')
+
+    monkeypatch.setattr(module, 'as_user', as_user)
+    monkeypatch.setattr(module.pwd, 'getpwnam', lambda _name: SimpleNamespace(
+        pw_name='tester', pw_uid=os.getuid(), pw_gid=os.getgid()))
+    monkeypatch.setattr(module.grp, 'getgrnam', lambda _name: SimpleNamespace(gr_gid=4242))
+    monkeypatch.setattr(module.os, 'getgrouplist', lambda _name, _group: [os.getgid(), 4242])
+    return module, record, asked
+
+
+def test_an_installation_is_valid_when_backend_and_bridge_share_one_build(monkeypatch):
+    module, record, asked = answers(monkeypatch)
+    assert module.validate(record) == 'a' * 64
+    # The desk's own dry run first, then the two programs it runs. No mixer
+    # window is a part of the installation any more.
+    assert [(line[0], line[1]) for line in asked] == [
+        ('/home/tester/.local/bin/oscmix-session', '--dry-run'),
+        ('/home/tester/.local/bin/oscmix', '--control-version'),
+        ('/home/tester/.local/bin/oscmix', '--desk-build-id'),
+        ('/home/tester/.local/bin/alsaseqio', '--control-version'),
+        ('/home/tester/.local/bin/alsaseqio', '--desk-build-id')]
+
+
+@pytest.mark.parametrize('builds', [dict(alsaseqio='b' * 64), dict(oscmix='b' * 64),
+                                    dict(oscmix='', alsaseqio=''),
+                                    dict(oscmix='not a build', alsaseqio='not a build')])
+def test_an_installation_of_two_builds_or_of_none_is_refused(monkeypatch, builds):
+    module, record, _asked = answers(monkeypatch, **builds)
+    with pytest.raises(ValueError, match='must share one exact build series'):
+        module.validate(record)
+
+
+@pytest.mark.parametrize('condition', ['active', 'stopped', 'disabled', 'service', 'core',
+                                       'former companion', 'app'])
 def test_resume_only_reloads_an_active_enabled_desk_outside_maintenance(admin, condition):
     module, record, calls, state = admin
     if condition == 'stopped':
         state['active'] = False
     elif condition == 'disabled':
         (module.STATE / 'service-allowed').unlink()
-    elif condition in ('service', 'core', 'gtk'):
-        name = dict(service='service-update', core='package-update', gtk='gtk-package-update')
+    elif condition in ('service', 'core', 'former companion', 'app'):
+        # The service waits for its own two markers. No package is left that
+        # could clear the former GTK companion's, and the app's is the app's.
+        name = {'service': 'service-update', 'core': 'package-update',
+                'former companion': 'gtk-package-update', 'app': 'app-package-update'}
         (module.STATE / name[condition]).touch()
     module.lifecycle('resume', record)
-    assert ('reload' in calls) == (condition == 'active')
+    assert ('reload' in calls) == (condition in ('active', 'former companion', 'app'))
     assert 'start' not in calls

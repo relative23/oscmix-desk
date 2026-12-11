@@ -1,7 +1,7 @@
 """Where a desk is looked for: the config, its profiles, their names.
 
 ``--config``, ``$OSCMIX_CONFIG``, the user's config directory, the
-system's -- in that order, the same for the session, the launcher and
+system's -- in that order, the same for the session, the desktop app and
 the installer -- and ``profiles/`` beside whichever was found. A profile
 name becomes a path here and nowhere else, which is why this is where a
 name that is not a name is refused.

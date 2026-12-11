@@ -1,0 +1,131 @@
+diff --git a/device.h b/device.h
+--- a/device.h
++++ b/device.h
+@@ -185,6 +185,8 @@ enum control {
+ 	DUREC_SEEK,
+ 	DUREC_PLAYMODE,
+ 	REFRESH,
++	RTC_TIME,
++	RTC_DATE,
+ 
+ 	NUMCTLS
+ };
+diff --git a/device_ffucxii.c b/device_ffucxii.c
+--- a/device_ffucxii.c
++++ b/device_ffucxii.c
+@@ -448,6 +448,8 @@ ctltoreg(enum control ctl, const struct param *p)
+ 	roomeq:                       if (p->out == -1) break;
+ 	                              return reg + (p->out << 5);
+ 	case REFRESH:                 return 0x3E04;
++	case RTC_TIME:                return 0x3E08;
++	case RTC_DATE:                return 0x3E09;
+ 	case DUREC_CONTROL:           return 0x3E9A;
+ 	case DUREC_DELETE:            return 0x3E9B;
+ 	case DUREC_FILE:              return 0x3E9C;
+diff --git a/oscmix.c b/oscmix.c
+--- a/oscmix.c
++++ b/oscmix.c
+@@ -9,6 +9,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <strings.h>  /* for strcasecmp */
++#include <time.h>
+ #include "device.h"
+ #include "intpack.h"
+ #include "oscmix.h"
+@@ -1510,7 +1511,8 @@ setdurecstop(struct context *ctx, struct oscmsg *msg)
+ {
+ 	if (oscend(msg) != 0)
+ 		return;
+-	setval(ctx, 0x8120);
++	/* a recording, or a state the device has not reported, ends at once */
++	setval(ctx, durec.status == 6 || durec.status == DUREC_UNKNOWN ? 0x8120 : 0x8121);
+ }
+ 
+ static void
+@@ -1521,11 +1523,37 @@ setdurecplay(struct context *ctx, struct oscmsg *msg)
+ 	setval(ctx, 0x8123);
+ }
+ 
++/*
++ * The device stamps a recording with a clock of its own, which only the host
++ * sets: hour and minute in one word, the year of the century, the month and
++ * the day in another.
++ */
++static void
++setdurecclock(void)
++{
++	static const struct param none = {.in = -1, .out = -1};
++	const struct tm *tm;
++	time_t now;
++	int timereg, datereg;
++
++	timereg = device->ctltoreg(RTC_TIME, &none);
++	datereg = device->ctltoreg(RTC_DATE, &none);
++	now = time(NULL);
++	if (timereg == -1 || datereg == -1 || now == (time_t)-1)
++		return;
++	tm = localtime(&now);
++	if (!tm)
++		return;
++	setreg(timereg, tm->tm_hour << 8 | tm->tm_min);
++	setreg(datereg, tm->tm_year % 100 << 9 | (tm->tm_mon + 1) << 5 | tm->tm_mday);
++}
++
+ static void
+ setdurecrecord(struct context *ctx, struct oscmsg *msg)
+ {
+ 	if (oscend(msg) != 0)
+ 		return;
++	setdurecclock();
+ 	setval(ctx, 0x8122);
+ }
+ 
+@@ -1537,9 +1565,22 @@ setdurecdelete(struct context *ctx, struct oscmsg *msg)
+ 	val = oscgetint(msg);
+ 	if (oscend(msg) != 0)
+ 		return;
++	/* only a file of the list the device has reported */
++	if (val < 0 || (size_t)val >= durec.fileslen)
++		return;
+ 	setval(ctx, 0x8000 | val);
+ }
+ 
++/* Whether play, stop, record and delete have a register to go to. */
++static bool
++durecdoes(void)
++{
++	static const struct param none = {.in = -1, .out = -1};
++
++	return device->ctltoreg(DUREC_CONTROL, &none) != -1 &&
++	       device->ctltoreg(DUREC_DELETE, &none) != -1;
++}
++
+ /*
+  * Says again what the device has reported of the recorder. It reports a DURec
+  * register when it changes, and the handlers pass on only what differs from
+@@ -1553,6 +1594,9 @@ senddurec(void)
+ 	const struct durecfile *f;
+ 	size_t i, said;
+ 
++	/* a client cannot tell otherwise whether a command reaches the device */
++	if (durecdoes())
++		oscsend("/durec/commands", ",i", 1);
+ 	if (durec.status != DUREC_UNKNOWN)
+ 		oscsendenum("/durec/status", durec.status, durecstatusnames, NULL,
+ 		            LEN(durecstatusnames));
+@@ -1840,10 +1884,10 @@ static const struct node roottree[] = {
+ 		{0},
+ 	}},
+ 	{"durec", .tree=(const struct node[]){
+-		{"play", .set=setdurecplay},
+-		{"stop", .set=setdurecstop},
+-		{"record", .set=setdurecrecord},
+-		{"delete", .set=setdurecdelete},
++		{"play", DUREC_CONTROL, .set=setdurecplay},
++		{"stop", DUREC_CONTROL, .set=setdurecstop},
++		{"record", DUREC_CONTROL, .set=setdurecrecord},
++		{"delete", DUREC_DELETE, .set=setdurecdelete},
+ 		{"file", DUREC_FILE, .set=setdurecfile, .new=newdurecfile},
+ 		{NULL, DUREC_STATUS, .new=newdurecstatus},
+ 		{NULL, DUREC_TIME, .new=newdurectime},

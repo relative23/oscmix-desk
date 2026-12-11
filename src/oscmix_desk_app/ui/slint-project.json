@@ -1,0 +1,6 @@
+{
+    // The language behaves as in this Slint release; a newer Slint keeps
+    // compiling the window the same way until this line is raised.
+    "edition": "1.19",
+    "main": "app.slint"
+}

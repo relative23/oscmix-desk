@@ -84,7 +84,7 @@ Common findings in the journal:
   can leave a submitted write applied; it is not evidence that nothing changed.
 - `no fresh backend refresh window available` -- the bounded wait for a new
   window expired. Let the current operation finish and inspect status before
-  retrying. GTK does not own an exclusive reply socket in this version.
+  retrying. No mixer window owns an exclusive reply socket in this version.
 - `no register model for '<name>': its N route(s) are written as given`
   -- `[device] name` is not an interface this project has a register
   table or channel map for, so the routes' channel numbers are not
@@ -161,7 +161,7 @@ Common findings in the journal:
   pan 0.007 of full scale). A warning, not a failure: the device held another
   monitoring mix than the desk declares -- the desk changed since the last
   start, or the mix was changed while the desk was not running (the front
-  panel, TotalMix FX on another host, the GTK mixer) -- and the start applied
+  panel, TotalMix FX on another host, the desktop app) -- and the start applied
   the desk anyway.
   `--status` shows the last check under `connect_check`. `could not be read`
   means the comparison was skipped; the start went on without it.
@@ -215,10 +215,11 @@ its own copy as well; `--status` says whether it is known from a CC Mix
 preset, re-established by the desk, or unknown
 ([runtime status](STATUS.md#the-playback-matrix-and-the-connect-check)).
 
-GTK has its own subscription and may remain open. Its controls are read-only
-during a desk lease and while refreshing after it. It never replays an edit
-rejected while busy or disconnected. The old `OSCMIX_LINK_SYNC_DELAY` workaround
-for a GUI-held UDP receiver no longer applies.
+The desktop app has its own subscription and may remain open. A change made
+in its window during a desk lease waits and goes out, with its newest value,
+once the lease has ended; nothing is replayed after a lost connection. The old
+`OSCMIX_LINK_SYNC_DELAY` workaround for a GUI-held UDP receiver no longer
+applies.
 
 `systemctl --user status oscmix.service` also shows a `Status:` line:
 `applying routing`, `verifying routing`, `reconciling (SIGHUP)`,
@@ -353,22 +354,34 @@ you are logged in). Before login the service cannot run; it is also pulled
 in via `default.target` at login, which covers the boot-with-device-on
 case.
 
-## 7. GUI crashes immediately
+## 7. The mixer window does not open
 
-`oscmix-gtk` aborts if its GSettings schema is missing. `install.sh`
-installs and compiles it under `~/.local/share/glib-2.0/schemas/`; verify:
-
-```sh
-ls ~/.local/share/glib-2.0/schemas/gschemas.compiled
-```
-
-If you built oscmix manually, run:
+The mixer window is the desktop app. Ask without opening a window:
 
 ```sh
-install -D -m644 build/oscmix/gtk/oscmix.gschema.xml \
-  ~/.local/share/glib-2.0/schemas/oscmix.gschema.xml
-glib-compile-schemas ~/.local/share/glib-2.0/schemas
+oscmix-session --status      # the section "desktop"
+oscmix-desk-app --version    # two lines: the app's version, its toolkit's
 ```
+
+- `oscmix-desk-app is not installed` -- the package `oscmix-desk-app` brings
+  the command, and so does `./install.sh` unless it was given `--without-app`
+  or could not get the toolkit's wheel ([installation](INSTALLATION.md)).
+- `the desktop app is of version X, this service of Y` -- install the
+  service's and the app's package from one build.
+- `the desktop app does not find its toolkit, Slint` (`Slint not found` in the
+  command's answer) -- install the app's package again; from a checkout,
+  install `requirements-app.txt` into the environment that runs it.
+- Started from a terminal, the app says why it does not start: `no display`
+  outside a desktop session, or `the installation is being changed, or a
+  change was left unfinished` with the marker's path while a package is being
+  replaced or a replacement stopped halfway (finish or repair the package).
+- A window that opens and says `Fireface UCX II not found` or `found, but
+  oscmix.service is not running` in its status bar is working: see sections 1
+  and 2. The app starts no service by itself; where `oscmix.service` is enabled
+  and stopped, its key "Start service" in the status bar starts it.
+
+The upstream GTK mixer `oscmix-gtk` and its launcher `oscmix-launch` are no
+longer installed ([upgrading](UPGRADING.md#the-gtk-mixer-and-its-launcher-are-gone-everywhere)).
 
 ## 8. Backend and ALSA journal messages
 
@@ -402,8 +415,9 @@ can inspect reportable state, while playback-matrix state remains unknown.
   backend's replies and observations in time: its socket was full and 32
   more packets were queued for it.
   The backend closed that connection, and an operation on it failed like the
-  case above. A heavily loaded desktop can make the GTK mixer that client;
-  reopen it.
+  case above. A heavily loaded desktop can make the desktop app that client;
+  it says in its status bar that the connection was lost and looks for the
+  backend again.
 - `ignoring unknown sysex packet (mfr=200d ...)` -- the device sends a
   vendor SysEx that oscmix does not decode. Ignored by design.
 - `unexpected enum value -1` -- a register reports a value outside its
@@ -561,7 +575,7 @@ That is `[desk] enforce = watch` in `routing.conf`. The session then watches
 the reports that reach it -- front-panel and link changes, which the
 device announces itself, and every value of a state dump another client
 asks for, such as
-the GTK mixer when it connects -- and reconciles when one contradicts a
+the desktop app when it connects -- and reconciles when one contradicts a
 value the desk pins; the journal says `watch: the device changed <path>, which the desk
 pins; reconciling`. Only pinned values come back: remembered ones (output
 faders by default), the cells a `[desk] base` writes and gains AutoSet owns

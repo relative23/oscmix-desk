@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from support import repo_file
+from test_package_app_stage import cached_toolkit
 
 PROJECT_ROOT = repo_file("install.sh").parent
 
@@ -43,7 +44,7 @@ def make_fake_home(tmp_path):
     home = tmp_path / "home"
     bin_dir = home / ".local" / "bin"
     bin_dir.mkdir(parents=True)
-    for tool in ("oscmix", "alsaseqio", "oscmix-gtk"):
+    for tool in ("oscmix", "alsaseqio"):
         fake = bin_dir / tool
         fake.write_text(backend_identity_stub())
         fake.chmod(0o755)
@@ -84,6 +85,8 @@ def make_fake_home(tmp_path):
     })
     (tmp_path / "system").mkdir(exist_ok=True)
     (tmp_path / "no-usb").mkdir(exist_ok=True)
+    # The desktop app comes with every installation unless it is left out.
+    cached_toolkit(tmp_path, home, env)
     return home, env, log
 
 
@@ -125,10 +128,16 @@ def test_install_no_build_installs_everything(tmp_path):
     assert result.returncode == 0, result.stderr + result.stdout
 
     bin_dir = home / ".local" / "bin"
-    for script in ("oscmix-session", "oscmix-launch"):
-        installed = bin_dir / script
-        assert installed.is_file()
-        assert installed.stat().st_mode & stat.S_IXUSR
+    installed = bin_dir / "oscmix-session"
+    assert installed.is_file()
+    assert installed.stat().st_mode & stat.S_IXUSR
+    # The mixer window is the desktop app, with its menu entry and icon.
+    assert sorted(path.name for path in bin_dir.iterdir()) == [
+        "alsaseqio", "oscmix", "oscmix-desk-app", "oscmix-session"]
+    data = home / ".local" / "share"
+    assert [p.name for p in (data / "applications").iterdir()] == ["oscmix-desk-app.desktop"]
+    assert [p.name for p in (data / "icons").rglob("*") if p.is_file()] == ["oscmix.svg"]
+    assert "GTK mixer" not in result.stdout
 
     config = home / ".config" / "oscmix" / "routing.conf"
     example = PROJECT_ROOT / "config" / "routing.conf.example"
@@ -138,12 +147,6 @@ def test_install_no_build_installs_everything(tmp_path):
     unit = home / ".config" / "systemd" / "user" / "oscmix.service"
     assert "Type=notify" in unit.read_text()
 
-    desktop = home / ".local" / "share" / "applications" / "oscmix-gtk.desktop"
-    assert ('Exec="%s/oscmix-launch"' % bin_dir) in desktop.read_text()
-    icon = (home / ".local" / "share" / "icons" / "hicolor" / "scalable"
-            / "apps" / "oscmix.svg")
-    assert icon.is_file()
-
     calls = log.read_text()
     assert "systemctl --user daemon-reload" in calls
     assert "systemctl --user enable --quiet oscmix.service" not in calls
@@ -151,19 +154,22 @@ def test_install_no_build_installs_everything(tmp_path):
 
 
 def test_relative_xdg_base_directories_are_ignored_both_ways(tmp_path):
-    """The session and the launcher ignore a relative XDG_CONFIG_HOME
-    (0.6.10); the installer has to put routing.conf where they look, and
-    the uninstaller has to remove the unit from there."""
+    """The session ignores a relative XDG_CONFIG_HOME (0.6.10); the
+    installer has to put routing.conf where it looks and to look for an
+    earlier release's menu entry where it was put, and the uninstaller has
+    to remove the unit from there."""
     home, env, _ = make_fake_home(tmp_path)
     env.update({"XDG_CONFIG_HOME": "relative-config",
                 "XDG_DATA_HOME": "relative-data"})
+    former = home / ".local" / "share" / "applications" / "oscmix-gtk.desktop"
+    former.parent.mkdir(parents=True)
+    former.write_text("[Desktop Entry]\nExec=oscmix-launch\n")
     result = run("install.sh", ["--no-build", "--no-udev"], env)
     assert result.returncode == 0, result.stderr + result.stdout
     unit = home / ".config" / "systemd" / "user" / "oscmix.service"
     assert (home / ".config" / "oscmix" / "routing.conf").is_file()
     assert unit.is_file()
-    assert (home / ".local" / "share" / "applications"
-            / "oscmix-gtk.desktop").is_file()
+    assert not former.exists()
     assert not (PROJECT_ROOT / "relative-config").exists()
     assert not (PROJECT_ROOT / "relative-data").exists()
     assert run("uninstall.sh", [], env).returncode == 0
@@ -241,11 +247,20 @@ def test_uninstall_removes_files_but_keeps_config(tmp_path):
     provenance.parent.mkdir(parents=True)
     provenance.write_text('{}\n')
 
+    # What a release up to 0.10.2 left of the GTK mixer goes as well.
+    former = [home / ".local/bin/oscmix-gtk", home / ".local/bin/oscmix-launch",
+              home / ".local/share/applications/oscmix-gtk.desktop",
+              home / ".local/share/glib-2.0/schemas/oscmix.gschema.xml"]
+    for path in former:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("of an earlier release\n")
+
     result = run("uninstall.sh", [], env)
     assert result.returncode == 0, result.stderr
     bin_dir = home / ".local" / "bin"
-    for script in ("oscmix-session", "oscmix-launch", "oscmix", "alsaseqio"):
+    for script in ("oscmix-session", "oscmix", "alsaseqio"):
         assert not (bin_dir / script).exists()
+    assert not [path for path in former if path.exists()]
     assert not (home / ".config" / "systemd" / "user"
                 / "oscmix.service").exists()
     assert not provenance.exists()
@@ -323,8 +338,6 @@ def test_the_installed_session_runs_from_the_installed_tree(tmp_path):
     # next to ~/.local/lib/oscmix-desk, not next to a src/.
     lib = home / ".local" / "lib" / "oscmix-desk" / "oscmix_desk"
     assert (lib / "__init__.py").is_file()
-    assert (lib / "launcher.py").is_file(), \
-        "the launcher moved into the package but install.sh did not follow"
 
     proc_root, sysfs = fake_proc_and_sysfs(tmp_path, with_usb=True)
     config = tmp_path / "routing.conf"
@@ -349,32 +362,6 @@ def test_the_installed_session_runs_from_the_installed_tree(tmp_path):
     # Same order rule as everywhere else: links before the mix matrix.
     assert (result.stdout.index("/output/5/stereo")
             < result.stdout.index("/mix/5/playback/1"))
-
-
-def test_the_installed_launcher_resolves_its_package(tmp_path):
-    # oscmix-launch was a standalone script until this release and is a
-    # shim now; if install.sh missed launcher.py the shim would die with
-    # ImportError on a desktop double-click, with no notification.
-    home, env, _ = make_fake_home(tmp_path)
-    assert run("install.sh", ["--no-build", "--no-udev"], env).returncode == 0
-
-    proc_root, sysfs = fake_proc_and_sysfs(tmp_path, with_usb=False)
-    run_env = dict(env)
-    run_env.update({
-        "OSCMIX_PROC_ROOT": str(proc_root),
-        "OSCMIX_SYSFS_USB": str(sysfs),
-        "OSCMIX_NO_NOTIFY": "1",
-        "OSCMIX_BIN_GTK": str(tmp_path / 'missing-desktop'),
-    })
-    result = subprocess.run(
-        [str(home / ".local" / "bin" / "oscmix-launch")],
-        env=run_env, capture_output=True, text=True, timeout=60,
-        cwd=str(tmp_path),
-    )
-    assert result.returncode == 1
-    assert "oscmix-gtk is not installed" in result.stderr
-    assert "Traceback" not in result.stderr
-    assert "ImportError" not in result.stderr
 
 
 def test_the_installed_tree_carries_every_runtime_module(tmp_path):

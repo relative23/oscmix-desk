@@ -1,4 +1,5 @@
-"""Run the GTK integration in an isolated GNOME/KDE Wayland or Xfce/X11 session."""
+"""Run the desktop app before the installed backend in an isolated GNOME/KDE Wayland
+or Xfce/X11 session."""
 
 import argparse
 import json
@@ -7,6 +8,9 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+#: The screen a session gets: room for the app's window as it opens by itself.
+SIZE = '1600x1000'
 
 
 def run(args, env):
@@ -34,7 +38,9 @@ def session(args):
                XDG_CONFIG_HOME=str(root / 'config'), XDG_DATA_HOME=str(root / 'data'),
                XDG_CACHE_HOME=str(root / 'cache'), XDG_CURRENT_DESKTOP=name,
                XDG_SESSION_TYPE='wayland' if wayland else 'x11',
-               LIBGL_ALWAYS_SOFTWARE='1', NO_AT_BRIDGE='0')
+               LIBGL_ALWAYS_SOFTWARE='1', NO_AT_BRIDGE='0',
+               # The size of a nested GNOME shell's one monitor.
+               MUTTER_DEBUG_DUMMY_MODE_SPECS=SIZE)
     env.pop('WAYLAND_DISPLAY', None)
     env.pop('GDK_BACKEND', None)
     env.pop('SESSION_MANAGER', None)
@@ -54,6 +60,7 @@ def session(args):
     elif args.desktop == 'kde':
         executable = 'kwin_wayland'
         command = [executable, '--x11-display=' + env['DISPLAY'], '--socket=wayland-test',
+                   '--width', SIZE.split('x')[0], '--height', SIZE.split('x')[1],
                    '--no-lockscreen', '--no-global-shortcuts']
     else:
         executable = 'xfce4-session'
@@ -77,34 +84,60 @@ def session(args):
                 time.sleep(0.2)
             else:
                 raise AssertionError('desktop startup timed out')
-            env['GDK_BACKEND'] = 'wayland' if wayland else 'x11'
             if wayland:
                 env['WAYLAND_DISPLAY'] = 'wayland-test'
-            keys.append('GDK_BACKEND')
-            if wayland:
                 keys.append('WAYLAND_DISPLAY')
             run(['dbus-update-activation-environment', *keys], env)
+            if args.desktop == 'gnome':
+                # A GNOME session begins in its overview, which shows every
+                # window small: leave it, as a user does by choosing a window.
+                shell = ['gdbus', 'call', '--session', '--dest', 'org.gnome.Shell',
+                         '--object-path', '/org/gnome/Shell', '--method']
+                deadline = time.monotonic() + 40
+                while True:
+                    time.sleep(1)
+                    subprocess.run([*shell, 'org.freedesktop.DBus.Properties.Set',
+                                    'org.gnome.Shell', 'OverviewActive', '<false>'],
+                                   env=env, capture_output=True, text=True, timeout=20)
+                    said = subprocess.run([*shell, 'org.freedesktop.DBus.Properties.Get',
+                                           'org.gnome.Shell', 'OverviewActive'], env=env,
+                                          capture_output=True, text=True, timeout=20)
+                    if '<false>' in said.stdout:
+                        break
+                    assert time.monotonic() < deadline, (
+                        'the overview stayed: ' + said.stdout + said.stderr)
             if args.desktop == 'kde':
                 children.append(subprocess.Popen(['plasmashell', '--no-respawn'],
                     env=dict(env, QT_QPA_PLATFORM='wayland'), stdout=log, stderr=log))
                 time.sleep(2)
                 assert children[-1].poll() is None, 'Plasma shell failed'
-            result = subprocess.run([
-                sys.executable, 'tests/gtk_control.py', '--backend', '/usr/bin/oscmix',
-                '--gtk', '/usr/bin/oscmix-gtk', '--session', '/usr/bin/oscmix-session',
-                '--launcher', '/usr/bin/oscmix-launch',
-                '--output', str(root / 'gtk')], env=env, capture_output=True,
-                text=True, timeout=180)
-            (root / 'gtk-transcript.log').write_text(result.stdout + result.stderr)
+            result = subprocess.run(
+                [sys.executable, 'tests/package_app_backend.py', '--desktop', args.desktop,
+                 '--output', str(root / 'app')],
+                env=env, capture_output=True, text=True, timeout=240)
+            (root / 'transcript.log').write_text(result.stdout + result.stderr)
             assert result.returncode == 0, result.stdout + result.stderr
+            # One screen of the desktop with the app in it goes to the run's log,
+            # for whoever reads the run: under a held operation it shows the
+            # bar's sentence and the waiting lamp.
+            print(moment(result.stdout, 'operation-holds'), flush=True)
         finally:
             for child in reversed(children):
                 stop(child)
     report = dict(desktop=name, version=version, command=command, ok=True,
-                  rendering='software, nested in Xvfb; GTK uses ' + env['GDK_BACKEND'],
-                  gtk=json.loads((root / 'gtk/result.json').read_text()))
+                  rendering='software, nested in Xvfb; a ' + env['XDG_SESSION_TYPE']
+                            + ' session',
+                  outcome=json.loads((root / 'app/result.json').read_text()))
     (root / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
+
+
+def moment(output, name):
+    """The app check's record of one moment, the screen's picture in it."""
+    for line in output.splitlines():
+        if line.startswith('{') and json.loads(line).get('app_backend') == name:
+            return line
+    raise AssertionError('the check kept no record of ' + name)
 
 
 def main():

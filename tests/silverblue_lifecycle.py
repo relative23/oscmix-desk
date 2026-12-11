@@ -1,10 +1,11 @@
 """Five-phase lifecycle check in an isolated Silverblue VM without audio hardware.
 
 Run as root on oscmix-silverblue-qa with normal user tester (UID 12510),
-the source at /root/oscmix-source, and two matching core/GTK RPM pairs in separate
-directories. Start with prepare --initial DIR --upgrade DIR, then reboot
-between installed, upgraded, rolled-back and removed. Each phase records
-its result and prepares the next deployment. This never runs in pytest.
+the source at /root/oscmix-source, and two matching pairs of the service's RPM and
+the desktop app's in separate directories. Start with prepare --initial DIR
+--upgrade DIR, then reboot between installed, upgraded, rolled-back and removed.
+Each phase records its result and prepares the next deployment. This never runs
+in pytest.
 """
 
 import argparse
@@ -21,8 +22,8 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('phase',
                     choices=['prepare', 'installed', 'upgraded', 'rolled-back', 'removed'])
-parser.add_argument('--initial', type=Path, help='directory with the first core/GTK RPM pair')
-parser.add_argument('--upgrade', type=Path, help='directory with the second core/GTK RPM pair')
+parser.add_argument('--initial', type=Path, help='directory with the first RPM pair')
+parser.add_argument('--upgrade', type=Path, help='directory with the second RPM pair')
 args = parser.parse_args()
 assert os.getuid() == 0
 assert os.uname().nodename == 'oscmix-silverblue-qa'
@@ -112,11 +113,19 @@ def binary_identity():
     series = hashlib.sha256(
         Path('/root/oscmix-source/patches/backend-series.json').read_bytes()).hexdigest()
     result = {}
-    for name in ('oscmix', 'alsaseqio', 'oscmix-gtk'):
+    for name in ('oscmix', 'alsaseqio'):
         path = Path('/usr/bin') / name
         assert run([path, '--desk-build-id'], user=True).stdout.strip() == series
         assert run([path, '--control-version'], user=True).stdout.strip() == 'ODK1'
         result[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    # The desktop app tells its version and its toolkit's without a window.
+    app = Path('/usr/bin/oscmix-desk-app')
+    version = run([entry, '--version'], user=True).stdout.strip()
+    said = run([app, '--version'], user=True).stdout.splitlines()
+    assert said[0] == 'oscmix-desk-app ' + version, said
+    assert said[1].startswith('Slint '), said
+    assert said[1] != 'Slint not found', said
+    result[app.name] = hashlib.sha256(app.read_bytes()).hexdigest()
     return result
 
 
@@ -126,7 +135,7 @@ def package_pair(directory):
     rpms = sorted(directory.glob('*.rpm'))
     assert len(rpms) == 2
     records = [json.loads(path.with_suffix('.rpm.json').read_text()) for path in rpms]
-    assert {record['component'] for record in records} == {'core', 'gtk'}
+    assert {record['component'] for record in records} == {'core', 'app'}
     assert len({record['package_version'] for record in records}) == 1
     for path, record in zip(rpms, records, strict=True):
         assert hashlib.sha256(path.read_bytes()).hexdigest() == record['sha256']
@@ -242,7 +251,7 @@ if not (p/'active-profile').exists():
                       explicit_activation_fenced=True, running_maintenance_refused=True,
                       setup_enable_seconds=round(enable_seconds, 3), binaries=binary_identity(),
                       reload_kept_stopped=True, phase='installed; reboot required')
-    run(['rpm-ostree', 'install', '--uninstall=oscmix-desk', '--uninstall=oscmix-desk-gtk',
+    run(['rpm-ostree', 'install', '--uninstall=oscmix-desk', '--uninstall=oscmix-desk-app',
          *state_data['upgrade_packages']['files']])
     assert fence.exists()
     verify_pair(state_data['initial_packages'])
@@ -274,7 +283,7 @@ elif args.phase in ('upgraded', 'rolled-back'):
         state_data['disable_refused_start'] = True
     run([guard, 'install'])
     run(['rpm-ostree', 'rollback'] if args.phase == 'upgraded' else
-        ['rpm-ostree', 'uninstall', 'oscmix-desk-gtk', 'oscmix-desk'])
+        ['rpm-ostree', 'uninstall', 'oscmix-desk-app', 'oscmix-desk'])
     assert fence.exists()
     state_data['phase'] = args.phase + '; reboot required'
 else:

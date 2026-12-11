@@ -2,7 +2,7 @@
 
 ## Local control and cooperating writers
 
-Desk and the matching upstream GTK mixer talk to the backend over one Unix
+Desk and its mixer window, the desktop app, talk to the backend over one Unix
 packet socket per interface, selected by USB id and device serial. There is
 no UDP listener and no UDP fallback. The socket is `0660` inside the shared
 `3770 root:audio` runtime directory `/run/oscmix-desk`. File permissions
@@ -10,7 +10,7 @@ decide who may connect; kernel peer credentials and the backend, ALSA bridge
 and device association identify the connection.
 
 A desk operation holds the backend's operation lease from its first write to
-its last read-back; GTK edits wait for it. The desk also holds a device file
+its last read-back; a mixer window's edits wait for it. The desk also holds a device file
 lock for configuration and profile-marker changes. A slow consumer, expired
 lease, malformed delivery or disconnected backend cannot authorize later
 writes, and nothing is replayed after a reconnect.
@@ -19,11 +19,11 @@ This coordinates cooperating local users; it does not isolate them. Any
 account with access to the socket can write its own client. Root and accounts
 with raw MIDI/USB access can bypass the clients. Physical controls are outside
 the lease. Such access can change faders, routing and **phantom power**: the
-desk reads `48v` but cannot set it, while upstream GTK and the protocol can.
+desk reads `48v` but cannot set it, while the desktop app (it asks first) and
+the protocol can.
 
 Upstream's standalone UDP mode is not used. It listens on `127.0.0.1:7222`
-without authenticating the sender; the desk and its launcher refuse to work
-with it.
+without authenticating the sender; the desk refuses to work with it.
 
 ## What the service is allowed to do
 

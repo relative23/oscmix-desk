@@ -1,0 +1,12 @@
+# The desktop app's one runtime dependency. The service and the command
+# line need nothing from here: oscmix-session stays on the standard
+# library alone.
+#
+# Slint calls its Python API a beta and gives the Python package of each
+# release a beta's mark: 1.19.1b1 is the package of Slint 1.19.1, built by
+# Slint's own workflow from the commit of the tag v1.19.1. The version is
+# pinned exactly, so an update is a deliberate change that is tested as one. A package of
+# the app carries the wheel of this version, which
+# packaging/slint-wheels.json pins by hash for each machine: change both
+# together (tests/test_package_app_stage.py holds them to each other).
+slint==1.19.1b1

@@ -1,0 +1,337 @@
+// The equalizer panel: the curve with a handle per band, the low cut
+// below it, and a grid with a column per band and a row per value.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { PlotMark, PanelSize, Panel, ParamKnob, Switch, RowLabel } from "panel.slint";
+import { BandData, EqData, EqPlot } from "eqplot.slint";
+
+export { BandData, EqData }
+
+export global EqSize {
+    // The plot's screen is three wide to two high and as high as the panel
+    // allows, the low cut below it; the grid's columns follow the knobs.
+    pure public function screen(height: length) -> length {
+        return clamp(PanelSize.room(height) - 60px, 80px, 220px);
+    }
+    pure public function left(height: length) -> length {
+        return max(24px + self.screen(height) * 1.5, 240px);
+    }
+    pure public function column(height: length) -> length {
+        return Math.round(PanelSize.knob(height) * 1.22 / 1px) * 1px;
+    }
+    pure public function grid(height: length) -> length {
+        return 52px + 3 * (self.column(height) + 5px);
+    }
+    pure public function width(height: length) -> length {
+        return 18px + self.left(height) + 12px + self.grid(height);
+    }
+}
+
+// The key that shows a band's type as the shape of its curve; a press
+// takes the next type the band offers.
+export component TypeKey inherits Rectangle {
+    in property <string> kind;
+    in property <string> name;
+    in property <color> colour;
+    in property <bool> steps;
+
+    callback pressed();
+
+    pure function shape(kind: string) -> string {
+        return kind == "Peak" ? "M 2 11 C 8 11 10 3 15 3 C 20 3 22 11 28 11"
+            : kind == "Low Shelf" ? "M 2 4 L 9 4 C 13 4 14 11 18 11 L 28 11"
+            : kind == "High Shelf" ? "M 2 11 L 12 11 C 16 11 17 4 21 4 L 28 4"
+            : kind == "High Pass" ? "M 3 14 C 6 6 9 4 14 4 L 28 4"
+            : "M 2 4 L 16 4 C 21 4 24 6 27 14";
+    }
+
+    height: 20px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: scope.has-focus || (touch.has-hover && root.steps) ? root.colour : Theme.edge;
+    background: Theme.lcd;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-value: root.kind;
+    accessible-enabled: root.steps;
+    accessible-action-default => { root.pressed(); }
+
+    scope := FocusScope {
+        enabled: root.steps;
+
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            return reject;
+        }
+
+        Path {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 30px;
+            height: 15px;
+            viewbox-width: 30;
+            viewbox-height: 15;
+            stroke: root.colour;
+            stroke-width: 2px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: root.shape(root.kind);
+        }
+
+        touch := TouchArea {
+            enabled: root.steps;
+            clicked => {
+                scope.focus();
+                root.pressed();
+            }
+        }
+    }
+}
+
+// One column of the grid: the band's number as on its handle, its type
+// and its three knobs. The room correction's bands use it too: they are
+// told apart by the word in their names and by the key their type sends.
+export component BandColumn inherits Rectangle {
+    in property <BandData> band;
+    in property <int> number;
+    in property <string> tray;
+    in property <int> channel;
+    in property <string> channel-name;
+    in property <length> knob;
+    in property <string> family: "EQ";
+    in property <string> key: "band";
+    in property <color> colour: Theme.band-colours[root.number - 1];
+    out property <bool> touched: gain.has-hover || freq.has-hover || width.has-hover;
+
+    Rectangle {
+        x: (parent.width - 18px) / 2;
+        y: 0;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.colour;
+
+        Text {
+            text: root.number;
+            color: Theme.on-light;
+            font-size: 10.5px;
+            font-weight: Theme.weight-head;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    TypeKey {
+        y: 23px;
+        kind: root.band.kind;
+        name: root.channel-name + " " + root.family + " band " + root.number + " type";
+        colour: root.colour;
+        steps: root.band.steps;
+        pressed => { Desk.key-pressed(root.tray, root.channel, root.key + root.number + "type"); }
+    }
+    gain := TouchArea {
+        y: 48px;
+        height: root.knob;
+
+        ParamKnob {
+            x: (parent.width - self.width) / 2;
+            data: root.band.gain;
+            tray: root.tray;
+            channel: root.channel;
+            size: root.knob;
+            arc: root.colour;
+            bipolar: true;
+            enabled: root.band.has-gain;
+        }
+    }
+    freq := TouchArea {
+        y: 53px + root.knob;
+        height: root.knob;
+
+        ParamKnob {
+            x: (parent.width - self.width) / 2;
+            data: root.band.freq;
+            tray: root.tray;
+            channel: root.channel;
+            size: root.knob;
+            arc: root.colour;
+        }
+    }
+    width := TouchArea {
+        y: 58px + root.knob * 2;
+        height: root.knob;
+
+        ParamKnob {
+            x: (parent.width - self.width) / 2;
+            data: root.band.q;
+            tray: root.tray;
+            channel: root.channel;
+            size: root.knob;
+            arc: root.colour;
+        }
+    }
+}
+
+export component EqPanel inherits Panel {
+    in property <EqData> data;
+    in property <string> tray;
+    in property <[PlotMark]> frequencies;
+    in property <[PlotMark]> levels;
+    in property <[string]> presets;
+
+    property <length> knob: PanelSize.knob(self.height);
+    property <length> screen: EqSize.screen(self.height);
+    property <length> left: EqSize.left(self.height);
+    property <length> column: EqSize.column(self.height);
+
+    title: "EQ";
+    channel: root.data.channel;
+    has-switch: true;
+    on: root.data.on;
+    list-name: root.data.channel + " EQ preset";
+    list-text: "Preset\u{2026}";
+    choices: root.presets;
+    switched => { Desk.key-pressed(root.tray, root.data.index, "eq"); }
+    chosen(choice) => { Desk.picked(root.tray, root.data.index, "preset", choice); }
+    closed => { Desk.panel-toggled(root.tray, root.data.index, "eq"); }
+
+    EqPlot {
+        x: 0;
+        y: 0;
+        width: 24px + root.screen * 1.5;
+        height: root.screen + 14px;
+        data: root.data;
+        tray: root.tray;
+        frequencies: root.frequencies;
+        levels: root.levels;
+        lit: one.touched ? 0 : two.touched ? 1 : three.touched ? 2 : -1;
+    }
+
+    // The low cut, below the plot: its switch and its two knobs.
+    Rectangle {
+        x: 0;
+        y: root.screen + 20px;
+        width: root.left;
+        height: 40px;
+        border-radius: 6px;
+        background: Theme.well;
+
+        Switch {
+            x: 7px;
+            y: (parent.height - self.height) / 2;
+            on: root.data.cut-on;
+            name: root.data.channel + " low cut on";
+            pressed => { Desk.key-pressed(root.tray, root.data.index, "lowcut"); }
+        }
+        Text {
+            x: 44px;
+            height: parent.height;
+            text: "Low cut";
+            color: Theme.fg;
+            font-size: 11px;
+            font-weight: Theme.weight-value;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        ParamKnob {
+            x: parent.width - 141px;
+            y: 3px;
+            data: root.data.cut-freq;
+            tray: root.tray;
+            channel: root.data.index;
+            size: 34px;
+            arc: Theme.arc-pan;
+        }
+        Text {
+            x: parent.width - 104px;
+            height: parent.height;
+            text: "Hz";
+            color: Theme.fg-2;
+            font-size: 10px;
+            font-weight: Theme.weight-label;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        ParamKnob {
+            x: parent.width - 82px;
+            y: 3px;
+            data: root.data.cut-slope;
+            tray: root.tray;
+            channel: root.data.index;
+            size: 34px;
+            arc: Theme.arc-pan;
+        }
+        Text {
+            x: parent.width - 45px;
+            height: parent.height;
+            text: "dB/oct";
+            color: Theme.fg-2;
+            font-size: 10px;
+            font-weight: Theme.weight-label;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    // The grid: a label per row, a column per band.
+    Rectangle {
+        x: root.left + 12px;
+        y: 0;
+        width: EqSize.grid(root.height);
+
+        RowLabel {
+            y: 23px;
+            height: 20px;
+            text: "Type";
+        }
+        RowLabel {
+            y: 48px;
+            height: root.knob;
+            text: "Gain dB";
+        }
+        RowLabel {
+            y: 53px + root.knob;
+            height: root.knob;
+            text: "Freq Hz";
+        }
+        RowLabel {
+            y: 58px + root.knob * 2;
+            height: root.knob;
+            text: "Q";
+        }
+        one := BandColumn {
+            x: 52px;
+            width: root.column;
+            band: root.data.band1;
+            number: 1;
+            tray: root.tray;
+            channel: root.data.index;
+            channel-name: root.data.channel;
+            knob: root.knob;
+        }
+        two := BandColumn {
+            x: 57px + root.column;
+            width: root.column;
+            band: root.data.band2;
+            number: 2;
+            tray: root.tray;
+            channel: root.data.index;
+            channel-name: root.data.channel;
+            knob: root.knob;
+        }
+        three := BandColumn {
+            x: 62px + root.column * 2;
+            width: root.column;
+            band: root.data.band3;
+            number: 3;
+            tray: root.tray;
+            channel: root.data.index;
+            channel-name: root.data.channel;
+            knob: root.knob;
+        }
+    }
+}
