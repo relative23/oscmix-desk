@@ -6,6 +6,7 @@ client's protocol assumptions independently. It shares only the wire values,
 which tests/test_protocol.py holds to control.h.
 """
 
+import contextlib
 import fcntl
 import os
 import select
@@ -51,6 +52,36 @@ def wait_for(predicate, timeout=3):
             return result
         time.sleep(0.01)
     raise AssertionError('condition did not become true within %.1fs' % timeout)
+
+
+@contextlib.contextmanager
+def lease(peer):
+    """Hold the interface as a desk operation does, for as long as the block runs.
+
+    Only this worker touches the peer until it joins before END; the
+    backend's five-second idle expiry remains under test elsewhere.
+    """
+    assert peer.request(BEGIN)[2] == OK
+    stopped = threading.Event()
+    failures = []
+
+    def heartbeat():
+        try:
+            while not stopped.wait(1):
+                assert peer.request(KEEPALIVE)[2] == OK
+        except Exception as exc:
+            failures.append(exc)
+
+    worker = threading.Thread(target=heartbeat)
+    worker.start()
+    try:
+        yield
+    finally:
+        stopped.set()
+        worker.join(timeout=3)
+        assert not worker.is_alive()
+        assert not failures, failures
+        assert peer.request(END)[2] == OK
 
 
 def sysex(registers):

@@ -3,12 +3,10 @@
 Requires a private dbus-run-session and Xvfb; no ALSA, USB or PCM is opened.
 """
 import argparse
-import contextlib
 import json
 import os
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -18,12 +16,10 @@ gi.require_version('Atspi', '2.0')
 from control_peer import (  # noqa: E402
     BEGIN,
     BUSY,
-    END,
     GUI,
-    KEEPALIVE,
-    OK,
     REFRESH,
     SimulatedMidi,
+    lease,
     wait_for,
 )
 from gi.repository import Atspi, GLib  # noqa: E402
@@ -104,36 +100,6 @@ def close_gtk(child, log):
             child.wait(timeout=3)
             raise AssertionError('GTK did not stop') from None
     log.close()
-
-
-@contextlib.contextmanager
-def lease(peer):
-    """Maintain the desk peer while the GUI/accessibility process starts.
-
-    Only this worker touches the peer until it joins before END; the
-    backend's five-second idle expiry remains under test elsewhere.
-    """
-    assert peer.request(BEGIN)[2] == OK
-    stopped = threading.Event()
-    failures = []
-
-    def heartbeat():
-        try:
-            while not stopped.wait(1):
-                assert peer.request(KEEPALIVE)[2] == OK
-        except Exception as exc:
-            failures.append(exc)
-
-    worker = threading.Thread(target=heartbeat)
-    worker.start()
-    try:
-        yield
-    finally:
-        stopped.set()
-        worker.join(timeout=3)
-        assert not worker.is_alive()
-        assert not failures, failures
-        assert peer.request(END)[2] == OK
 
 
 def exercise(args):

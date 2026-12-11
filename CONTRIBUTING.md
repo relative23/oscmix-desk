@@ -83,10 +83,14 @@ package asks for. The run's log holds a picture of the window. It then shows the
 window twice on the example desk, with the same texts changed before the window is
 there and while it stands: both screens must be the same pixel for pixel, because
 the toolkit's own binary lays a late text out by other ways than the binary of the
-window tests. The app's package is built into folders of its own
-(`build/qualification/app/`), each time with the service's package it needs: the
-signed repositories are made of the folders beside them and do not carry the app's
-package yet.
+window tests. Last it starts the installed app by its command before the installed
+backend, with simulated MIDI in the interface's place: the app must find the
+backend, ask the interface for its state and write nothing else, stand by while the
+installed command line applies two profiles, find a backend that takes the first
+one's place, and wait when an operation holds the interface as it starts. The app's
+package is built into folders of its own (`build/qualification/app/`), each time
+with the service's package it needs: the signed repositories are made of the folders
+beside them and do not carry the app's package yet.
 
 ## Hardware verification
 

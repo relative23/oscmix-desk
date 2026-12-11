@@ -352,6 +352,13 @@
   none of 2251 values. Not measured: whether the clock words set the interface's clock
   right, pause, and whether anything was heard. The carried measurements are to be taken
   again with the series of the release.
+- The package qualification shows the installed desktop app before the installed backend,
+  with simulated MIDI in the interface's place (`tests/package_app_backend.py`). The app,
+  started by its command, asks the interface for its state and writes nothing else. The
+  installed command line applies two profiles while the app is connected, and the app
+  adds nothing of its own. When the backend ends in the middle of an operation, the app
+  finds the backend that takes its place by itself. The lamp in the status bar has the
+  colour of waiting exactly while an operation holds the interface.
 
 ## 0.10.2 -- 2026-11-16
 

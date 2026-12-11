@@ -667,7 +667,12 @@ package installs it yet.
   before a scripted backend that says what an interface says and keeps what the app
   writes (`tests/test_app_liveui.py`), and before the built backend with simulated MIDI,
   where a hand on a fader ends as a register on the MIDI side (`tests/backend_app.py`,
-  beside `tests/backend_gui.py` for the connection alone).
+  beside `tests/backend_gui.py` for the connection alone). The package qualification adds
+  the installed app, started by its command with the toolkit's own binary, before the
+  installed backend with simulated MIDI (`tests/package_app_backend.py`): what reaches the
+  interface while the app connects, stands by during operations of the command line and
+  finds a new backend, and the colour of the status bar's lamp on the screen. It presses
+  nothing in the window.
 
 ## Design constraints
 

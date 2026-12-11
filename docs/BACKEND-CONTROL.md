@@ -153,3 +153,10 @@ skipped without `slint` and `slint-dev` of `requirements-dev.txt`).
 backend with simulated MIDI. It requires `OSCMIX_QUALIFY_DESKTOP=1`,
 `--backend`, `--gtk`, a new `--output` directory and the system Python's
 GI/AT-SPI packages, under Xvfb and a private `dbus-run-session`.
+
+`tests/package_app_backend.py` does the same for the installed desktop app and
+the installed command line in a package qualification run: it starts
+`oscmix-desk-app` by its command before `/usr/bin/oscmix` with simulated MIDI
+and reads what reaches the interface and the colour of the lamp in the window's
+status bar. It runs only as an ordinary user in a disposable container, under
+Xvfb and a private `dbus-run-session`.
