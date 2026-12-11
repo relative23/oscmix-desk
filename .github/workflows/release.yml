@@ -52,6 +52,10 @@ jobs:
           python -m pytest -q build/extracted/oscmix-desk-*/tests/test_install_sh.py
           cd build/release
           sha256sum --check SHA256SUMS
+      # The app's packages hold Slint's binary, taken under the GPLv3: its
+      # source goes beside them, each input only with its pinned hash.
+      - name: Mirror the source of the desktop app's toolkit
+        run: python scripts/slint-source.py --fetch --inputs build/slint-inputs --output build/release
       - name: Collect all qualified native packages before publication
         env:
           GH_TOKEN: ${{ github.token }}

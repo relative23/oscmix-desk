@@ -9,6 +9,11 @@ Each release on GitHub carries:
   archive digest.
 - native packages for Debian, Ubuntu, Fedora, openSUSE and Arch, each with
   its build metadata and checksums;
+- `slint-<version>-source.tar`: the source of the Slint toolkit that the
+  desktop app's packages hold, which the project takes under the GPLv3:
+  Slint's source archive from PyPI and every crate of crates.io that the
+  wheels' lists of components name, each with the hash the project pins, and
+  a `SHA256SUMS` of them inside (`scripts/slint-source.py`);
 - the hardware and software verification records of the release;
 - `SHA256SUMS` over all of these, and `attestation.jsonl`, GitHub's signed
   statement that the release workflow of this repository produced them.

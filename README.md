@@ -413,6 +413,8 @@ under the SIL Open Font License 1.1
 ([OFL.txt](src/oscmix_desk_app/ui/fonts/OFL.txt)). A package of the desktop app
 holds the Slint toolkit, which it takes under the GNU General Public License,
 version 3; the notices of Slint, of its components and of the code inside its
-binary are in [packaging/slint-notices.txt](packaging/slint-notices.txt).
+binary are in [packaging/slint-notices.txt](packaging/slint-notices.txt). Every
+release that ships the app offers that Slint's source beside its packages, as the
+asset `slint-<version>-source.tar` ([release artifacts](docs/RELEASE-ARTIFACTS.md)).
 
 [oscmix]: https://github.com/michaelforney/oscmix

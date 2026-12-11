@@ -34,4 +34,7 @@ Parts under other licenses:
   GmbH, which it takes under the GNU General Public License, version 3. The
   notices of Slint, of its components and of the code inside its binary are
   packaging/slint-notices.txt, which a package of the app carries as
-  Slint-NOTICES.txt.
+  Slint-NOTICES.txt. The source of that Slint, its source archive and the
+  crates its binary is built from, is offered beside the packages of every
+  release that ships the app, as the asset slint-<version>-source.tar of
+  https://github.com/relative23/oscmix-desk/releases.

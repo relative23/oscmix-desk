@@ -294,6 +294,12 @@
   away, as `--without-app` does: it would load the new service's modules.
   `uninstall.sh` removes the app and the cached wheel. `oscmix-session --status` names
   the installer beside the package where the app is missing.
+- Every release offers the source of the Slint that the desktop app's packages hold, as
+  the asset `slint-<version>-source.tar`: Slint's source archive from PyPI and the 495
+  crates of crates.io that the wheels' lists of components name, each taken only with the
+  hash the project pins, with a README and their `SHA256SUMS`, in a tar whose bytes depend
+  on these inputs alone (`scripts/slint-source.py`, a step of the release workflow).
+  `COPYRIGHT` says where it is.
 - The Nix package holds the desktop app on x86-64, with its menu entry: the Slint wheel
   the project pins is fetched by its hash and staged as for the other packages, only the
   toolkit's library is patched (to its libraries and to the window libraries it opens
