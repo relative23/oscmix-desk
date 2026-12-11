@@ -85,5 +85,28 @@
       "text": "vma/LICENSE.txt",
       "why": "built into Skia: the x86-64 binary holds its symbols"
     }
+  ],
+  "built_in_sources": [
+    {
+      "name": "Skia",
+      "file": "skia-6a8fe80eadfac737c12e64229a1b9530bc78f3d1.tar.gz",
+      "url": "https://codeload.github.com/rust-skia/skia/tar.gz/6a8fe80eadfac737c12e64229a1b9530bc78f3d1",
+      "sha256": "dad0161d334409990f6f4409d1a26c1b0389e1668b79c0e175aecef651fd346d",
+      "why": "rust-skia's fork of Skia at the commit skia-bindings 0.157.0 builds (its tag m157.2), with skcms inside and the DEPS that pins Skia's third-party code"
+    },
+    {
+      "name": "Wuffs",
+      "file": "wuffs-7411f488fe2e2c205c3d3b3d28638b7356522930.tar.gz",
+      "url": "https://codeload.github.com/google/wuffs-mirror-release-c/tar.gz/7411f488fe2e2c205c3d3b3d28638b7356522930",
+      "sha256": "b997ca9d2d46ceb0047480fe9ee2aecb9a01a9664d450d7e1d087de2f102b468",
+      "why": "built into Skia, at the revision that DEPS pins"
+    },
+    {
+      "name": "Vulkan Memory Allocator",
+      "file": "vma-eb744ea7a2b17040121b4bbb4d6f9e8a77e3cae7.tar.gz",
+      "url": "https://codeload.github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/tar.gz/eb744ea7a2b17040121b4bbb4d6f9e8a77e3cae7",
+      "sha256": "882fcdc62506062c8f7b1e05194ac9d71b7df52ddf10d51d6bd31ce1eb8717a2",
+      "why": "built into Skia, at the revision that DEPS pins"
+    }
   ]
 }

@@ -4,14 +4,17 @@
 A package of the desktop app holds Slint's binary, which the project takes
 under the GPLv3, so every release offers beside its packages the source that
 binary was built from: Slint's source archive as packaging/slint-wheels.json
-pins it, and every crate of crates.io that packaging/slint-components.json
-names, each taken only with the hash that is known for it. The asset is one
-uncompressed tar whose bytes depend on these inputs alone.
+pins it, every crate of crates.io that packaging/slint-components.json names,
+and the source of the code built into the binary beyond its crates that the
+pins name (``built_in_sources``: Skia, and the parts of Skia's third-party
+code seen in the binary), each taken only with the hash that is known for it.
+The asset is one uncompressed tar whose bytes depend on these inputs alone.
 
 The inputs folder is laid out as scripts/slint-notices.py reads it:
 
   <source archive>      Slint's source archive as the pins name it
   crates/<n>-<v>.crate  every crate the record names with a hash
+  built-in/<file>       every source of the pins' built_in_sources
 
 --fetch downloads what the folder lacks or holds with another hash.
 """
@@ -42,7 +45,9 @@ from, as it was published:
 - {source}: Slint's source archive from PyPI
   ({url}), with Slint's own crates, its lock file and its licences;
 - crates/: the {count} crates of crates.io that the wheels' lists of components
-  name, each as crates.io serves it for its name and version.
+  name, each as crates.io serves it for its name and version;
+- built-in/: the source of the code built into the binary beyond its crates:
+{built}
 
 SHA256SUMS lists the hash of every file. Each is the hash that the pins of
 oscmix-desk (packaging/slint-wheels.json) or the wheels' lists of components
@@ -66,6 +71,8 @@ def inputs(pins, record):
     found += [('crates/%s-%s.crate' % (part['name'], part['version']), part['sha256'],
                CRATES % (part['name'], part['name'], part['version']))
               for part in record['components'] if part['sha256']]
+    found += [('built-in/' + item['file'], item['sha256'], item['url'])
+              for item in pins['built_in_sources']]
     return found
 
 
@@ -112,9 +119,12 @@ def archive(directory, wanted, pins):
     """The asset's bytes: the folder's inputs, a README and their hashes."""
     top = FOLDER % pins['version']
     files = {name: taken(directory / name, digest) for name, digest, _ in wanted}
-    source = pins['source']
+    source, inside = pins['source'], pins['built_in_sources']
+    built = '\n'.join('  {}: {}, {} ({})'.format(item['file'], item['name'], item['why'],
+                                                 item['url']) for item in inside)
     files['README'] = README.format(version=pins['version'], source=source['file'],
-                                    url=source['url'], count=len(wanted) - 1).encode()
+                                    url=source['url'], count=len(wanted) - 1 - len(inside),
+                                    built=built).encode()
     files['SHA256SUMS'] = ''.join('%s  %s\n' % (sha256(data), name)
                                   for name, data in sorted(files.items())).encode()
     buffer = io.BytesIO()

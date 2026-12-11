@@ -11,9 +11,12 @@ Each release on GitHub carries:
   its build metadata and checksums;
 - `slint-<version>-source.tar`: the source of the Slint toolkit that the
   desktop app's packages hold, which the project takes under the GPLv3:
-  Slint's source archive from PyPI and every crate of crates.io that the
-  wheels' lists of components name, each with the hash the project pins, and
-  a `SHA256SUMS` of them inside (`scripts/slint-source.py`);
+  Slint's source archive from PyPI, every crate of crates.io that the
+  wheels' lists of components name, and the source of the code built into
+  Slint's binary beyond its crates (Skia at the commit rust-skia builds, with
+  Wuffs and the Vulkan Memory Allocator at the revisions Skia's `DEPS` pins),
+  each with the hash the project pins, and a `SHA256SUMS` of them inside
+  (`scripts/slint-source.py`);
 - the hardware and software verification records of the release;
 - `SHA256SUMS` over all of these, and `attestation.jsonl`, GitHub's signed
   statement that the release workflow of this repository produced them.
