@@ -157,6 +157,9 @@ GI/AT-SPI packages, under Xvfb and a private `dbus-run-session`.
 `tests/package_app_backend.py` does the same for the installed desktop app and
 the installed command line in a package qualification run: it starts
 `oscmix-desk-app` by its command before `/usr/bin/oscmix` with simulated MIDI
-and reads what reaches the interface and the colour of the lamp in the window's
-status bar. It runs only as an ordinary user in a disposable container, under
-Xvfb and a private `dbus-run-session`.
+and reads what reaches the interface, the colour of the lamp in the window's
+status bar, and the window's texts and keys by the accessibility bus (it needs
+the system Python's GI/AT-SPI packages for that). It runs only as an ordinary
+user in a disposable container, under Xvfb and a private `dbus-run-session`;
+with `--desktop` it runs inside a desktop session that
+`tests/desktop_session.py` starts.

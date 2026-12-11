@@ -671,8 +671,12 @@ package installs it yet.
   the installed app, started by its command with the toolkit's own binary, before the
   installed backend with simulated MIDI (`tests/package_app_backend.py`): what reaches the
   interface while the app connects, stands by during operations of the command line and
-  finds a new backend, and the colour of the status bar's lamp on the screen. It presses
-  nothing in the window.
+  finds a new backend, the colour of the status bar's lamp on the screen, and the window
+  as an assistive tool reads it (`tests/package_access.py`): the toolkit puts every
+  control and the status bar's texts on the session's accessibility bus, so the check
+  reads the bar's words and presses a key without a pointer. That reading does not
+  depend on who draws the screen, and the check runs inside a GNOME, a KDE and an Xfce
+  session as well (`tests/desktop_session.py`).
 
 ## Design constraints
 

@@ -359,6 +359,13 @@
   adds nothing of its own. When the backend ends in the middle of an operation, the app
   finds the backend that takes its place by itself. The lamp in the status bar has the
   colour of waiting exactly while an operation holds the interface.
+- The same check reads the installed app's window as an assistive tool does: the
+  toolkit puts every control and the status bar's texts on the session's accessibility
+  bus. The bar must say what the interface's state is, and a key pressed by that way
+  while an operation holds the interface must be lit at once and reach the interface
+  once, when the operation is over. On Ubuntu 24.04 the check also runs inside a GNOME
+  and a KDE Plasma session on Wayland and an Xfce session on X11: the app takes the
+  session's kind of display, and its lamp is on the screen the desktop draws.
 
 ## 0.10.2 -- 2026-11-16
 

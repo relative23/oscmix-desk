@@ -171,9 +171,14 @@ def qualify(args, root):
                 record['base_image'] = json.loads(read('docker', 'image', 'inspect', base))[0]
                 run('docker', 'build', '--platform=linux/amd64', '-t', image, str(context))
             record['image_id'] = read('docker', 'image', 'inspect', '--format={{.Id}}', image)
+            sessions = args.native and args.target == 'ubuntu2404'
+            # A Plasma session with the desktop app in it had 523 processes
+            # and threads at once: under a limit of 512 the app could not
+            # start a thread.
             command = ['docker', 'run', '--rm', '--platform=linux/amd64', '--network=none',
-                       '--cpus=2', '--memory=2g', '--pids-limit=512']
-            if args.native and args.target == 'ubuntu2404':
+                       '--cpus=2', '--memory=2g',
+                       '--pids-limit=' + ('1024' if sessions else '512')]
+            if sessions:
                 # Ubuntu's kwin_wayland carries cap_sys_resource=ep. Its exec
                 # fails before main() unless the isolated container's
                 # bounding set includes that capability. No host bus,

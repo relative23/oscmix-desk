@@ -87,7 +87,12 @@ window tests. Last it starts the installed app by its command before the install
 backend, with simulated MIDI in the interface's place: the app must find the
 backend, ask the interface for its state and write nothing else, stand by while the
 installed command line applies two profiles, find a backend that takes the first
-one's place, and wait when an operation holds the interface as it starts. The app's
+one's place, and wait when an operation holds the interface as it starts. The check
+reads the window as an assistive tool does, by the accessibility bus: the status
+bar's texts, and a key it presses while an operation holds the interface, which
+must reach the interface once, when the operation is over. On Ubuntu 24.04 the same
+check runs again inside a GNOME and a KDE session on Wayland and an Xfce session on
+X11, where the app must have taken the session's kind of display. The app's
 package is built into folders of its own (`build/qualification/app/`), each time
 with the service's package it needs: the signed repositories are made of the folders
 beside them and do not carry the app's package yet.

@@ -90,6 +90,41 @@ def payload(package):
     return json.loads(package.with_suffix(package.suffix + '.json').read_text())['payload']
 
 
+def desktop_sessions(subject):
+    """The mixer or the app in a GNOME, a KDE and an Xfce session, where the
+    image has them."""
+    if 'VERSION_ID="24.04"' not in Path('/etc/os-release').read_text():
+        return
+    # A nested shell still needs a system bus, even though this disposable
+    # container has no systemd service manager or hardware devices.
+    if not Path('/run/dbus/pid').exists():
+        Path('/run/dbus').mkdir(exist_ok=True)
+        run(['dbus-daemon', '--system', '--fork'])
+    with Path('/work/build/qualification/logind-%s.log' % subject).open('w') as log:
+        logind = subprocess.Popen(['/usr/lib/systemd/systemd-logind'], stdout=log, stderr=log)
+        try:
+            for _attempt in range(50):
+                bus = subprocess.run(['busctl', '--system', 'list', '--no-pager'],
+                                     capture_output=True, text=True, check=True, timeout=5)
+                if any(line.startswith('org.freedesktop.login1 ') and
+                       line.split()[1] == str(logind.pid) for line in bus.stdout.splitlines()):
+                    break
+                assert logind.poll() is None, 'container logind exited'
+                time.sleep(0.1)
+            else:
+                raise AssertionError('container logind did not acquire its bus name')
+            for desktop in ('gnome', 'kde', 'xfce'):
+                run(['runuser', '-u', 'tester', '--', 'env', 'OSCMIX_QUALIFY_DESKTOP=1',
+                     'xvfb-run', '-a', '-s', '-screen 0 1600x1000x24', 'dbus-run-session',
+                     '--', '/usr/bin/python3', 'tests/desktop_session.py',
+                     '--desktop', desktop, '--subject', subject, '--output',
+                     '/work/build/qualification/desktop-%s-%s' % (subject, desktop)],
+                    timeout=330)
+        finally:
+            logind.terminate()
+            logind.wait(timeout=10)
+
+
 def verify_files(package):
     for relative, digest in payload(package).items():
         path = Path('/') / relative
@@ -129,6 +164,9 @@ for a, b in build_pairs:
 
 config = Path('/home/tester/.config/oscmix')
 (config / 'profiles').mkdir(parents=True, exist_ok=True)
+# As in a real home, the folder of the user's settings is the user's own: a
+# desktop's settings service writes there for the user's session.
+shutil.chown(config.parent, 'tester')
 preserved = {config / 'routing.conf': '# custom routing\n',
              config / 'profiles/tracking.conf': '# custom profile\n',
              config / 'active-profile': 'tracking\n'}
@@ -172,32 +210,7 @@ run(['runuser', '-u', 'tester', '--', 'env', 'OSCMIX_QUALIFY_DESKTOP=1', 'GDK_BA
      '--gtk', '/usr/bin/oscmix-gtk', '--session', '/usr/bin/oscmix-session',
      '--launcher', '/usr/bin/oscmix-launch',
      '--output', '/work/build/qualification/desktop'], timeout=180)
-if 'VERSION_ID="24.04"' in Path('/etc/os-release').read_text():
-    # A nested shell still needs a system bus, even though this disposable
-    # container has no systemd service manager or hardware devices.
-    Path('/run/dbus').mkdir(exist_ok=True)
-    run(['dbus-daemon', '--system', '--fork'])
-    with Path('/work/build/qualification/logind.log').open('w') as log:
-        logind = subprocess.Popen(['/usr/lib/systemd/systemd-logind'], stdout=log, stderr=log)
-        try:
-            for _attempt in range(50):
-                bus = subprocess.run(['busctl', '--system', 'list', '--no-pager'],
-                                     capture_output=True, text=True, check=True, timeout=5)
-                if any(line.startswith('org.freedesktop.login1 ') and
-                       line.split()[1] == str(logind.pid) for line in bus.stdout.splitlines()):
-                    break
-                assert logind.poll() is None, 'container logind exited'
-                time.sleep(0.1)
-            else:
-                raise AssertionError('container logind did not acquire its bus name')
-            for desktop in ('gnome', 'kde', 'xfce'):
-                run(['runuser', '-u', 'tester', '--', 'env', 'OSCMIX_QUALIFY_DESKTOP=1',
-                     'xvfb-run', '-a', 'dbus-run-session', '--', '/usr/bin/python3',
-                     'tests/desktop_session.py', '--desktop', desktop,
-                     '--output', '/work/build/qualification/desktop-' + desktop], timeout=210)
-        finally:
-            logind.terminate()
-            logind.wait(timeout=10)
+desktop_sessions('gtk')
 preserved[config / 'service-allowed'] = 'activation opt-in fixture\n'
 (config / 'service-allowed').write_text(preserved[config / 'service-allowed'])
 helper = Path(tempfile.mkdtemp(prefix='oscmix-lifecycle-')) / 'oscmix-gtk'
@@ -275,6 +288,8 @@ run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-
      '-screen 0 1440x900x24', 'dbus-run-session', '--', '/usr/bin/python3',
      'tests/package_app_backend.py', '--output', '/work/build/qualification/app-backend'],
     timeout=420)
+# The same inside a desktop's own session, on its kind of display.
+desktop_sessions('app')
 # Root starting the app leaves bytecode beside the package's files.
 as_root = 'import sys; sys.path.insert(0, "/usr/lib/oscmix-desk"); import oscmix_desk_app.board'
 run(['/usr/bin/python3', '-c', as_root])

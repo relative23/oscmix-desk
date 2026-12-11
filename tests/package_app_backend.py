@@ -5,11 +5,16 @@ Started as an ordinary user inside ``xvfb-run`` in the disposable
 container. The app is started by its own command and finds the backend as
 a user's app does: by the desk's configuration, the process table and the
 control socket. No ALSA, USB or PCM is opened; what the app and the desk's
-command line send is read where the interface would receive it.
+command line send is read where the interface would receive it. The window
+is read as an assistive tool reads it (``package_access``) and by the
+colour of the lamp in its status bar. With ``--desktop`` the check runs
+inside a desktop session: the app must have taken the session's kind of
+display, and the lamp is looked for anywhere on the screen, which the
+desktop's compositor draws.
 
 - The app connects, asks the interface for its state and writes nothing
-  else. Its window is there, and the lamp in its status bar turns to the
-  colour of a read interface.
+  else. Its window is there, and its status bar names the interface as
+  read, the lamp in the colour of a read interface.
 - Two profiles applied by the installed command line go through one after
   the other while the app is connected. The app sends nothing of its own
   after them and shows the interface read again.
@@ -18,8 +23,10 @@ command line send is read where the interface would receive it.
   the app itself, which asks for the state and writes nothing else.
 - Of an app started while an operation holds the interface nothing
   reaches the interface before the operation is over; then it shows the
-  interface read. While a later operation holds the interface the lamp
-  has the colour of waiting, and loses it when the operation ends.
+  interface read. While a later operation holds the interface the bar
+  says so, the lamp in the colour of waiting. A key pressed in the window
+  meanwhile is lit at once and reaches the interface, once, when the
+  operation has ended.
 
 Whether the app itself asks for the state after an operation cannot be
 told here: the backend asks at the end of every operation. The test of
@@ -38,6 +45,7 @@ import subprocess
 import time
 from pathlib import Path
 
+import package_access as access
 from control_peer import BEGIN, BUSY, SimulatedMidi, lease, wait_for
 from package_screen import picture, png, window_line
 from support import control_owner, fake_proc
@@ -56,6 +64,16 @@ MINUS_30, MINUS_20 = 0xfed4, 0xff38
 READY, WAITING, LAMP = bytes((0x57, 0xc9, 0x8f)), bytes((0xf2, 0xc1, 0x4e)), 16
 #: How long a command may take to start and reach the interface.
 START = 20
+#: The status bar's texts from left to right (the interface, the state, a
+#: tag): of an interface the app has read (with the rate the interface said,
+#: and without one), of one it is reading, of one a desk operation holds.
+INTERFACE = 'Fireface UCX II'
+RATED = [INTERFACE + ' ' + chr(0xb7) + ' 96 kHz', 'Ready']
+READ = [INTERFACE, 'Ready']
+READING = [INTERFACE + ': reading its state', '', 'Not read yet']
+HELD = [INTERFACE + ': a desk operation is setting it, changes wait', '']
+#: The second input's mute, the key the check presses.
+KEY, MUTE_2 = 'Mic 2 mute', 0x40
 
 
 class Surroundings:
@@ -63,7 +81,7 @@ class Surroundings:
     profiles, an interface in the process table and the backend that holds
     its control socket."""
 
-    def __init__(self, root, backend):
+    def __init__(self, root, backend, desktop=None):
         self.root, self.backend = root, backend
         shared = root / 's'
         shared.mkdir(parents=True)
@@ -92,7 +110,9 @@ class Surroundings:
             OSCMIX_PROC_ROOT=str(self.proc), PATH=str(guard) + ':/usr/bin:/bin',
             HOME=str(root / 'home'), XDG_CONFIG_HOME=str(root / 'config'),
             XDG_STATE_HOME=str(root / 'state'))
-        for name in ('WAYLAND_DISPLAY', 'SLINT_BACKEND', 'NOTIFY_SOCKET'):
+        # Outside a desktop session the screen is an X server's alone.
+        for name in ('SLINT_BACKEND', 'NOTIFY_SOCKET',
+                     *(() if desktop else ('WAYLAND_DISPLAY',))):
             self.environment.pop(name, None)
         for name in ('home', 'config', 'state'):
             (root / name).mkdir(mode=0o700)
@@ -160,44 +180,69 @@ def answering(midi, predicate, *registers, timeout=25):
     wait_for(answered, timeout=timeout)
 
 
-def lamp(rows, colour):
-    """How many pixels at the left end of the status bar have this colour."""
+def lamp(rows, colour, anywhere=False):
+    """How many pixels at the left end of the status bar have this colour,
+    or anywhere on the screen: nothing else in the window has it."""
+    if anywhere:
+        return sum(row[x:x + 3] == colour for row in rows for x in range(0, len(row), 3))
     return sum(row[x * 3:x * 3 + 3] == colour for row in rows[-24:] for x in range(24))
 
 
-def lit(folder, name, colour):
-    """Wait for the app's window and for its lamp in this colour; the screen
-    is kept in the log either way."""
-    deadline = time.monotonic() + 60
-    while (line := window_line(NAME)) is None:
-        assert time.monotonic() < deadline, 'no window of the app within 60 s'
-        time.sleep(0.25)
+def shows(args, name, texts, colour, patience=60):
+    """Wait for the app's window to say these texts in its status bar and
+    for its lamp in this colour; the screen is kept in the log either way.
+    An app that starts may take its time; a window that stands must follow
+    at once, and a held operation ends by itself after 90 s."""
+    seen = access.reads(texts, patience)
+    inside = args.desktop is not None
+    deadline = time.monotonic() + min(patience, 30)
     while True:
         width, height, rows = picture()
-        if lamp(rows, colour) >= LAMP or time.monotonic() >= deadline:
+        counts = {'ready': lamp(rows, READY, inside), 'waiting': lamp(rows, WAITING, inside)}
+        other = 'waiting' if colour is READY else 'ready'
+        lit = counts[other] == 0 and counts['ready'] + counts['waiting'] >= LAMP
+        if lit or time.monotonic() >= deadline:
             break
         time.sleep(0.5)
     data = png(width, height, rows)
-    (folder / (name + '.png')).write_bytes(data)
-    print(json.dumps({'app_backend': name, 'line': line,
-                      'ready': lamp(rows, READY), 'waiting': lamp(rows, WAITING),
-                      'png_sha256': hashlib.sha256(data).hexdigest(),
-                      'png_base64': base64.b64encode(data).decode()}), flush=True)
-    assert lamp(rows, colour) >= LAMP, (name, lamp(rows, READY), lamp(rows, WAITING))
+    (args.output / (name + '.png')).write_bytes(data)
+    print(json.dumps(dict(counts, app_backend=name, bar=seen, line=window_line(NAME),
+                          png_sha256=hashlib.sha256(data).hexdigest(),
+                          png_base64=base64.b64encode(data).decode())), flush=True)
+    assert seen[-1][1] == texts, (name, seen)
+    assert lit, (name, counts)
+
+
+def display(args):
+    """The kind of display the app's window is on: an X server's when the
+    X server lists a window of the app, a Wayland compositor's when the
+    window is there for an assistive tool and the X server knows none.
+    Inside a desktop it must be the session's kind."""
+    assert access.window() is not None
+    kind = 'x11' if window_line(NAME) is not None else 'wayland'
+    assert kind == (os.environ['XDG_SESSION_TYPE'] if args.desktop else 'x11'), kind
+    return kind
+
+
+def words(midi, register):
+    return [value for at, value in midi.registers() if at == register]
 
 
 def exercise(args):
-    there = Surroundings(args.output, args.backend.resolve())
+    there = Surroundings(args.output, args.backend.resolve(), args.desktop)
     profile = [str(args.session.resolve()), '--config', str(there.config), '--profile']
     result = {}
+    # Inside a desktop the window opens as it does for a user, at its own size.
+    size = [] if args.desktop else ['--size', '1440x900']
     midi = there.interface()
     observer = midi.connect()
     try:
-        app, _ = there.started('app-first', [args.app.resolve(), '--size', '1440x900'])
+        app, _ = there.started('app-first', [args.app.resolve(), *size])
         wait_for(lambda: ASK in midi.registers(), timeout=30)
         midi.inject((OUTPUT_5, -330), RATE)
         # The app takes an interface for read once its answer has ended.
-        lit(args.output, 'connected', READY)
+        shows(args, 'connected', RATED, READY)
+        result['display'] = display(args)
         assert midi.registers() == [ASK], midi.registers()
         result['app_alone'] = 'asked for the state; wrote nothing else; lamp of a read interface'
 
@@ -224,7 +269,7 @@ def exercise(args):
                   (OUTPUT_5, -300), (OUTPUT_7, -200), RATE)
         assert set(midi.registers()) <= {ASK, (OUTPUT_5, MINUS_30), (OUTPUT_7, MINUS_20)}
         assert set_volumes(midi) == [(OUTPUT_5, MINUS_30), (OUTPUT_7, MINUS_20)]
-        lit(args.output, 'after-two-profiles', READY)
+        shows(args, 'after-two-profiles', RATED, READY)
         assert app.poll() is None
         result['two_profiles'] = ('applied one after the other and verified by the '
                                   "interface's reports; the app sent nothing of its own")
@@ -254,23 +299,34 @@ def exercise(args):
         # The other order: the operation holds the interface when the app starts.
         first = there.started('profile-first', [*profile, 'a'])
         wait_for(lambda: (OUTPUT_5, MINUS_30) in midi.registers(), timeout=START)
-        app, _ = there.started('app-second', [args.app.resolve(), '--size', '1440x900'])
-        lit(args.output, 'waiting', WAITING)
+        app, _ = there.started('app-second', [args.app.resolve(), *size])
+        shows(args, 'waiting', READING, WAITING)
         assert asked(midi) == 1, midi.registers()
         answering(midi, lambda: first[0].poll() is not None, (OUTPUT_5, -300))
         assert "applied 'a' and verified it at the device" in said(first)
-        lit(args.output, 'read-after-the-operation', READY)
-        # An interface that was read is waited for only while an operation holds it.
+        shows(args, 'read-after-the-operation', READ, READY)
+        # An interface that was read is waited for only while an operation holds
+        # it, and a key pressed meanwhile reaches it afterwards, once.
+        assert access.checked(KEY) is False
         with lease(observer):
-            lit(args.output, 'operation-holds', WAITING)
-        lit(args.output, 'operation-over', READY)
-        assert set(midi.registers()) <= {ASK, (OUTPUT_5, MINUS_30)}
+            shows(args, 'operation-holds', HELD, WAITING, patience=15)
+            access.press(KEY)
+            wait_for(lambda: access.checked(KEY), timeout=START)
+            time.sleep(1)
+            assert words(midi, MUTE_2) == [], midi.registers()
+        wait_for(lambda: words(midi, MUTE_2), timeout=START)
+        shows(args, 'operation-over', READ, READY)
+        time.sleep(1)
+        assert words(midi, MUTE_2) == [1], midi.registers()
+        assert access.checked(KEY) is True
+        assert set(midi.registers()) <= {ASK, (OUTPUT_5, MINUS_30), (MUTE_2, 1)}
         assert set_volumes(midi) == [(OUTPUT_5, MINUS_30)]
         app.send_signal(signal.SIGTERM)
         assert app.wait(timeout=20) == 0, app.returncode
         result['operation_first'] = ('nothing of the app reached the interface before the '
-                                     'operation was over; the lamp waited only while an '
-                                     'operation held the interface')
+                                     'operation was over; the bar waited only while an '
+                                     'operation held the interface, and a key pressed '
+                                     'meanwhile reached it afterwards, once')
     except BaseException:
         print(json.dumps({'app_backend': 'failed', 'registers': midi.registers(),
                           'backend_log': midi.log()[-3000:]}), flush=True)
@@ -294,9 +350,13 @@ def main():
     parser.add_argument('--app', type=Path, default=Path('/usr/bin/oscmix-desk-app'))
     parser.add_argument('--session', type=Path, default=Path('/usr/bin/oscmix-session'))
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--desktop', help="the desktop session the check runs in: its "
+                                          "compositor draws the screen, so the window is "
+                                          "read by the accessibility bus alone")
     args = parser.parse_args()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
+    access.enable()
     result = exercise(args)
     result.update(ok=True, backend=str(args.backend.resolve()), app=str(args.app.resolve()),
                   session=str(args.session.resolve()),
