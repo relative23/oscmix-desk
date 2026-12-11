@@ -225,9 +225,9 @@ systemd unit's sandbox.
 ## NixOS
 
 The [Nix package and module](../packaging/nix/README.md) build the common payload
-(service, backend and bridge) in one immutable store output. It holds no mixer
-window: the option `withGtk` of the releases up to 0.10.2 is gone, and the
-desktop app is not packaged for Nix yet.
+(service, backend and bridge) and, on x86-64, the desktop app with the Slint
+wheel the project pins, in one immutable store output (`withApp = false` leaves
+the app out). The option `withGtk` of the releases up to 0.10.2 is gone.
 `services.oscmix-desk.enable` installs integration for a selected normal user;
 the separate `activate` setting defaults to false. Configuration, profiles and
 the marker remain writable user files. The module uses the existing systemd

@@ -294,6 +294,11 @@
   away, as `--without-app` does: it would load the new service's modules.
   `uninstall.sh` removes the app and the cached wheel. `oscmix-session --status` names
   the installer beside the package where the app is missing.
+- The Nix package holds the desktop app on x86-64, with its menu entry: the Slint wheel
+  the project pins is fetched by its hash and staged as for the other packages, only the
+  toolkit's library is patched (to its libraries and to the window libraries it opens
+  itself), and the session's wrapper names the app for `--status`. The package's argument
+  `withApp = false` leaves the app out.
 
 ### Fixed
 
@@ -369,8 +374,9 @@
   their tools say is not passed on. The service's package no longer holds
   `/usr/bin/oscmix-launch`.
   The Nix package holds the service, the backend and the bridge; its argument and the
-  module's option `withGtk` are gone. Unlike the launcher, the app starts no service:
-  it says in its status bar that `oscmix.service` is not running. Nothing waits for the
+  module's option `withGtk` are gone. Unlike the launcher, the app starts no service by
+  itself: its status bar says that `oscmix.service` is not running and offers a key that
+  starts it while it is enabled. Nothing waits for the
   companion's marker any more, neither the host service of a source installation nor
   the NixOS unit
   ([upgrading](docs/UPGRADING.md#the-gtk-mixer-and-its-launcher-are-gone-everywhere)).

@@ -10,12 +10,21 @@ backend and bridge live in one immutable output; the identity checks of the
 two binaries run during the build. The Python runtime still uses only the
 standard library. No pip installation or extra hardware transport is involved.
 
-The package holds no mixer window. Releases up to 0.10.2 built the upstream GTK
-mixer into it (`withGtk`) and started it by `oscmix-launch`; both are gone, and
-a configuration that still sets `withGtk` no longer evaluates: remove the line.
-The desktop app (`oscmix-desk-app`) that replaces the mixer is not packaged for
-Nix yet; `bin/oscmix-desk-app` of a checkout runs it where Slint for Python is
-installed (CONTRIBUTING.md).
+On x86-64 the package also holds the mixer window, the desktop app
+`oscmix-desk-app`, with its menu entry. No package set holds Slint's Python API,
+so the app takes the Slint wheel that `packaging/slint-wheels.json` pins, fetched
+by its hash, and stages it as the other packages of the app do. Only the
+toolkit's library is patched: it finds the C++ runtime, Fontconfig and FreeType
+it links against, and its search path names the window libraries it opens
+itself (xkbcommon, Wayland, the X libraries and libglvnd). The backend's
+binaries stay as built and checked. The session's wrapper names the app, so
+`oscmix-session --status` reports it. `withApp = false` (the package's
+argument) leaves the app out. Slint is taken under the GPLv3, the font under the
+OFL; the licences of Slint's components are in
+`share/licenses/oscmix-desk-app/Slint-NOTICES.txt`. Releases up to 0.10.2 built
+the upstream GTK mixer into the package (`withGtk`) and started it by
+`oscmix-launch`; both are gone, and a configuration that still sets `withGtk` no
+longer evaluates: remove the line.
 
 The NixOS module uses the host's declared `pkgs`, so a host's security updates
 also update its compiler and library closure. Pin that system's nixpkgs input
