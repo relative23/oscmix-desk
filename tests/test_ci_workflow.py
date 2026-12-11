@@ -203,13 +203,21 @@ def test_the_release_fingerprints_every_requirements_file():
 def test_the_release_collects_the_packages_a_native_run_builds():
     # A release takes one manifest for each package of a target and refuses
     # any other set: the names are the components the repository builder knows,
-    # and Arch has no repository client.
+    # Arch has no repository client, and only APT's targets bring the
+    # transitional package of the former GTK companion.
     workflow = repo_file(".github", "workflows", "release.yml").read_text()
-    assert ("components = {'core', 'app'} if target == 'arch' "
-            "else {'core', 'app', 'repository'}\n") in workflow
+    assert ("              components = ({'core', 'app'} if target == 'arch' else\n"
+            "                            {'core', 'app', 'repository'} if target.startswith"
+            "(('fedora', 'opensuse'))\n"
+            "                            else {'core', 'app', 'gtk', 'repository'})\n") in workflow
     builder = repo_file("scripts", "build-repository.py").read_text()
     assert ("PACKAGE_NAMES = {'core': 'oscmix-desk', 'app': 'oscmix-desk-app',\n"
             "                 'repository': 'oscmix-desk-repository'}\n") in builder
+    assert "FORMER_NAMES = {'gtk': 'oscmix-desk-gtk'}\nTRANSITIONAL = {'deb': FORMER_NAMES}\n" in (
+        builder)
+    targets = re.search(r"for target in \((.*?)\):", workflow, re.DOTALL).group(1)
+    assert sorted(re.findall(r"'(\w+)'", targets)) == [
+        "arch", "debian13", "fedora44", "fedora45", "opensuse16", "ubuntu2404", "ubuntu2604"]
 
 
 def test_the_workflow_is_scheduled_at_all():

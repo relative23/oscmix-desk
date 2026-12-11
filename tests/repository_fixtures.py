@@ -157,8 +157,11 @@ def exercise(args, temporary):
             BUILDER.build(options)
         first = json.loads((output / 'first/repository.json').read_text())
         second = json.loads((output / 'second/repository.json').read_text())
-        assert len(first['packages']) == 3
-        assert len(second['packages']) == 6
+        # Service, app and client; on APT the transitional package of the
+        # former GTK companion beside them.
+        built = 4 if kind == 'deb' else 3
+        assert len(first['packages']) == built
+        assert len(second['packages']) == 2 * built
         for package in first['packages']:
             assert package in second['packages']
             assert BUILDER.sha(output / 'second' / package['path']) == package['sha256']
@@ -179,7 +182,7 @@ def exercise(args, temporary):
             options = arguments(target, inputs, output / 'client-only', 'client-only', trusted,
                                 certificates / 'original.asc', output / 'first', client_input)
             client_update = BUILDER.build(options)
-        assert len(client_update['packages']) == 4
+        assert len(client_update['packages']) == built + 1
         assert all(item in client_update['packages'] for item in first['packages'])
         added = [item for item in client_update['packages'] if item not in first['packages']]
         assert [item['name'] for item in added] == ['oscmix-desk-repository']

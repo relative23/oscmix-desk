@@ -610,14 +610,19 @@ package installs it yet.
   module, and a build whose package differs from its stage in one file stops. It takes
   the place of the GTK companion `oscmix-desk-gtk` of the releases up to 0.10.2, whose
   icon it also holds: an older companion is replaced (DEB `Breaks` and `Replaces`, RPM
-  `Obsoletes`, Arch `conflicts` and `replaces`). The companion is no longer built, and
-  the backend of the packages is built without its GTK mixer. The old companion's own
+  `Obsoletes`, Arch `conflicts` and `replaces`). The companion is no longer built; for
+  APT `scripts/package_transition.py` builds a transitional package of its name, at the
+  app's version, that holds only its notice and needs the app of exactly that version,
+  so that `apt upgrade` and `apt full-upgrade` change over by themselves. The backend of
+  the packages is built without its GTK mixer. The old companion's own
   scripts take it away: each holds the guard it was built with, so the guard of the
   packages no longer knows a component `gtk`, while a running `oscmix-gtk` still keeps
   the service's package from changing. A signed repository is made of the service's
-  package, the app's and the repository client (`scripts/build-repository.py`): a new
-  companion is refused, one that a channel already holds stays in its index, and a
-  renewal signs again whatever a snapshot holds, also one from before the app.
+  package, the app's and the repository client (`scripts/build-repository.py`): an APT
+  channel takes the transitional package only beside the app of exactly its version, an
+  RPM channel takes no package of the companion's name, one that a channel already holds
+  stays in its index, and a renewal signs again whatever a snapshot holds, also one from
+  before the app.
 - **The app's package and the maintenance markers.** The package has a marker of its
   own, `/var/lib/oscmix-desk/app-package-update`, set before its files change and
   cleared when it is configured or removed, by the same guard as the service's package

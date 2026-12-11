@@ -17,10 +17,11 @@ import tempfile
 from pathlib import Path
 
 import package_app
+import package_transition
 from package_formats import arch, deb_version, dpkg_deb, guard, installed_metadata, rpm
 from package_repository_client import build as repository_client
 
-NAMES = {'core': 'oscmix-desk', 'app': package_app.NAME}
+NAMES = {'core': 'oscmix-desk', 'app': package_app.NAME, 'gtk': package_transition.NAME}
 
 
 def run(args, cwd=None):
@@ -244,7 +245,9 @@ def main():
                                   '--version']).splitlines()[0]
         record['os_release'] = Path('/etc/os-release').read_text()
         wheel = args.slint_wheel.resolve() if args.with_app else None
-        for component in ('core', *(['app'] if args.with_app else [])):
+        # APT alone needs the transitional package to change over by itself.
+        transitional = ['gtk'] if args.with_app and args.format == 'deb' else []
+        for component in ('core', *(['app'] if args.with_app else []), *transitional):
             package(root, backend, work, args.output.resolve(), record, transcript,
                     component, wheel)
 
@@ -260,10 +263,15 @@ def package(root, backend, workspace_root, output, metadata_record, transcript, 
         transcript = run([sys.executable, root / 'scripts/stage-app.py', '--destdir', stage,
                           '--slint-wheel', wheel], cwd=root)
         record['toolkit'] = package_app.toolkit(root)
+    elif component == 'gtk':
+        transcript = package_transition.stage(root, stage)
     else:
         run(['bash', root / 'scripts/stage-install.sh', '--destdir', stage, '--backend',
              backend], cwd=root)
-    installed_metadata(stage, record)
+    if component != 'gtk':
+        # The transitional package holds no record: the service's and the
+        # app's are where status and the guard read them.
+        installed_metadata(stage, record)
     record['staged_payload'] = {
         str(path.relative_to(stage)): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(stage.rglob('*')) if path.is_file()}
@@ -271,6 +279,8 @@ def package(root, backend, workspace_root, output, metadata_record, transcript, 
         os.utime(path, (record['source_date_epoch'], record['source_date_epoch']))
     if component == 'app':
         artifact = package_app.BUILD[record['format']](root, stage, work, output, record)
+    elif component == 'gtk':
+        artifact = package_transition.deb(stage, output, record)
     else:
         build = {'deb': deb, 'rpm': rpm, 'arch': arch}[record['format']]
         artifact = build(root, stage, work, output, record)

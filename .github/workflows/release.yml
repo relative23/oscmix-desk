@@ -70,7 +70,11 @@ jobs:
               assert len(files) >= 4, 'Incomplete package assets: ' + target
               manifests = [json.loads(path.read_text()) for path in files
                            if path.name.endswith(('.deb.json', '.rpm.json', '.zst.json'))]
-              components = {'core', 'app'} if target == 'arch' else {'core', 'app', 'repository'}
+              # APT's targets bring the transitional package of the former GTK
+              # companion (scripts/package_transition.py).
+              components = ({'core', 'app'} if target == 'arch' else
+                            {'core', 'app', 'repository'} if target.startswith(('fedora', 'opensuse'))
+                            else {'core', 'app', 'gtk', 'repository'})
               assert {row['component'] for row in manifests} == components, target
               assert len(manifests) == len(components), 'Expected one manifest per component'
               for row in manifests:

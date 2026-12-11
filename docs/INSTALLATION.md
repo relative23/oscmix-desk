@@ -272,10 +272,13 @@ configuration and activation state in place. Nothing is enabled or started. No
 release carries the package yet.
 
 The releases up to 0.10.2 had the upstream GTK mixer as the companion package
-`oscmix-desk-gtk`. It is no longer built, and the packages hold no GTK mixer.
-The app's package takes its place and cannot be installed beside it: both hold
-the application's icon. Installing the service's and the app's package in one
-step with `apt`, `dnf`, `zypper` or `pacman` removes an installed companion;
+`oscmix-desk-gtk`. The packages hold no GTK mixer any more. The app's package
+takes its place and cannot be installed beside it: both hold the application's
+icon. Installing the service's and the app's package in one step with `apt`,
+`dnf`, `zypper` or `pacman` replaces an installed companion. For APT the
+next release brings a transitional `oscmix-desk-gtk` that needs the app and
+holds nothing else, so that `apt upgrade` brings the app by itself; it can be
+removed afterwards;
 [upgrading](UPGRADING.md#the-gtk-companion-package-is-replaced-by-the-desktop-app)
 names the commands.
 

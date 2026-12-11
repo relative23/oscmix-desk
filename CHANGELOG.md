@@ -332,17 +332,20 @@
 
 ### Changed
 
-- The native packages hold no GTK mixer any more. The companion package
-  `oscmix-desk-gtk` is no longer built (`scripts/build-package.py` has no `--with-gtk`),
-  and the backend of the packages is built without its GTK part. The desktop app's
-  package takes the companion's place: installing the service's and the app's package in
-  one step removes an installed companion, whose own scripts still refuse while a mixer
-  runs ([upgrading](docs/UPGRADING.md#the-gtk-companion-package-is-replaced-by-the-desktop-app)).
+- The native packages hold no GTK mixer any more (`scripts/build-package.py` has no
+  `--with-gtk`), and the backend of the packages is built without its GTK part. The
+  desktop app's package takes the companion's place: installing the service's and the
+  app's package in one step replaces an installed companion, whose own scripts still
+  refuse while a mixer runs ([upgrading](docs/UPGRADING.md#the-gtk-companion-package-is-replaced-by-the-desktop-app)).
+  For APT, `oscmix-desk-gtk` is built once more as a transitional package that needs
+  the app and holds only its notice, so that `apt upgrade` brings the app by itself
+  (`scripts/package_transition.py`); RPM and pacman need none.
   The package guard knows the service's and the app's package; a running `oscmix-gtk`
   still keeps the service's package from changing, and the unit and
   `oscmix-setup --enable` no longer look at the companion's marker
   `/var/lib/oscmix-desk/gtk-package-update`. A signed repository keeps the companion
-  packages it holds and takes no new one.
+  packages it holds; an APT repository takes the transitional package only beside the
+  app of exactly its version.
 - The upstream GTK mixer is gone from every kind of installation, and with it its
   launcher `oscmix-launch`, the menu entry `oscmix-gtk.desktop` and the module
   `oscmix_desk.launcher` (`launch_mixer` is no longer part of the package's surface).

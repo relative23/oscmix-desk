@@ -19,6 +19,10 @@ FENCE = Path('/var/lib/oscmix-desk/package-update')
 GTK_FENCE = FENCE.with_name('gtk-package-update')
 APP_FENCE = FENCE.with_name('app-package-update')
 ICON = 'usr/share/icons/hicolor/scalable/apps/oscmix.svg'
+#: A local repository with the new packages, for APT's own change-over.
+REPOSITORY = Path('/srv/oscmix-repository')
+APT = ['apt-get', '-o', 'Dir::Etc::sourcelist=' + str(REPOSITORY / 'sources.list'),
+       '-o', 'Dir::Etc::sourceparts=-', '-o', 'APT::Get::List-Cleanup=0']
 
 
 def run(args, expected=0, timeout=120):
@@ -64,12 +68,25 @@ def remove(*names, expected=0):
 
 
 def migrate(*paths, expected=0):
-    """Install as a package manager does that reads what a package says of
-    another: the app's package takes the place of the GTK companion. dpkg by
-    itself only refuses; the conflict pacman asks about is answered with yes."""
-    command = {'deb': ['apt-get', 'install', '--yes', '--no-install-recommends'],
-               'rpm': RPM_INSTALL,
-               'arch': ['pacman', '-U', '--noconfirm', '--ask', '4']}[kind]
+    """Change over as a package manager does that reads what a package says of
+    another: the app's package takes the place of the GTK companion. APT does
+    it by `apt upgrade` (apt-get upgrade --with-new-pkgs) from a repository
+    that holds the new packages, which the transitional package lets do the
+    whole step; the conflict pacman asks about is answered with yes."""
+    if kind == 'deb':
+        if not REPOSITORY.exists():
+            REPOSITORY.mkdir()
+            for path in paths:
+                shutil.copy2(path, REPOSITORY)
+            (REPOSITORY / 'Packages').write_text(subprocess.run(
+                ['dpkg-scanpackages', '--multiversion', '.'], cwd=REPOSITORY,
+                capture_output=True, text=True, check=True).stdout)
+            (REPOSITORY / 'sources.list').write_text(
+                'deb [trusted=yes] file:' + str(REPOSITORY) + ' ./\n')
+            run(APT + ['update'], timeout=300)
+        return run(APT + ['upgrade', '--with-new-pkgs', '--yes', '--no-install-recommends'],
+                   expected, timeout=300)
+    command = {'rpm': RPM_INSTALL, 'arch': ['pacman', '-U', '--noconfirm', '--ask', '4']}[kind]
     return run(command + [str(path) for path in paths], expected, timeout=300)
 
 
@@ -179,6 +196,10 @@ assert not payload(first).keys() & payload(app).keys(), 'core and app own the sa
 # The app's package takes the companion's place: the application's icon is in both.
 assert payload(previous_gtk).keys() & payload(app).keys() == {ICON}
 build_pairs = [(first, repeated), (app, app_repeated)]
+# APT's transitional package of the companion, which needs the app.
+transitional = [artifact('package', 'gtk')] if kind == 'deb' else []
+if transitional:
+    build_pairs.append((transitional[0], artifact('repeated', 'gtk')))
 if kind != 'arch':
     client_first, client_repeated, client_second = [artifact(name, 'repository')
                                                    for name in ('package', 'repeated', 'upgraded')]
@@ -227,7 +248,7 @@ assert installed('oscmix-desk-gtk')
 # A mixer of the old companion that still runs keeps the upgrade from starting.
 busy = busy_as('oscmix-gtk')
 try:
-    refusal = migrate(first, app, expected=None)
+    refusal = migrate(first, app, *transitional, expected=None)
     assert refusal.returncode != 0
     assert 'still running PIDs' in refusal.stderr + refusal.stdout
     verify_files(previous)
@@ -237,11 +258,17 @@ try:
 finally:
     busy.terminate()
     busy.wait(timeout=5)
-migrate(first, app)
+migrate(first, app, *transitional)
 verify_files(first)
 verify_files(app)
 assert installed_revision() == 1
 assert app_revision() == 1
+for package in transitional:
+    # It stands in the companion's place, holds only its notice, and goes.
+    verify_files(package)
+    assert payload(package).keys() == {'usr/share/doc/oscmix-desk-gtk/copyright'}
+    remove('oscmix-desk-gtk')
+    verify_files(app)
 assert not installed('oscmix-desk-gtk')
 # Nothing of the companion is left but the icon, which is the app's now.
 assert 'usr/bin/oscmix-gtk' in payload(previous_gtk)
