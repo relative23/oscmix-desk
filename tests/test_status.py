@@ -84,8 +84,8 @@ def test_json_describes_the_observation_without_claiming_verified(world, capsys)
     assert 'receive_port' not in sections
     assert sections['desktop'] == {
         'command': None, 'version': None, 'toolkit': None,
-        'problem': 'oscmix-desk-app is not installed; the package of that name brings the mixer '
-                   'window'}
+        'problem': 'oscmix-desk-app is not installed; its package or ./install.sh brings the '
+                   'mixer window'}
     assert sections['service']['state'] == 'unavailable'
 
 

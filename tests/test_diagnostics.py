@@ -95,7 +95,7 @@ def test_an_app_of_another_version_than_the_service_is_a_problem(monkeypatch, se
 def test_an_app_without_its_toolkit_is_a_problem(monkeypatch, service_version):
     monkeypatch.setattr(desktop, 'query', lambda _: 'oscmix-desk-app 9.8.7\nSlint not found')
     assert desktop.inspect_desktop('/app') == desktop.DesktopStatus(
-        '/app', 'the desktop app does not find its toolkit, Slint; install its package again',
+        '/app', 'the desktop app does not find its toolkit, Slint; install the app again',
         '9.8.7', None)
 
 
@@ -122,8 +122,8 @@ def test_a_missing_app_is_diagnosed_before_anything_is_asked(monkeypatch):
     monkeypatch.setattr(desktop, 'resolve_binary', lambda *_: None)
     monkeypatch.setattr(desktop, 'query', lambda _: pytest.fail('asked a command'))
     assert desktop.inspect_desktop() == desktop.DesktopStatus(
-        None, 'oscmix-desk-app is not installed; the package of that name brings the mixer '
-              'window')
+        None, 'oscmix-desk-app is not installed; its package or ./install.sh brings the '
+              'mixer window')
 
 
 def test_service_query_preserves_all_requested_status_fields(monkeypatch):

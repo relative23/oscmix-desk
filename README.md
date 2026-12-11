@@ -62,10 +62,13 @@ Native packages, signed package repositories, OpenRC/runit, NixOS and
 Silverblue are covered in the [installation guide](docs/INSTALLATION.md).
 Read the [upgrade notes](docs/UPGRADING.md) before upgrading an existing desk.
 
-A source installation holds no mixer window. Releases up to 0.10.2 built the GTK
-mixer of oscmix and installed it with a launcher (`oscmix-launch`) and a menu entry;
-the installer no longer does, and an upgrade removes all of them. The mixer window is
-the [desktop app](#desktop-app-in-development).
+The installer also installs the mixer window, the
+[desktop app](#desktop-app-in-development), with its menu entry. Its toolkit is the
+Slint wheel that `packaging/slint-wheels.json` pins by hash: downloaded from PyPI once
+(about 40 MB, kept in `~/.cache/oscmix-desk`), or given as a file with
+`--slint-wheel FILE`. `--without-app` leaves the app out. Releases up to 0.10.2 built
+the GTK mixer of oscmix and installed it with a launcher (`oscmix-launch`) and a menu
+entry; the installer no longer does, and an upgrade removes all of them.
 
 The user running the desk must be in the `audio` group.
 
@@ -245,8 +248,8 @@ long, and the scale beside it keeps only the numbers that have room. Two rows (V
 give every strip more height. A value can be typed: a click on the level below a fader
 opens it as a field, and Return or a digit on a knob or a fader that has the keyboard
 opens one there (`-12,5`, `2.8k`, `L30`, `-inf`; Return sets it, Escape keeps the old
-value). The package `oscmix-desk-app` installs it beside the service's package; no
-release carries it yet. From a checkout:
+value). The package `oscmix-desk-app` installs it beside the service's package, and
+`./install.sh` beside a source installation; no release carries it yet. From a checkout:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt

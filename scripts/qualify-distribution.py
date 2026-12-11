@@ -105,8 +105,10 @@ def dockerfile(target, pin, commit, native, development, previous):
             'build/oscmix-source.git && '
             'git clone --no-checkout /work/build/oscmix-source.git build/oscmix && '
             'git -C build/oscmix checkout ' + pin + '\n')
+    # The pinned toolkit's wheel: for the app's package, and for the source
+    # installation, which runs without a network.
+    text += WHEEL
     if native:
-        text += WHEEL
         for directory, revision in (('package', 1), ('repeated', 1), ('upgraded', 2)):
             build = ('RUN python3 scripts/build-package.py --format ' + kind
                      + ' --backend-source build/oscmix --build-dir /tmp/oscmix-build'

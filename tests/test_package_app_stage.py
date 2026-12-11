@@ -63,6 +63,23 @@ def pins(directory, pinned, machine=None, components=None, written_for='9.8.7'):
     return path
 
 
+def cached_toolkit(tmp_path, home, env):
+    """The toolkit of a source installation: the fixture wheel, which the pins
+    name with an address of its own file, waiting in the installer's cache."""
+    toolkit = tmp_path / 'toolkit'
+    toolkit.mkdir(exist_ok=True)
+    pinned = wheel(toolkit)
+    record = pins(toolkit, pinned)
+    written = json.loads(record.read_text())
+    written['wheels'][platform.machine()]['url'] = pinned.as_uri()
+    record.write_text(json.dumps(written))
+    env.update(OSCMIX_SLINT_PINS=str(record), XDG_CACHE_HOME=str(home / '.cache'))
+    cache = home / '.cache' / 'oscmix-desk'
+    cache.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(pinned, cache / pinned.name)
+    return pinned
+
+
 def stage(script, destination, toolkit, pinned):
     return subprocess.run([sys.executable, str(script), '--destdir', str(destination),
                            '--slint-wheel', str(toolkit), '--pins', str(pinned)],

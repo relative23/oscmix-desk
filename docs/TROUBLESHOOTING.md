@@ -364,8 +364,8 @@ oscmix-desk-app --version    # two lines: the app's version, its toolkit's
 ```
 
 - `oscmix-desk-app is not installed` -- the package `oscmix-desk-app` brings
-  the command; a source installation holds no mixer window
-  ([installation](INSTALLATION.md)).
+  the command, and so does `./install.sh` unless it was given `--without-app`
+  or could not get the toolkit's wheel ([installation](INSTALLATION.md)).
 - `the desktop app is of version X, this service of Y` -- install the
   service's and the app's package from one build.
 - `the desktop app does not find its toolkit, Slint` (`Slint not found` in the

@@ -87,16 +87,32 @@ system sleep services so user managers have been thawed before it contacts them.
 It neither enables nor starts a user desk. Its journal reports reload failures;
 the helper has a 30-second deadline. NixOS uses its native ordered resume action.
 
-A source installation holds no mixer window. Releases up to 0.10.2 built the
-upstream GTK mixer where GTK's development files were found, and installed it
-with a launcher (`oscmix-launch`) and a menu entry. The installer no longer
-builds it (the backend is built with `GTK=n`), and it removes what an earlier
-installation left of it: `oscmix-gtk`, `oscmix-launch`, the menu entry
-`oscmix-gtk.desktop` with its icon and the mixer's settings schema, with the
-installer's backups of them. Nothing would hand that mixer its backend any more, and an
-entry left in the menu would lead nowhere. The mixer window is the desktop app:
-the package `oscmix-desk-app`, or `bin/oscmix-desk-app` of a checkout
-([README](../README.md#desktop-app-in-development)).
+The mixer window is the desktop app
+([README](../README.md#desktop-app-in-development)), and the installer installs
+it last, after the service: the app beside the service's runtime in
+`~/.local/lib/oscmix-desk`, its toolkit in `vendor` there, the command
+`~/.local/bin/oscmix-desk-app`, the menu entry `oscmix-desk-app.desktop` with
+the command's full path, the icon, and the licence texts in
+`~/.local/share/licenses/oscmix-desk-app`, where the app's About window names
+them. The toolkit is the Slint wheel that `packaging/slint-wheels.json` pins for
+the machine (x86-64): the installer downloads it from PyPI once, about 40 MB,
+and keeps it in `~/.cache/oscmix-desk`; `--slint-wheel FILE` gives it as a file,
+as on a machine without a network. Whatever its origin, a wheel is taken only
+with the pinned hash. `--without-app` leaves the app out. Where the app cannot be
+installed (no network, another file) everything else is installed, the
+installer says so and ends with status 1, and an app of an earlier installation
+is taken away rather than left beside the new service, whose modules it would
+load. `--without-app` takes such an app away too. A cache of the user's icons
+that an earlier release made is made anew; where there is none, none is made.
+
+Releases up to 0.10.2 built the upstream GTK mixer where GTK's development files
+were found, and installed it with a launcher (`oscmix-launch`) and a menu entry.
+The installer no longer builds it (the backend is built with `GTK=n`), and it
+removes what an earlier installation left of it: `oscmix-gtk`, `oscmix-launch`,
+the menu entry `oscmix-gtk.desktop` and the mixer's settings schema, with the
+installer's backups of them; the icon `oscmix.svg` is the app's now. Nothing
+would hand that mixer its backend any more, and an entry left in the menu would
+lead nowhere.
 
 ## Foreground operation without systemd
 

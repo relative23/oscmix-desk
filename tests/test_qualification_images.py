@@ -78,3 +78,16 @@ def test_every_native_image_builds_the_apps_package_from_the_pinned_wheel():
         assert fetch < recipe.index(builds[0]), target
         assert "urllib.request.urlretrieve(wheel['url'], '/tmp/slint-wheel/' + wheel['file'])" \
             in recipe
+
+
+def test_the_source_image_holds_the_pinned_wheel_for_the_installer():
+    # The source qualification runs without a network: the installer is given
+    # the wheel the image fetched, and builds no package.
+    module = qualification()
+    for target in module.TARGETS:
+        recipe = module.dockerfile(target, "1" * 40, "2" * 40, False, True, "3" * 40)
+        assert "urllib.request.urlretrieve(wheel['url'], '/tmp/slint-wheel/' + wheel['file'])" \
+            in recipe, target
+        assert " --with-app" not in recipe, target
+    script = repo_file("scripts/test-distribution.sh").read_text()
+    assert "\n./install.sh --manual --no-udev --slint-wheel /tmp/slint-wheel/*.whl\n" in script

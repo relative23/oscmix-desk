@@ -32,8 +32,8 @@ def inspect_desktop(command: str | None = None) -> DesktopStatus:
     before it loads the toolkit, so no window opens and no display is needed."""
     command = command or resolve_binary(COMMAND, OVERRIDE)
     if command is None:
-        return DesktopStatus(None, "%s is not installed; the package of that name brings the "
-                             "mixer window" % COMMAND)
+        return DesktopStatus(None, "%s is not installed; its package or ./install.sh brings "
+                             "the mixer window" % COMMAND)
     try:
         answer = ANSWER.fullmatch(query([command, "--version"]))
     except OSError as exc:
@@ -46,5 +46,5 @@ def inspect_desktop(command: str | None = None) -> DesktopStatus:
         problem = ("the desktop app is of version %s, this service of %s; install both from "
                    "one build" % (version, __version__))
     elif toolkit is None:
-        problem = "the desktop app does not find its toolkit, Slint; install its package again"
+        problem = "the desktop app does not find its toolkit, Slint; install the app again"
     return DesktopStatus(command, problem, version, toolkit)

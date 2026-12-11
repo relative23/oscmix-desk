@@ -289,8 +289,8 @@ assert all(path.read_text() == content for path, content in preserved.items())
 remove('oscmix-desk-app')
 assert app_status() == (
     dict(command=None, version=None, toolkit=None,
-         problem='oscmix-desk-app is not installed; the package of that name brings the mixer '
-                 'window'),
+         problem='oscmix-desk-app is not installed; its package or ./install.sh brings the '
+                 'mixer window'),
     {'pending': False})
 # The desktop app's package, beside the exactly matching service.
 install(app)

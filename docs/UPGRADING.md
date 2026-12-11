@@ -53,9 +53,11 @@ the desktop app `oscmix-desk-app`.
   installer's backups of them. The compiled schemas, the menu's database and
   the icon cache are made anew where their tools are installed.
   The mixer's own preferences in dconf are left alone. Close the GTK mixer
-  before the upgrade, as before any change of the installed files. A source
-  installation holds no mixer window afterwards: use the app's package, or run
-  `bin/oscmix-desk-app` from a checkout ([README](../README.md#desktop-app-in-development)).
+  before the upgrade, as before any change of the installed files. The
+  installer puts the desktop app in the mixer's place, with the same icon; it
+  downloads the app's toolkit once (about 40 MB) unless `--slint-wheel FILE`
+  gives it or `--without-app` leaves the app out
+  ([installation](INSTALLATION.md#source-installation)).
 - **NixOS.** The option `services.oscmix-desk.withGtk` and the package's
   argument `withGtk` are gone; a configuration that still sets one no longer
   evaluates. Remove the line in a fenced switch

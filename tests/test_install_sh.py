@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from support import repo_file
+from test_package_app_stage import cached_toolkit
 
 PROJECT_ROOT = repo_file("install.sh").parent
 
@@ -84,6 +85,8 @@ def make_fake_home(tmp_path):
     })
     (tmp_path / "system").mkdir(exist_ok=True)
     (tmp_path / "no-usb").mkdir(exist_ok=True)
+    # The desktop app comes with every installation unless it is left out.
+    cached_toolkit(tmp_path, home, env)
     return home, env, log
 
 
@@ -128,12 +131,12 @@ def test_install_no_build_installs_everything(tmp_path):
     installed = bin_dir / "oscmix-session"
     assert installed.is_file()
     assert installed.stat().st_mode & stat.S_IXUSR
-    # No mixer window comes with a source installation: neither the launcher
-    # of the GTK mixer nor an entry in the menu.
+    # The mixer window is the desktop app, with its menu entry and icon.
     assert sorted(path.name for path in bin_dir.iterdir()) == [
-        "alsaseqio", "oscmix", "oscmix-session"]
-    assert not (home / ".local" / "share" / "applications").exists()
-    assert not (home / ".local" / "share" / "icons").exists()
+        "alsaseqio", "oscmix", "oscmix-desk-app", "oscmix-session"]
+    data = home / ".local" / "share"
+    assert [p.name for p in (data / "applications").iterdir()] == ["oscmix-desk-app.desktop"]
+    assert [p.name for p in (data / "icons").rglob("*") if p.is_file()] == ["oscmix.svg"]
     assert "GTK mixer" not in result.stdout
 
     config = home / ".config" / "oscmix" / "routing.conf"

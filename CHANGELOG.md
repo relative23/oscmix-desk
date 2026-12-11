@@ -283,6 +283,17 @@
   build it is a part of) and its toolkit's as the installed record names it, or
   `Slint not found`. It answers before anything else: no window, no toolkit loaded, no
   display needed, also while a package is being replaced.
+- `./install.sh` installs the desktop app with a source installation, after the service:
+  the app and its toolkit beside the service's runtime, the command
+  `~/.local/bin/oscmix-desk-app`, the menu entry with the command's full path, the icon
+  and the licence texts (`scripts/install-app.py`). The toolkit is the Slint wheel that
+  `packaging/slint-wheels.json` pins, taken only with its hash: downloaded from PyPI once
+  and kept in `~/.cache/oscmix-desk`, or given with `--slint-wheel FILE`.
+  `--without-app` leaves the app out. An app that cannot be installed leaves the rest
+  installed, ends the installer with status 1 and takes an earlier installation's app
+  away, as `--without-app` does: it would load the new service's modules.
+  `uninstall.sh` removes the app and the cached wheel. `oscmix-session --status` names
+  the installer beside the package where the app is missing.
 
 ### Fixed
 
@@ -352,8 +363,8 @@
   The mixer window is the desktop app. `install.sh` no longer builds `oscmix-gtk` and
   needs neither GTK's development files nor `glib-compile-schemas`; an upgrade of a
   source installation removes the mixer, the launcher, the menu entry with its icon and
-  the settings schema that an earlier release installed, and a source installation
-  holds no mixer window. Where the installer or `uninstall.sh` removes that mixer, the
+  the settings schema that an earlier release installed; the desktop app takes the
+  mixer's place there. Where the installer or `uninstall.sh` removes that mixer, the
   compiled schemas, the menu's database and the icon cache are made anew, and what
   their tools say is not passed on. The service's package no longer holds
   `/usr/bin/oscmix-launch`.

@@ -595,6 +595,17 @@ package installs it yet.
   `packaging/slint-wheels.json` pins for the machine (x86-64 and aarch64, the version
   of `requirements-app.txt`), and its files are staged as they are, the package and
   its metadata and nothing else. The stage uses no network and installs nothing.
+- **The app in a source installation.** `install.sh` ends with `scripts/install-app.py`,
+  which makes the same stage and puts its parts under the user's prefix: the app and the
+  toolkit beside the service's runtime in `~/.local/lib/oscmix-desk`, the command
+  beside the service's, the desktop entry with the command's full path (a desktop
+  session's `PATH` need not hold `~/.local/bin`), the icon, and the licence texts in
+  `~/.local/share/licenses/oscmix-desk-app`, the place the About window derives from the
+  app's own. The wheel comes from `--slint-wheel FILE`, from the installer's cache, or
+  from the address the pins name, and only the pinned hash lets it through. The app
+  imports the service's modules from the folder it shares with them, so no app of an
+  earlier installation stays beside a new service: one that cannot be installed, or
+  one left out with `--without-app`, takes the earlier one away.
 - **The app's package.** `scripts/build-package.py --with-app --slint-wheel FILE` makes
   the payload a package, `oscmix-desk-app`, beside the service's, in the same three
   formats and with the same record of what was built (`scripts/package_app.py`;

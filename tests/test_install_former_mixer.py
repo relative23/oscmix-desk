@@ -1,6 +1,7 @@
 """An upgrade of a source installation removes the GTK mixer an earlier release put there."""
 
 import pytest
+from support import repo_file
 from test_install_sh import make_fake_home, run
 
 
@@ -47,7 +48,10 @@ def test_an_upgrade_removes_the_gtk_mixer_of_an_earlier_release(tmp_path):
         path.write_text("not the installer's to remove\n")
     result = run("install.sh", ["--no-build", "--no-udev"], env)
     assert result.returncode == 0, result.stderr + result.stdout
-    assert not [path for path in former if path.exists()]
+    # The icon is the desktop app's now, which the installation puts in its place.
+    icon = data / "icons/hicolor/scalable/apps/oscmix.svg"
+    assert not [path for path in former if path.exists() and path != icon]
+    assert icon.read_bytes() == repo_file("desktop/oscmix.svg").read_bytes()
     assert all(path.read_text() == "not the installer's to remove\n" for path in kept)
     said = "removed the GTK mixer of an earlier release, its launcher and its menu entry"
     assert result.stdout.count(said) == 1
@@ -109,11 +113,11 @@ def test_the_uninstaller_leaves_the_caches_alone_where_no_mixer_was(tmp_path):
 
 
 @pytest.mark.parametrize("left", ["applications/oscmix-gtk.desktop",
-                                  "icons/hicolor/scalable/apps/oscmix.svg",
                                   "glib-2.0/schemas/oscmix.gschema.xml"])
 def test_one_file_of_the_former_mixer_is_enough_for_the_uninstaller(tmp_path, left):
-    """An installation someone tidied by hand: one of the three files whose
-    folders have a cache is all that is left of the mixer."""
+    """An installation someone tidied by hand: one of the two files of the
+    mixer alone whose folders have a cache is all that is left of it. Its
+    icon is the desktop app's now (test_install_app.py)."""
     home, env, log = make_fake_home(tmp_path)
     logged_tools(tmp_path, log)
     assert run("install.sh", ["--no-build", "--no-udev"], env).returncode == 0

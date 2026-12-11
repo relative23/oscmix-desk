@@ -50,6 +50,10 @@ CONFIG_HOME="$(xdg_base "${XDG_CONFIG_HOME:-}" "$HOME/.config")"
 CONFIG_DIR="$CONFIG_HOME/oscmix"
 DATA_DIR="$(xdg_base "${XDG_DATA_HOME:-}" "$HOME/.local/share")"
 UNIT_DIR="$CONFIG_HOME/systemd/user"
+CACHE_DIR="$(xdg_base "${XDG_CACHE_HOME:-}" "$HOME/.cache")/oscmix-desk"
+# The pins of the toolkit's wheel; overridable for the test suite only,
+# which installs a small stand-in wheel of its own.
+SLINT_PINS="${OSCMIX_SLINT_PINS:-$PROJECT_DIR/packaging/slint-wheels.json}"
 # Overridable for the test suite only, which must never reach the real
 # files -- as root, $SUDO is empty and the install would be real.
 UDEV_RULE="${OSCMIX_UDEV_RULE:-/etc/udev/rules.d/90-rme-fireface.rules}"
@@ -64,6 +68,8 @@ MANUAL=0
 ENABLE=0
 DISABLE=0
 PREFLIGHT_ARGS=()
+WITH_APP=1
+SLINT_WHEEL=""
 
 usage() {
     cat <<'EOF'
@@ -77,6 +83,11 @@ options:
                and block hotplug starts without building or reinstalling
   --manual     install for foreground use without a systemd user manager
   --no-build   skip building oscmix (use already installed binaries)
+  --without-app  leave the desktop app out
+  --slint-wheel FILE
+               the Slint wheel packaging/slint-wheels.json pins for this
+               machine, as a file; without it the installer downloads it
+               from PyPI once and keeps it in ~/.cache/oscmix-desk
   --no-udev    skip the root steps: the udev rule (no hotplug autostart),
                resume integration (no reconcile after suspend) and the
                shared lock directory (the lock falls back to the
@@ -97,6 +108,10 @@ while [ $# -gt 0 ]; do
         --manual) MANUAL=1; PREFLIGHT_ARGS+=(--manual) ;;
         --no-build) DO_BUILD=0; PREFLIGHT_ARGS+=(--no-build) ;;
         --no-udev) DO_UDEV=0 ;;
+        --without-app) WITH_APP=0 ;;
+        --slint-wheel)
+            [ $# -ge 2 ] && [ -n "$2" ] || { echo "install.sh: --slint-wheel needs a file" >&2; exit 2; }
+            SLINT_WHEEL="$(realpath -- "$2")"; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "install.sh: unknown option: $1" >&2; usage >&2; exit 2 ;;
     esac
@@ -379,11 +394,11 @@ payload_entry_points "$PROJECT_DIR" "$BIN_DIR"
 # Releases up to 0.10.2 installed the upstream GTK mixer, its launcher and
 # its menu entry here. The launcher belongs to the code just replaced and
 # no longer starts, and nothing else would hand the mixer its backend: an
-# entry left in the menu would lead nowhere.
+# entry left in the menu would lead nowhere. Its icon is the desktop app's
+# now, which the app's step below puts in place or takes away.
 FORMER_MIXER=("$BIN_DIR/oscmix-launch"
               "$BIN_DIR/oscmix-gtk"
               "$DATA_DIR/applications/oscmix-gtk.desktop"
-              "$DATA_DIR/icons/hicolor/scalable/apps/oscmix.svg"
               "$DATA_DIR/glib-2.0/schemas/oscmix.gschema.xml")
 HAD_MIXER=0
 for former in "${FORMER_MIXER[@]}"; do
@@ -610,8 +625,29 @@ if [ "$DO_BUILD" = 1 ]; then
     done
 fi
 
+# The desktop app comes last: without it the service is whole, and a wheel
+# that cannot be had leaves everything else installed.
+APP=(python3 "$PROJECT_DIR/scripts/install-app.py" --lib-dir "$LIB_DIR" --bin-dir "$BIN_DIR"
+     --data-dir "$DATA_DIR" --cache-dir "$CACHE_DIR" --pins "$SLINT_PINS")
+APP_FAILED=0
+if [ "$WITH_APP" = 0 ]; then
+    "${APP[@]}" --remove
+else
+    info "installing the desktop app to $LIB_DIR"
+    if ! "${APP[@]}" ${SLINT_WHEEL:+--slint-wheel "$SLINT_WHEEL"}; then
+        APP_FAILED=1
+        warn "the desktop app was not installed; give the pinned wheel with"
+        warn "--slint-wheel FILE, or leave the app out with --without-app"
+    fi
+fi
+
 info "installation complete."
-info "The mixer window is the desktop app: the package oscmix-desk-app, or"
-info "bin/oscmix-desk-app of this checkout (docs/INSTALLATION.md)."
+if [ "$WITH_APP" = 1 ] && [ "$APP_FAILED" = 0 ]; then
+    info "The mixer window: \"oscmix-desk\" in the menu, or $BIN_DIR/oscmix-desk-app"
+else
+    info "The mixer window is the desktop app: the package oscmix-desk-app, this"
+    info "installer without --without-app, or bin/oscmix-desk-app of this checkout."
+fi
 info "Routing config: $CONFIG_DIR/routing.conf"
 rm -rf "$RUNTIME_PREVIOUS"
+[ "$APP_FAILED" = 0 ] || exit 1

@@ -34,6 +34,8 @@ CONFIG_HOME="$(xdg_base "${XDG_CONFIG_HOME:-}" "$HOME/.config")"
 CONFIG_DIR="$CONFIG_HOME/oscmix"
 DATA_DIR="$(xdg_base "${XDG_DATA_HOME:-}" "$HOME/.local/share")"
 UNIT_DIR="$CONFIG_HOME/systemd/user"
+CACHE_DIR="$(xdg_base "${XDG_CACHE_HOME:-}" "$HOME/.cache")/oscmix-desk"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Overridable for the test suite only, which must never reach the real
 # files on a developer machine.
 UDEV_RULE="${OSCMIX_UDEV_RULE:-/etc/udev/rules.d/90-rme-fireface.rules}"
@@ -164,7 +166,11 @@ else
 fi
 
 info "removing installed files"
-rm -rf "$LIB_DIR" "$LEGACY_LIB_DIR"
+# The desktop app with its command, menu entry, icon and licence texts; its
+# toolkit's wheel is kept in the cache only for the installer.
+python3 "$PROJECT_DIR/scripts/install-app.py" --lib-dir "$LIB_DIR" --bin-dir "$BIN_DIR" \
+    --data-dir "$DATA_DIR" --cache-dir "$CACHE_DIR" --remove >/dev/null
+rm -rf "$LIB_DIR" "$LEGACY_LIB_DIR" "$CACHE_DIR"
 INSTALLED=("$UNIT_DIR/oscmix.service"
            "$BIN_DIR/oscmix-session"
            "$BIN_DIR/oscmix-launch"
@@ -177,9 +183,9 @@ INSTALLED=("$UNIT_DIR/oscmix.service"
            "$DATA_DIR/glib-2.0/schemas/oscmix.gschema.xml")
 # A release up to 0.10.2 installed the upstream GTK mixer with a menu entry,
 # an icon and a settings schema, and made the caches of the three folders.
+# The icon is the desktop app's now: the app's removal above takes it.
 HAD_MIXER=0
 for former in "$DATA_DIR/applications/oscmix-gtk.desktop" \
-              "$DATA_DIR/icons/hicolor/scalable/apps/oscmix.svg" \
               "$DATA_DIR/glib-2.0/schemas/oscmix.gschema.xml"; do
     if [ -e "$former" ] || [ -L "$former" ]; then
         HAD_MIXER=1
