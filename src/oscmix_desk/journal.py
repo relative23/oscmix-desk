@@ -13,7 +13,7 @@ user owns, and a desk run with sudo would otherwise have frozen the unit's journ
 merges every user's file and takes, per register, the latest write.
 
 An entry says what desk sent and the backend acknowledged, and when. It never says the
-hardware holds that value: TotalMix, the GTK mixer or the front panel may have changed it
+hardware holds that value: TotalMix, the desktop app or the front panel may have changed it
 since. A journal that cannot be read or written costs a warning, never an operation.
 """
 

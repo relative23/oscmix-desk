@@ -31,7 +31,7 @@ confirmed safe monitoring setup):
 
 Cached/derived reports are recorded separately and never called hardware
 confirmation. The operation holds the same file lock and backend lease as
-desk; GTK can stay open and receives the same reports.
+desk; the desktop app can stay open and receives the same reports.
 """
 
 from __future__ import annotations

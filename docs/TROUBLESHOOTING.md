@@ -161,7 +161,7 @@ Common findings in the journal:
   pan 0.007 of full scale). A warning, not a failure: the device held another
   monitoring mix than the desk declares -- the desk changed since the last
   start, or the mix was changed while the desk was not running (the front
-  panel, TotalMix FX on another host, the GTK mixer) -- and the start applied
+  panel, TotalMix FX on another host, the desktop app) -- and the start applied
   the desk anyway.
   `--status` shows the last check under `connect_check`. `could not be read`
   means the comparison was skipped; the start went on without it.

@@ -322,7 +322,7 @@ def session_mod():
 
 @pytest.fixture(autouse=True)
 def _no_real_diagnostic_queries(monkeypatch):
-    """Status/GTK tests cannot inspect the actual user's service or GSettings."""
+    """Status tests cannot ask the actual user's service or the desktop app installed here."""
     from oscmix_desk import desktop, diagnostics
 
     def unavailable(_command):

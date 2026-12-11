@@ -262,7 +262,7 @@ def verify_routing(registers: Registers, backend: Control,
 
     The checked request ACK opens the observation window. A failed connection,
     malformed delivery or unavailable fresh window raises ``BackendControlError``;
-    GTK cannot take this connection's observations away.
+    A mixer window cannot take this connection's observations away.
 
     ``on_observed`` is called for each decoded report. It is an observation
     hook, not a safe write boundary: the remainder of the delivery may

@@ -504,7 +504,7 @@ def _written_sections(written: WrittenState) -> list[str]:
         "# ---------------------------------------------------------------------",
         "# WRITTEN BY DESK, NOT REPORTED BY THE DEVICE -- unconfirmed.",
         "# From %s: what desk last sent and the backend" % written.source,
-        "# acknowledged, at the time shown. TotalMix, the GTK mixer or the front",
+        "# acknowledged, at the time shown. TotalMix, the desktop app or the front",
         "# panel may have changed it since; the device cannot say.",
         "",
     ]

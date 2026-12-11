@@ -14,8 +14,6 @@ adds the declarative desk, profiles, verification and the Linux integration.
 
 The latest release is **0.10.2**.
 
-![oscmix-gtk showing the Fireface UCX II hardware mixer](docs/img/oscmix-gtk.png)
-
 ## Features
 
 | | |
@@ -229,6 +227,8 @@ See [troubleshooting](docs/TROUBLESHOOTING.md) and
 [status and the mixer](docs/STATUS.md).
 
 ## Desktop app (in development)
+
+![The desktop app with its example desk](docs/img/oscmix-desk-app.png)
 
 A mixer window of oscmix-desk's own is being built in `src/oscmix_desk_app/` with
 [Slint](https://slint.dev): channel strips in three rows, a toolbar with undo and the

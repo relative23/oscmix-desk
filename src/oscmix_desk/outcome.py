@@ -9,7 +9,7 @@ Five states:
     Written, but hardware-origin reports were missing for some values,
     verification was not requested, or the coordinated operation failed
     to finish. Carries the unconfirmed registers and whether the marker
-    was committed. Shared replies let GTK and desk observe the same
+    was committed. Shared replies let a mixer window and desk observe the same
     backend without competing for a receive port.
 
 ``APPLIED_MISMATCHED``

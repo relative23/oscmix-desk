@@ -369,7 +369,7 @@ def _systemctl(*verb: str) -> int:
     (``_systemctl_output`` is the other), so a single autouse
     fixture in the tests can stub both. The
     integration suite once started the developer's own oscmix.service
-    through the GTK mixer's launcher, which reached the real binary
+    through the launcher of the mixer window of that time, which reached the real binary
     (0.6.1); nothing in-process may be able to do the same.
     """
     try:

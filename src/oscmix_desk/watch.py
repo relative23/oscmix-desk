@@ -8,7 +8,7 @@ the same selective reconcile a reload runs:
 - Event-driven: it waits for device reports and never reads on a timer. So it sees what
   reaches subscribers: what the device announces itself -- link changes, and changes made at
   its front panel (measured: the volume encoder and the reverb page) -- and every value of a
-  state dump another client asks for, such as the GTK mixer when it connects.
+  state dump another client asks for, such as the desktop app when it connects.
 - It judges only what that reconcile would write and the device reports (PIN and VERIFIABLE).
   REMEMBER paths, a desk's base and gains AutoSet owns are never a reason.
 - Reports that arrive while any operation holds the backend lease are that operation's own

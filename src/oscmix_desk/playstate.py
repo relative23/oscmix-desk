@@ -20,7 +20,7 @@ three states and what it rests on:
 "Since the interface appeared" is since the running backend process started: the backend exits
 with its interface, so a write older than the backend was made to an interface that has gone
 away since (or to a backend that restarted, which is treated alike). Neither state sees what
-clients without a journal write -- the GTK mixer, raw OSC --, nor the front panel or another
+clients without a journal write -- the desktop app, raw OSC --, nor the front panel or another
 host: the backend reports no playback write. Pure apart from ``interface_sections``, which reads
 the journals, the records beside them (``seen``) and /proc.
 """
@@ -47,11 +47,11 @@ Info = dict[str, object]
 
 KNOWN_NOTE = ("the firmware's fixed playback routing for this CC Mix mode, from a static reading "
               "of the firmware (2026-11-04); not read back and not measured. A playback write "
-              "by a client without a journal (the GTK mixer, raw OSC) or by another host is "
+              "by a client without a journal (the desktop app, raw OSC) or by another host is "
               "not excluded")
 REESTABLISHED_NOTE = ("a record of writes the backend acknowledged, never a hardware "
                       "confirmation: the device cannot report its playback matrix. Writes by "
-                      "clients without a journal (the GTK mixer, raw OSC), the front panel and "
+                      "clients without a journal (the desktop app, raw OSC), the front panel and "
                       "other hosts are not visible; playback cells the desk does not declare "
                       "are not covered")
 UNKNOWN_NOTE = ("the device cannot report its playback matrix; the desk re-establishes the "

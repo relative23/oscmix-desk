@@ -7,7 +7,7 @@
 # reverb, the clock -- or only some of those. Routes are not required.
 #
 # A route rewrites exactly the registers it declares, and nothing else.
-# Whatever you change in oscmix-gtk survives every restart unless a route
+# Whatever you change in the mixer window survives every restart unless a route
 # declares that same register -- so mute, EQ and (unless you add a
 # 'volume' line) the output faders are yours to keep.
 #
@@ -31,7 +31,7 @@ usb-id = 2a39:3fd9
 #serial = 12345678
 
 # [osc] is legacy. Until 0.8.0 these were the backend's UDP command and
-# report ports. Since 0.8.0 the desk, the backend and oscmix-gtk share a
+# report ports. Since 0.8.0 the desk, the backend and the mixer window share a
 # local control socket chosen by the interface, so the values select
 # nothing. They are still validated. Different values in a profile or reload do not
 # change device identity; name, USB ID and serial select the interface.
@@ -294,7 +294,7 @@ level = 0.0
 # pinned value as soon as a report contradicts it, two seconds after the
 # reports rest: a change at the front panel or a link change, which the
 # device announces itself, or any value in a state dump another client
-# asks for (the GTK mixer does when it connects). Default: apply (start, switch, reload).
+# asks for (the desktop app does when it connects). Default: apply (start, switch, reload).
 # [desk]
 # enforce = watch
 #

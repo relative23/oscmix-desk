@@ -361,6 +361,14 @@
   The backend and the bridge are the programs they were, but for the series' id, which
   is new: an upgrade of a source installation builds them anew, as at every change of
   the series.
+- What the desk says of other writers names the desktop app where it named the GTK
+  mixer: the notes of the playback state in `--status`, the head of the written part of
+  `--dump-config --include-written`, and the comments of the example configuration.
+  `COPYRIGHT` no longer says that a mixer is built from oscmix.
+- The [feature surface](docs/FEATURE-SURFACE.md) compares the desk with the backend and
+  the desktop app; its third column described upstream's GTK mixer. The README shows
+  the desktop app with its example desk, in the section about the app, instead of the
+  GTK mixer at its head.
 - `oscmix-session --status --json` reports schema 3. `desktop` describes the desktop
   app as its command tells it (`command`, `version`, `toolkit`, `problem`: not
   installed, another version than this service, toolkit not found) where schema 2

@@ -79,7 +79,7 @@ def test_written_since_the_interface_appeared_in_totalmix_app_mode_is_re_establi
     assert state["declared"] == 2
     assert state["ccmix"] == "TotalMix App"
     assert "never a hardware confirmation" in state["note"]
-    assert "GTK mixer" in state["note"], "what the record cannot see is said"
+    assert "desktop app" in state["note"], "what the record cannot see is said"
 
 
 def test_a_re_appeared_interface_makes_every_earlier_write_unknown_until_the_next():

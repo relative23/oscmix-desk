@@ -18,8 +18,8 @@ stay under it.
 
 Parts under other licenses:
 
-- The backend (oscmix, alsaseqio) and the mixer oscmix-gtk are built from
-  oscmix, Copyright (C) 2023-2024 Michael Forney, under the ISC license. Its
+- The backend (oscmix, alsaseqio) is built from oscmix, Copyright (C)
+  2023-2024 Michael Forney, under the ISC license. Its
   intpack.h is under the Unlicense. Both texts are in oscmix's own LICENSE,
   which a package carries as oscmix-LICENSE.
 - The changes to oscmix that this project keeps in patches/ and builds the

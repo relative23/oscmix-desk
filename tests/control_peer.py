@@ -1,6 +1,6 @@
 """Real coordinated backend with anonymous simulated MIDI pipes; no ALSA access.
 
-Qualification helpers, also shared with the actual GTK lifecycle run. The
+Qualification helpers, also shared with the package lifecycle's runs. The
 wire peer deliberately does not use desk's client, so it can challenge that
 client's protocol assumptions independently. It shares only the wire values,
 which tests/test_protocol.py holds to control.h.
