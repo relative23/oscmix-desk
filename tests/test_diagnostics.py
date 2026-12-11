@@ -133,6 +133,9 @@ def test_service_query_preserves_all_requested_status_fields(monkeypatch):
         'LoadState': 'loaded', 'ActiveState': 'active', 'UnitFileState': 'enabled',
         'MainPID': '42', 'StatusText': 'waiting for device',
         'FragmentPath': '/usr/lib/systemd/user/oscmix.service',
+        # What the desktop app's start of the service is checked against.
+        'ExecStart': '/usr/bin/oscmix-session', 'Environment': 'OSCMIX_CONFIG=/desk',
+        'EnvironmentFiles': '/etc/private-desk', 'UnsetEnvironment': 'XDG_CONFIG_HOME',
     }
 
     def query(argv):
@@ -176,3 +179,83 @@ def test_an_app_that_cannot_be_run_is_a_diagnostic():
     assert desktop.inspect_desktop('/app') == desktop.DesktopStatus(
         '/app', 'cannot ask the desktop app for its version: '
         'host query isolated by the test suite')
+
+
+def enabled():
+    return {'LoadState': 'loaded', 'UnitFileState': 'enabled',
+            'ExecStart': '{ path=/usr/bin/oscmix-session ; argv[]=/usr/bin/oscmix-session ; '
+                         'ignore_errors=no ; }'}
+
+
+@pytest.mark.parametrize(('change', 'message'), [
+    ({'LoadState': 'not-found'}, 'manual'),
+    ({'UnitFileState': 'disabled'}, 'not enabled'),
+    ({'EnvironmentFiles': '/etc/custom'}, 'environment files'),
+    ({'UnsetEnvironment': 'XDG_CONFIG_HOME'}, 'unsets environment'),
+    ({'ExecStart': 'unknown'}, 'custom or unknown'),
+    ({'ExecStart': 'argv[]=/usr/bin/oscmix-session --config /other ; ignore_errors=no'}, 'custom'),
+])
+def test_the_desktop_app_never_starts_an_unapproved_or_custom_session(change, message):
+    assert message in diagnostics.service_start_problem(None, {**enabled(), **change})
+
+
+def test_service_and_desktop_app_must_resolve_the_same_desk(tmp_path, monkeypatch):
+    path = tmp_path / 'routing.conf'
+    path.write_text('')
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setattr(diagnostics, 'query', lambda _:
+                        'HOME=%s\nOSCMIX_CONFIG=%s\n' % (tmp_path, path))
+    assert diagnostics.service_start_problem(path, enabled()) is None
+    changed = {**enabled(), 'Environment': 'OSCMIX_CONFIG=/other'}
+    assert 'different' in diagnostics.service_start_problem(path, changed)
+    monkeypatch.setattr(diagnostics, 'query', lambda _: 'HOME=/someone-else\n')
+    assert 'different' in diagnostics.service_start_problem(path, enabled())
+
+
+def test_unreadable_service_environment_is_not_permission_to_start(monkeypatch):
+    def unreadable(_argv):
+        raise OSError('no user manager')
+
+    monkeypatch.setattr(diagnostics, 'query', unreadable)
+    assert 'cannot establish' in diagnostics.service_start_problem(None, enabled())
+
+
+def test_missing_service_command_cannot_be_treated_as_the_default_session():
+    service = enabled()
+    service.pop('ExecStart')
+    assert 'unknown service command' in diagnostics.service_start_problem(None, service)
+
+
+@pytest.mark.parametrize('source', ['manager', 'unit'])
+def test_the_desk_s_path_is_compared_with_spaces_and_equals(tmp_path, monkeypatch, source):
+    path = tmp_path / 'desk space=a=b.conf'
+    path.write_text('')
+    monkeypatch.setenv('HOME', str(tmp_path))
+    manager_path = path if source == 'manager' else tmp_path / 'other.conf'
+    monkeypatch.setattr(diagnostics, 'query', lambda _:
+                        'HOME=%s\nOSCMIX_CONFIG=%s\n' % (tmp_path, manager_path))
+    service = enabled()
+    if source == 'unit':
+        service['Environment'] = '"OSCMIX_CONFIG=%s"' % path
+    assert diagnostics.service_start_problem(path, service) is None
+    assert 'different' in diagnostics.service_start_problem(tmp_path / 'other.conf', service)
+
+
+@pytest.mark.parametrize('changed', [None, {'Maintenance': 'true'}, {'UserID': '0'},
+                                    {'ConfiguredHome': '/other/home'},
+                                    {'Configuration': '/other/desk'},
+                                    {'ActiveState': 'inactive'}])
+@pytest.mark.parametrize('manager', ['openrc', 'runit'])
+def test_a_host_service_must_be_this_user_s_ready_desk(tmp_path, monkeypatch, changed, manager):
+    import os
+
+    desk = tmp_path / 'routing.conf'
+    desk.write_text('')
+    monkeypatch.setenv('HOME', str(tmp_path))
+    report = dict(LoadState='loaded', UnitFileState='enabled', manager=manager,
+                  Maintenance='false', UserID=str(os.getuid()), ConfiguredHome=str(tmp_path),
+                  Configuration=str(desk), ActiveState='active')
+    report.update(changed or {})
+    problem = diagnostics.service_start_problem(desk, report)
+    assert bool(problem) == bool(changed)
+    assert diagnostics.service_start_problem(None, report) is not None

@@ -47,7 +47,7 @@ from typing import Protocol
 from . import device, pairs, recorder, reports, wire
 from . import standins as notes
 from .board import Board
-from .link import Event
+from .link import SERVICE, Event
 from .mixer import Channel
 from .preferences import Preferences
 from .values import SILENT
@@ -85,6 +85,8 @@ class Line(Protocol):
 
     def level(self, path: str) -> tuple[float, float] | None: ...
 
+    def start_service(self) -> bool: ...
+
 
 def _widths(strips: Iterable[Channel]) -> list[tuple[str, int]]:
     """How a desk's channels are linked: every strip's row and width."""
@@ -112,6 +114,8 @@ class Session:
         self.busy = False
         self._name = self._device = ""
         self._why = "looking for the backend"
+        #: Whether the line found the interface with its service enabled and stopped.
+        self._startable = False
         #: Everything the interface said since the line stands, and the
         #: last word of every path the app has not written since.
         self._seen: dict[str, Args] = {}
@@ -146,6 +150,7 @@ class Session:
         for event in events:
             if event.kind == "absent":
                 self.state, self.busy, self._why = "absent", False, event.path
+                self._startable = bool(event.args)
                 self._lost()
             elif event.kind == "connected":
                 self.state, self.busy = "reading", False
@@ -327,6 +332,7 @@ class Session:
         self.board.recorder = recorder.said(self._seen)
         self.board.presence = "absent" if self.state == "absent" else (
             "waiting" if waiting else "ready")
+        self.board.startable = self.state == "absent" and self._startable
         if self.state == "absent":
             self.board.interface = "No interface: %s" % self._why
         elif self.state == "reading":
@@ -371,6 +377,13 @@ class Session:
             self.board.history.clear()
             self._line.write(asked.path, "i", (int(asked.linked),))
         self._settle()
+
+    def start_service(self) -> None:
+        """Start the interface's service, where the line found it enabled
+        and stopped; the line looks for its backend at once."""
+        if self.board.startable:
+            self.board.say("Starting %s" % SERVICE if self._line.start_service()
+                           else "%s did not start: see its journal" % SERVICE)
 
     def read_again(self) -> None:
         """Ask the interface for its state once more. What it says then

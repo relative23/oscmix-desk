@@ -70,6 +70,9 @@ class Late:
     def read_again(self):
         return None
 
+    def start_service(self):
+        return None
+
 
 def window(moment):
     sys.path[:0] = [INSTALLED + '/vendor', INSTALLED]

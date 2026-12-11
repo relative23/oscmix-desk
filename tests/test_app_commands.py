@@ -85,7 +85,7 @@ def test_the_menu_bar_has_seven_menus_with_their_lines(app):
     assert len(labels(app, "Mixer")) == 25
     assert labels(app, "Device") == ["Control room settings\u2026",
                                      "Recorder files\u2026", "separator",
-                                     "Read the interface again"]
+                                     "Read the interface again", "Start oscmix.service"]
     assert labels(app, "Window") == ["No open windows", "separator", "Close all windows"]
     assert labels(app, "Help") == ["Keyboard and mouse", "separator", "About oscmix-desk"]
 
@@ -109,8 +109,8 @@ def test_a_line_shows_its_key_and_waits_while_it_cannot_be_done(app):
         "Close window", "Undo", "Redo", "Copy channel settings", "Paste channel settings",
         "Reset channel", "Rename channel\u2026", "Clear solo", "Snapshot 4", "Snapshot 5",
         "Snapshot 6", "Snapshot 7", "Snapshot 8", "Show all channels",
-        "Hide the selected channel", "Read the interface again", "No open windows",
-        "Close all windows"]
+        "Hide the selected channel", "Read the interface again", "Start oscmix.service",
+        "No open windows", "Close all windows"]
 
 
 def test_a_menu_tells_where_its_lines_stand_and_where_the_arrow_keys_go(app):
@@ -391,3 +391,19 @@ def test_reading_the_interface_again_is_asked_of_whoever_stands_before_one():
     alone = Commands(demo.demo_board())
     assert line(alone, "Device", "Read the interface again")["enabled"] is False
     alone.run("read-again")
+
+
+def test_the_service_is_started_from_the_device_menu_only_while_the_bar_offers_it():
+    asked = []
+    board = demo.demo_board()
+    app = Commands(board, start=lambda: asked.append(True))
+    assert line(app, "Device", "Start oscmix.service")["enabled"] is False
+    board.startable = True
+    assert line(app, "Device", "Start oscmix.service")["enabled"] is True
+    app.run("start-service")
+    assert asked == [True]
+    # A board that stands before no interface has nothing to start.
+    alone = Commands(board)
+    assert line(alone, "Device", "Start oscmix.service")["enabled"] is False
+    alone.run("start-service")
+    assert asked == [True]

@@ -483,3 +483,11 @@ def reload_service() -> str:
     if _systemctl("reload", SERVICE_UNIT) != 0:
         return RELOAD_FAILED
     return RELOAD_DONE
+
+
+def start_service() -> bool:
+    """Start the user's oscmix.service without waiting for it, for the
+    desktop app's key; whether systemd took the job. A unit that failed
+    before is reset first, as a start by hand would need."""
+    _systemctl("reset-failed", SERVICE_UNIT)
+    return _systemctl("start", "--no-block", SERVICE_UNIT) == 0

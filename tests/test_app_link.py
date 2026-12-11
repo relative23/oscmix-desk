@@ -365,6 +365,9 @@ def test_the_everyday_reasons_for_no_backend_are_said_in_a_users_words(monkeypat
     monkeypatch.setenv("OSCMIX_CONFIG", str(conf))
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(directory))
 
+    # The machine's own user manager is not asked: its service is not this test's.
+    monkeypatch.setattr(link, "startable", signed(link.startable, False))
+
     def said(proc):
         monkeypatch.setenv("OSCMIX_PROC_ROOT", str(proc))
         with pytest.raises(OSError) as failure:  # noqa: PT011 -- the words are compared below
@@ -376,6 +379,12 @@ def test_the_everyday_reasons_for_no_backend_are_said_in_a_users_words(monkeypat
         "Fireface UCX II not found (connected, switched on, class-compliant mode?)")
     there = fake_proc(directory / "one", boxes=((24, "12345678"),))
     assert said(there) == "Fireface UCX II found, but oscmix.service is not running"
+    # Whether the app may start that service is the check's word.
+    monkeypatch.setattr(link, "startable", signed(link.startable, True))
+    with pytest.raises(link.NotRunning) as stopped:
+        link.backend(lambda: False)
+    assert stopped.value.startable is True
+    monkeypatch.setattr(link, "startable", signed(link.startable, False))
     # Any other reason is the service's own: here a file that is no socket
     # stands where the backend's endpoint would.
     endpoint = Path(backend_status(load_config(conf), there, conf).endpoint)
@@ -391,3 +400,27 @@ def test_the_interface_is_read_once_more_when_asked(backend, line):
     wait_for(lambda: connection.refreshes == 2)
     time.sleep(0.05)
     assert connection.refreshes == 2
+
+
+def test_a_service_the_app_may_start_is_told_with_the_absence_and_started_at_once(request):
+    looks, starts = [], []
+    words = "Fireface UCX II found, but oscmix.service is not running"
+    may = [True]
+
+    def connect(_should_stop):
+        looks.append(True)
+        raise link.NotRunning(words, may[0])
+
+    line = Link(connect, retry=60.0, starter=lambda: starts.append(True) or True)
+    line.start()
+    request.addfinalizer(lambda: line.stop(0.0))
+    assert events(line, 1, []) == [Event("absent", words, (1,))]
+    assert line.start_service() is True
+    assert starts == [True]
+    # The line looks for the backend at once, not after a minute; the same
+    # words with the same answer are not said again, another answer is.
+    wait_for(lambda: len(looks) == 2)
+    assert line.take() == []
+    may[0] = False
+    assert line.start_service() is True
+    assert events(line, 1, []) == [Event("absent", words)]

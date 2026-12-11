@@ -127,7 +127,8 @@ class MixerWindow:
         self.window.about_window = shaped(
             about.about_window(version or "not known", Path(__file__).parent))
         self._commands = Commands(board, leave=slint.quit_event_loop,
-                                  read=session.read_again if session is not None else None)
+                                  read=session.read_again if session is not None else None,
+                                  start=session.start_service if session is not None else None)
         #: Counts the strips that were chosen, so the window can tell, and
         #: the menus of strips that were asked for.
         self._chosen = 0

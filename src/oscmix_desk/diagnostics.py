@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+import shlex
 import stat
 import subprocess
 from collections.abc import Sequence
@@ -15,6 +17,7 @@ from .discovery import Device, resolve_device
 from .errors import DeviceAmbiguous
 from .locking import control_path
 from .model import Config
+from .paths import discover_config_path
 from .process import control_holder
 
 
@@ -96,7 +99,8 @@ def service_status() -> dict[str, str]:
     except OSError as exc:
         return {"state": "unavailable", "detail": str(exc)}
     properties = ("LoadState", "ActiveState", "UnitFileState", "MainPID",
-                  "StatusText", "FragmentPath")
+                  "StatusText", "FragmentPath", "ExecStart", "Environment",
+                  "EnvironmentFiles", "UnsetEnvironment")
     try:
         text = query(["systemctl", "--user", "show", "--no-pager",
                       "--property=" + ",".join(properties), SERVICE_UNIT])
@@ -106,3 +110,53 @@ def service_status() -> dict[str, str]:
     if "LoadState" not in values or "ActiveState" not in values:
         return {"state": "unknown", "detail": "incomplete systemd service report"}
     return {"state": "observed", **values}
+
+
+def service_start_problem(config_path: Path | None, service: dict[str, str]) -> str | None:
+    """Why the desktop app may not start the service, or None when it may.
+
+    Only an enabled default session belonging to this desk is started:
+    custom commands and environment files need an explicit manual start,
+    and a press in the desktop app must not apply another session's
+    configuration.
+    """
+    if service.get("LoadState") != "loaded":
+        return "no installed service; start oscmix-session in a terminal for manual operation"
+    if service.get("UnitFileState") not in ("enabled", "enabled-runtime"):
+        return "service is not enabled; review the desk and explicitly enable it first"
+    if service.get("manager") in ("openrc", "runit"):
+        if service.get("Maintenance") != "false":
+            return "host service maintenance is incomplete; run oscmix-service maintenance-finish"
+        if (service.get("UserID") != str(os.getuid())
+                or service.get("ConfiguredHome") != os.environ.get("HOME")
+                or config_path is None
+                or Path(service.get("Configuration", "")).resolve() != config_path.resolve()):
+            return "host service and desktop app belong to different user/configuration paths"
+        if service.get("ActiveState") != "active":
+            return ("no matching host desk process is running; inspect oscmix-service status "
+                    "or wait for its supervised restart")
+        return None
+    if service.get("EnvironmentFiles"):
+        return "service uses environment files; start the configured session explicitly"
+    if service.get("UnsetEnvironment"):
+        return "service unsets environment variables; start the configured session explicitly"
+    match = re.search(r"argv\[\]=(.*?) ; ignore_errors=", service.get("ExecStart", ""))
+    try:
+        argv = shlex.split(match[1]) if match else []
+        if len(argv) != 1 or Path(argv[0]).name != "oscmix-session":
+            return "custom or unknown service command; start that session explicitly"
+        environment = dict(line.split("=", 1) for line in
+                           query(["systemctl", "--user", "show-environment"]).splitlines()
+                           if "=" in line)
+        for item in shlex.split(service.get("Environment", "")):
+            if "=" in item:
+                key, value = item.split("=", 1)
+                environment[key] = value
+        theirs = discover_config_path(environment)
+        if (environment.get("HOME") != os.environ.get("HOME") or
+                (theirs.resolve() if theirs else None) !=
+                (config_path.resolve() if config_path else None)):
+            return "service and desktop app resolve different user/configuration paths"
+    except (OSError, ValueError) as exc:
+        return "cannot establish service configuration: %s" % exc
+    return None

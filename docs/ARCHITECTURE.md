@@ -332,7 +332,11 @@ package installs it yet.
   (`oscmix_desk/guiclient.py`, no second implementation of the protocol): it looks for the
   backend until there is one (where none is, it asks the service's `backend_status` and
   says the two everyday reasons in a user's words: the interface is not found, or it is
-  and `oscmix.service` is not running), asks it to read the interface, hands reports and meters on,
+  and `oscmix.service` is not running; in the second case it tells whether the app may start
+  that service, which the service's `service_start_problem` decides: an enabled default
+  session of this desk under systemd. `Link.start_service` starts it through
+  `process.start_service`, `systemctl --user start --no-block`, and looks for the backend at
+  once), asks it to read the interface, hands reports and meters on,
   and writes one value at a time, of a path asked twice only the newer value; while a desk
   operation owns the interface the writes wait. A real interface reports without a pause
   (its dynamics meters, some hundred a second): the line takes such news in batches, and a

@@ -281,7 +281,9 @@ once more: what the interface holds and the app did not know shows afterwards. T
 bar says which interface
 it stands before, or why there is none (the interface is not found: not connected, switched
 off or not in class-compliant mode; or it is found and `oscmix.service` is not running); the
-app looks again by itself. The lamp beside it is red
+app looks again by itself. The app starts no service on its own: where `oscmix.service` is
+enabled and stopped, a key "Start service" in the status bar (and a line of the Device menu)
+starts it, and the app finds its backend at once. The lamp beside it is red
 without an interface, amber while the interface is read or set by a desk operation, and
 green when the app is ready.
 

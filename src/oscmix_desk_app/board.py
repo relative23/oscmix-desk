@@ -98,6 +98,8 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, LinkRequests, Matrix
         #: stands before it: "absent", "waiting" or "ready".
         self.interface = "No interface connected"
         self.presence = "absent"
+        #: Whether the status bar offers to start the interface's stopped service.
+        self.startable = False
         #: What the interface says of itself (its clock, its options, its
         #: DSP), by path, as far as it has said it.
         self.device: dict[str, tuple[float | int | str, ...]] = {}

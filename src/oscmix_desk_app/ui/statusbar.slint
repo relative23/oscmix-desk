@@ -3,11 +3,15 @@
 // the accent for a moment, so that it is seen.
 
 import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
 
 export struct StatusData {
     interface: string,
     // How the app stands before the interface: "absent", "waiting" or "ready".
     presence: string,
+    // Whether the interface's service is enabled and stopped, so the bar
+    // offers to start it.
+    startable: bool,
     message: string,
     // Counts what was said: the same words said again are news again.
     said: int,
@@ -85,6 +89,35 @@ export component StatusBar inherits Rectangle {
                 font-size: 11.5px;
                 vertical-alignment: center;
                 accessible-role: none;
+            }
+        }
+        if root.data.startable: Rectangle {
+            width: start.preferred-width + 16px;
+            accessible-role: button;
+            accessible-label: "Start oscmix.service";
+            accessible-action-default => { Desk.menu-chosen("start-service", 0); }
+
+            Rectangle {
+                y: 3px;
+                height: parent.height - 6px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: Theme.accent;
+                background: touch.has-hover ? Theme.accent-soft : transparent;
+            }
+            start := Text {
+                width: parent.width;
+                height: parent.height;
+                text: "Start service";
+                color: Theme.fg;
+                font-size: 11px;
+                font-weight: Theme.weight-label;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            touch := TouchArea {
+                clicked => { Desk.menu-chosen("start-service", 0); }
             }
         }
         Rectangle {

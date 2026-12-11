@@ -18,6 +18,9 @@ class Line:
         self.meters = {}
         #: How often the interface was asked for its state once more.
         self.reads = 0
+        #: What a start of the service answers, and how often one was asked.
+        self.starts = True
+        self.started = 0
 
     def write(self, path, tags, args):
         self.written.append((path, tags, args))
@@ -28,6 +31,10 @@ class Line:
     def take(self):
         events, self.events = self.events, []
         return events
+
+    def start_service(self):
+        self.started += 1
+        return self.starts
 
     def level(self, path):
         return self.meters.get(path)

@@ -64,7 +64,7 @@ def status_view(board: Board) -> dict[str, object]:
     that has been read, and on the example desk."""
     resting = "Ready" if board.example or board.presence == "ready" else ""
     return {"interface": board.interface, "presence": board.presence,
-            "message": board.message or resting,
+            "startable": board.startable, "message": board.message or resting,
             "said": board.said,
             "notice": "Example data" if board.example else "Not read yet" if board.unread else ""}
 

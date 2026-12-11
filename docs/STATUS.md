@@ -114,10 +114,14 @@ a window; `--status` reports the same under `desktop`.
 The app does not start while a maintenance marker of the service's package or
 of its own stands, and names the marker. It finds the backend of the configured
 interface as the desk does, by the exact backend socket, process and device
-serial, and it starts no service. Without a backend its status bar says which
-of the two everyday reasons holds: the interface is not found, or it is found
-and `oscmix.service` does not run. A backend that appears later is found by
-the app itself. Start the desk with `oscmix-session` in a terminal, or
+serial, and it starts no service by itself. Without a backend its status bar
+says which of the two everyday reasons holds: the interface is not found, or it
+is found and `oscmix.service` does not run. Where that service is enabled and
+stopped, the bar offers a key "Start service" (also in the Device menu), which
+starts it with `systemctl --user start --no-block`; a session with a command or
+environment of its own, another desk's configuration, or an OpenRC or runit
+service is never offered. A backend that appears later is found by the app
+itself. Start the desk with `oscmix-session` in a terminal, or
 explicitly enable automatic operation using the installation guide; for
 registered OpenRC/runit installations the administrator starts the service.
 

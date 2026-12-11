@@ -235,6 +235,12 @@
   toolkit's, the copyright line, the GNU General Public License's terms and that the
   program comes with no warranty, the parts under other licenses (oscmix, Slint,
   Archivo) and where the license texts are.
+- The desktop app starts no service by itself, as the launcher of earlier releases did.
+  Where the interface is found and `oscmix.service` is enabled and stopped, the status
+  bar offers a key "Start service" (and the Device menu a line "Start oscmix.service")
+  that starts it; the app then finds its backend at once. A service with a command or
+  an environment of its own, one of another desk, and an OpenRC or runit service are
+  never offered.
 - The desktop app brings its own font, Archivo (SIL Open Font License 1.1), and draws
   every text with it, where it took the system's font before. The system's libraries
   still draw the letters, so small texts stand a little differently from one

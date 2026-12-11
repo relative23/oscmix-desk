@@ -27,6 +27,8 @@ WINDOW_TITLES = {
     "files": "Recorder files", "about": "About oscmix-desk",
 }
 
+#: The line that starts the interface's stopped service.
+START = "Start oscmix.service"
 #: Every key the app takes when no control wants it: the chord, the
 #: command and its argument.
 SHORTCUTS: dict[str, tuple[str, int]] = {
@@ -130,12 +132,14 @@ class Commands:
     """The commands of the app, for one board."""
 
     def __init__(self, board: Board, leave: Callable[[], None] | None = None,
-                 read: Callable[[], None] | None = None) -> None:
+                 read: Callable[[], None] | None = None,
+                 start: Callable[[], None] | None = None) -> None:
         self.board = board
         self._leave = leave
-        #: Asks the interface for its state once more; None where the
-        #: board stands before no interface.
+        #: Asks the interface for its state once more, and starts its
+        #: stopped service; None where the board stands before no interface.
         self._read = read
+        self._start = start
         #: Whether the window is to fill the screen.
         self.full_screen = False
 
@@ -174,6 +178,7 @@ class Commands:
             "close-windows": lambda _: board.windows.clear(),
             "quit": lambda _: self._leave() if self._leave is not None else None,
             "read-again": lambda _: self._read() if self._read is not None else None,
+            "start-service": lambda _: self._start() if self._start is not None else None,
             "view": lambda which: board.show(("mixer", "matrix")[which]),
             "toggle-view": lambda _: board.show("mixer" if board.view == "matrix" else "matrix"),
             "rows": lambda rows: self._option("two-rows", board.two_rows, rows == 2),
@@ -308,7 +313,9 @@ class Commands:
         return [_item("Control room settings\u2026", "window", WINDOWS.index("device")),
                 _item("Recorder files\u2026", "window", WINDOWS.index("files")),
                 _plain("separator"),
-                _item("Read the interface again", "read-again", enabled=self._read is not None)]
+                _item("Read the interface again", "read-again", enabled=self._read is not None),
+                _item(START, "start-service",
+                      enabled=self._start is not None and self.board.startable)]
 
     def _window(self) -> list[dict[str, object]]:
         board = self.board

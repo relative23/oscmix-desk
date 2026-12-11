@@ -30,7 +30,7 @@ TOOLKIT_MODULE = "adapter"
 #: no backend is there, with the name of the unit that would run one.
 SERVICE_MODULE = "link"
 SERVICE_PARTS = {"backend", "config", "constants", "diagnostics", "errors", "guiclient", "osc",
-                 "paths", "protocol"}
+                 "paths", "process", "protocol"}
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
 ALLOWED = {
@@ -186,8 +186,9 @@ def test_the_window_asks_of_a_session_what_the_package_checks_stand_in_offers():
         if isinstance(node, ast.ClassDef) and node.name == "Late")
     offered = {part.name for part in stand_in.body
                if isinstance(part, ast.FunctionDef) and not part.name.startswith("_")}
-    assert asked_of_the_session(APP / "adapter.py") == {"flush", "read_again", "tick"}
-    assert offered == {"flush", "read_again", "tick"}
+    asked = {"flush", "read_again", "start_service", "tick"}
+    assert asked_of_the_session(APP / "adapter.py") == asked
+    assert offered == asked
 
 
 @pytest.mark.parametrize("path", modules(APP), ids=lambda path: path.stem)

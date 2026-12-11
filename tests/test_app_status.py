@@ -22,8 +22,8 @@ def said(app):
 
 def test_the_status_bar_starts_ready_and_tells_the_example_desk(app):
     assert panels.status_view(app.board) == {
-        "interface": "No interface connected", "presence": "absent", "message": "Ready", "said": 0,
-        "notice": "Example data"}
+        "interface": "No interface connected", "presence": "absent", "startable": False,
+        "message": "Ready", "said": 0, "notice": "Example data"}
     # A desk that is no example wears no notice, unless it is the one
     # assumed until an interface has been read.
     plain = Board(Mixer([]))

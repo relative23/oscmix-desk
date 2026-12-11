@@ -25,17 +25,20 @@ from typing import NamedTuple, Protocol
 from oscmix_desk.backend import Delivery
 from oscmix_desk.config import load_config
 from oscmix_desk.constants import SERVICE_UNIT, __version__
-from oscmix_desk.diagnostics import backend_status
+from oscmix_desk.diagnostics import backend_status, service_start_problem, service_status
 from oscmix_desk.errors import ConfigError
 from oscmix_desk.guiclient import connect_gui
 from oscmix_desk.osc import decode_delivery
 from oscmix_desk.paths import discover_config_path
+from oscmix_desk.process import start_service
 from oscmix_desk.protocol import Source
 
 Args = tuple[float | int | str, ...]
 
 #: The app's version: the service's, whose build it is a part of.
 VERSION = __version__
+#: The user's service that runs the backend, which the app may start.
+SERVICE = SERVICE_UNIT
 
 #: Seconds between two looks for a backend that is not there.
 RETRY = 1.0
@@ -52,7 +55,9 @@ METER = "/level"
 class Event(NamedTuple):
     """Something the line has to tell.
 
-    ``kind`` is "absent" (``path`` says why), "connected" (``path`` is
+    ``kind`` is "absent" (``path`` says why; ``args`` is ``(1,)`` where
+    the interface is there and the app may start its stopped service),
+    "connected" (``path`` is
     the interface's name), "busy" or "free" (a desk operation took or
     left the interface), "report" (the interface says a value), "wrote"
     (a value the app asked for went out) or "refused" (the backend did
@@ -82,6 +87,24 @@ class Connection(Protocol):
 Connect = Callable[[Callable[[], bool]], Connection]
 
 
+class NotRunning(OSError):
+    """The interface is there and its service does not run; whether the
+    app may start that service."""
+
+    def __init__(self, text: str, startable: bool) -> None:
+        super().__init__(text)
+        self.startable = startable
+
+
+def startable(config_path: Path | None) -> bool:
+    """Whether the app may start the service: an enabled default session
+    of this desk under systemd. A supervisor of OpenRC or runit starts its
+    own service again."""
+    service = service_status()
+    return (service.get("manager") not in ("openrc", "runit")
+            and service_start_problem(config_path, service) is None)
+
+
 def backend(should_stop: Callable[[], bool]) -> Connection:
     """Connect to the backend of the desk this user has set up.
 
@@ -99,7 +122,8 @@ def backend(should_stop: Callable[[], bool]) -> Connection:
         if getattr(found.device, "client", None) is None:
             raise OSError("%s not found (connected, switched on, class-compliant mode?)"
                           % config.device_name)
-        raise OSError("%s found, but %s is not running" % (config.device_name, SERVICE_UNIT))
+        raise NotRunning("%s found, but %s is not running" % (config.device_name, SERVICE_UNIT),
+                         startable(path))
     return connect_gui(config, path, should_stop=should_stop)
 
 
@@ -112,9 +136,13 @@ def _reason(failure: OSError) -> str:
 class Link:
     """One line to the interface, kept by a thread of its own."""
 
-    def __init__(self, connect: Connect = backend, retry: float = RETRY) -> None:
+    def __init__(self, connect: Connect = backend, retry: float = RETRY,
+                 starter: Callable[[], bool] = start_service) -> None:
         self._connect = connect
         self._retry = retry
+        self._starter = starter
+        #: Set to look for the backend at once, as after a start.
+        self._wake = threading.Event()
         self._lock = threading.Lock()
         self._events: list[Event] = []
         self._pending: dict[str, tuple[str, Args]] = {}
@@ -136,9 +164,17 @@ class Link:
         the time allows and the interface takes them."""
         self._deadline = time.monotonic() + last_writes
         self._stopping.set()
+        self._wake.set()
         if self._thread is not None:
             self._thread.join(last_writes + 3.0)
             self._thread = None
+
+    def start_service(self) -> bool:
+        """Start the service whose backend is missing and look for the
+        backend at once: whether systemd took the job."""
+        started = self._starter()
+        self._wake.set()
+        return started
 
     def read(self) -> None:
         """Ask the interface for its state once more."""
@@ -176,24 +212,26 @@ class Link:
         return not self._pending or time.monotonic() >= self._deadline
 
     def _run(self) -> None:
-        said = None
+        said: tuple[str, bool] | None = None
         while not self._stopping.is_set():
             try:
                 # The connection ends itself only when nothing is left to write.
                 connection = self._connect(self._over)
             except OSError as exc:
-                if _reason(exc) != said:
-                    said = _reason(exc)
-                    self._tell("absent", said)
-                self._stopping.wait(self._retry)
+                told = (_reason(exc), getattr(exc, "startable", False) is True)
+                if told != said:
+                    said = told
+                    self._tell("absent", told[0], (1,) if told[1] else ())
+                self._wake.wait(self._retry)
+                self._wake.clear()
                 continue
             said = None
             try:
                 self._serve(connection)
             except OSError as exc:
                 if not self._stopping.is_set():
-                    said = "the connection to the backend was lost: %s" % _reason(exc)
-                    self._tell("absent", said)
+                    said = ("the connection to the backend was lost: %s" % _reason(exc), False)
+                    self._tell("absent", said[0])
             finally:
                 connection.close()
                 # What waited belongs to the state before the loss.
