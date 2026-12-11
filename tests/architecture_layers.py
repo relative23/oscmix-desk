@@ -135,7 +135,7 @@ ALLOWED_IMPORTS = {
     "marker": {"errors", "log", "paths"},
     "outcome": set(),
     "diagnostics": {"constants", "discovery", "errors", "hostservice", "locking", "model",
-                    "process"},
+                    "paths", "process"},
     "desktop": {"constants", "diagnostics", "discovery"},
     "status": {"constants", "desktop", "diagnostics", "discovery", "errors", "hostservice",
                "marker", "model", "paths", "playstate", "profiles", "streams"},
