@@ -150,6 +150,24 @@ def test_the_list_of_keys_fits_the_smallest_window():
         assert frame.bottom <= small.named("Status bar").y
 
 
+def test_the_help_menu_shows_the_notices_of_the_app_and_its_license():
+    # The smallest window: the notices must be read whole there too.
+    with running(width=960, height=768) as small:
+        choose(small, "Help", "About oscmix-desk")
+        frame = small.named("About oscmix-desk")
+        assert frame.y >= small.named("Toolbar").bottom
+        assert frame.bottom <= small.named("Status bar").y
+        assert frame.right <= small.width
+        for card in ("oscmix-desk", "License", "Parts under other licenses", "License texts"):
+            shown = small.inside(frame, card)
+            assert frame.x < shown.x
+            assert shown.bottom < frame.bottom
+        copyright_line = small.inside(frame, "Copyright (C) 2026 oscmix-desk contributors")
+        assert copyright_line.bottom < small.inside(frame, "License").y
+        warranty = small.inside(frame, "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.")
+        assert warranty.bottom < small.inside(frame, "Parts under other licenses").y
+
+
 def test_an_open_menu_takes_the_arrow_keys_return_and_escape(window):
     window.click(window.named("View menu"))
     window.key(DOWN)

@@ -51,11 +51,13 @@ def _example(size: tuple[int, int] | None, still: float | None) -> None:
     """The window with a desk of example data."""
     from . import demo
     from .adapter import MixerWindow
+    from .link import VERSION
 
     if still is None:
-        window = MixerWindow(demo.demo_board(), demo.demo_levels)
+        window = MixerWindow(demo.demo_board(), demo.demo_levels, version=VERSION)
     else:
-        window = MixerWindow(demo.demo_board(), demo.demo_levels, clock=lambda: still)
+        window = MixerWindow(demo.demo_board(), demo.demo_levels, clock=lambda: still,
+                             version=VERSION)
     if size:
         window.open_at(*size)
     window.run()
@@ -70,6 +72,7 @@ def live(line: "Link", size: tuple[int, int] | None = None) -> None:
     from . import preferences, reports, standins
     from .adapter import MixerWindow
     from .board import Board
+    from .link import VERSION
     from .session import Session
 
     board = Board(reports.desk({}))
@@ -77,7 +80,7 @@ def live(line: "Link", size: tuple[int, int] | None = None) -> None:
     kept.apply_view(board)
     session = Session(board, line, noted=standins.Notes(standins.directory(os.environ)),
                       kept=kept)
-    window = MixerWindow(board, session.levels, session=session)
+    window = MixerWindow(board, session.levels, session=session, version=VERSION)
     if size:
         window.open_at(*size)
     for request in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):

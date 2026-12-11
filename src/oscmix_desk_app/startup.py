@@ -44,16 +44,20 @@ def maintenance_refusal(markers: Sequence[str] | None = None) -> str | None:
     return None
 
 
+def toolkit_version() -> str:
+    """The toolkit's version as its installed files name it, or that there
+    is none. The toolkit is not loaded for it."""
+    try:
+        return metadata.version(TOOLKIT)
+    except metadata.PackageNotFoundError:
+        return "not found"
+
+
 def version_text(version: str) -> str:
     """What ``--version`` prints: the app's version in the first line, in the
-    second the toolkit's as its installed files name it, or that there is
-    none. The toolkit is not loaded for it, so this opens no window and
-    needs no display; ``oscmix-session --status`` reads these two lines."""
-    try:
-        toolkit = metadata.version(TOOLKIT)
-    except metadata.PackageNotFoundError:
-        toolkit = "not found"
-    return "%s %s\nSlint %s" % (APP_ID, version, toolkit)
+    second the toolkit's. This opens no window and needs no display;
+    ``oscmix-session --status`` reads these two lines."""
+    return "%s %s\nSlint %s" % (APP_ID, version, toolkit_version())
 
 
 def display_refusal(environment: Mapping[str, str]) -> str | None:

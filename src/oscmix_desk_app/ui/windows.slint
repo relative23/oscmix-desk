@@ -1,5 +1,6 @@
 // The windows over the mixer: the effects, the room correction, the
-// device, the preferences, the keys and the recorder's files. Each
+// device, the preferences, the keys, the recorder's files and the notices
+// of the app and its licence. Each
 // stands in front of those that were opened or pressed before it.
 
 import { Desk } from "actions.slint";
@@ -10,13 +11,14 @@ import { KeysContent, KeyLine } from "settingswindows.slint";
 import { RoomEqContent, RoomEqData, RoomOutput, RoomMarks } from "roomwindow.slint";
 import { BandData } from "eqplot.slint";
 import { FilesContent, FilesData, FileLine } from "fileswindow.slint";
+import { AboutContent, AboutData } from "aboutwindow.slint";
 
 export { EffectsWindowData, FxLevel, DeviceData, DeviceFacts, PreferencesData, RoomEqData, RoomOutput, RoomMarks }
-export { KeyLine, FilesData, FileLine }
+export { KeyLine, FilesData, FileLine, AboutData }
 
 // Where each window stands: 0 while it is closed, else its place from
 // the back.
-export struct WindowOrder { effects: int, roomeq: int, device: int, preferences: int, keys: int, files: int }
+export struct WindowOrder { effects: int, roomeq: int, device: int, preferences: int, keys: int, files: int, about: int }
 
 export component WindowLayer inherits Rectangle {
     in property <WindowOrder> order;
@@ -43,8 +45,9 @@ export component WindowLayer inherits Rectangle {
     in property <[KeyLine]> mouse-lines;
     in property <FilesData> files;
     in property <[FileLine]> file-lines;
+    in property <AboutData> about;
 
-    property <int> front: max(max(max(self.order.effects, self.order.roomeq), max(self.order.device, self.order.preferences)), max(self.order.keys, self.order.files));
+    property <int> front: max(max(max(self.order.effects, self.order.roomeq), max(self.order.device, self.order.preferences)), max(max(self.order.keys, self.order.files), self.order.about));
 
     if root.order.effects > 0: effects-window := InnerWindow {
         z: root.order.effects;
@@ -152,6 +155,21 @@ export component WindowLayer inherits Rectangle {
         files-content := FilesContent {
             data: root.files;
             lines: root.file-lines;
+        }
+    }
+    if root.order.about > 0: about-window := InnerWindow {
+        z: root.order.about;
+        title: "About oscmix-desk";
+        front: root.order.about == root.front;
+        content-width: about-content.wide;
+        content-height: about-content.high;
+        room-width: root.width;
+        room-height: root.height;
+        closed => { Desk.window-closed("about"); }
+        raised => { Desk.window-raised("about"); }
+
+        about-content := AboutContent {
+            data: root.about;
         }
     }
 }

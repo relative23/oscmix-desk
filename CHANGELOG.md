@@ -231,6 +231,10 @@
   entry and Slint's published wheel for the machine, taken from a local file and
   accepted only with the hash pinned in `packaging/slint-wheels.json` (x86-64 and
   aarch64).
+- The desktop app has an About window (Help, About oscmix-desk): its version and its
+  toolkit's, the copyright line, the GNU General Public License's terms and that the
+  program comes with no warranty, the parts under other licenses (oscmix, Slint,
+  Archivo) and where the license texts are.
 - The desktop app brings its own font, Archivo (SIL Open Font License 1.1), and draws
   every text with it, where it took the system's font before. The system's libraries
   still draw the letters, so small texts stand a little differently from one

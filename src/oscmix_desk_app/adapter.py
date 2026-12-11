@@ -15,6 +15,7 @@ from typing import Any
 import slint
 
 from . import (
+    about,
     channelviews,
     effects,
     matrixviews,
@@ -106,7 +107,7 @@ class MixerWindow:
 
     def __init__(self, board: Board, levels: Levels,
                  clock: Callable[[], float] = time.monotonic,
-                 session: Session | None = None) -> None:
+                 session: Session | None = None, version: str = "") -> None:
         # The id counts only when it is set before the window is there.
         slint.set_xdg_app_id(APP_ID)
         self._ui = slint.load_file(UI)
@@ -123,6 +124,8 @@ class MixerWindow:
         self.window.room_marks = shaped(roomviews.marks())
         self.window.key_lines = shaped(key_lines())
         self.window.mouse_lines = shaped(mouse_lines())
+        self.window.about_window = shaped(
+            about.about_window(version or "not known", Path(__file__).parent))
         self._commands = Commands(board, leave=slint.quit_event_loop,
                                   read=session.read_again if session is not None else None)
         #: Counts the strips that were chosen, so the window can tell, and

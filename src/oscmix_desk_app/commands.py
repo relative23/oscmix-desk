@@ -24,7 +24,7 @@ _NAMED = {
 WINDOW_TITLES = {
     "effects": "Effects: reverb and echo", "roomeq": "Room EQ", "device": "Device",
     "preferences": "Preferences", "keys": "Keyboard and mouse",
-    "files": "Recorder files",
+    "files": "Recorder files", "about": "About oscmix-desk",
 }
 
 #: Every key the app takes when no control wants it: the chord, the
@@ -323,7 +323,9 @@ class Commands:
         ]
 
     def _help(self) -> list[dict[str, object]]:
-        return [_item("Keyboard and mouse", "window", WINDOWS.index("keys"))]
+        return [_item("Keyboard and mouse", "window", WINDOWS.index("keys")),
+                _plain("separator"),
+                _item("About oscmix-desk", "window", WINDOWS.index("about"))]
 
     def strip_menu(self) -> dict[str, object]:
         """The menu of a strip: what a right press on it offers for its

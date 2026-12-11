@@ -425,8 +425,8 @@ package installs it yet.
   the strips show those to the output the mix is made for. The window draws the cells from
   one list, line after line, and one area takes the pointer for all of them, so a cell stays
   the same element while its value changes.
-- **The windows.** The effects, the room correction, the device, the preferences and the
-  recorder's files open
+- **The windows.** The effects, the room correction, the device, the preferences, the
+  recorder's files, the list of keys and About open
   as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over
   everything between the toolbar and the status bar.
   The board keeps which of them are open and in what order; where a window stands is the
@@ -533,6 +533,14 @@ package installs it yet.
   that has the keyboard keeps its arrow keys and a text field its letters. The two
   commands that reach beyond the board (leaving the app, the full screen) are told to the
   adapter.
+- **About.** The window the Help menu opens shows the notices the GNU General Public
+  License asks an interactive program to show: the version and the toolkit's, the
+  copyright line of `COPYRIGHT` (a test holds the two the same), the licence's terms and
+  that there is no warranty, the parts under other licences, and the folder with the
+  licence texts (`about.py`: `<prefix>/share/licenses/oscmix-desk-app` for an installed
+  app, the project's folder for a checkout). `about.py` breaks the lines itself, so the
+  window has no text to wrap. The version is the service's: the entry point hands it to
+  the window, because only `link.py` imports the service.
 - **A strip's menu.** It is one more menu of the same table (`Commands.strip_menu`), made
   for the selected channel and drawn by the list the menu bar uses (`MenuList` in
   `ui/menubar.slint`); a line of small keys is one kind of line more. A touch area takes

@@ -87,7 +87,7 @@ def test_the_menu_bar_has_seven_menus_with_their_lines(app):
                                      "Recorder files\u2026", "separator",
                                      "Read the interface again"]
     assert labels(app, "Window") == ["No open windows", "separator", "Close all windows"]
-    assert labels(app, "Help") == ["Keyboard and mouse"]
+    assert labels(app, "Help") == ["Keyboard and mouse", "separator", "About oscmix-desk"]
 
 
 def test_a_line_shows_its_key_and_waits_while_it_cannot_be_done(app):

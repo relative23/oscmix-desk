@@ -38,6 +38,7 @@ ALLOWED = {
     "values": set(),
     "curves": set(),
     "startup": set(),
+    "about": {"startup"},
     "knobs": {"values"},
     "processing": {"curves", "knobs", "values"},
     "effects": {"knobs"},
@@ -77,7 +78,7 @@ ALLOWED = {
     "panels": {"board", "channelviews", "mixer", "quickviews", "recorder", "transport"},
     "demo": {"board", "controlroom", "curves", "effects", "mixer", "processing", "roomeq",
              "values"},
-    "adapter": {"board", "channelviews", "commands", "effects", "matrixviews", "meters",
+    "adapter": {"about", "board", "channelviews", "commands", "effects", "matrixviews", "meters",
                 "mixer", "panels", "processing", "quickviews", "roomviews", "session",
                 "startup", "windowviews"},
     "__main__": {"adapter", "board", "demo", "link", "preferences", "reports", "session",
@@ -200,7 +201,8 @@ def slint_files() -> list[Path]:
 
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
-        "actions.slint", "app.slint", "cellbar.slint", "chooser.slint", "devicefacts.slint",
+        "aboutwindow.slint", "actions.slint", "app.slint", "cellbar.slint", "chooser.slint",
+        "devicefacts.slint",
         "dynamics.slint",
         "effects.slint", "effectswindow.slint", "eq.slint", "eqplot.slint", "fader.slint",
         "fileswindow.slint",

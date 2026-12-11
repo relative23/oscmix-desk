@@ -1,0 +1,68 @@
+// The About window: the app, its version and its toolkit's, whose work it
+// is, the licence it is offered under and that it comes with no warranty,
+// the parts under other licences, and where the texts are. These are the
+// notices the GNU General Public License asks an interactive program to
+// show. Lines only: the app breaks them.
+
+import { Theme } from "tokens.slint";
+import { Card } from "window.slint";
+
+export struct AboutData { app: [string], terms: [string], parts: [string], where: [string] }
+
+component Lines inherits Card {
+    in property <[string]> lines;
+    // Whether the first line is the one to read first.
+    in property <bool> lead;
+
+    height: 58px + root.lines.length * 16px;
+
+    for line[index] in root.lines: Text {
+        x: 0;
+        y: index * 16px;
+        width: root.inner;
+        height: 16px;
+        text: line;
+        color: root.lead && index == 0 ? Theme.fg : Theme.fg-2;
+        font-size: 11.5px;
+        font-weight: root.lead && index == 0 ? Theme.weight-value : Theme.weight-label;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+export component AboutContent inherits Rectangle {
+    in property <AboutData> data;
+
+    out property <length> wide: 560px;
+    out property <length> high: where.y + where.height + 12px;
+
+    app := Lines {
+        x: 12px;
+        y: 12px;
+        width: root.wide - 24px;
+        title: "oscmix-desk";
+        lines: root.data.app;
+        lead: true;
+    }
+    terms := Lines {
+        x: 12px;
+        y: app.y + app.height + 12px;
+        width: root.wide - 24px;
+        title: "License";
+        lines: root.data.terms;
+    }
+    parts := Lines {
+        x: 12px;
+        y: terms.y + terms.height + 12px;
+        width: root.wide - 24px;
+        title: "Parts under other licenses";
+        lines: root.data.parts;
+    }
+    where := Lines {
+        x: 12px;
+        y: parts.y + parts.height + 12px;
+        width: root.wide - 24px;
+        title: "License texts";
+        lines: root.data.where;
+    }
+}

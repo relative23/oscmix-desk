@@ -21,7 +21,7 @@ import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
 import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
 import { RoomEqData, RoomOutput, RoomMarks, KeyLine, DeviceFacts } from "windows.slint";
-import { FilesData, FileLine } from "windows.slint";
+import { FilesData, FileLine, AboutData } from "windows.slint";
 import { MenuBar, MenuList, MenuData, MenuLine } from "menubar.slint";
 import { StatusBar, StatusData } from "statusbar.slint";
 
@@ -102,6 +102,8 @@ export component AppWindow inherits Window {
     in property <TransportData> transport;
     // The window of the recorder's files, and the lines of its list that show.
     in property <FilesData> files-window;
+    // The notices of the app and its licence, set once.
+    in property <AboutData> about-window;
     in property <[FileLine]> file-lines;
     // The inputs a list of the device window offers, and none as the last.
     in property <[string]> input-choices;
@@ -334,6 +336,7 @@ export component AppWindow inherits Window {
             key-lines: root.key-lines;
             mouse-lines: root.mouse-lines;
             files: root.files-window;
+            about: root.about-window;
             file-lines: root.file-lines;
         }
     }
