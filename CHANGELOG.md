@@ -86,7 +86,12 @@
   the meters' look, the hidden playback row and the record view for the app, and for each
   interface the
   phones' output and what Speaker B, the external input and talkback are given. The four
-  switches themselves start off.
+  switches themselves start off. For each interface the file also keeps what its desk has
+  beside the mix (`keptdesk.py`): the names given to channels, the hidden channels and the
+  six layouts, the groups' members and the snapshots, each channel by where its strip
+  begins. A snapshot comes back only to a desk whose channels are linked as they were, and
+  only with the digest of its text; a name comes back without a write, as the interface's
+  own. Whether a group is on starts off.
 - The Room EQ window: the nine bands of an output's room correction, with the output
   chosen in a row of keys. The curve carries a handle per band (drag, arrow keys, the
   wheel for its width, a double-click for 0 dB), and a grid holds each band's type, gain,

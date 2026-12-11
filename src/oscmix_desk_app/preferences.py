@@ -1,13 +1,16 @@
 """What the app keeps between two runs.
 
-Two things. How its window shows the desk is the app's own: whether the
+Three things. How its window shows the desk is the app's own: whether the
 meters show the RMS level, how long they hold a peak, and whether the
 playback row is hidden. The places the control room's own doing works on
 belong to an interface, because they name channels: the output that
 carries the phones, the second pair of speakers, the input that is the
 external input and the one that speaks as talkback, with the external
 input's gain and how far talkback lowers the rest. The four switches
-themselves are not kept: an app starts with none of them on.
+themselves are not kept: an app starts with none of them on. And what
+the app's desk of an interface has beside its mix: the names given to its
+channels, the hidden channels and the layouts, the groups' members and
+the snapshots (``keptdesk``).
 
 A place is kept as the channel its strip begins at, so it holds when the
 interface links its channels another way; where no strip begins there
@@ -24,7 +27,7 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
-from . import controlroom, knobs
+from . import controlroom, keptdesk, knobs
 from .board import Board
 from .boardparts import HOLD_CHOICES
 from .mixer import Mixer
@@ -109,6 +112,8 @@ class Preferences:
         self._path = path
         self._view: object = None
         self._rooms: dict[str, object] = {}
+        #: The desk of an interface as it was given or written last.
+        self._desks: dict[str, keptdesk.Held] = {}
         try:
             said = json.loads(path.read_text())
             if said["version"] == VERSION and isinstance(said["interfaces"], dict):
@@ -124,19 +129,53 @@ class Preferences:
 
     def apply_room(self, mixer: Mixer, interface: str) -> None:
         """Give the desk of an interface the places that were kept for it."""
-        place(mixer, self._rooms.get(interface))
-        self._rooms = {**self._rooms, interface: room(mixer)}
+        said = self._rooms.get(interface)
+        place(mixer, said)
+        self._rooms = {**self._rooms, interface: {**room(mixer), **_desk(said)}}
+
+    def apply_names(self, mixer: Mixer, interface: str) -> None:
+        """Give the desk of an interface the names that were kept for it."""
+        keptdesk.rename(mixer, _desk(self._rooms.get(interface)).get("desk"))
+
+    def apply_desk(self, board: Board, interface: str) -> None:
+        """Give the board the desk that was kept for an interface: when
+        the interface is first read. What it has then is what the file is
+        taken to hold."""
+        said = self._rooms.get(interface)
+        keptdesk.give(board, _desk(said).get("desk"))
+        self._desks[interface] = keptdesk.held(board)
+        self._rooms = {**self._rooms, interface: _entry(board.mixer, self._desks[interface])}
 
     def keep(self, board: Board, interface: str = "") -> None:
         """Write the file where the board says something else than it
         holds: the window's look, and for the interface named the
-        control room's places."""
-        rooms = {**self._rooms, interface: room(board.mixer)} if interface else self._rooms
+        control room's places and the desk."""
+        rooms = self._rooms
+        if interface:
+            now = keptdesk.held(board)
+            if now == self._desks.get(interface):
+                entry = {**room(board.mixer), **_desk(rooms.get(interface))}
+            else:
+                entry = _entry(board.mixer, now)
+            self._desks[interface] = now
+            rooms = {**rooms, interface: entry}
         if (view(board), rooms) == (self._view, self._rooms):
             return
         self._view, self._rooms = view(board), rooms
         self._path.parent.mkdir(parents=True, exist_ok=True)
         beside = self._path.with_suffix(".new")
-        beside.write_text(json.dumps(
-            {"version": VERSION, "view": self._view, "interfaces": rooms}, indent=1) + "\n")
+        beside.write_text(json.dumps({"version": VERSION, "view": self._view,
+                                      "interfaces": rooms}, separators=(",", ":")) + "\n")
         os.replace(beside, self._path)
+
+
+def _desk(said: object) -> dict[str, object]:
+    """The desk part of what the file holds for an interface."""
+    return {"desk": said["desk"]} if isinstance(said, dict) and "desk" in said else {}
+
+
+def _entry(mixer: Mixer, desk: keptdesk.Held) -> dict[str, object]:
+    """What the file holds for an interface: its places, and its desk
+    where that has anything to keep."""
+    said = keptdesk.plain(desk)
+    return {**room(mixer), "desk": said} if said else room(mixer)

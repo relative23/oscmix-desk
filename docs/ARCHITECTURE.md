@@ -444,7 +444,16 @@ package installs it yet.
   session gives every desk it builds from an interface that interface's places
   (`apply_room`, so they also outlast a desk read anew) and writes the file at `flush`
   when the board says something else than the file. A value in the file that the app
-  could not have written is passed over, one by one.
+  could not have written is passed over, one by one. `keptdesk.py` keeps beside them what
+  an interface's desk has outside the mix: given names, hidden channels, layouts, the
+  groups' members and the snapshots. The session gives it at the interface's first read
+  (`apply_desk`); the names before it takes what the interface holds (`apply_names`), so
+  a kept name is the interface's own and goes out at no connection. A channel is kept by
+  its row and the channel its strip begins at. A snapshot is kept as its record's fields,
+  with the strips of its desk and the digest of the slots' text, and given back only to a
+  desk with the same strips and with that digest; reading it checks every value for the
+  kind its field names (`_built`). `keep` compares the board's part with the one it wrote
+  last, so a flush with nothing new encodes nothing.
 - **What the interface says of itself.** Its clock, the options of the box and its DSP
   are no part of the mixer: `device.py` names them (path, word, how the value reads), the
   session hands the board what the interface reported of them at every look

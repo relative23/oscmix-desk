@@ -371,13 +371,19 @@ class Mixer:
         return self.roomeq_channels() + 2 <= roomeq.CHANNELS
 
     def rename(self, row: str, index: int, name: str) -> Channel:
-        """Give a channel a name: printable ASCII, eleven characters at
-        most, as the device holds it. An empty name changes nothing."""
+        """Give a channel a name as ``fitted`` makes it. An empty name
+        changes nothing."""
         channel = self.channel(row, index)
-        kept = "".join(sign for sign in name if " " <= sign <= "~")[:NAME_LENGTH].strip()
+        kept = fitted(name)
         if kept:
             channel.name = kept
         return channel
+
+
+def fitted(name: str) -> str:
+    """A channel's name as the device holds it: printable ASCII, eleven
+    characters at most, with no space at either end."""
+    return "".join(sign for sign in name if " " <= sign <= "~")[:NAME_LENGTH].strip()
 
 
 def _spec(knob: str) -> knobs.Parameter:

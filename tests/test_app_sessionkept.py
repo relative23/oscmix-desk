@@ -123,3 +123,29 @@ def test_without_preferences_a_session_keeps_nothing_and_reads_as_before(path):
     scene.connect()
     assert path.parent.exists() is False
     assert scene.board.mixer.room.phones is None
+
+
+def test_the_first_read_gives_the_desk_what_was_kept_of_it(path):
+    first = started(path)
+    first.connect()
+    first.board.rename("input", 0, "Vocal")
+    first.board.store_mode()
+    first.board.press_snapshot(1)
+    first.session.flush()
+    stored = first.board.snapshots[1]
+    scene = started(path)
+    # The desk the app assumes before the read is nobody's: it gets nothing.
+    scene.line.events.append(Event("connected", NAME))
+    scene.session.tick()
+    assert scene.board.mixer.channel("input", 0).name == "Mic 1"
+    assert scene.board.snapshots[1] is None
+    scene.connect()
+    assert scene.board.mixer.channel("input", 0).name == "Vocal"
+    assert scene.board.snapshots[1] == stored
+    assert (scene.board.history.undo_label, scene.line.written) == ("", [])
+    # A desk read anew after a link keeps the name; its snapshots end.
+    scene.line.say({"/input/1/stereo": (1,), "/input/2/stereo": (1,)})
+    scene.session.tick()
+    assert scene.board.mixer.channel("input", 0).name == "Vocal"
+    assert scene.board.snapshots == [None] * 8
+    assert "snapshots" not in said(path)["interfaces"][NAME]["desk"]

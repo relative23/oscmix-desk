@@ -291,6 +291,9 @@ class Session:
         since, and the kept mix ``under`` what stands in its place;
         whatever of that the interface does not hold is written."""
         mixer = reports.desk(self._seen)
+        if self._kept is not None and not self._loaded:
+            # The interface holds the names the app gave it: it never says them.
+            self._kept.apply_names(mixer, self._device)
         # The interface holds what it said, and the rest as the app assumes it.
         held = wire.render(mixer, plain=True)
         if self._loaded:
@@ -311,6 +314,8 @@ class Session:
             self.board.reshape(mixer)
         else:
             self.board.load(mixer)
+            if self._kept is not None:
+                self._kept.apply_desk(self.board, self._device)
         self._loaded = True
         # A value on its way out goes on settling where the new desk has it too.
         self._held = {path: until for path, until in self._held.items() if path in held}

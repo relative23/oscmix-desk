@@ -332,8 +332,14 @@ What to know before using it on a real interface:
   peak hold, the RMS bars, whether the playback row is hidden and the record view; for
   each interface the
   output of the phones, the second pair of speakers, the inputs of the external input and
-  of talkback, the external input's gain and talkback's dim. The file is written when one
-  of them changes. The four switches are not kept and start off. One thing follows: a
+  of talkback, the external input's gain and talkback's dim, and what its desk has beside
+  the mix: the names given to channels, the hidden channels and the six layouts, the
+  members of the groups and the snapshots. The file is written when one of them changes.
+  A channel is kept by where its strip begins, so it follows a link made elsewhere; a
+  snapshot comes back only to a desk whose channels are linked as they were and only as
+  the app wrote it. A kept name is taken as the interface's own: the interface never
+  reports its names, and the app writes none of them when it connects. The four switches
+  and whether a group is on are not kept and start off. One thing follows: a
   second pair of speakers that was kept rests again as soon as the interface has been
   read, so a mix of its own on that pair is silenced then, without a hand asking, and
   comes back when the app closes. The example desk (`--demo`) keeps nothing.
