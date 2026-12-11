@@ -365,12 +365,12 @@ def supervise(child: subprocess.Popen[bytes],
 def _systemctl(*verb: str) -> int:
     """``systemctl --user <verb...>``: its exit status, or 1 without systemctl.
 
-    One of the two places this package runs systemctl outside the
-    launcher (``_systemctl_output`` is the other), so a single autouse
+    One of the two places this module runs systemctl
+    (``_systemctl_output`` is the other), so a single autouse
     fixture in the tests can stub both. The
     integration suite once started the developer's own oscmix.service
-    through a launcher that reached the real binary (0.6.1); nothing
-    in-process may be able to do the same.
+    through the GTK mixer's launcher, which reached the real binary
+    (0.6.1); nothing in-process may be able to do the same.
     """
     try:
         return subprocess.run(["systemctl", "--user", *verb], check=False,

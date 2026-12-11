@@ -24,6 +24,18 @@ from .streams import playback_problem, read_playback
 
 Info = dict[str, object]
 
+#: The markers that stand while something installed is being changed, with
+#: what each keeps from starting: the service waits for the first two, the
+#: desktop app for the last two.
+MARKERS = (
+    ("service", "service-update",
+     "finish host service maintenance before starting the service"),
+    ("core", "package-update",
+     "repair/reinstall this package before starting the service or the desktop app"),
+    ("app", "app-package-update",
+     "repair/reinstall this package before starting the desktop app"),
+)
+
 
 def _configuration(path: Path | None, overrides: Overrides, *,
                    strict: bool = False) -> tuple[Info, Config | None]:
@@ -74,7 +86,7 @@ def _installation() -> Info:
 
 def _maintenance() -> Info:
     info: Info = {}
-    for component, filename in hostservice.MAINTENANCE_FILES:
+    for component, filename, detail in MARKERS:
         try:
             (hostservice.STATE / filename).stat()
         except FileNotFoundError:
@@ -82,10 +94,7 @@ def _maintenance() -> Info:
         except OSError as exc:
             info[component] = {"pending": None, "detail": str(exc)}
         else:
-            info[component] = {"pending": True,
-                "detail": ("finish host service maintenance before starting the service or mixer"
-                           if component == "service" else
-                           "repair/reinstall this package before starting the service or mixer")}
+            info[component] = {"pending": True, "detail": detail}
     return info
 
 
@@ -145,7 +154,7 @@ def collect_status(path: Path | None, overrides: Overrides | None = None, *,
         for name in ("backend", "playback", "playback_matrix", "connect_check"):
             sections[name] = {"state": "unknown", "detail": "fix the invalid configuration first"}
     sections["desktop"] = asdict(inspect_desktop())
-    return {"schema_version": 2, "desk_version": __version__, "read_only": True,
+    return {"schema_version": 3, "desk_version": __version__, "read_only": True,
             "configuration_valid": config is not None,
             "verification": "not-performed", "sections": sections,
             "note": "point-in-time inspection; service readiness and profile selection "
@@ -154,8 +163,10 @@ def collect_status(path: Path | None, overrides: Overrides | None = None, *,
 
 #: Fields whose null means "there is none", not "not known". JSON keeps
 #: null for both; the text formerly printed "stored_profile: unknown" for a desk
-#: without a profile until 0.8.1.
-ABSENT_WHEN_NULL = frozenset(("stored_profile", "effective_profile", "configured_serial"))
+#: without a profile until 0.8.1, and "problem: unknown" where nothing was wrong
+#: until 0.10.2.
+ABSENT_WHEN_NULL = frozenset(("stored_profile", "effective_profile", "configured_serial",
+                              "problem"))
 
 
 def _text_lines(value: object, indent: str = "") -> list[str]:

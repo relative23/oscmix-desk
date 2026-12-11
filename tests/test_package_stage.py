@@ -69,7 +69,7 @@ def test_a_backend_built_with_the_gtk_mixer_stages_none_of_it(tmp_path):
                     '--destdir', str(stage), '--backend', str(backend)],
                    capture_output=True, text=True, check=True)
     assert sorted(path.name for path in (stage / 'usr/bin').iterdir()) == [
-        'alsaseqio', 'oscmix', 'oscmix-launch', 'oscmix-session', 'oscmix-setup']
+        'alsaseqio', 'oscmix', 'oscmix-session', 'oscmix-setup']
     assert not (stage / 'usr/share/glib-2.0').exists()
     assert not (stage / 'usr/share/applications').exists()
     assert not (stage / 'usr/share/icons').exists()

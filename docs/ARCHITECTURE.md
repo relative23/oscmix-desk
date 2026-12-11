@@ -28,9 +28,9 @@ glue between them:
 │    `alsaseqio -x <client>:1 oscmix -c <socket>`, applies     │
 │    routing.conf through the coordinated owner.              │
 ├──────────────────────────────────────────────────────────────┤
-│ 4  frontend (desktop entry → bin/oscmix-launch → oscmix-gtk) │
-│    Checks exact device/backend identity and GTK protocol,   │
-│    then connects GTK to that same owner.                     │
+│ 4  frontend (desktop entry → oscmix-desk-app)                │
+│    The desktop app finds that same owner by the exact device │
+│    and backend identity and connects as a mixer window.      │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -103,9 +103,9 @@ acyclic graph.
 | `backend` | checked ODK1 connections, bounded leases/queues and provenance; shared read-only identity from `diagnostics` before connecting |
 | `guiclient` | a mixer window's kind of checked connection: the GUI role, which writes single values with the free generation, takes BUSY as a refusal that leaves the connection usable and never holds a lease; used by the desktop app, by nothing of the service |
 | `streams` | observe the exact interface's active ALSA/USB playback mode and enforce measured playback limits before write phases; no PCM or clock changes |
-| `diagnostics` | read-only socket, exact backend/bridge/device identity and service inspection, shared by commands, status and launcher; never opens the control protocol |
+| `diagnostics` | read-only socket, exact backend/bridge/device identity and service inspection, shared by commands, status and the desktop app; never opens the control protocol |
 | `hostservice` | root-owned OpenRC/runit registration, exact native-supervisor child identity, persistent maintenance fences and pidfd-scoped reload; no device transport or alternate supervision loop |
-| `desktop` | inspect the matching upstream GTK executable through its display-free protocol-version command |
+| `desktop` | ask the installed desktop app's command for its version and its toolkit's (`oscmix-desk-app --version`: no window, no toolkit, no connection) and say what is wrong: not installed, another version than the service, no toolkit |
 | `playstate` | the playback matrix the device never reports, as status states it: `known (CC Mix preset <name>)` (static evidence), `re-established by the desk` (a write record since the running backend started) or `unknown`, from the journals, the `seen` records and the backend's start time in procfs; never a hardware confirmation |
 | `status` | versioned read-only runtime report for source and native installations, including the playback matrix state and the last connect check; no OSC requests or service activation |
 | `preview` | compare two partial desk declarations for omitted matrix paths and changed link requirements |
@@ -114,7 +114,7 @@ acyclic graph.
 | `connectcheck` | the connect check: before a start's first write, one refresh compares the device's input mix for the declared input routes with the desk, within TotalMix FX's tolerances (0.07 dB, pan 0.007 of full scale); a difference is logged and recorded, never a refusal or a prompt; the same refresh supplies the AutoSet observation the apply would otherwise read itself |
 | `process` | the supervise loop (reload requests, `SIGTERM` then `SIGKILL` on stop); the unit's process and `systemctl` calls; associating the listening control inode with its executable and exclusive ALSA bridge, and ending an orphaned backend |
 | `pipewire` | generate named virtual sinks from the same config |
-| `locking` | the desk file lock and shared device endpoint path: location, permissions and bounded acquisition; backend leases additionally coordinate GTK |
+| `locking` | the desk file lock and shared device endpoint path: location, permissions and bounded acquisition; backend leases additionally coordinate a mixer window |
 | `marker` | which profile is in effect for each config file, persisted atomically beside it; `routing.conf` retains the legacy marker name |
 | `outcome` | the five `OutcomeState` results of a switch, with immutable paths, separate mismatched/missing/invalid feedback and validated persistence and service reload facts |
 | `profiles` | honour maintenance fences, then switch to `profiles/<name>.conf` under that lock: validate, write, check, finish the backend operation and persist the selection; hand over to the matching service, report exact outcomes and preserve the previous marker on incomplete operations |
@@ -125,10 +125,9 @@ acyclic graph.
 | `prechecks` | what an apply reads and refuses before it writes: AutoSet gain ownership, the input links mix writes depend on, the DSP limits, and the output volumes a peak-safe switch gives back |
 | `peaksafe` | `[desk] peak-safe`: an explicit apply sets every output it changes to the explicit zero first and gives each its declared, else reported, volume back last, on every path out |
 | `watch` | `[desk] enforce = watch`: one reader connection, opened before the start's apply, that judges device reports arriving outside every lease against the desk in effect -- only what a reconcile would write and the device reports -- and asks supervise for that reconcile; it never writes, and leaves a register the device keeps setting back to the device |
-| `launcher` | desktop entry point; checks GTK prerequisites and exact backend/desk identity before launch |
 | `reads` | the three actions that read the device and write nothing: `--snapshot`, `--diff`, `--dump-config` |
 | `cli` | one action per invocation and the exit-code mapping, including a switch's device, persistence and service reload facts |
-| `__init__` | the supported surface -- read a config, open a Desk operation, switch profiles, the errors and outcomes, and launch the mixer -- including `Policy` and the optional profile-backend type `Control`; the only module that re-exports |
+| `__init__` | the supported surface -- read a config, open a Desk operation, switch profiles, the errors and outcomes -- including `Policy` and the optional profile-backend type `Control`; the only module that re-exports |
 
 ## One profile switch, end to end
 
@@ -245,7 +244,7 @@ back over MIDI, and a `/mix` write that overtakes that echo is evaluated
 against the stale flag.
 
 The barrier waits for device-origin reports on the operation connection.
-GTK has its own subscription and cannot take away the desk receive path.
+A mixer window has its own subscription and cannot take away the desk receive path.
 A quiet device can time out without confirmation; connection failure cannot
 be translated into silence or a blind write.
 A contradicted link, cancellation or receive error stops dependent writes
@@ -564,7 +563,10 @@ package installs it yet.
   Wayland or X11 display Slint would draw straight on the console's screen, so the app
   refuses to start there and names its window backend. Started plainly the window opens
   at once with a desk as the interface leaves the factory, and the line looks for the
-  backend beside it; `--demo` starts the example desk and no line. A request to end the
+  backend beside it; `--demo` starts the example desk and no line. `--version` answers
+  before all of that and loads nothing: the app's version, which is the service's, and
+  its toolkit's as the installed record names it (`startup.version_text`), the two lines
+  `--status` reads. A request to end the
   process (`SIGINT`, `SIGTERM`, `SIGHUP`) closes the window, so the app leaves the
   interface as it does on Quit.
 - **The command and the payload.** `bin/oscmix-desk-app` is the app's entry point, as
@@ -712,11 +714,13 @@ package installs it yet.
   host changes and uses the per-user runtime fallback. Installation
   and explicit hardware activation remain separate operations on every target.
 
-- **`oscmix-launch` shares the read-only identity checks.** It uses the
-  ordinary config lookup, backend/manager inspection, companion inspection
-  and maintenance fence. It may start an explicitly enabled matching desk,
-  then passes the checked backend and device identity to GTK. It does not
-  import the routing/apply path or issue mixer writes.
+- **The desktop app shares the read-only identity checks.** It uses the
+  ordinary config lookup and backend inspection (`diagnostics.backend_status`,
+  through its `link.py`) and its own maintenance fence, and it starts no
+  service. `--status` in turn asks the app's command, never its code:
+  `oscmix-desk-app --version` prints the app's version and its toolkit's from
+  the installed record, before any refusal and without loading the toolkit,
+  and `desktop` compares the version with the service's.
 
 - **Routing lives in the config, not in code.** A new desk session applies
   its declared starting state through the backend. Later repair and reconcile
@@ -776,16 +780,12 @@ The source-installation layout is:
 
 ```
 ~/.local/bin/oscmix                  backend (built from upstream)
-~/.local/bin/oscmix-gtk              GTK mixer (built from upstream)
 ~/.local/bin/alsaseqio               ALSA sequencer bridge (built from upstream)
 ~/.local/bin/oscmix-session          backend supervisor (this project)
-~/.local/bin/oscmix-launch           desktop launcher (this project)
 ~/.local/lib/oscmix-desk/            the package (this project)
+~/.local/share/oscmix-desk/backend-source.json       (what the backend was built from)
 ~/.config/oscmix/routing.conf        your routing (never overwritten)
 ~/.config/systemd/user/oscmix.service
-~/.local/share/applications/oscmix-gtk.desktop
-~/.local/share/icons/hicolor/scalable/apps/oscmix.svg
-~/.local/share/glib-2.0/schemas/oscmix.gschema.xml   (needed by oscmix-gtk)
 /etc/udev/rules.d/90-rme-fireface.rules              (root)
 /usr/lib/systemd/system-sleep/oscmix                 (root; queue resume work)
 /usr/lib/systemd/system/oscmix-resume.service        (root; reload after user.slice thaws)

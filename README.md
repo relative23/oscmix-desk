@@ -30,20 +30,20 @@ The latest release is **0.10.2**.
 | `[desk]` | `base` makes a desk the whole matrix (TotalMix "Reset Mix", DAW mode); `enforce = watch` reconciles when a report contradicts a pinned value; `peak-safe = true` quiets a switch |
 | `--pipewire-sinks` | named outputs ("Monitors", "Headphones") in the desktop's sound settings |
 | service integration | systemd user service, udev hotplug and resume; OpenRC, runit, NixOS and Fedora Silverblue |
-| mixer | the upstream GTK mixer can stay open; desk operations and mixer edits do not interleave |
+| mixer | the desktop app, a mixer window of its own (in development), can stay open; desk operations and mixer edits do not interleave |
 
 ## Requirements
 
 - Linux with ALSA; a Fireface UCX II in class-compliant mode
 - Python 3.12 or newer (standard library only)
   CI covers 3.12 through 3.15.
-- To build the backend: `git`, `make`, a C compiler, `pkg-config`, the ALSA
-  headers and, for the mixer GUI, GTK 3
+- To build the backend: `git`, `make`, a C compiler, `pkg-config` and the ALSA
+  headers
 
 ```sh
-sudo apt install build-essential git pkg-config libasound2-dev libgtk-3-dev libglib2.0-dev-bin  # Debian/Ubuntu
-sudo dnf install gcc make git pkgconf-pkg-config alsa-lib-devel gtk3-devel                     # Fedora
-sudo pacman -S --needed base-devel git alsa-lib gtk3                                            # Arch
+sudo apt install build-essential git pkg-config libasound2-dev  # Debian/Ubuntu
+sudo dnf install gcc make git pkgconf-pkg-config alsa-lib-devel # Fedora
+sudo pacman -S --needed base-devel git alsa-lib                 # Arch
 ```
 
 ## Install
@@ -63,6 +63,11 @@ hotplug starts while keeping the installed desk.
 Native packages, signed package repositories, OpenRC/runit, NixOS and
 Silverblue are covered in the [installation guide](docs/INSTALLATION.md).
 Read the [upgrade notes](docs/UPGRADING.md) before upgrading an existing desk.
+
+A source installation holds no mixer window. Releases up to 0.10.2 built the GTK
+mixer of oscmix and installed it with a launcher (`oscmix-launch`) and a menu entry;
+the installer no longer does, and an upgrade removes all of them. The mixer window is
+the [desktop app](#desktop-app-in-development).
 
 The user running the desk must be in the `audio` group.
 
@@ -262,7 +267,7 @@ it, whatever fonts a system has. The system's libraries still draw the letters, 
 texts stand a little differently from one distribution to the next.
 
 Started plainly it connects to the backend the service runs for the interface, as a
-third client beside the desk and the GTK mixer. It reads the interface and builds its
+client beside the desk. It reads the interface and builds its
 desk from what it reports, writes what a hand changes, follows what the interface or
 another program changes, shows the interface's meters (a pair's two channels as two bars
 in one meter), and waits while a desk operation

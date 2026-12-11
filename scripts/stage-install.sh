@@ -41,9 +41,7 @@ payload_entry_points "$PROJECT_DIR" "$DESTDIR/usr/bin"
 install_file 755 "$PROJECT_DIR/packaging/oscmix-setup" "$DESTDIR/usr/bin/oscmix-setup"
 install_file 755 "$PROJECT_DIR/packaging/package-guard" \
     "$DESTDIR/usr/lib/oscmix-desk/package-guard"
-# The source's GTK mixer is no part of a package, even where a backend was
-# built with it.
-payload_backend "$BACKEND" "$DESTDIR/usr/bin" "$DESTDIR/usr/share" no
+payload_backend "$BACKEND" "$DESTDIR/usr/bin" "$DESTDIR/usr/share"
 install_file 644 "$PROJECT_DIR/config/routing.conf.example" \
     "$DESTDIR/usr/share/oscmix-desk/routing.conf.example"
 install_file 644 "$PROJECT_DIR/LICENSE" "$DESTDIR/usr/share/licenses/oscmix-desk/LICENSE"

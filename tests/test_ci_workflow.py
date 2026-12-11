@@ -235,3 +235,19 @@ def test_the_release_check_reads_the_sweep_format_the_tool_writes():
                   "after_messages"):
         assert "'%s'" % field in workflow, field
         assert re.search(r"""['"]%s['"]|\b%s=""" % (field, field), tool), field
+
+
+def test_every_test_and_script_a_run_names_is_in_the_tree():
+    # A job that names a removed file fails only when it runs: the GTK check
+    # and the launcher's tests were named by a workflow and by the source
+    # qualification's list when they went.
+    sources = sorted(repo_file(".github", "workflows").glob("*.yml"))
+    sources.append(repo_file("scripts", "test-distribution.sh"))
+    named = set()
+    for source in sources:
+        named.update(re.findall(r"\b((?:tests|scripts)/[\w./-]+\.(?:py|sh))\b",
+                                source.read_text()))
+    assert len(named) > 30
+    assert "tests/backend_app.py" in named
+    assert "tests/test_install_former_mixer.py" in named
+    assert not sorted(name for name in named if not repo_file(*name.split("/")).is_file())

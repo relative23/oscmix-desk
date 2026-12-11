@@ -101,6 +101,23 @@ def busy_as(name):
     return process
 
 
+def app_status():
+    """What the installed command line says of the desktop app and of its
+    package's marker; it asks the app's command and opens no window.
+
+    The report names the command as PATH gives it. Where /usr/sbin is
+    /usr/bin (Fedora, Arch) root finds it under the first of the two, so
+    the place is told here as the file it is."""
+    report = json.loads(run(['/usr/bin/oscmix-session', '--status', '--json'],
+                            expected=None).stdout)
+    assert report['schema_version'] == 3
+    desktop = report['sections']['desktop']
+    if desktop['command'] is not None:
+        assert Path(desktop['command']).name == 'oscmix-desk-app'
+        desktop['command'] = os.path.realpath(desktop['command'])
+    return desktop, report['sections']['installation']['maintenance']['app']
+
+
 def cli():
     version = json.loads(Path('/usr/share/oscmix-desk/package.json').read_text())['version']
     assert run(['/usr/bin/oscmix-session', '--version']).stdout.strip() == version
@@ -230,18 +247,37 @@ assert not installed('oscmix-desk-gtk')
 assert 'usr/bin/oscmix-gtk' in payload(previous_gtk)
 left = [name for name in payload(previous_gtk).keys() - {ICON} if Path('/', name).exists()]
 assert not left, left
+# The mixer's launcher was the service's: the release before held it, and it
+# goes with the upgrade. Nothing in the menu still points to it.
+assert 'usr/bin/oscmix-launch' in payload(previous)
+assert 'usr/bin/oscmix-launch' not in payload(first)
+assert not Path('/usr/bin/oscmix-launch').exists()
+assert sorted(path.name for path in Path('/usr/share/applications').glob('oscmix*')) == [
+    'oscmix-desk-app.desktop']
 assert not FENCE.exists()
 assert not GTK_FENCE.exists()
 assert not APP_FENCE.exists()
 cli()
 assert all(path.read_text() == content for path, content in preserved.items())
 remove('oscmix-desk-app')
+assert app_status() == (
+    dict(command=None, version=None, toolkit=None,
+         problem='oscmix-desk-app is not installed; the package of that name brings the mixer '
+                 'window'),
+    {'pending': False})
 # The desktop app's package, beside the exactly matching service.
 install(app)
 verify_files(app)
 verify_files(first)
 assert app_revision() == 1
 assert not APP_FENCE.exists()
+# The command line names the app as its own command tells it: the service's
+# version and the toolkit the package brings.
+installed_app = dict(
+    command='/usr/bin/oscmix-desk-app', problem=None,
+    version=json.loads(Path('/usr/share/oscmix-desk/package.json').read_text())['version'],
+    toolkit=json.loads(Path('packaging/slint-wheels.json').read_text())['version'])
+assert app_status() == (installed_app, {'pending': False})
 # As with the companion: a package unpacked before its Depends are checked
 # keeps its fence until a matching one is configured.
 rejected = install(app_second, expected=None)
@@ -252,6 +288,9 @@ if kind == 'deb':
     unfinished = run(['runuser', '-u', 'tester', '--', '/usr/bin/oscmix-desk-app', '--demo'],
                      expected=1)
     assert str(APP_FENCE) in unfinished.stderr
+    assert app_status() == (installed_app, {
+        'pending': True, 'detail': 'repair/reinstall this package before starting the '
+                                   'desktop app'})
 install(app)
 assert not APP_FENCE.exists()
 run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-a', '-s',

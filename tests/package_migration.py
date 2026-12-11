@@ -36,7 +36,6 @@ exit 0
 ''')
 for name in ('oscmix', 'alsaseqio'):
     shutil.copy2(Path('/usr/bin') / name, home / '.local/bin' / name)
-(home / '.local/bin/oscmix-gtk').unlink()
 
 
 def run(*args):

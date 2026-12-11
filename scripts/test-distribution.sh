@@ -17,10 +17,17 @@ export OSCMIX_SYSFS_USB="$empty_hardware/usb" OSCMIX_PROC_ROOT="$empty_hardware/
 ./install.sh --manual --no-udev
 "$HOME/.local/bin/oscmix-session" --version
 "$HOME/.local/bin/oscmix-session" --dry-run --timeout 0
+# The installation holds no mixer window, whatever development files the
+# machine has: neither the upstream GTK mixer nor its launcher or menu entry.
+installed="$(cd "$HOME/.local" && find bin share -type f | sort)"
+[ "$(printf '%s\n' "$installed" | grep -c '^bin/')" = 3 ] \
+    || { printf 'unexpected commands:\n%s\n' "$installed" >&2; exit 2; }
+! printf '%s\n' "$installed" | grep -q 'gtk\|launch\|applications/\|gschema' \
+    || { printf 'a mixer was installed:\n%s\n' "$installed" >&2; exit 2; }
 python3 -m pytest -q tests/test_install_sh.py tests/test_install_modes.py \
     tests/test_numeric.py tests/test_dump_limits.py tests/test_session_integration.py \
     tests/test_two_processes.py tests/test_status.py tests/test_diagnostics.py \
-    tests/test_launcher.py tests/test_launcher_flow.py tests/test_preview.py
+    tests/test_install_former_mixer.py tests/test_preview.py
 stage="$(mktemp -d)"
 # The installer builds the patched series in its own directory; build/oscmix
 # only keeps the upstream object store. Stage exactly that one build.

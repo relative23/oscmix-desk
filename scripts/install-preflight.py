@@ -111,36 +111,20 @@ def main():
         alsa = command(['pkg-config', '--exists', 'alsa'])
         check(alsa is not None and alsa.returncode == 0,
               'ALSA development files (pkg-config alsa)')
-        gtk = command(['pkg-config', '--exists', 'gtk+-3.0'])
-        if gtk is not None and gtk.returncode == 0:
-            for tool in ('glib-compile-resources', 'glib-compile-schemas'):
-                check(shutil.which(tool) is not None, 'optional GTK build command: ' + tool)
-        else:
-            print('INFO    GTK 3 headers absent; the headless backend can still be built')
-            search = (home / '.local/bin', Path('/usr/local/bin'), Path('/usr/bin'))
-            gtk_installed = next((p / 'oscmix-gtk' for p in search
-                                  if (p / 'oscmix-gtk').is_file()), None)
-            if gtk_installed is not None:
-                compatible = command([sys.executable, str(root / 'scripts/prepare-backend.py'),
-                                      '--verify', str(gtk_installed)])
-                check(compatible is not None and compatible.returncode == 0,
-                      'existing GTK needs the same backend series; install GTK development '
-                      'files to upgrade the pair')
     elif not args.disable:
         binaries = []
-        for tool in ('oscmix', 'alsaseqio', 'oscmix-gtk'):
+        for tool in ('oscmix', 'alsaseqio'):
             search = (home / '.local/bin', Path('/usr/local/bin'), Path('/usr/bin'))
             found = next((p / tool for p in search
                           if os.access(str(p / tool), os.X_OK) and (p / tool).is_file()), None)
-            if tool != 'oscmix-gtk' or found is not None:
-                check(found is not None, 'existing backend: ' + str(found or tool))
+            check(found is not None, 'existing backend: ' + str(found or tool))
             if found is not None:
                 binaries.append(str(found))
         if binaries:
             compatible = command([sys.executable, str(root / 'scripts/prepare-backend.py'),
                                   '--verify', *binaries])
             check(compatible is not None and compatible.returncode == 0,
-                  'existing core/GTK binaries match this exact coordinated backend series')
+                  'existing backend and bridge match this exact coordinated backend series')
             if compatible is not None and compatible.returncode:
                 print(compatible.stderr.strip())
     config = Path(os.environ.get('XDG_CONFIG_HOME', ''))

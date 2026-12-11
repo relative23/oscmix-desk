@@ -19,8 +19,7 @@ from pathlib import Path
 
 REGISTRATION = Path("/etc/oscmix-desk/service.json")
 STATE = Path("/var/lib/oscmix-desk")
-MAINTENANCE_FILES = (("service", "service-update"), ("core", "package-update"),
-                     ("gtk", "gtk-package-update"))
+MAINTENANCE_FILES = (("service", "service-update"), ("core", "package-update"))
 SUPERVISOR_PID = Path("/run/oscmix-desk-supervisor.pid")
 RUNIT_SERVICE = Path("/var/service/oscmix-desk")
 OPENRC_ENABLED = Path("/etc/runlevels/default/oscmix-desk")

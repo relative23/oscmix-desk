@@ -134,11 +134,9 @@ ALLOWED_IMPORTS = {
     "locking": {"constants", "log"},
     "marker": {"errors", "log", "paths"},
     "outcome": set(),
-    "launcher": {"config", "constants", "desktop", "diagnostics", "discovery", "hostservice",
-                 "errors", "model", "paths"},
     "diagnostics": {"constants", "discovery", "errors", "hostservice", "locking", "model",
-                    "paths", "process"},
-    "desktop": {"diagnostics", "discovery"},
+                    "process"},
+    "desktop": {"constants", "diagnostics", "discovery"},
     "status": {"constants", "desktop", "diagnostics", "discovery", "errors", "hostservice",
                "marker", "model", "paths", "playstate", "profiles", "streams"},
     "preview": {"model", "reconcile"},
@@ -187,8 +185,7 @@ ALLOWED_IMPORTS = {
     # The supported surface and nothing else since 0.7.0: what it imports
     # is what it re-exports, and the leaves it used to pull in for the
     # sake of their internals are reached through their own modules.
-    "__init__": {"backend", "config", "constants", "desk", "errors", "launcher", "marker",
-                 "model", "outcome", "paths", "pipewire", "profiles", "reconcile", "registers",
-                 "verify"},
+    "__init__": {"backend", "config", "constants", "desk", "errors", "marker", "model",
+                 "outcome", "paths", "pipewire", "profiles", "reconcile", "registers", "verify"},
 
 }

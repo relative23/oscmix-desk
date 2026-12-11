@@ -1,14 +1,15 @@
 # The oscmix OSC interface
 
 [oscmix](https://github.com/michaelforney/oscmix) implements the OSC paths
-described here. Since 0.8.0, desk and its matching GTK companion carry those
+described here. Since 0.8.0, desk and its mixer window (the GTK companion up
+to 0.10.2, the desktop app since) carry those
 payloads over the [ODK1 control connection](BACKEND-CONTROL.md), with shared
 observations, device identity checks and coordinated write ownership.
 The coordinated backend opens no UDP command or reply port.
 
 Unmodified upstream and its separate standalone mode use UDP commands at
 `127.0.0.1:7222` and one reply destination at `127.0.0.1:8222`. That mode is
-uncoordinated and rejected by desk and its launcher. Changing legacy `[osc]`
+uncoordinated and rejected by desk. Changing legacy `[osc]`
 port values does not create a second transport or select the ODK1 endpoint.
 
 ## The mix matrix

@@ -37,8 +37,8 @@ LIB_DIR="$HOME/.local/lib/oscmix-desk"
 LEGACY_LIB_DIR="$HOME/.local/lib/oscmix-autostart"
 
 # A base directory that is not absolute is invalid and ignored: the XDG
-# specification's rule, and the session's and the launcher's since
-# 0.6.10, which would otherwise read another routing.conf than the one
+# specification's rule, and the session's since 0.6.10, which would
+# otherwise read another routing.conf than the one
 # installed here.
 xdg_base() {
     case "$1" in
@@ -263,10 +263,9 @@ if [ "$DISABLE" = 1 ]; then
 fi
 
 # --------------------------------------------------------------------------
-# Build oscmix (backend, alsaseqio bridge, GTK mixer)
+# Build oscmix (backend and alsaseqio bridge)
 # --------------------------------------------------------------------------
 
-GTK_BUILT=0
 if [ "$DO_BUILD" = 1 ]; then
     require git "to fetch oscmix"
     require make "to build oscmix"
@@ -275,19 +274,9 @@ if [ "$DO_BUILD" = 1 ]; then
     pkg-config --exists alsa \
         || fail "ALSA development files missing (Debian/Ubuntu: libasound2-dev, Fedora: alsa-lib-devel, Arch: alsa-lib)"
 
-    GTK_FLAG="GTK=n"
-    if pkg-config --exists 'gtk+-3.0'; then
-        GTK_FLAG="GTK=y"
-        require glib-compile-resources "to build oscmix-gtk (libglib2.0-dev-bin)"
-        require glib-compile-schemas "to build oscmix-gtk"
-    else
-        warn "GTK 3 development files not found; building without the GUI"
-        warn "(Debian/Ubuntu: libgtk-3-dev, Fedora: gtk3-devel, Arch: gtk3)"
-    fi
-
     # Keep an existing upstream checkout untouched, including local work.
     # Only its object database is used; compilation takes a fresh archive
-    # with the required, hash-checked backend/GTK patch series applied.
+    # with the required, hash-checked patch series applied.
     UPSTREAM_DIR="$BUILD_DIR"
     if [ ! -d "$UPSTREAM_DIR/.git" ]; then
         [ ! -e "$UPSTREAM_DIR" ] || fail "upstream path exists without a git checkout: $UPSTREAM_DIR"
@@ -304,19 +293,17 @@ if [ "$DO_BUILD" = 1 ]; then
         --upstream "$UPSTREAM_DIR" --destination "$BUILD_DIR"
     info "prepared exact coordinated backend source at $BUILD_DIR"
 
-    info "building oscmix ($GTK_FLAG)"
-    # Build the transports this product actually installs. Upstream's
-    # `all` also builds alsarawio, an unused transport requiring Linux
-    # kernel development headers on musl distributions.
-    BUILD_TARGETS=(oscmix alsaseqio)
-    [ "$GTK_FLAG" != GTK=y ] || BUILD_TARGETS+=(gtk)
-    # Command-line CC propagates into GTK's recursive POSIX make too.
-    # Otherwise that make defaults to c99, absent on e.g. openSUSE Leap 16.
-    make -C "$BUILD_DIR" "CC=${CC:-cc -std=c11}" "$GTK_FLAG" "${BUILD_TARGETS[@]}" >/dev/null
+    info "building oscmix"
+    # Build what this product installs: the backend and the bridge.
+    # Upstream's `all` also builds alsarawio, an unused transport requiring
+    # Linux kernel development headers on musl distributions, and with GTK's
+    # development files its GTK mixer, which oscmix-desk no longer installs.
+    # Without a command-line CC, make defaults to c99, absent on e.g.
+    # openSUSE Leap 16.
+    make -C "$BUILD_DIR" "CC=${CC:-cc -std=c11}" GTK=n oscmix alsaseqio >/dev/null
 
-    BUILT_BINARIES=("$BUILD_DIR/oscmix" "$BUILD_DIR/alsaseqio")
-    [ "$GTK_FLAG" != GTK=y ] || BUILT_BINARIES+=("$BUILD_DIR/gtk/oscmix-gtk")
-    python3 "$PROJECT_DIR/scripts/prepare-backend.py" --verify "${BUILT_BINARIES[@]}"
+    python3 "$PROJECT_DIR/scripts/prepare-backend.py" --verify \
+        "$BUILD_DIR/oscmix" "$BUILD_DIR/alsaseqio"
 else
     info "skipping build (--no-build); preflight checked the installed backend series"
 fi
@@ -354,10 +341,6 @@ fi
 
 if [ "$DO_BUILD" = 1 ]; then
     payload_backend "$BUILD_DIR" "$BIN_DIR" "$DATA_DIR"
-    if [ -x "$BUILD_DIR/gtk/oscmix-gtk" ]; then
-        GTK_BUILT=1
-        glib-compile-schemas "$DATA_DIR/glib-2.0/schemas"
-    fi
 fi
 
 # --------------------------------------------------------------------------
@@ -370,7 +353,7 @@ fi
 # session prefers $BIN_DIR since the 2026-08-26 shadowing incident, but
 # a stale copy is still a trap for manual PATH use -- say so instead of
 # silently coexisting.
-for tool in oscmix alsaseqio oscmix-gtk; do
+for tool in oscmix alsaseqio; do
     if [ -x "/usr/local/bin/$tool" ] && [ -e "$BIN_DIR/$tool" ]         && ! cmp -s "/usr/local/bin/$tool" "$BIN_DIR/$tool"; then
         warn "stale $tool in /usr/local/bin differs from $BIN_DIR/$tool; remove it: sudo rm /usr/local/bin/$tool"
     fi
@@ -392,6 +375,41 @@ mv "$RUNTIME_STAGE" "$LIB_DIR/oscmix_desk"
 
 info "installing scripts to $BIN_DIR"
 payload_entry_points "$PROJECT_DIR" "$BIN_DIR"
+
+# Releases up to 0.10.2 installed the upstream GTK mixer, its launcher and
+# its menu entry here. The launcher belongs to the code just replaced and
+# no longer starts, and nothing else would hand the mixer its backend: an
+# entry left in the menu would lead nowhere.
+FORMER_MIXER=("$BIN_DIR/oscmix-launch"
+              "$BIN_DIR/oscmix-gtk"
+              "$DATA_DIR/applications/oscmix-gtk.desktop"
+              "$DATA_DIR/icons/hicolor/scalable/apps/oscmix.svg"
+              "$DATA_DIR/glib-2.0/schemas/oscmix.gschema.xml")
+HAD_MIXER=0
+for former in "${FORMER_MIXER[@]}"; do
+    if [ -e "$former" ] || [ -L "$former" ]; then
+        HAD_MIXER=1
+        # With the installer's backups of it, as the uninstaller does.
+        rm -f "$former" "$former".bak.*
+    fi
+done
+if [ "$HAD_MIXER" = 1 ]; then
+    info "removed the GTK mixer of an earlier release, its launcher and its menu entry"
+    # The caches that release's installer made of them follow: the compiled
+    # schemas, the menu's list and the icon theme's cache. What these tools
+    # say of an emptied folder is not the installer's to pass on.
+    if command -v glib-compile-schemas >/dev/null 2>&1 \
+        && [ -d "$DATA_DIR/glib-2.0/schemas" ]; then
+        glib-compile-schemas "$DATA_DIR/glib-2.0/schemas" >/dev/null 2>&1 || true
+    fi
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$DATA_DIR/applications" >/dev/null 2>&1 || true
+    fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1 \
+        && [ -d "$DATA_DIR/icons/hicolor" ]; then
+        gtk-update-icon-cache -q -t "$DATA_DIR/icons/hicolor" >/dev/null 2>&1 || true
+    fi
+fi
 
 if [ ! -e "$CONFIG_DIR/routing.conf" ]; then
     info "installing default config to $CONFIG_DIR/routing.conf"
@@ -440,21 +458,6 @@ if [ "$MANUAL" = 0 ]; then
     fi
 else
     info "manual foreground installation; no systemd service installed or enabled"
-fi
-
-HAS_GTK=0
-for directory in "$BIN_DIR" /usr/local/bin /usr/bin; do
-    [ ! -x "$directory/oscmix-gtk" ] || HAS_GTK=1
-done
-if [ "$HAS_GTK" = 1 ]; then
-    info "installing desktop entry and icon"
-    payload_desktop "$PROJECT_DIR" "$BIN_DIR" "$DATA_DIR"
-    if command -v update-desktop-database >/dev/null 2>&1; then
-        update-desktop-database "$DATA_DIR/applications" 2>/dev/null || true
-    fi
-    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-        gtk-update-icon-cache -q -t "$DATA_DIR/icons/hicolor" 2>/dev/null || true
-    fi
 fi
 
 # --------------------------------------------------------------------------
@@ -586,12 +589,8 @@ fi
 
 case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
-    *) warn "$BIN_DIR is not in your PATH (the desktop entry works anyway)" ;;
+    *) warn "$BIN_DIR is not in your PATH" ;;
 esac
-
-if [ "$DO_BUILD" = 1 ] && [ "$GTK_BUILT" = 0 ]; then
-    warn "the GTK mixer was not built; only the headless backend is installed"
-fi
 
 # Earlier builds are not what is installed now, and a measurement needs
 # the build of the running binary, which is this one. A build another
@@ -610,8 +609,7 @@ if [ "$DO_BUILD" = 1 ]; then
 fi
 
 info "installation complete."
-if [ "$HAS_GTK" = 1 ]; then
-    info "The companion mixer opens with 'RME Fireface Mixer'."
-fi
+info "The mixer window is the desktop app: the package oscmix-desk-app, or"
+info "bin/oscmix-desk-app of this checkout (docs/INSTALLATION.md)."
 info "Routing config: $CONFIG_DIR/routing.conf"
 rm -rf "$RUNTIME_PREVIOUS"

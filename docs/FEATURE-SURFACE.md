@@ -4,6 +4,9 @@ What the desk configures and verifies, compared with the pinned upstream
 backend `89ed835ecf8118a21d1d451be7d71944fa5ec384` plus the
 [backend/GTK patch series](../patches/backend-series.json). Listed GTK controls
 describe source bindings, not a claim that every control was hardware-tested.
+The upstream GTK mixer is no longer built or installed by oscmix-desk; its
+column says what the pinned source holds. The mixer window is the desktop app
+([README](../README.md#desktop-app-in-development)).
 
 ## Mixer state
 
@@ -54,7 +57,7 @@ are separate sources of capability information.
 | Desktop audio | `--pipewire-sinks` generates named stereo sinks mapped onto hardware playback channels. PipeWire routes application audio; desk configures the hardware mixer. Neither replaces the other. |
 | Installation | Source installation has preflight, manual operation and explicit activation. DEB/RPM/Arch packages share payload staging and maintenance rules, as do the OpenRC/runit adapters, the opt-in NixOS module, Silverblue layering and the signed APT/RPM repositories. |
 | Playback mode | UCX II playback writes validate the exact active ALSA/USB mode before each write phase. Known incompatible modes are refused; idle playback is explicitly reported as unvalidated. |
-| Existing mixer | The source installation builds the coordinated upstream GTK; the packages of the releases up to 0.10.2 brought it as `oscmix-desk-gtk`, and the packages after them hold the desktop app in its place. The launcher checks protocol and exact backend identity. Desk and GTK share observations; GTK edits are inhibited during whole desk operations and are never replayed after busy/disconnect. |
+| Mixer window | The desktop app (`oscmix-desk-app`), in its own package beside the service's. The releases up to 0.10.2 brought the coordinated upstream GTK mixer instead (built by the source installation, packaged as `oscmix-desk-gtk`), which no installation brings any more. The app finds the backend by exact device and backend identity. Desk and app share observations; an edit made in the app during a whole desk operation is refused by the backend, waits in the app and goes out afterwards, and nothing is replayed after a disconnect. |
 
 The coordinated GTK uses the backend lease, while desk also holds its file
 lock for configuration and marker decisions. The old standalone UDP mode is

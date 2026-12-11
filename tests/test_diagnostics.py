@@ -57,107 +57,90 @@ def test_service_query_failure_is_unavailable():
     assert diagnostics.service_status()['state'] == 'unavailable'
 
 
-def enabled():
-    return {'LoadState': 'loaded', 'UnitFileState': 'enabled',
-            'ExecStart': '{ path=/usr/bin/oscmix-session ; argv[]=/usr/bin/oscmix-session ; '
-                         'ignore_errors=no ; }'}
+APP = 'oscmix-desk-app 9.8.7\nSlint 1.19.1b1'
 
 
-@pytest.mark.parametrize(('change', 'message'), [
-    ({'LoadState': 'not-found'}, 'manual'),
-    ({'UnitFileState': 'disabled'}, 'not enabled'),
-    ({'EnvironmentFiles': '/etc/custom'}, 'environment files'),
-    ({'UnsetEnvironment': 'XDG_CONFIG_HOME'}, 'unsets environment'),
-    ({'ExecStart': 'unknown'}, 'custom or unknown'),
-    ({'ExecStart': 'argv[]=/usr/bin/oscmix-session --config /other ; ignore_errors=no'}, 'custom'),
-])
-def test_launcher_never_starts_an_unapproved_or_custom_session(change, message):
-    assert message in diagnostics.service_start_problem(None, {**enabled(), **change})
+@pytest.fixture
+def service_version(monkeypatch):
+    monkeypatch.setattr(desktop, '__version__', '9.8.7')
 
 
-def test_service_and_launcher_must_resolve_the_same_desk(tmp_path, monkeypatch):
-    path = tmp_path / 'routing.conf'
-    path.write_text('')
-    monkeypatch.setenv('HOME', str(tmp_path))
-    monkeypatch.setattr(diagnostics, 'query', lambda _:
-                        'HOME=%s\nOSCMIX_CONFIG=%s\n' % (tmp_path, path))
-    assert diagnostics.service_start_problem(path, enabled()) is None
-    changed = {**enabled(), 'Environment': 'OSCMIX_CONFIG=/other'}
-    assert 'different' in diagnostics.service_start_problem(path, changed)
-    monkeypatch.setattr(diagnostics, 'query', lambda _: 'HOME=/someone-else\n')
-    assert 'different' in diagnostics.service_start_problem(path, enabled())
-
-
-def test_unreadable_service_environment_is_not_permission_to_start():
-    assert 'cannot establish' in diagnostics.service_start_problem(None, enabled())
-
-
-def test_missing_service_command_cannot_be_treated_as_the_default_session():
-    service = enabled()
-    service.pop('ExecStart')
-    assert 'unknown service command' in diagnostics.service_start_problem(None, service)
-
-
-def test_gtk_protocol_is_queried_without_a_display_or_connection(monkeypatch):
+def test_the_app_is_asked_for_its_version_without_a_display_or_connection(
+        monkeypatch, service_version):
     calls = []
-    monkeypatch.setattr(desktop, 'query', lambda argv: calls.append(argv) or 'ODK1')
-    result = desktop.inspect_desktop('/gtk')
-    assert result.problem is None
-    assert result.binary == '/gtk'
-    assert result.connection == {'protocol': 'ODK1',
-                                 'endpoint': 'selected and checked by oscmix-launch'}
-    assert calls == [['/gtk', '--control-version']]
+    monkeypatch.setattr(desktop, 'query', lambda argv: calls.append(argv) or APP)
+    assert desktop.inspect_desktop('/app') == desktop.DesktopStatus(
+        '/app', None, '9.8.7', '1.19.1b1')
+    assert calls == [['/app', '--version']]
 
 
-@pytest.mark.parametrize('content', ['', 'ODK2', 'ODK1 extra', 'ODK1\nODK1', '1'])
-def test_incompatible_gtk_is_not_accepted(monkeypatch, content):
+@pytest.mark.parametrize('content', [
+    '', 'ODK1', 'oscmix-desk-app', 'oscmix-desk-app 9.8.7', 'oscmix-desk-app 9.8.7\nSlint',
+    'oscmix-gtk 9.8.7\nSlint 1.19.1b1', 'oscmix-desk-app 9.8.7 more\nSlint 1.19.1b1',
+    'oscmix-desk-app 9.8.7\nSlint 1.19.1b1 more', 'oscmix-desk-app 9.8.7\nSlint 1.19.1b1\nmore',
+    'said first\noscmix-desk-app 9.8.7\nSlint 1.19.1b1', 'oscmix-desk-app 9.8.7\nslint 1.19.1b1'])
+def test_an_answer_that_is_not_the_apps_is_not_accepted(monkeypatch, service_version, content):
     monkeypatch.setattr(desktop, 'query', lambda _: content)
-    result = desktop.inspect_desktop('/gtk')
-    assert 'incompatible' in result.problem
-    assert result.binary == '/gtk'
-    assert result.connection == {}
+    assert desktop.inspect_desktop('/app') == desktop.DesktopStatus(
+        '/app', "the desktop app's answer to --version is not understood")
+
+
+def test_an_app_of_another_version_than_the_service_is_a_problem(monkeypatch, service_version):
+    monkeypatch.setattr(desktop, 'query', lambda _: 'oscmix-desk-app 9.8.6\nSlint 1.19.1b1')
+    assert desktop.inspect_desktop('/app') == desktop.DesktopStatus(
+        '/app', 'the desktop app is of version 9.8.6, this service of 9.8.7; '
+        'install both from one build', '9.8.6', '1.19.1b1')
+
+
+def test_an_app_without_its_toolkit_is_a_problem(monkeypatch, service_version):
+    monkeypatch.setattr(desktop, 'query', lambda _: 'oscmix-desk-app 9.8.7\nSlint not found')
+    assert desktop.inspect_desktop('/app') == desktop.DesktopStatus(
+        '/app', 'the desktop app does not find its toolkit, Slint; install its package again',
+        '9.8.7', None)
 
 
 @pytest.mark.parametrize('override', [False, True])
-def test_gtk_diagnostics_resolve_the_actual_companion_before_inspection(
-        tmp_path, monkeypatch, override):
-    binary = tmp_path / ('selected-gtk' if override else 'oscmix-gtk')
+def test_the_inspection_resolves_the_actual_command_before_it_asks(
+        tmp_path, monkeypatch, service_version, override):
+    binary = tmp_path / ('selected-app' if override else 'oscmix-desk-app')
     binary.write_text('#!/bin/sh\nexit 0\n')
     binary.chmod(0o755)
-    monkeypatch.delenv('OSCMIX_BIN_GTK', raising=False)
+    monkeypatch.delenv('OSCMIX_BIN_APP', raising=False)
     monkeypatch.setenv('HOME', str(tmp_path))
     monkeypatch.setenv('PATH', str(tmp_path))
     if override:
-        monkeypatch.setenv('OSCMIX_BIN_GTK', str(binary))
+        monkeypatch.setenv('OSCMIX_BIN_APP', str(binary))
     calls = []
-    monkeypatch.setattr(desktop, 'query', lambda argv: calls.append(argv) or 'ODK1')
+    monkeypatch.setattr(desktop, 'query', lambda argv: calls.append(argv) or APP)
     result = desktop.inspect_desktop()
-    assert result.binary == str(binary)
+    assert result.command == str(binary)
     assert result.problem is None
-    assert calls == [[str(binary), '--control-version']]
+    assert calls == [[str(binary), '--version']]
 
 
-def test_missing_gtk_is_diagnosed_before_protocol_query(monkeypatch):
+def test_a_missing_app_is_diagnosed_before_anything_is_asked(monkeypatch):
     monkeypatch.setattr(desktop, 'resolve_binary', lambda *_: None)
-    assert 'not installed' in desktop.inspect_desktop().problem
+    monkeypatch.setattr(desktop, 'query', lambda _: pytest.fail('asked a command'))
+    assert desktop.inspect_desktop() == desktop.DesktopStatus(
+        None, 'oscmix-desk-app is not installed; the package of that name brings the mixer '
+              'window')
 
 
-def test_service_query_preserves_all_requested_status_and_launcher_fields(monkeypatch):
+def test_service_query_preserves_all_requested_status_fields(monkeypatch):
     from oscmix_desk.constants import SERVICE_UNIT
 
     fields = {
         'LoadState': 'loaded', 'ActiveState': 'active', 'UnitFileState': 'enabled',
         'MainPID': '42', 'StatusText': 'waiting for device',
         'FragmentPath': '/usr/lib/systemd/user/oscmix.service',
-        'ExecStart': '/usr/bin/oscmix-session', 'Environment': 'OSCMIX_CONFIG=/desk',
-        'EnvironmentFiles': '/etc/private-desk', 'UnsetEnvironment': 'XDG_CONFIG_HOME',
     }
 
     def query(argv):
         assert argv[:4] == ['systemctl', '--user', 'show', '--no-pager']
         assert argv[-1] == SERVICE_UNIT
         requested = argv[4].removeprefix('--property=').split(',')
-        return '\n'.join(key + '=' + fields[key] for key in requested if key in fields)
+        assert sorted(requested) == sorted(fields)
+        return '\n'.join(key + '=' + fields[key] for key in requested)
 
     monkeypatch.setattr(diagnostics, 'query', query)
     assert diagnostics.service_status() == {'state': 'observed', **fields}
@@ -188,23 +171,8 @@ def test_unavailable_service_report_retains_the_failure_detail(monkeypatch, sour
         'state': 'unavailable', 'detail': 'cannot read selected manager'}
 
 
-def test_unreadable_gtk_protocol_is_a_diagnostic():
-    result = desktop.inspect_desktop('/gtk')
-    assert 'cannot identify' in result.problem
-    assert result.binary == '/gtk'
-    assert result.connection == {}
-
-
-@pytest.mark.parametrize('source', ['manager', 'unit'])
-def test_launcher_config_identity_preserves_spaces_and_equals(tmp_path, monkeypatch, source):
-    path = tmp_path / 'desk space=a=b.conf'
-    path.write_text('')
-    monkeypatch.setenv('HOME', str(tmp_path))
-    manager_path = path if source == 'manager' else tmp_path / 'other.conf'
-    monkeypatch.setattr(diagnostics, 'query', lambda _:
-                        'HOME=%s\nOSCMIX_CONFIG=%s\n' % (tmp_path, manager_path))
-    service = enabled()
-    if source == 'unit':
-        service['Environment'] = '"OSCMIX_CONFIG=%s"' % path
-    assert diagnostics.service_start_problem(path, service) is None
-    assert 'different' in diagnostics.service_start_problem(tmp_path / 'other.conf', service)
+def test_an_app_that_cannot_be_run_is_a_diagnostic():
+    # The suite answers every host query with a failure of its own.
+    assert desktop.inspect_desktop('/app') == desktop.DesktopStatus(
+        '/app', 'cannot ask the desktop app for its version: '
+        'host query isolated by the test suite')

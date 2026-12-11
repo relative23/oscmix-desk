@@ -89,15 +89,13 @@ def validate(record):
     command = Path(record['command'])
     as_user(record, [command, '--dry-run', '--config', record['config'], '--timeout', '0'])
     ids = []
-    for name in ('oscmix', 'alsaseqio', 'oscmix-gtk'):
+    for name in ('oscmix', 'alsaseqio'):
         binary = command.parent / name
-        if name == 'oscmix-gtk' and not binary.exists():
-            continue
         if as_user(record, [binary, '--control-version']).stdout.strip() != 'ODK1':
             raise ValueError('incompatible coordinated backend: ' + str(binary))
         ids.append(as_user(record, [binary, '--desk-build-id']).stdout.strip())
     if not ids or not re.fullmatch('[a-f0-9]{64}', ids[0]) or len(set(ids)) != 1:
-        raise ValueError('backend, bridge and GTK must share one exact build series')
+        raise ValueError('backend and bridge must share one exact build series')
     return ids[0]
 
 
@@ -237,8 +235,7 @@ def install(args):
 def lifecycle(action, record):
     fence = STATE / 'service-update'
     allowed = STATE / 'service-allowed'
-    package_maintenance = any((STATE / name).exists()
-                              for name in ('package-update', 'gtk-package-update'))
+    package_maintenance = (STATE / 'package-update').exists()
     if record.get('installed') is not True and action not in ('status', 'update'):
         raise ValueError('service installation incomplete; rerun the original install command')
     if action == 'status':

@@ -6,12 +6,8 @@
   python3,
   pkg-config,
   alsa-lib,
-  gtk3,
-  glib,
   makeWrapper,
-  wrapGAppsHook3,
   coreutils,
-  withGtk ? true,
 }:
 let
   project = ../..;
@@ -21,14 +17,21 @@ let
       builtins.readFile ../../src/oscmix_desk/constants.py
     )
   );
-  upstream = fetchgit {
-    url = "https://github.com/michaelforney/oscmix.git";
-    rev = series.upstream;
-    # Keep the commit object for the common git-archive preparation path.
-    leaveDotGit = true;
-    fetchSubmodules = false;
-    hash = "sha256-NHnO1kTOQ1t6CT9AexxSGMjEXDH212KUJ4Zi/tYTJl0=";
-  };
+  # The hash below is the hash of this revision's export. A series that moves
+  # to another revision brings its own; tests/test_nix_package.py holds the
+  # two together, so that the move is noticed without Nix.
+  revision = "89ed835ecf8118a21d1d451be7d71944fa5ec384";
+  upstream =
+    assert lib.assertMsg (series.upstream == revision)
+      "package.nix holds the hash of ${revision}, the series names ${series.upstream}";
+    fetchgit {
+      url = "https://github.com/michaelforney/oscmix.git";
+      rev = revision;
+      # Keep the commit object for the common git-archive preparation path.
+      leaveDotGit = true;
+      fetchSubmodules = false;
+      hash = "sha256-PfyZ1C/Z5tESK142DEJXjrmsXz06LEMI93KXqlxb1ek=";
+    };
 in
 stdenv.mkDerivation {
   pname = "oscmix-desk";
@@ -38,13 +41,11 @@ stdenv.mkDerivation {
     fileset = lib.fileset.unions (
       [
         ../../bin/oscmix-session
-        ../../bin/oscmix-launch
         (lib.fileset.fileFilter (file: file.hasExt "py") ../../src)
         ../../scripts/prepare-backend.py
         ../../scripts/install-payload.sh
         ../../patches/backend-series.json
         ../../config/routing.conf.example
-        ../../desktop
         ../../systemd/oscmix.service
         ../../packaging/package-guard
         ../../LICENSE
@@ -60,16 +61,9 @@ stdenv.mkDerivation {
     python3
     pkg-config
     makeWrapper
-  ]
-  ++ lib.optionals withGtk [
-    glib
-    wrapGAppsHook3
   ];
-  buildInputs = [ alsa-lib ] ++ lib.optional withGtk gtk3;
+  buildInputs = [ alsa-lib ];
   dontConfigure = true;
-  # Wrappers retain each executable's basename. /proc identity checks and
-  # package maintenance must still recognize the real process after exec.
-  dontWrapGApps = true;
   strictDeps = true;
   # Install checks execute Python before Nix makes the output read-only.
   # Timestamp-based .pyc files would otherwise make repeated builds differ.
@@ -81,7 +75,7 @@ stdenv.mkDerivation {
     # Trust only this hash-checked repository for the two git reads below.
     export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=${upstream}
     python3 scripts/prepare-backend.py --upstream ${upstream} --destination backend
-    make -C backend -j"$NIX_BUILD_CORES" oscmix alsaseqio ${lib.optionalString withGtk "gtk"}
+    make -C backend -j"$NIX_BUILD_CORES" oscmix alsaseqio
     runHook postBuild
   '';
 
@@ -91,14 +85,14 @@ stdenv.mkDerivation {
     source scripts/install-payload.sh
     payload_runtime "$PWD" "$out/lib/oscmix-desk/oscmix_desk"
     payload_entry_points "$PWD" "$out/bin"
-    payload_backend "$PWD/backend" "$out/bin" "$out/share" ${if withGtk then "yes" else "no"}
+    payload_backend "$PWD/backend" "$out/bin" "$out/share"
     install_file 644 config/routing.conf.example "$out/share/oscmix-desk/routing.conf.example"
     install_file 644 LICENSE "$out/share/licenses/oscmix-desk/LICENSE"
     install_file 644 COPYRIGHT "$out/share/licenses/oscmix-desk/COPYRIGHT"
     install_file 644 backend/LICENSE "$out/share/licenses/oscmix-desk/oscmix-LICENSE"
     install_file 644 patches/LICENSE "$out/share/licenses/oscmix-desk/oscmix-patches-LICENSE"
     install_file 755 packaging/package-guard "$out/bin/oscmix-package-guard"
-    substituteInPlace "$out/bin/oscmix-session" "$out/bin/oscmix-launch" \
+    substituteInPlace "$out/bin/oscmix-session" \
       --replace-fail '#!/usr/bin/env python3' '#!${python3}/bin/python3'
     substituteInPlace "$out/bin/oscmix-package-guard" \
       --replace-fail '#!/usr/bin/python3 -I' '#!${python3}/bin/python3 -I'
@@ -106,44 +100,33 @@ stdenv.mkDerivation {
     substituteInPlace "$out/lib/systemd/user/oscmix.service" \
       --replace-fail 'ExecStart=%h/.local/bin/oscmix-session' "ExecStart=$out/bin/oscmix-session" \
       --replace-fail 'ExecReload=/bin/kill' 'ExecReload=${coreutils}/bin/kill'
-    ${lib.optionalString withGtk ''
-      payload_desktop "$PWD" "$out/bin" "$out/share"
-      glib-compile-schemas "$out/share/glib-2.0/schemas"
-    ''}
     runHook postInstall
   '';
 
+  # The wrapper keeps the executable's basename. /proc identity checks and
+  # package maintenance must still recognize the real process after exec.
   postFixup = ''
     mkdir -p "$out/libexec"
-    for entry in oscmix-session oscmix-launch; do
-      mv "$out/bin/$entry" "$out/libexec/$entry"
-      makeWrapper "$out/libexec/$entry" "$out/bin/$entry" \
-        --set-default OSCMIX_BIN_BACKEND "$out/bin/oscmix" \
-        --set-default OSCMIX_BIN_ALSASEQIO "$out/bin/alsaseqio" \
-        --set-default OSCMIX_BIN_GTK "$out/bin/oscmix-gtk"
-    done
-    ${lib.optionalString withGtk ''
-      mv "$out/bin/oscmix-gtk" "$out/libexec/oscmix-gtk"
-      makeWrapper "$out/libexec/oscmix-gtk" "$out/bin/oscmix-gtk" \
-        "''${gappsWrapperArgs[@]}" --set GSETTINGS_SCHEMA_DIR "$out/share/glib-2.0/schemas"
-    ''}
+    mv "$out/bin/oscmix-session" "$out/libexec/oscmix-session"
+    makeWrapper "$out/libexec/oscmix-session" "$out/bin/oscmix-session" \
+      --set-default OSCMIX_BIN_BACKEND "$out/bin/oscmix" \
+      --set-default OSCMIX_BIN_ALSASEQIO "$out/bin/alsaseqio"
   '';
 
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck
-    python3 scripts/prepare-backend.py --verify "$out/bin/oscmix" "$out/bin/alsaseqio" \
-      ${lib.optionalString withGtk ''"$out/bin/oscmix-gtk"''}
+    python3 scripts/prepare-backend.py --verify "$out/bin/oscmix" "$out/bin/alsaseqio"
     test "$("$out/bin/oscmix-session" --version)" = "${version}"
     runHook postInstallCheck
   '';
 
   passthru = {
-    inherit withGtk upstream;
+    inherit upstream;
     backendSeries = series;
   };
   meta = {
-    description = "Declarative Fireface mixer state with a coordinated upstream GTK companion";
+    description = "Declarative Fireface mixer state with its coordinated oscmix backend";
     homepage = "https://github.com/relative23/oscmix-desk";
     license = [
       lib.licenses.gpl3Plus

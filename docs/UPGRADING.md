@@ -33,6 +33,47 @@ installing the app: install `oscmix-desk-app` afterwards. `dpkg -i` with both
 files upgrades the service and refuses the app's package beside the companion;
 remove `oscmix-desk-gtk` and install both files again.
 
+## The GTK mixer and its launcher are gone everywhere
+
+This applies to the sources after 0.10.2; no release carries the change yet.
+
+No kind of installation brings the upstream GTK mixer any more, and the
+launcher `oscmix-launch` with its menu entry is removed. The mixer window is
+the desktop app `oscmix-desk-app`.
+
+- **Packages.** `/usr/bin/oscmix-launch` is no longer in the service's package.
+- **Source installation.** `install.sh` no longer builds `oscmix-gtk` and needs
+  neither GTK's development files nor `glib-compile-schemas`. An upgrade removes
+  what an earlier installation left of the mixer: `~/.local/bin/oscmix-gtk`,
+  `~/.local/bin/oscmix-launch`, the menu entry `oscmix-gtk.desktop` with its
+  icon `oscmix.svg` and the settings schema `oscmix.gschema.xml`, with the
+  installer's backups of them. The compiled schemas, the menu's database and
+  the icon cache are made anew where their tools are installed.
+  The mixer's own preferences in dconf are left alone. Close the GTK mixer
+  before the upgrade, as before any change of the installed files. A source
+  installation holds no mixer window afterwards: use the app's package, or run
+  `bin/oscmix-desk-app` from a checkout ([README](../README.md#desktop-app-in-development)).
+- **NixOS.** The option `services.oscmix-desk.withGtk` and the package's
+  argument `withGtk` are gone; a configuration that still sets one no longer
+  evaluates. Remove the line in a fenced switch
+  ([Nix guide](../packaging/nix/README.md)).
+- **Starting the service.** The launcher started an enabled default service
+  when no backend ran. The desktop app starts none: it says in its status bar
+  that `oscmix.service` is not running. Enable automatic operation, or start
+  the service yourself.
+- **`--status --json` reports schema 3.** `desktop` describes the desktop app
+  (`command`, `version`, `toolkit`, `problem`) instead of the GTK mixer
+  (`binary`, `connection`, `problem`), and `installation.maintenance` names the
+  markers `service`, `core` and `app` instead of `service`, `core` and `gtk`.
+  Scripts must check the schema version; see
+  [the field meanings](STATUS.md#json-schema-3). The text form says
+  `problem: none` where it said `problem: unknown` although nothing was wrong.
+- **The companion's marker.** Nothing waits for
+  `/var/lib/oscmix-desk/gtk-package-update` any more, neither the packages'
+  unit nor the host service of a source installation nor the NixOS unit, and
+  `--status` no longer reports it: no package is left that could clear a
+  marker which an interrupted change of an older companion left behind.
+
 ## Upgrading to 0.10.2
 
 Configs, profiles and the profile marker carry over; nothing in them needs to change.
@@ -369,7 +410,7 @@ back; a disconnected client never replays old writes into a new backend.
 `--status --json` now reports schema 2. It removes the obsolete `receive_port`
 section, identifies the Unix control endpoint, and describes the GTK control
 protocol instead of UDP connection settings. Scripts must check the schema
-version; see [the field meanings](STATUS.md#json-schema-2). Status remains
+version; see [the field meanings](STATUS.md#json-schema-3). Status remains
 read-only and never connects to the backend. Existing `[osc]` port syntax
 is retained and validated for compatibility but no longer selects transport.
 

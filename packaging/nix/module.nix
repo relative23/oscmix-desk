@@ -24,10 +24,10 @@ in
       type = lib.types.bool;
       default = false;
       description = ''
-        Explicitly allow the selected user's mixer service to start on boot,
-        hotplug and desktop launch. Review the writable routing configuration
-        first. Installing the package or enabling integration alone does not
-        allow hardware activation.
+        Explicitly allow the selected user's mixer service to start on boot
+        and hotplug. Review the writable routing configuration first.
+        Installing the package or enabling integration alone does not allow
+        hardware activation.
       '';
     };
     user = lib.mkOption {
@@ -36,16 +36,11 @@ in
       example = "alice";
       description = "Existing normal user that owns the mixer configuration and service.";
     };
-    withGtk = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Include the upstream GTK mixer from the same exact backend series.";
-    };
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.callPackage ./package.nix { inherit (cfg) withGtk; };
-      defaultText = lib.literalExpression "pkgs.callPackage ./package.nix { inherit withGtk; }";
-      description = "Complete immutable core/backend/GTK payload used by the service and launcher.";
+      default = pkgs.callPackage ./package.nix { };
+      defaultText = lib.literalExpression "pkgs.callPackage ./package.nix { }";
+      description = "Complete immutable payload of service, backend and bridge.";
     };
     configFile = lib.mkOption {
       type = lib.types.str;
@@ -128,7 +123,6 @@ in
             cfg.configFile
             "/etc/oscmix-desk/nixos-active"
             "!/var/lib/oscmix-desk/package-update"
-            "!/var/lib/oscmix-desk/gtk-package-update"
             "!/var/lib/oscmix-desk/service-update"
           ];
         };

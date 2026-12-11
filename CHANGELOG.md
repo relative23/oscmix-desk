@@ -268,9 +268,18 @@
 - The window says its application id, `oscmix-desk-app`, the name of its desktop entry:
   a desktop shows the window and the entry as one application (the window had no class
   before). The entry names it as `StartupWMClass` for X11.
+- `oscmix-desk-app --version` prints two lines, the app's version (the service's, whose
+  build it is a part of) and its toolkit's as the installed record names it, or
+  `Slint not found`. It answers before anything else: no window, no toolkit loaded, no
+  display needed, also while a package is being replaced.
 
 ### Fixed
 
+- The Nix package builds again. Its source hash still belonged to the oscmix revision
+  of 0.8.1, while the patch series moved to `89ed835` with 0.9.0: `nix-build
+  packaging/nix` of the releases 0.9.0 to 0.10.2 stops with a hash mismatch. The package
+  now names the revision its hash belongs to and refuses to evaluate when the series
+  names another, and a test of the ordinary suite holds the two together.
 - In a row too wide for the window, a drag on a knob moved the row instead of turning the
   knob. A row no longer moves with a dragged pointer.
 - The right button dragged a knob, a fader, a window, a handle of the Room EQ and a row's
@@ -322,8 +331,28 @@
   still keeps the service's package from changing, and the unit and
   `oscmix-setup --enable` no longer look at the companion's marker
   `/var/lib/oscmix-desk/gtk-package-update`. A signed repository keeps the companion
-  packages it holds and takes no new one. The source installation still builds and
-  installs the GTK mixer, and `oscmix-launch` opens only that one.
+  packages it holds and takes no new one.
+- The upstream GTK mixer is gone from every kind of installation, and with it its
+  launcher `oscmix-launch`, the menu entry `oscmix-gtk.desktop` and the module
+  `oscmix_desk.launcher` (`launch_mixer` is no longer part of the package's surface).
+  The mixer window is the desktop app. `install.sh` no longer builds `oscmix-gtk` and
+  needs neither GTK's development files nor `glib-compile-schemas`; an upgrade of a
+  source installation removes the mixer, the launcher, the menu entry with its icon and
+  the settings schema that an earlier release installed, and a source installation
+  holds no mixer window. The service's package no longer holds `/usr/bin/oscmix-launch`.
+  The Nix package holds the service, the backend and the bridge; its argument and the
+  module's option `withGtk` are gone. Unlike the launcher, the app starts no service:
+  it says in its status bar that `oscmix.service` is not running. Nothing waits for the
+  companion's marker any more, neither the host service of a source installation nor
+  the NixOS unit
+  ([upgrading](docs/UPGRADING.md#the-gtk-mixer-and-its-launcher-are-gone-everywhere)).
+- `oscmix-session --status --json` reports schema 3. `desktop` describes the desktop
+  app as its command tells it (`command`, `version`, `toolkit`, `problem`: not
+  installed, another version than this service, toolkit not found) where schema 2
+  described the GTK mixer (`binary`, `connection`, `problem`), and
+  `installation.maintenance` names the markers `service`, `core` and `app` where it
+  had `service`, `core` and `gtk`. The text form says `problem: none` where nothing is
+  wrong; it said `problem: unknown` ([status](docs/STATUS.md#json-schema-3)).
 - The license. From this version on oscmix-desk is free software under the GNU General
   Public License, version 3 or (at your option) any later version; until now it was
   MIT. Releases up to 0.10.2 stay under MIT. The changes to oscmix in `patches/` are
@@ -393,6 +422,19 @@
   `apt`, `dnf` and `zypper` install the service alone and then the app from signed
   repositories of the three packages, upgrade both, repair an upgrade that was killed,
   go back to the older pair and remove both.
+- The package qualification asks the installed command line about the installed app, in
+  a container of each of the seven targets: `oscmix-session --status --json` names
+  `/usr/bin/oscmix-desk-app` with the package's version and the pinned toolkit's, says
+  that the app is not installed where it is not, and reports the app's marker while its
+  package stands unpacked beside a service of another version (DEB). CI no longer
+  builds the GTK mixer and no longer runs a check of it (`tests/gtk_control.py` is
+  removed with the launcher's tests); the installed app's check before the installed
+  backend stands in its place since the package qualification runs it.
+- The Nix package was built once in a container of the pinned NixOS 26.05 package set
+  (2026-12-11): it holds the service, the backend and the bridge of the series and no
+  mixer, its command line reports schema 3, and the module's unit evaluates without the
+  companion's marker among its conditions. The NixOS lifecycle in a virtual machine was
+  not run again.
 
 ## 0.10.2 -- 2026-11-16
 

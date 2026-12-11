@@ -138,7 +138,7 @@ def test_unknown_manager_identity_never_permits_enable(tmp_path):
     assert 'enable --quiet' not in log.read_text()
 
 
-@pytest.mark.parametrize('tool', ['oscmix', 'alsaseqio', 'oscmix-gtk'])
+@pytest.mark.parametrize('tool', ['oscmix', 'alsaseqio'])
 def test_no_build_refuses_an_old_or_mismatched_component_before_installing(tmp_path, tool):
     home, env, log = make_fake_home(tmp_path)
     (home / '.local/bin' / tool).write_text('#!/bin/sh\necho ODK1\n')

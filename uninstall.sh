@@ -21,8 +21,8 @@ LIB_DIR="$HOME/.local/lib/oscmix-desk"
 LEGACY_LIB_DIR="$HOME/.local/lib/oscmix-autostart"
 
 # A base directory that is not absolute is invalid and ignored: the XDG
-# specification's rule, and the session's and the launcher's since
-# 0.6.10, which would otherwise read another routing.conf than the one
+# specification's rule, and the session's since 0.6.10, which would
+# otherwise read another routing.conf than the one
 # installed here.
 xdg_base() {
     case "$1" in

@@ -15,8 +15,7 @@ def run_session():
     state = Path('/var/lib/oscmix-desk')
     if not (state / 'service-allowed').is_file():
         raise ValueError('automatic operation has not been explicitly enabled')
-    if any((state / name).exists() for name in
-           ('service-update', 'package-update', 'gtk-package-update')):
+    if any((state / name).exists() for name in ('service-update', 'package-update')):
         raise ValueError('maintenance incomplete; finish the selected installation first')
     home, config, command = (Path(record[key]) for key in ('home', 'config', 'command'))
     environment = {'HOME': str(home), 'USER': record['user'], 'LOGNAME': record['user'],

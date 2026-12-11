@@ -29,7 +29,6 @@ from .errors import (
     ReceivePortError,
     WriteFailed,
 )
-from .launcher import main as launch_mixer
 from .marker import active_profile
 from .model import (
     ChannelSetting,
@@ -101,7 +100,6 @@ __all__ = [
     "effective_config",
     "expected_registers",
     "generate_pipewire_conf",
-    "launch_mixer",
     "list_profiles",
     "load_config",
     "load_profile",

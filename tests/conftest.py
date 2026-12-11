@@ -211,8 +211,7 @@ def _no_real_systemctl(monkeypatch):
     """No test reaches the machine's own user manager.
 
     process._systemctl and process._systemctl_output are the two places
-    the package runs systemctl outside the launcher (whose tests stub
-    their own). Every call answers "not active" or "no output" here; the
+    `process` runs systemctl. Every call answers "not active" or "no output" here; the
     tests of the real functions (`real_systemctl`,
     `real_systemctl_output`) patch subprocess.
     The integration suite once started the developer's oscmix.service
@@ -298,8 +297,8 @@ def _no_real_config(tmp_path_factory, monkeypatch):
     XDG_CONFIG_HOME, HOME and /etc; the action-pair tests reached the
     real ~/.config/oscmix/routing.conf that way (0.6.10). An empty,
     absolute XDG_CONFIG_HOME ends the search before HOME, and the system
-    location points nowhere -- through the variable, which a session or
-    launcher started as a subprocess inherits, and through the module
+    location points nowhere -- through the variable, which a session
+    started as a subprocess inherits, and through the module
     defaults, which a mutant renaming the variable falls back to.
     A test that wants a desk sets its own.
     """
@@ -482,14 +481,6 @@ def pipewire_mod():
     from oscmix_desk import pipewire
 
     return pipewire
-
-
-@pytest.fixture(scope="session")
-def launch_mod():
-    """The launcher, now a package module rather than a standalone script."""
-    from oscmix_desk import launcher
-
-    return launcher
 
 
 @pytest.fixture

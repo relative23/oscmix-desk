@@ -23,7 +23,14 @@ def main(arguments: list[str] | None = None) -> int:
                         help="hold the example signal at this moment, for a still picture")
     parser.add_argument("--size", type=startup.window_size, metavar="WIDTHxHEIGHT",
                         help="the size the window opens with, such as 1440x900")
+    parser.add_argument("--version", action="store_true",
+                        help="print the app's version and its toolkit's; no window is opened")
     options = parser.parse_args(arguments)
+    if options.version:
+        from .link import VERSION
+
+        print(startup.version_text(VERSION))
+        return 0
     if options.demo_time is not None and not options.demo:
         parser.error("--demo-time holds the example signal: it needs --demo")
     refusal = startup.maintenance_refusal() or startup.display_refusal(os.environ)

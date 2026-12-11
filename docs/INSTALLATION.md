@@ -29,12 +29,10 @@ receive the required capabilities without guessed package names.
 The installer prepares the exact upstream commit and hash-checked patches
 from `patches/backend-series.json` in a fresh build directory. An existing
 `build/oscmix` checkout supplies Git objects; its working files are preserved.
-Backend, ALSA bridge and optional GTK companion identify the same exact patch
-series before installation. `--no-build` accepts only that series, including
-any installed GTK companion. An unmodified upstream or 0.7.3 executable is
-incompatible. Build all three together when upgrading; install GTK headers
-if an existing companion also needs replacement. Changing `OSCMIX_REF` alone
-cannot bypass this contract.
+Backend and ALSA bridge identify the same exact patch series before
+installation. `--no-build` accepts only that series. An unmodified upstream or
+0.7.3 executable is incompatible. Build both together when upgrading. Changing
+`OSCMIX_REF` alone cannot bypass this contract.
 
 The source record is installed at
 `$XDG_DATA_HOME/oscmix-desk/backend-source.json` (normally under
@@ -89,9 +87,16 @@ system sleep services so user managers have been thawed before it contacts them.
 It neither enables nor starts a user desk. Its journal reports reload failures;
 the helper has a 30-second deadline. NixOS uses its native ordered resume action.
 
-The existing upstream GTK companion is optional. Without GTK development
-libraries, the installer builds the headless backend and creates no new
-desktop shortcut. This does not implement the deferred oscmix-desk GUI.
+A source installation holds no mixer window. Releases up to 0.10.2 built the
+upstream GTK mixer where GTK's development files were found, and installed it
+with a launcher (`oscmix-launch`) and a menu entry. The installer no longer
+builds it (the backend is built with `GTK=n`), and it removes what an earlier
+installation left of it: `oscmix-gtk`, `oscmix-launch`, the menu entry
+`oscmix-gtk.desktop` with its icon and the mixer's settings schema, with the
+installer's backups of them. Nothing would hand that mixer its backend any more, and an
+entry left in the menu would lead nowhere. The mixer window is the desktop app:
+the package `oscmix-desk-app`, or `bin/oscmix-desk-app` of a checkout
+([README](../README.md#desktop-app-in-development)).
 
 ## Foreground operation without systemd
 
@@ -132,8 +137,7 @@ Install the ordinary source payload as the intended audio user. The host kernel
 must provide ALSA sequencer support (`/dev/snd/seq`); a cloud kernel without the
 sound modules cannot operate the interface. Add the user to `audio` and start a
 new login session before using it. Build prerequisites are reported by
-`./install.sh --check --manual`; GTK additionally needs `gtk+3.0-dev` on Alpine
-or `gtk+3-devel glib-devel` on Void.
+`./install.sh --check --manual`.
 
 ```sh
 ./install.sh --manual --no-udev
@@ -158,8 +162,9 @@ user-installed code. It creates the shared `root:audio` lock directory with mode
 or a crashed backend with at least five seconds between process starts. A
 running desk process does not certify connected or verified hardware.
 `start`, `stop`, `reload` and `disable` are explicit administrator operations.
-The GTK launcher reuses a matching running session; it cannot enable a host
-service implicitly. A profile switch signals only the identified desk process.
+The desktop app connects to the backend of a running session; it neither
+starts nor enables a host service. A profile switch signals only the identified
+desk process.
 
 Use `sudo oscmix-service reload` when the caller needs a synchronous result.
 Reload pins the identified child and waits up to five seconds for its SIGHUP
@@ -190,7 +195,7 @@ sudo oscmix-service maintenance-finish
 An interrupted update leaves a persistent fence across reboot; repeat the
 failed installation/update step before finishing maintenance. The installer
 refuses replacement of a registered home without a confirmed stop. Finish
-checks configuration and the exact core/bridge/GTK build pairing as the audio
+checks configuration and the exact core/bridge build pairing as the audio
 user, then restores the previous active/enabled state. Configuration, profiles
 and the active marker retain their user ownership and contents. Software
 rollback does not roll hardware state back.
@@ -204,7 +209,9 @@ systemd unit's sandbox.
 ## NixOS
 
 The [Nix package and module](../packaging/nix/README.md) build the common payload
-in one immutable store output, with or without the matching upstream GTK mixer.
+(service, backend and bridge) in one immutable store output. It holds no mixer
+window: the option `withGtk` of the releases up to 0.10.2 is gone, and the
+desktop app is not packaged for Nix yet.
 `services.oscmix-desk.enable` installs integration for a selected normal user;
 the separate `activate` setting defaults to false. Configuration, profiles and
 the marker remain writable user files. The module uses the existing systemd
@@ -272,10 +279,10 @@ step with `apt`, `dnf`, `zypper` or `pacman` removes an installed companion;
 names the commands.
 
 Use `oscmix-session --status` to inspect installed resources and connection
-settings, then `oscmix-desk-app` to open the desktop app against the reviewed
-desk. `oscmix-launch`, which opens the upstream GTK mixer, is still in the core
-package and finds a mixer only where a source installation built one.
-The [mixer workflow](STATUS.md) explains manual sessions and read-back.
+settings (it names the installed app, its version and its toolkit's), then
+`oscmix-desk-app` to open the desktop app against the reviewed desk.
+`oscmix-launch`, which opened the upstream GTK mixer, is no longer in the core
+package. The [mixer workflow](STATUS.md) explains manual sessions and read-back.
 
 ## Migrating an existing source installation
 

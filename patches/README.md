@@ -191,7 +191,7 @@ just set could stand in for one the device never reported.
 
 `oscmix`, `alsaseqio` and `oscmix-gtk` answer `--control-version` (`ODK1`) and `--desk-build-id`
 (the digest of this patch series) before they open MIDI, ALSA, a display or a session. The
-installer, the packages, the launcher and `--status` use it to refuse a mixed or unpatched build;
+installer and the packages use it to refuse a mixed or unpatched build;
 it identifies a build, it is not a signature on the executable.
 
 **Status:** carried with the coordinated series; not offered upstream.

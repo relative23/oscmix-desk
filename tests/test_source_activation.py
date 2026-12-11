@@ -50,7 +50,7 @@ def test_disable_keeps_the_payload_and_configuration_without_needing_a_backend(
     session_home_stub(tmp_path, str(home), active=active, enabled=enabled)
     plug_in(tmp_path, env)
     # Deactivation must work even when the backend installation is broken.
-    for binary in ('oscmix', 'alsaseqio', 'oscmix-gtk'):
+    for binary in ('oscmix', 'alsaseqio'):
         (home / '.local/bin' / binary).unlink()
     before = {path: path.read_bytes() for path in home.rglob('*') if path.is_file()}
     for _ in range(2):
@@ -205,10 +205,8 @@ def test_source_uninstall_removes_permission_but_keeps_the_selected_desk(tmp_pat
     assert result.returncode == 0, result.stdout + result.stderr
     assert not marker.exists()
     assert all(path.read_bytes() == contents for path, contents in before.items())
-    # The fixture's backend binaries were uninstalled as well. All three come
-    # back: without oscmix-gtk here, the preflight would find the machine's own
-    # (a native package installs one in /usr/bin) and judge its series.
-    for name in ('oscmix', 'alsaseqio', 'oscmix-gtk'):
+    # The fixture's backend binaries were uninstalled as well. Both come back.
+    for name in ('oscmix', 'alsaseqio'):
         binary = home / '.local/bin' / name
         binary.write_text(backend_identity_stub())
         binary.chmod(0o755)

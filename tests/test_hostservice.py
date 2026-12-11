@@ -327,6 +327,18 @@ def test_persistent_maintenance_fence_blocks_manual_device_paths(tmp_path, monke
     assert cli.main(action) == 2
 
 
+@pytest.mark.parametrize(('name', 'blocks'), [
+    ('service-update', True), ('package-update', True),
+    # No package is left that could clear the former GTK companion's marker,
+    # and the desktop app's keeps the app from starting, not the service.
+    ('gtk-package-update', False), ('app-package-update', False)])
+def test_the_service_waits_for_its_own_two_markers_only(tmp_path, monkeypatch, name, blocks):
+    monkeypatch.setattr(hostservice, 'STATE', tmp_path)
+    assert hostservice.maintenance_problem() is None
+    (tmp_path / name).touch()
+    assert (hostservice.maintenance_problem() is not None) == blocks
+
+
 def test_maintenance_does_not_block_status_or_pure_plan(tmp_path, monkeypatch):
     monkeypatch.setattr(hostservice, 'STATE', tmp_path)
     (tmp_path / 'service-update').write_text('pending')
@@ -474,23 +486,6 @@ def test_unreadable_maintenance_state_refuses_manual_activation(tmp_path, monkey
 
     monkeypatch.setattr(Path, 'stat', unreadable)
     assert 'cannot establish installation maintenance state' in hostservice.maintenance_problem()
-
-
-@pytest.mark.parametrize('changed', [None, {'Maintenance': 'true'}, {'UserID': '0'},
-                                    {'ConfiguredHome': '/other/home'},
-                                    {'Configuration': '/other/desk'},
-                                    {'ActiveState': 'inactive'}])
-@pytest.mark.parametrize('manager', ['openrc', 'runit'])
-def test_native_launcher_requires_ready_registered_desk(native, monkeypatch, changed, manager):
-    service, _, _ = native
-    monkeypatch.setenv('HOME', str(service.home))
-    report = dict(LoadState='loaded', UnitFileState='enabled', manager=manager,
-                  Maintenance='false', UserID=str(service.uid), ConfiguredHome=str(service.home),
-                  Configuration=str(service.config), ActiveState='active')
-    report.update(changed or {})
-    problem = diagnostics.service_start_problem(service.config, report)
-    assert bool(problem) == bool(changed)
-    assert diagnostics.service_start_problem(None, report) is not None
 
 
 @pytest.mark.parametrize('manager', ['openrc', 'runit'])

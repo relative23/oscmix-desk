@@ -11,12 +11,15 @@ not import the toolkit.
 import argparse
 import os
 from collections.abc import Mapping, MutableMapping, Sequence
+from importlib import metadata
 
 #: The backend of a desktop window: Wayland or X11, through winit.
 WINDOW_BACKEND = "winit"
 #: The window's application id: the desktop entry's name without its ending, by
 #: which a desktop knows the window and the entry as one application.
 APP_ID = "oscmix-desk-app"
+#: The toolkit's name as its distribution carries it.
+TOOLKIT = "slint"
 #: The markers that stand while a package's files change, and after a
 #: change that did not finish (``packaging/package-guard``): the service's
 #: package, whose modules the app talks through, and the app's own.
@@ -39,6 +42,18 @@ def maintenance_refusal(markers: Sequence[str] | None = None) -> str | None:
         return ("the installation is being changed, or a change was left unfinished (%s). "
                 "Finish or repair the package, then start the app again." % marker)
     return None
+
+
+def version_text(version: str) -> str:
+    """What ``--version`` prints: the app's version in the first line, in the
+    second the toolkit's as its installed files name it, or that there is
+    none. The toolkit is not loaded for it, so this opens no window and
+    needs no display; ``oscmix-session --status`` reads these two lines."""
+    try:
+        toolkit = metadata.version(TOOLKIT)
+    except metadata.PackageNotFoundError:
+        toolkit = "not found"
+    return "%s %s\nSlint %s" % (APP_ID, version, toolkit)
 
 
 def display_refusal(environment: Mapping[str, str]) -> str | None:

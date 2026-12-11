@@ -24,7 +24,7 @@ from typing import NamedTuple, Protocol
 
 from oscmix_desk.backend import Delivery
 from oscmix_desk.config import load_config
-from oscmix_desk.constants import SERVICE_UNIT
+from oscmix_desk.constants import SERVICE_UNIT, __version__
 from oscmix_desk.diagnostics import backend_status
 from oscmix_desk.errors import ConfigError
 from oscmix_desk.guiclient import connect_gui
@@ -33,6 +33,9 @@ from oscmix_desk.paths import discover_config_path
 from oscmix_desk.protocol import Source
 
 Args = tuple[float | int | str, ...]
+
+#: The app's version: the service's, whose build it is a part of.
+VERSION = __version__
 
 #: Seconds between two looks for a backend that is not there.
 RETRY = 1.0
