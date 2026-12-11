@@ -369,6 +369,9 @@
   the desktop app; its third column described upstream's GTK mixer. The README shows
   the desktop app with its example desk, in the section about the app, instead of the
   GTK mixer at its head.
+- `docs/img/social-preview.png`, the picture for the repository's social preview, shows
+  the desktop app with a busy example desk instead of the GTK mixer and the project's
+  former name.
 - `oscmix-session --status --json` reports schema 3. `desktop` describes the desktop
   app as its command tells it (`command`, `version`, `toolkit`, `problem`: not
   installed, another version than this service, toolkit not found) where schema 2
