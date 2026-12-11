@@ -12,7 +12,7 @@ import pytest
 from app_window import AVAILABLE, REASON, live
 from control_peer import wait_for
 from support import short_directory
-from test_app_liveui import Desk, reads
+from test_app_liveui import SAYS, Desk, reads
 
 pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
@@ -42,5 +42,6 @@ def test_the_bar_starts_a_stopped_service_and_the_app_finds_its_backend():
 def test_without_a_service_to_start_the_bar_offers_none():
     path = short_directory() / "control"
     with live(path, os.getpid()) as window:
-        wait_for(lambda: window.named("Interface").value.startswith("No interface: "))
+        wait_for(lambda: window.named("Interface").value.startswith("No interface: "),
+                 timeout=SAYS)
         assert window.has("Start oscmix.service") is False

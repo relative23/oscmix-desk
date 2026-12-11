@@ -87,9 +87,16 @@ def leave(window):
     return window.process.wait(timeout=10)
 
 
+#: Seconds a part of the window is given to say a value: a bound for a
+#: hang, not a measure of speed. A desk's first read takes 1.4 s on a fast
+#: machine (the interface says how every channel is linked, then 0.3 s of
+#: quiet), and on one of GitHub's shared runners it took more than 3 s.
+SAYS = 10
+
+
 def reads(window, name, value):
     """Wait until a part of the window says a value; what it says at last."""
-    wait_for(lambda: window.named(name).value == value)
+    wait_for(lambda: window.named(name).value == value, timeout=SAYS)
     return window.named(name).value
 
 
@@ -325,7 +332,8 @@ def test_f5_reads_the_interface_again_and_the_window_shows_what_it_holds(desk, w
 def test_what_a_hand_set_before_the_interface_was_read_is_replaced_and_the_bar_says_so():
     path = short_directory() / "control"
     with live(path, os.getpid()) as window:
-        wait_for(lambda: window.named("Interface").value.startswith("No interface: "))
+        wait_for(lambda: window.named("Interface").value.startswith("No interface: "),
+                 timeout=SAYS)
         assert window.named("Kind of data").value == "Not read yet"
         window.scroll(window.named("Analog 1/2 volume"), up=True)
         assert window.named("Analog 1/2 volume").value == MINUS + "65.0"

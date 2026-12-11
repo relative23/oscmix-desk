@@ -20,7 +20,11 @@ export OSCMIX_SYSFS_USB="$empty_hardware/usb" OSCMIX_PROC_ROOT="$empty_hardware/
 "$HOME/.local/bin/oscmix-session" --dry-run --timeout 0
 # The mixer window is the desktop app with its toolkit, whatever development
 # files the machine has: nothing of the upstream GTK mixer or its launcher.
-installed="$(cd "$HOME/.local" && find bin share -type f | sort)"
+# Python lists them: an image of openSUSE Leap has no find.
+installed="$(cd "$HOME/.local" && python3 -c 'import pathlib
+for name in sorted(str(path) for top in ("bin", "share") for path in pathlib.Path(top).rglob("*")
+                   if path.is_file() and not path.is_symlink()):
+    print(name)')"
 [ "$(printf '%s\n' "$installed" | grep '^bin/' | tr '\n' ' ')" \
     = "bin/alsaseqio bin/oscmix bin/oscmix-desk-app bin/oscmix-session " ] \
     || { printf 'unexpected commands:\n%s\n' "$installed" >&2; exit 2; }
