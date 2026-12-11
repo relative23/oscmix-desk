@@ -592,9 +592,10 @@ package installs it yet.
   the app's files and its licence with the package's licences. No distribution packages
   Slint's Python API, so the toolkit is Slint's published wheel for the machine. It is
   given as a local file, taken only when its SHA-256 is the one that
-  `packaging/slint-wheels.json` pins for the machine (x86-64 and aarch64, the version
-  of `requirements-app.txt`), and its files are staged as they are, the package and
-  its metadata and nothing else. The stage uses no network and installs nothing.
+  `packaging/slint-wheels.json` pins for the machine (the version of
+  `requirements-app.txt`), and its files are staged as they are, the package and its
+  metadata and nothing else. The pins name an aarch64 wheel too, but the packages are
+  built, tested and offered for x86-64 only. The stage uses no network and installs nothing.
 - **The app in a source installation.** `install.sh` ends with `scripts/install-app.py`,
   which makes the same stage and puts its parts under the user's prefix: the app and the
   toolkit beside the service's runtime in `~/.local/lib/oscmix-desk`, the command

@@ -229,8 +229,8 @@
   "oscmix-desk" like the window (described as "Fireface Mixer"), and a payload for a
   package: `scripts/stage-app.py` assembles the app, the command, the
   entry and Slint's published wheel for the machine, taken from a local file and
-  accepted only with the hash pinned in `packaging/slint-wheels.json` (x86-64 and
-  aarch64).
+  accepted only with the hash pinned in `packaging/slint-wheels.json`. The app and its
+  packages are built and tested for x86-64 only; the aarch64 wheel stays pinned, unused.
 - The desktop app has an About window (Help, About oscmix-desk): its version and its
   toolkit's, the copyright line, the GNU General Public License's terms and that the
   program comes with no warranty, the parts under other licenses (oscmix, Slint,
