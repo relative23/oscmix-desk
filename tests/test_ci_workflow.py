@@ -16,7 +16,7 @@ import re
 
 from support import repo_file
 
-WORKFLOW = ("quality", "test", "coverage", "flake", "mutation", "mutation-score",
+WORKFLOW = ("quality", "test", "window", "coverage", "flake", "mutation", "mutation-score",
             "build-oscmix")
 #: The nightly jobs: the mutation shards and the job that judges them together.
 NIGHTLY = ("mutation", "mutation-score")

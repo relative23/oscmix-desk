@@ -127,3 +127,6 @@ fail_under = 98
 # a mutant would.
 source_paths = ["src/oscmix_desk/"]
 pytest_add_cli_args_test_selection = ["tests/"]
+# The desktop app's window tests reach none of the service's code in their own
+# process and take most of the suite's time (tests/suite_parts.py).
+pytest_add_cli_args = ["-m", "not window"]

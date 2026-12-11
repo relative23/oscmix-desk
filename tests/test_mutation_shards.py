@@ -176,9 +176,11 @@ def test_ci_runs_every_shard_the_makefile_splits_into(shards):
     workflow = repo_file(".github", "workflows", "ci.yml").read_text()
     makefile = repo_file("Makefile").read_text()
     count = int(re.search(r"^SHARDS \?= (\d+)$", makefile, re.MULTILINE).group(1))
-    matrix = re.search(r"^\s+shard: \[([\d, ]+)\]$", workflow, re.MULTILINE).group(1)
+    # The mutation job's matrix: the window tests have shards of their own.
+    job = workflow[workflow.index("\n  mutation:"):workflow.index("\n  mutation-score:")]
+    matrix = re.search(r"^\s+shard: \[([\d, ]+)\]$", job, re.MULTILINE).group(1)
     assert [int(item) for item in matrix.split(",")] == list(range(1, count + 1))
-    assert "SHARDS=%d" % count in workflow
+    assert "SHARDS=%d" % count in job
     # Every shard runs the same mutmut: the pin lives in one file the jobs install.
     assert "pip install -r requirements-mutation.txt" in workflow
     pins = repo_file("requirements-mutation.txt").read_text()

@@ -55,6 +55,10 @@ _CONTROL = "\u0011"
 
 def headless_environment(port: int | None = None) -> dict[str, str]:
     """The environment of an app process that needs and touches no display."""
+    if os.environ.get("OSCMIX_NO_WINDOWS"):
+        # The part of the suite without its window tests (tests/suite_parts.py).
+        raise RuntimeError("a window started in the suite's part without windows: "
+                           "skip this test with app_window.REASON where Slint is missing")
     environment = dict(os.environ)
     for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY"):
         environment.pop(name, None)

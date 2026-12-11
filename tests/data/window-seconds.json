@@ -1,0 +1,28 @@
+{
+ "measured": "2026-12-11, seconds per file: the whole suite on Python 3.12 in a bare Ubuntu 24.04 container limited to 4 CPUs; test_app_serviceui.py alone, on the same day",
+ "seconds": {
+  "test_app_architecture.py": 2,
+  "test_app_channelpanels.py": 230,
+  "test_app_fileswindowui.py": 96,
+  "test_app_font.py": 2,
+  "test_app_liveui.py": 120,
+  "test_app_matrixwindow.py": 82,
+  "test_app_menus.py": 242,
+  "test_app_metersui.py": 52,
+  "test_app_pairsui.py": 92,
+  "test_app_panels.py": 76,
+  "test_app_quickpanels.py": 350,
+  "test_app_recorderkeysui.py": 120,
+  "test_app_recorderui.py": 11,
+  "test_app_recordviewui.py": 95,
+  "test_app_roomwindow.py": 78,
+  "test_app_serviceui.py": 11,
+  "test_app_shortstrips.py": 51,
+  "test_app_statusui.py": 28,
+  "test_app_stripmenuui.py": 293,
+  "test_app_typedui.py": 130,
+  "test_app_window.py": 16,
+  "test_app_windowsui.py": 181,
+  "test_package_app_stage.py": 4
+ }
+}

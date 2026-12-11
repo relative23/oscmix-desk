@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+import suite_parts
 from _pytest.monkeypatch import MonkeyPatch
 from backend_doubles import (
     RecordingBackend,
@@ -26,6 +27,9 @@ from backend_doubles import (
     echo_link_flags_only,
     echo_within_traits,
 )
+
+# The hooks that mark and shard the window tests (the suite's two parts).
+from suite_parts import pytest_addoption, pytest_collection_modifyitems  # noqa: F401
 from support import PROJECT_ROOT, remove_short_directories, short_directory, signed
 
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
@@ -89,6 +93,7 @@ def pytest_configure(config):
     Many tests bind Unix sockets under ``tmp_path``, and a socket path is
     limited to 107 bytes. An explicit ``--basetemp`` is left alone.
     """
+    suite_parts.configure(config)
     try:
         from hypothesis import settings
     except ImportError:

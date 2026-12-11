@@ -45,8 +45,10 @@ does not name: both are checked by hand for a new version.
 | Command | What it runs |
 | --- | --- |
 | `make check` | ruff, shellcheck, `mypy --strict`, vulture and the test suite |
-| `make coverage` | the suite with branch coverage; fails below `fail_under` in `pyproject.toml` |
-| `make flake REPEAT=5` | the full suite repeatedly, for timing-dependent failures |
+| `make test-core` | the suite without the window tests, as CI's test matrix runs it; a window refuses to start |
+| `make test-window SHARD=k` | the window tests of shard k of `WINDOW_SHARDS` (6), as CI's window job runs them |
+| `make coverage` | the suite without the window tests, with branch coverage; fails below `fail_under` in `pyproject.toml` |
+| `make flake REPEAT=5` | the suite without the window tests, repeatedly, for timing-dependent failures |
 | `make soak SOAK_CYCLES=200` | repeated start/apply/stop cycles |
 | `make mutation` | the suite in a forked child, then mutmut and `scripts/mutation-policy.py` |
 | `make mutation-shard SHARD=k` | shard k of `SHARDS` (5) of the same run, recorded for the join, as nightly CI runs it |
@@ -58,6 +60,12 @@ The mutation targets need the tools pinned in `requirements-mutation.txt`
 versions before they start. Remove `mutants/` before a mutation run that
 should count as a fresh measurement; the score floor is in
 `quality/mutation-baseline.json`.
+
+A test that starts the desktop app's window skips with `app_window.REASON`
+where Slint is missing, which makes it a window test (`tests/suite_parts.py`);
+CI runs those in six shards cut by file from the seconds in
+`tests/data/window-seconds.json`, so a new file of window tests needs its
+measured seconds there (a test says which file lacks them).
 
 A test that replaces a function of this project uses `signed(real, value)` (or
 `body=` for a value made on each call) from `tests/support.py`, which takes
