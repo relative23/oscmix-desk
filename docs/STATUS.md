@@ -104,7 +104,8 @@ is false for a check recorded before the running backend started.
 
 ## Opening the mixer window
 
-Run `oscmix-desk-app` or use its menu entry, "RME Fireface Mixer". The command
+Run `oscmix-desk-app` or use its menu entry, "oscmix-desk" (described as
+"Fireface Mixer"; a search for RME, Fireface or TotalMix finds it too). The command
 comes with the package `oscmix-desk-app`; a checkout runs it as
 `bin/oscmix-desk-app` ([README](../README.md#desktop-app-in-development)).
 `oscmix-desk-app --version` says its version and its toolkit's without opening

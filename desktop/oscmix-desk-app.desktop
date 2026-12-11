@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=RME Fireface Mixer
-GenericName=Audio Mixer
+Name=oscmix-desk
+GenericName=Fireface Mixer
 Comment=Mixer window of oscmix-desk for the RME Fireface UCX II
 Exec=oscmix-desk-app
 Icon=oscmix

@@ -33,6 +33,19 @@ def test_the_application_id_is_the_desktop_entrys_name():
     assert startup.APP_ID == 'oscmix-desk-app'
 
 
+def test_the_menu_names_the_app_as_its_window_does_and_not_as_rme_s_own():
+    # The menu and the window's title are one name. RME and Fireface are
+    # trademarks of RME: they describe what the app is for and help a search,
+    # but the app's name is the project's.
+    lines = ENTRY.read_text().splitlines()
+    title = [line.strip() for line in repo_file('src/oscmix_desk_app/ui/app.slint')
+             .read_text().splitlines() if line.strip().startswith('title: "oscmix')]
+    assert title == ['title: "oscmix-desk";']
+    assert 'Name=oscmix-desk' in lines
+    assert 'GenericName=Fireface Mixer' in lines
+    assert 'Keywords=RME;Fireface;UCX;TotalMix;mixer;audio;routing;' in lines
+
+
 def test_the_window_says_its_application_id_before_it_is_loaded(tmp_path):
     (tmp_path / 'slint').mkdir()
     (tmp_path / 'slint/__init__.py').write_text(TOOLKIT)
