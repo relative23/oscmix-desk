@@ -12,9 +12,10 @@ import tempfile
 from pathlib import Path
 
 FENCE = Path('/var/lib/oscmix-desk/package-update')
-GTK_FENCE = Path('/var/lib/oscmix-desk/gtk-package-update')
 APP_FENCE = Path('/var/lib/oscmix-desk/app-package-update')
 BACKUPS = Path('/var/lib/oscmix-desk/legacy-system')
+# What the installed service's package says of its build.
+RECORD = Path('/usr/share/oscmix-desk/package.json')
 CACHE = Path('/usr/lib/oscmix-desk/oscmix_desk/__pycache__')
 # The desktop app's package: the app and the toolkit it brings.
 APP_CODE = (Path('/usr/lib/oscmix-desk/oscmix_desk_app'), Path('/usr/lib/oscmix-desk/vendor'))
@@ -64,6 +65,32 @@ def require_stopped(app=False):
                           'changing the package') + '; still running PIDs: ' + ', '.join(pids))
 
 
+def build(record):
+    """A package's build, as the package builder names it."""
+    return '%s%s-%s' % (record['version'], '~dev' if record['development'] else '',
+                        record['package_revision'])
+
+
+def require_service(wanted):
+    """The app's package goes on only beside its service.
+
+    RPM installs a package although the one it needs was refused a moment
+    before in the same transaction: the app would then run before an older
+    service. The service of the app's build is there when its own change is
+    under way (its marker stands) or when it is the one installed.
+    """
+    if FENCE.exists():
+        return
+    try:
+        found = build(json.loads(RECORD.read_text()))
+    except (OSError, ValueError, KeyError, TypeError):
+        found = 'none'
+    if found != wanted:
+        raise ValueError('the desktop app of oscmix-desk %s goes with the service of that '
+                         'build, which is neither installed nor being installed (found: %s)'
+                         % (wanted, found))
+
+
 def owned(path):
     """Whether any package database on the host claims ``path``.
 
@@ -98,13 +125,15 @@ def preserve_unowned():
     print('Unowned system files preserved in ' + str(backup), flush=True)
 
 
-def begin(backup=False, fence=None, app=False):
+def begin(backup=False, fence=None, app=False, service=None):
     fence = FENCE if fence is None else fence
     already_fenced = fence.exists()
     fence.parent.mkdir(parents=True, exist_ok=True)
     fence.touch(mode=0o644, exist_ok=True)
     try:
         require_stopped(app)
+        if service is not None:
+            require_service(service)
         if backup:
             preserve_unowned()
     except (OSError, ValueError):
@@ -140,11 +169,13 @@ def clean_app_bytecode():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['check', 'install', 'remove', 'finish'])
-    parser.add_argument('--component', choices=['core', 'gtk', 'app'], default='core')
+    parser.add_argument('--component', choices=['core', 'app'], default='core')
+    parser.add_argument('--service', metavar='BUILD',
+                        help="at an install of the app: the service's build it goes with")
     parser.add_argument('--rpm-scriptlet', action='store_true',
                         help='RPM hook: leave live maintenance to the operator on rpm-ostree')
     args = parser.parse_args()
-    fence = {'core': FENCE, 'gtk': GTK_FENCE, 'app': APP_FENCE}[args.component]
+    fence = {'core': FENCE, 'app': APP_FENCE}[args.component]
     app = args.component == 'app'
     if os.getuid() != 0:
         parser.error('package maintenance runs as root')
@@ -160,7 +191,7 @@ def main():
             require_stopped(app)
         elif args.action == 'install':
             # Nothing ever installed the app's files outside a package.
-            begin(backup=not app, fence=fence, app=app)
+            begin(backup=not app, fence=fence, app=app, service=args.service)
         elif args.action == 'remove':
             begin(fence=fence, app=app)
             if args.component == 'core':

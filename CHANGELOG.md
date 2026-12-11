@@ -250,15 +250,21 @@
   wheel does: a package tool that strips or rewrites one stops the build. It takes the
   place of the GTK companion: it replaces an older `oscmix-desk-gtk` (DEB `Breaks` and
   `Replaces`, RPM `Obsoletes`, Arch `conflicts` and `replaces`), because both hold the
-  application's icon. Installing it starts nothing. The signed package repositories do
-  not carry it yet.
+  application's icon. Installing it starts nothing. The signed package repositories
+  are made of the service's package, the app's and the repository client; no published
+  repository holds the app's package yet.
 - The app's package has a maintenance marker of its own,
   `/var/lib/oscmix-desk/app-package-update`, and changes only while no desktop app
   runs. A running service does not keep it from changing, and its marker does not keep
   the service from starting. The service's package in turn is not changed while the app
   runs: `oscmix-desk-app` counts as a mixer process for it. The app does not start while
   its own marker or the service's stands, and names it: from files half replaced it
-  would write to the interface.
+  would write to the interface. The app's package never gets ahead of its service: where
+  the service's package refuses a change of both because a mixer runs, RPM and pacman
+  leave both packages as they were (the app's RPM asks for the service of its build
+  before it goes on, and pacman asks the service's hook first, so that the app's has
+  set no marker), and `dpkg` leaves the app's package unpacked and unconfigured with its
+  marker standing.
 - The window says its application id, `oscmix-desk-app`, the name of its desktop entry:
   a desktop shows the window and the entry as one application (the window had no class
   before). The entry names it as `StartupWMClass` for X11.
@@ -306,6 +312,18 @@
 
 ### Changed
 
+- The native packages hold no GTK mixer any more. The companion package
+  `oscmix-desk-gtk` is no longer built (`scripts/build-package.py` has no `--with-gtk`),
+  and the backend of the packages is built without its GTK part. The desktop app's
+  package takes the companion's place: installing the service's and the app's package in
+  one step removes an installed companion, whose own scripts still refuse while a mixer
+  runs ([upgrading](docs/UPGRADING.md#the-gtk-companion-package-is-replaced-by-the-desktop-app)).
+  The package guard knows the service's and the app's package; a running `oscmix-gtk`
+  still keeps the service's package from changing, and the unit and
+  `oscmix-setup --enable` no longer look at the companion's marker
+  `/var/lib/oscmix-desk/gtk-package-update`. A signed repository keeps the companion
+  packages it holds and takes no new one. The source installation still builds and
+  installs the GTK mixer, and `oscmix-launch` opens only that one.
 - The license. From this version on oscmix-desk is free software under the GNU General
   Public License, version 3 or (at your option) any later version; until now it was
   MIT. Releases up to 0.10.2 stay under MIT. The changes to oscmix in `patches/` are
@@ -366,6 +384,15 @@
   once, when the operation is over. On Ubuntu 24.04 the check also runs inside a GNOME
   and a KDE Plasma session on Wayland and an Xfce session on X11: the app takes the
   session's kind of display, and its lamp is on the screen the desktop draws.
+- The package qualification upgrades an earlier release with its GTK companion to the
+  service and the app, in a container of each package format: afterwards the companion
+  is gone with its files and its marker and the configuration is as it was, and while
+  an `oscmix-gtk` still runs the upgrade is refused and both older packages are whole.
+  It also has the service's package refuse a change of service and app while a service
+  runs, and holds what each format leaves behind. The repository qualification has
+  `apt`, `dnf` and `zypper` install the service alone and then the app from signed
+  repositories of the three packages, upgrade both, repair an upgrade that was killed,
+  go back to the older pair and remove both.
 
 ## 0.10.2 -- 2026-11-16
 

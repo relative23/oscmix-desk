@@ -1,5 +1,5 @@
-"""Run the GTK mixer or the desktop app before the installed backend in an isolated
-GNOME/KDE Wayland or Xfce/X11 session."""
+"""Run the desktop app before the installed backend in an isolated GNOME/KDE Wayland
+or Xfce/X11 session."""
 
 import argparse
 import json
@@ -84,11 +84,8 @@ def session(args):
                 time.sleep(0.2)
             else:
                 raise AssertionError('desktop startup timed out')
-            env['GDK_BACKEND'] = 'wayland' if wayland else 'x11'
             if wayland:
                 env['WAYLAND_DISPLAY'] = 'wayland-test'
-            keys.append('GDK_BACKEND')
-            if wayland:
                 keys.append('WAYLAND_DISPLAY')
             run(['dbus-update-activation-environment', *keys], env)
             if args.desktop == 'gnome':
@@ -114,30 +111,23 @@ def session(args):
                     env=dict(env, QT_QPA_PLATFORM='wayland'), stdout=log, stderr=log))
                 time.sleep(2)
                 assert children[-1].poll() is None, 'Plasma shell failed'
-            check = {'gtk': [
-                'tests/gtk_control.py', '--backend', '/usr/bin/oscmix',
-                '--gtk', '/usr/bin/oscmix-gtk', '--session', '/usr/bin/oscmix-session',
-                '--launcher', '/usr/bin/oscmix-launch'],
-                     'app': ['tests/package_app_backend.py', '--desktop', args.desktop]}
             result = subprocess.run(
-                [sys.executable, *check[args.subject], '--output', str(root / args.subject)],
+                [sys.executable, 'tests/package_app_backend.py', '--desktop', args.desktop,
+                 '--output', str(root / 'app')],
                 env=env, capture_output=True, text=True, timeout=240)
-            (root / (args.subject + '-transcript.log')).write_text(
-                result.stdout + result.stderr)
+            (root / 'transcript.log').write_text(result.stdout + result.stderr)
             assert result.returncode == 0, result.stdout + result.stderr
-            if args.subject == 'app':
-                # One screen of the desktop with the app in it goes to the run's
-                # log, for whoever reads the run: under a held operation it shows
-                # the bar's sentence and the waiting lamp.
-                print(moment(result.stdout, 'operation-holds'), flush=True)
+            # One screen of the desktop with the app in it goes to the run's log,
+            # for whoever reads the run: under a held operation it shows the
+            # bar's sentence and the waiting lamp.
+            print(moment(result.stdout, 'operation-holds'), flush=True)
         finally:
             for child in reversed(children):
                 stop(child)
     report = dict(desktop=name, version=version, command=command, ok=True,
                   rendering='software, nested in Xvfb; a ' + env['XDG_SESSION_TYPE']
                             + ' session',
-                  subject=args.subject,
-                  outcome=json.loads((root / args.subject / 'result.json').read_text()))
+                  outcome=json.loads((root / 'app/result.json').read_text()))
     (root / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 
@@ -155,8 +145,6 @@ def main():
         raise RuntimeError('requires a disposable container and explicit desktop qualification')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--desktop', choices=['gnome', 'kde', 'xfce'], required=True)
-    parser.add_argument('--subject', choices=['gtk', 'app'], required=True,
-                        help='what is started in the session and checked there')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     try:

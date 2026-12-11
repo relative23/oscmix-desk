@@ -198,8 +198,8 @@ def package_records(directory, snapshot, target, development):
             raise ValueError('package has no release source identity')
         component = record['component']
         identity = row['name'], row['version']
-        if (component not in BUILDER.PACKAGE_NAMES
-                or row['name'] != BUILDER.PACKAGE_NAMES[component]
+        names = {**BUILDER.FORMER_NAMES, **BUILDER.PACKAGE_NAMES}
+        if (component not in names or row['name'] != names[component]
                 or row['path'] in paths or (active and identity in identities)):
             raise ValueError('duplicate or unknown native package component')
         if active:
@@ -209,17 +209,19 @@ def package_records(directory, snapshot, target, development):
                      for key in ('build_manifest', 'unsigned_sha256'))):
             raise ValueError('retained signature has no matching indexed RPM build')
         paths.add(row['path'])
-        if active and component in ('core', 'gtk'):
+        if active and component in ('core', 'gtk', 'app'):
             pairs.setdefault(row['version'], {})[component] = record
         allowed.update((row['path'], row['build_manifest']))
         packages.append((row, record, active))
-    if {record['component'] for _, record, active in packages if active} != set(
-            BUILDER.PACKAGE_NAMES):
+    if not {'core', 'repository'} <= {record['component'] for _, record, active in packages
+                                      if active}:
         raise ValueError('site is missing a required package component')
     for pair in pairs.values():
-        if set(pair) != {'core', 'gtk'}:
-            raise ValueError('site contains an incomplete core/GTK version pair')
-        BUILDER.validate_pair(pair['core'], pair['gtk'])
+        # A release brings the service with the app, or, up to 0.10, with
+        # the GTK companion.
+        if set(pair) not in ({'core', 'app'}, {'core', 'gtk'}):
+            raise ValueError('site contains an incomplete version pair of the service')
+        BUILDER.validate_pair(pair['core'], pair.get('app') or pair['gtk'])
     if kind == 'deb' and any(row['sha256'] != row['unsigned_sha256'] for row, _, _ in packages):
         raise ValueError('DEB changed after its authenticated build')
     return packages, allowed

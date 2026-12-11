@@ -85,9 +85,10 @@ def built(tmp_path, kind, development=True):
     return json.loads(done.stdout), stage, work, output, told
 
 
-def guarded(text, action, scriptlet=False):
+def guarded(text, action, scriptlet=False, service=None):
     """Whether a script holds the package guard, told this action for the app."""
-    arguments = [action, '--component', 'app', *(['--rpm-scriptlet'] if scriptlet else [])]
+    arguments = [action, '--component', 'app', *(['--rpm-scriptlet'] if scriptlet else []),
+                 *(['--service', service] if service else [])]
     return ('Keep package replacement/removal separate from running mixer processes' in text
             and 'args = parser.parse_args(%r)' % arguments in text)
 
@@ -186,7 +187,10 @@ Requires(pre): /usr/bin/python3
 ''')
     sections = dict(re.findall(r'(?ms)^%(pre|preun|postun|posttrans)\n(.*?)(?=^%\w+\n)',
                                spec + '%end\n'))
-    assert guarded(sections['pre'].replace('%%', '%'), 'install', scriptlet=True)
+    # RPM goes on with a package whose service was refused in the same
+    # transaction: the app's package asks for the service of its build itself.
+    assert guarded(sections['pre'].replace('%%', '%'), 'install', scriptlet=True,
+                   service='0.11.0~dev-2')
     assert guarded(sections['preun'].replace('%%', '%'), 'remove', scriptlet=True)
     assert guarded(sections['postun'].replace('%%', '%'), 'finish', scriptlet=True)
     # Only a removal, not an upgrade, runs the two removal scripts.
@@ -243,7 +247,7 @@ post_remove() {
 
 
 def test_arch_refuses_a_change_of_the_apps_package_before_the_transaction():
-    hook = repo_file('packaging/00-oscmix-app-maintenance.hook').read_text()
+    hook = repo_file('packaging/01-oscmix-desk-app-maintenance.hook').read_text()
     assert hook == '''[Trigger]
 Operation = Install
 Operation = Upgrade
@@ -259,7 +263,14 @@ AbortOnFail
 '''
     # The hook has to be there before the app's package changes: the service's has it.
     formats = repo_file('scripts/package_formats.py').read_text()
-    assert "'00-oscmix-app-maintenance.hook'" in formats
+    assert ("('00-oscmix-desk-maintenance.hook', '01-oscmix-desk-app-maintenance.hook')"
+            in formats)
+    # pacman runs hooks in the order of their names, and a hook that refuses
+    # ends the run: the service's is asked first, so that the app's has set
+    # no marker where the service's package refuses a change of both.
+    hooks = sorted(path.name for path in repo_file('packaging').glob('*.hook'))
+    assert hooks == ['00-oscmix-desk-maintenance.hook',
+                     '01-oscmix-desk-app-maintenance.hook']
 
 
 def test_the_licence_field_names_every_licence_in_the_package():
@@ -322,14 +333,14 @@ def test_the_packages_record_names_the_toolkit_of_this_machine(tmp_path):
 
 def test_the_installed_record_of_the_app_has_its_own_name(tmp_path):
     code = ("import sys; from pathlib import Path; import package_formats\n"
-            "for component in ('core', 'gtk', 'app'):\n"
+            "for component in ('core', 'app'):\n"
             "    package_formats.installed_metadata(Path(sys.argv[1]), "
             "{'component': component})")
     # The stage of the app comes without the folder of the records.
     subprocess.run([sys.executable, '-c', code, str(tmp_path)], check=True,
                    env=dict(os.environ, PYTHONPATH=str(repo_file('scripts'))))
     assert sorted(path.name for path in (tmp_path / 'usr/share/oscmix-desk').iterdir()) == [
-        'app-package.json', 'gtk-package.json', 'package.json']
+        'app-package.json', 'package.json']
     assert json.loads((tmp_path / 'usr/share/oscmix-desk/app-package.json').read_text()) == {
         'component': 'app'}
 
@@ -339,7 +350,7 @@ def test_the_installed_record_of_the_app_has_its_own_name(tmp_path):
     (['--backend-source', '.', '--slint-wheel', 'slint.whl'],
      '--with-app and --slint-wheel go together'),
     (['--repository-client-only', '--with-app', '--slint-wheel', 'slint.whl'],
-     '--repository-client-only cannot build GTK, app or Arch packages'),
+     '--repository-client-only cannot build app or Arch packages'),
 ])
 def test_the_app_is_built_only_with_its_toolkit_and_beside_the_service(tmp_path, options, said):
     done = subprocess.run(

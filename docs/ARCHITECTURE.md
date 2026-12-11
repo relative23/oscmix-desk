@@ -594,12 +594,16 @@ package installs it yet.
   library that finds a driver). The package holds every staged file as it was staged:
   the RPM is built without the distribution's post-processing, which would strip the
   module, and a build whose package differs from its stage in one file stops. It takes
-  the place of the GTK companion `oscmix-desk-gtk`, whose icon it also holds: an older
-  companion is replaced (DEB `Breaks` and `Replaces`, RPM `Obsoletes`, Arch `conflicts`
-  and `replaces`). The signed repositories do not know this package yet
-  (`scripts/build-repository.py` takes the service's package, the companion and the
-  repository client and refuses any other), so the qualification builds it into
-  folders of its own beside the ones a repository is made of.
+  the place of the GTK companion `oscmix-desk-gtk` of the releases up to 0.10.2, whose
+  icon it also holds: an older companion is replaced (DEB `Breaks` and `Replaces`, RPM
+  `Obsoletes`, Arch `conflicts` and `replaces`). The companion is no longer built, and
+  the backend of the packages is built without its GTK mixer. The old companion's own
+  scripts take it away: each holds the guard it was built with, so the guard of the
+  packages no longer knows a component `gtk`, while a running `oscmix-gtk` still keeps
+  the service's package from changing. A signed repository is made of the service's
+  package, the app's and the repository client (`scripts/build-repository.py`): a new
+  companion is refused, one that a channel already holds stays in its index, and a
+  renewal signs again whatever a snapshot holds, also one from before the app.
 - **The app's package and the maintenance markers.** The package has a marker of its
   own, `/var/lib/oscmix-desk/app-package-update`, set before its files change and
   cleared when it is configured or removed, by the same guard as the service's package
@@ -620,6 +624,19 @@ package installs it yet.
   `dpkg` leaves unconfigured with its marker standing. The app is not compiled by its
   package; bytecode that a start as root left beside its files is removed with the
   package.
+- **The app's package never gets ahead of its service.** The service's package refuses
+  a change while a mixer runs, and the app's does not wait for a service. What then
+  happens to a change of both differs by format. RPM goes on with the next package of
+  a transaction after one was refused, and would install the new app beside the old
+  service, whose guard then clears the app's marker: the app's RPM therefore asks for
+  its service itself (`package-guard install --component app --service BUILD`) and
+  goes on only when the service's own change is under way (its marker stands) or the
+  installed service is of exactly its build, as `/usr/share/oscmix-desk/package.json`
+  names it. RPM installs a required package first, so the question finds its answer.
+  pacman asks every hook before it changes anything and stops at the first refusal:
+  the service's hook is named to run before the app's, so that the app's has set no
+  marker by then. `dpkg` has no fixed order and is asked nothing: it unpacks the app's
+  package, leaves it unconfigured, and the standing marker keeps the app from starting.
 - **The application's name.** The adapter tells the toolkit the application id
   `oscmix-desk-app` (`startup.APP_ID`) before the window is loaded, where alone it
   counts. It is the desktop entry's name, by which a Wayland desktop joins window and

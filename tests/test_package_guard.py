@@ -17,22 +17,21 @@ def guard(tmp_path, monkeypatch):
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
     monkeypatch.setattr(module, 'FENCE', tmp_path / 'maintenance')
-    monkeypatch.setattr(module, 'GTK_FENCE', tmp_path / 'gtk-maintenance')
     monkeypatch.setattr(module, 'APP_FENCE', tmp_path / 'app-maintenance')
     monkeypatch.setattr(module, 'APP_CODE', (tmp_path / 'app-code', tmp_path / 'vendor'))
     monkeypatch.setattr(module, 'BACKUPS', tmp_path / 'backups')
+    monkeypatch.setattr(module, 'RECORD', tmp_path / 'package.json')
     monkeypatch.setattr(module, 'OSTREE_BOOTED', tmp_path / 'ostree-booted')
     monkeypatch.setattr(module, 'running', list)
     return module
 
 
 @pytest.mark.parametrize('action', ['check', 'install', 'remove', 'finish'])
-@pytest.mark.parametrize('component', ['core', 'gtk', 'app'])
+@pytest.mark.parametrize('component', ['core', 'app'])
 def test_ostree_composition_does_not_touch_live_fences_or_inspect_host_processes(
         guard, monkeypatch, action, component):
     guard.OSTREE_BOOTED.touch()
     guard.FENCE.touch()
-    guard.GTK_FENCE.touch()
     guard.APP_FENCE.touch()
     monkeypatch.setenv('SYSTEMD_OFFLINE', '1')
     monkeypatch.setattr(guard.os, 'getuid', lambda: 0)
@@ -45,7 +44,6 @@ def test_ostree_composition_does_not_touch_live_fences_or_inspect_host_processes
                         ['guard', action, '--component', component, '--rpm-scriptlet'])
     assert guard.main() == 0
     assert guard.FENCE.exists()
-    assert guard.GTK_FENCE.exists()
     assert guard.APP_FENCE.exists()
 
 
@@ -68,28 +66,16 @@ def test_only_the_offline_ostree_rpm_hook_can_defer_maintenance(
     assert not guard.FENCE.exists()
 
 
-@pytest.mark.parametrize('component', ['core', 'gtk', 'app'])
+@pytest.mark.parametrize('component', ['core', 'app'])
 def test_finishing_one_component_does_not_clear_an_incomplete_other(
         guard, monkeypatch, component):
     guard.FENCE.touch()
-    guard.GTK_FENCE.touch()
     guard.APP_FENCE.touch()
     monkeypatch.setattr(guard.os, 'getuid', lambda: 0)
     monkeypatch.setattr(guard.sys, 'argv', ['guard', 'finish', '--component', component])
     assert guard.main() == 0
     assert guard.FENCE.exists() is (component != 'core')
-    assert guard.GTK_FENCE.exists() is (component != 'gtk')
     assert guard.APP_FENCE.exists() is (component != 'app')
-
-
-def test_gtk_maintenance_preserves_the_core_bytecode_and_prior_fence(guard, monkeypatch):
-    guard.FENCE.touch()
-    monkeypatch.setattr(guard.os, 'getuid', lambda: 0)
-    monkeypatch.setattr(guard.sys, 'argv', ['guard', 'remove', '--component', 'gtk'])
-    monkeypatch.setattr(guard, 'clean_bytecode', lambda: pytest.fail('GTK touched core files'))
-    assert guard.main() == 0
-    assert guard.FENCE.exists()
-    assert guard.GTK_FENCE.exists()
 
 
 @pytest.mark.parametrize('previous_failure', [False, True])
@@ -245,8 +231,94 @@ def test_the_apps_package_changes_beside_a_running_service(guard, monkeypatch, a
     assert asked == [('oscmix-desk-app',)]
     assert guard.APP_FENCE.exists()
     assert not guard.FENCE.exists()
-    assert not guard.GTK_FENCE.exists()
     assert not guard.BACKUPS.exists()
+
+
+def test_the_guard_no_longer_knows_the_gtk_companion(guard, monkeypatch, capsys):
+    # The companion's own scripts hold the guard they were built with.
+    monkeypatch.setattr(guard.sys, 'argv', ['guard', 'finish', '--component', 'gtk'])
+    with pytest.raises(SystemExit) as stopped:
+        guard.main()
+    assert stopped.value.code == 2
+    assert "argument --component: invalid choice: 'gtk'" in capsys.readouterr().err
+
+
+RELEASED = dict(version='0.11.0', development=False, package_revision=2)
+
+
+@pytest.mark.parametrize(('record', 'marker', 'wanted'), [
+    # The installed service is the one of the app's build.
+    (RELEASED, False, '0.11.0-2'),
+    (dict(RELEASED, development=True), False, '0.11.0~dev-2'),
+    # The service's own change is under way: what is installed says nothing yet.
+    (dict(RELEASED, package_revision=1), True, '0.11.0-2'),
+    (None, True, '0.11.0-2'),
+])
+def test_the_apps_package_goes_on_beside_the_service_of_its_build(
+        guard, monkeypatch, record, marker, wanted):
+    if record is not None:
+        guard.RECORD.write_text(json.dumps(record))
+    if marker:
+        guard.FENCE.touch()
+    monkeypatch.setattr(guard, 'running', lambda names=guard.MIXERS: [])
+    monkeypatch.setattr(guard.os, 'getuid', lambda: 0)
+    monkeypatch.setattr(guard.sys, 'argv',
+                        ['guard', 'install', '--component', 'app', '--service', wanted])
+    assert guard.main() == 0
+    assert guard.APP_FENCE.exists()
+    assert guard.FENCE.exists() is marker
+
+
+@pytest.mark.parametrize(('record', 'found'), [
+    # RPM goes on to the app's package although the service's was refused.
+    (json.dumps(dict(RELEASED, package_revision=1)), '0.11.0-1'),
+    (json.dumps(dict(RELEASED, version='0.10.2')), '0.10.2-2'),
+    (json.dumps(dict(RELEASED, development=True)), '0.11.0~dev-2'),
+    (None, 'none'), ('not a record', 'none'), ('[]', 'none'), ('{"version": "0.11.0"}', 'none'),
+])
+@pytest.mark.parametrize('fenced', [False, True])
+def test_the_apps_package_is_refused_where_its_service_was(
+        guard, monkeypatch, capsys, record, found, fenced):
+    if record is not None:
+        guard.RECORD.write_text(record)
+    if fenced:
+        guard.APP_FENCE.touch()
+    monkeypatch.setattr(guard, 'running', lambda names=guard.MIXERS: [])
+    monkeypatch.setattr(guard.os, 'getuid', lambda: 0)
+    monkeypatch.setattr(guard.sys, 'argv',
+                        ['guard', 'install', '--component', 'app', '--service', '0.11.0-2'])
+    assert guard.main() == 1
+    assert capsys.readouterr().err == (
+        'oscmix-desk package: the desktop app of oscmix-desk 0.11.0-2 goes with the service '
+        'of that build, which is neither installed nor being installed (found: %s)\n' % found)
+    # Nothing of the app was changed: it starts as before, unless a change
+    # before this one was left unfinished.
+    assert guard.APP_FENCE.exists() is fenced
+    assert not guard.FENCE.exists()
+
+
+@pytest.mark.parametrize('arguments', [
+    ['install', '--component', 'app'],                           # DEB and Arch ask nothing
+    ['remove', '--component', 'app', '--service', '0.11.0-2'],   # asked of an install alone
+])
+def test_the_service_is_asked_for_only_by_an_install_of_the_app_that_names_it(
+        guard, monkeypatch, arguments):
+    guard.RECORD.write_text(json.dumps(dict(RELEASED, package_revision=1)))
+    monkeypatch.setattr(guard, 'running', lambda names=guard.MIXERS: [])
+    monkeypatch.setattr(guard.os, 'getuid', lambda: 0)
+    monkeypatch.setattr(guard.sys, 'argv', ['guard', *arguments])
+    assert guard.main() == 0
+
+
+@pytest.mark.parametrize('record', [RELEASED, dict(RELEASED, development=True),
+                                    dict(version='1.2.3', development=False,
+                                         package_revision=14)])
+def test_the_guard_names_a_build_as_the_package_builder_does(guard, record):
+    spec = importlib.util.spec_from_file_location(
+        'package_formats', repo_file('scripts', 'package_formats.py'))
+    formats = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(formats)
+    assert guard.build(record) == formats.deb_version(record)
 
 
 @pytest.mark.parametrize(('component', 'said'), [

@@ -254,7 +254,8 @@ beside the app and the notices of Slint's components among its licenses. The pac
 built with the service's (`scripts/build-package.py --with-app`, see
 [Installation](docs/INSTALLATION.md#building-a-native-artifact)) and needs exactly that
 one beside it. It asks for the libraries the toolkit opens for a window, and it takes
-the place of the GTK companion `oscmix-desk-gtk`, which it cannot be installed beside. The
+the place of the GTK companion `oscmix-desk-gtk` of the releases up to 0.10.2, which is
+no longer built and which an upgrade to service and app removes. The
 window carries the application's name `oscmix-desk-app`, so a desktop knows it and its
 entry in the menu as one. The app brings its own font, Archivo, and draws every text with
 it, whatever fonts a system has. The system's libraries still draw the letters, so small

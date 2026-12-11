@@ -70,7 +70,7 @@ jobs:
               assert len(files) >= 4, 'Incomplete package assets: ' + target
               manifests = [json.loads(path.read_text()) for path in files
                            if path.name.endswith(('.deb.json', '.rpm.json', '.zst.json'))]
-              components = {'core', 'gtk'} if target == 'arch' else {'core', 'gtk', 'repository'}
+              components = {'core', 'app'} if target == 'arch' else {'core', 'app', 'repository'}
               assert {row['component'] for row in manifests} == components, target
               assert len(manifests) == len(components), 'Expected one manifest per component'
               for row in manifests:

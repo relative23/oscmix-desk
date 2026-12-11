@@ -1,5 +1,38 @@
 # Upgrade and recovery
 
+## The GTK companion package is replaced by the desktop app
+
+This applies to the native packages built from the sources after 0.10.2; no
+release carries them yet.
+
+The packages hold no GTK mixer any more. `oscmix-desk-gtk` is no longer built.
+The desktop app's package `oscmix-desk-app` takes its place and cannot be
+installed beside it. Close the GTK mixer and stop the service first, as for any
+change of the packages: while a mixer runs, the upgrade is refused and the older
+packages stay as they are.
+
+Install the service's and the app's package in one step. That removes an
+installed companion:
+
+```sh
+sudo apt install ./oscmix-desk_VERSION_amd64_TARGET.deb ./oscmix-desk-app_VERSION_amd64_TARGET.deb
+sudo rpm -U ./oscmix-desk-VERSION.x86_64_TARGET.rpm ./oscmix-desk-app-VERSION.x86_64_TARGET.rpm
+sudo pacman -U ./oscmix-desk-VERSION-x86_64.pkg.tar.zst ./oscmix-desk-app-VERSION-x86_64.pkg.tar.zst
+```
+
+Use the actual file names. `pacman` asks whether `oscmix-desk-gtk` may be
+removed; answer yes. Configuration, profiles and the activation stay as they
+are. Open the mixer with `oscmix-desk-app` afterwards.
+
+With APT, name the app's package. From a repository that holds both versions,
+`sudo apt install oscmix-desk oscmix-desk-app` removes the companion, upgrades
+the service and installs the app. `apt upgrade` keeps `oscmix-desk` back and
+changes nothing, because it removes no package. `apt full-upgrade` and
+`apt install oscmix-desk` upgrade the service and remove the companion without
+installing the app: install `oscmix-desk-app` afterwards. `dpkg -i` with both
+files upgrades the service and refuses the app's package beside the companion;
+remove `oscmix-desk-gtk` and install both files again.
+
 ## Upgrading to 0.10.2
 
 Configs, profiles and the profile marker carry over; nothing in them needs to change.

@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ('debian13', 'ubuntu2404', 'ubuntu2604', 'fedora44', 'fedora45', 'opensuse16')
 BOOTSTRAP_FILES = ('scripts/build-package.py', 'scripts/package_repository_client.py',
-                   'scripts/package_formats.py', 'scripts/package_gtk.py',
+                   'scripts/package_formats.py', 'scripts/package_app.py',
                    'tests/repository_bootstrap.py', 'tests/repository_client_setup.py',
                    'tests/repository_lifecycle.py', 'packaging/repository/configure.py',
                    'packaging/repository/verify.py', 'packaging/repository/apt-method.py',

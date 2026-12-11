@@ -9,7 +9,21 @@ import shlex
 import shutil
 import subprocess
 
-from package_gtk import ARCH_INSTALL, ARCH_PREPARE, RPM_SPEC
+# What every Arch package does before it is installed, upgraded or removed.
+ARCH_PREPARE = '''
+_oscmix_prepare() {
+    /usr/bin/python3 -I <<'PYTHON_GUARD'
+@INSTALL_GUARD@
+PYTHON_GUARD
+}
+pre_install() { _oscmix_prepare; }
+pre_upgrade() { _oscmix_prepare; }
+pre_remove() {
+    /usr/bin/python3 -I <<'PYTHON_GUARD'
+@REMOVE_GUARD@
+PYTHON_GUARD
+}
+'''
 
 
 def run(args, cwd=None, env=None):
@@ -22,11 +36,13 @@ def target_name(record):
     return values['ID'].strip('"') + values.get('VERSION_ID', '').strip('"')
 
 
-def guard(root, action, component='core', rpm_scriptlet=False):
+def guard(root, action, component='core', rpm_scriptlet=False, service=None):
     source = (root / 'packaging/package-guard').read_text()
     arguments = [action, '--component', component]
     if rpm_scriptlet:
         arguments.append('--rpm-scriptlet')
+    if service is not None:
+        arguments += ['--service', service]
     return source.replace('args = parser.parse_args()',
                           'args = parser.parse_args(' + repr(arguments) + ')')
 
@@ -37,6 +53,7 @@ def archive(stage, destination, epoch):
 
 
 def deb_version(record):
+    """A build's version as a DEB bears it; the package guard names a build so too."""
     return (record['version'] + ('~dev' if record['development'] else '')
             + '-' + str(record['package_revision']))
 
@@ -84,9 +101,8 @@ def rpmbuild(top, spec, release, output, record):
     return result
 
 
-def rpm(root, stage, work, output, record, gtk):
+def rpm(root, stage, work, output, record):
     top, release = rpm_tree(stage, work, record)
-    component = 'gtk' if gtk else 'core'
     spec = '''Name: oscmix-desk
 Version: @VERSION@
 Release: @RELEASE@
@@ -121,7 +137,6 @@ PYTHON_GUARD
 getent group audio >/dev/null || groupadd -r audio || exit 1
 systemd-tmpfiles --create /usr/lib/tmpfiles.d/oscmix-desk.conf || exit 1
 if command -v udevadm >/dev/null 2>&1; then udevadm control --reload-rules || :; fi
-@GTK_SCHEMA@
 echo 'Run oscmix-setup as your audio user; no service was started.'
 
 %preun
@@ -155,20 +170,12 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || exit 1; fi
 /usr/share/oscmix-desk
 %doc /usr/share/doc/oscmix-desk
 %license /usr/share/licenses/oscmix-desk
-@GTK_FILES@
 '''
-    if gtk:
-        spec = RPM_SPEC
     substitutions = {
         'VERSION': record['version'], 'RELEASE': release,
-        'INSTALL_GUARD': guard(root, 'install', component, rpm_scriptlet=True).replace('%', '%%'),
-        'REMOVE_GUARD': guard(root, 'remove', component, rpm_scriptlet=True).replace('%', '%%'),
-        'FINISH_GUARD': guard(root, 'finish', component, rpm_scriptlet=True).replace('%', '%%'),
-        'GTK_SCHEMA': ('glib-compile-schemas /usr/share/glib-2.0/schemas || exit 1'
-                       if gtk else ''),
-        'GTK_FILES': ('/usr/share/applications/oscmix-gtk.desktop\n'
-                      '/usr/share/icons/hicolor/scalable/apps/oscmix.svg\n'
-                      '/usr/share/glib-2.0/schemas/oscmix.gschema.xml' if gtk else ''),
+        'INSTALL_GUARD': guard(root, 'install', rpm_scriptlet=True).replace('%', '%%'),
+        'REMOVE_GUARD': guard(root, 'remove', rpm_scriptlet=True).replace('%', '%%'),
+        'FINISH_GUARD': guard(root, 'finish', rpm_scriptlet=True).replace('%', '%%'),
     }
     for key, value in substitutions.items():
         spec = spec.replace('@' + key + '@', value)
@@ -216,22 +223,19 @@ def makepkg(recipe, pkgbuild, output, record, nodeps):
     return result
 
 
-def arch(root, stage, work, output, record, gtk):
-    if not gtk:
-        for name in ('00-oscmix-desk-maintenance.hook', '00-oscmix-gtk-maintenance.hook',
-                     '00-oscmix-app-maintenance.hook'):
-            hook = stage / 'usr/share/libalpm/hooks' / name
-            hook.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(root / 'packaging' / name, hook)
-    install = ARCH_INSTALL if gtk else (root / 'packaging/oscmix-desk.install').read_text()
-    recipe, payload_hash = arch_recipe(root, stage, work, record, install,
-                                       'gtk' if gtk else 'core')
+def arch(root, stage, work, output, record):
+    # pacman runs hooks in the order of their names: the service's comes
+    # first, so that the app's has set no marker where the service's refuses.
+    for name in ('00-oscmix-desk-maintenance.hook', '01-oscmix-desk-app-maintenance.hook'):
+        hook = stage / 'usr/share/libalpm/hooks' / name
+        hook.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / 'packaging' / name, hook)
+    install = (root / 'packaging/oscmix-desk.install').read_text()
+    recipe, payload_hash = arch_recipe(root, stage, work, record, install, 'core')
     version = arch_version(record)
     architecture = platform.machine()
     dependencies = ['python>=3.12', 'alsa-lib', 'glibc', 'systemd', 'shadow']
-    if gtk:
-        dependencies = ['oscmix-desk=' + version + '-' + str(record['package_revision']), 'gtk3']
-    pkgbuild = '''pkgname=@NAME@
+    pkgbuild = '''pkgname=oscmix-desk
 pkgver=@VERSION@
 pkgrel=@REVISION@
 pkgdesc='Declarative mixer state and lifecycle for the RME Fireface UCX II'
@@ -248,20 +252,18 @@ package() {
 }
 '''
     for key, value in {
-        'NAME': 'oscmix-desk-gtk' if gtk else 'oscmix-desk',
         'VERSION': version, 'REVISION': str(record['package_revision']),
         'ARCH': shlex.quote(architecture),
         'DEPENDS': ' '.join(shlex.quote(item) for item in dependencies),
         'HASH': payload_hash,
     }.items():
         pkgbuild = pkgbuild.replace('@' + key + '@', value)
-    return makepkg(recipe, pkgbuild, output, record, nodeps=gtk)
+    return makepkg(recipe, pkgbuild, output, record, nodeps=False)
 
 
 def installed_metadata(stage, record):
     """Queryable provenance remains available after removing the build directory."""
-    name = {'gtk': 'gtk-package.json', 'app': 'app-package.json'}.get(
-        record.get('component'), 'package.json')
+    name = 'app-package.json' if record.get('component') == 'app' else 'package.json'
     path = stage / 'usr/share/oscmix-desk' / name
     # The app's stage holds nothing else in this folder.
     path.parent.mkdir(parents=True, exist_ok=True)

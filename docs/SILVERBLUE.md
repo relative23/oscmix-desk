@@ -5,6 +5,10 @@ service and matching upstream GTK companion. Installation and maintenance take
 place on the Silverblue host. Configuration and profiles remain in the user's
 writable home directory.
 
+They describe the releases up to 0.10.2. The packages built from the current
+sources hold no GTK mixer: the desktop app's package `oscmix-desk-app` takes the
+place of `oscmix-desk-gtk`, and it has not been tried on Silverblue yet.
+
 ## Prepare the user and package pair
 
 Use the Fedora RPMs built for the host's release and architecture (`fedora44`,

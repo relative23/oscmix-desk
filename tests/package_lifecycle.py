@@ -1,4 +1,5 @@
-"""Actual core, GTK and app package transitions; run only in a disposable CI container."""
+"""Actual service and app package transitions, and the upgrade from the release
+that had the GTK mixer as a companion; run only in a disposable CI container."""
 
 import hashlib
 import json
@@ -14,6 +15,7 @@ if not Path('/.dockerenv').is_file() or os.getuid() != 0:
     raise RuntimeError('package lifecycle checks require a disposable root container')
 kind = sys.argv[1]
 FENCE = Path('/var/lib/oscmix-desk/package-update')
+#: The marker of the companion package of the releases up to 0.10.
 GTK_FENCE = FENCE.with_name('gtk-package-update')
 APP_FENCE = FENCE.with_name('app-package-update')
 ICON = 'usr/share/icons/hicolor/scalable/apps/oscmix.svg'
@@ -61,9 +63,27 @@ def remove(*names, expected=0):
     return run(command + list(names), expected)
 
 
-def installed_revision(gtk=False):
-    name = 'gtk-package.json' if gtk else 'package.json'
-    return json.loads(Path('/usr/share/oscmix-desk', name).read_text())['package_revision']
+def migrate(*paths, expected=0):
+    """Install as a package manager does that reads what a package says of
+    another: the app's package takes the place of the GTK companion. dpkg by
+    itself only refuses; the conflict pacman asks about is answered with yes."""
+    command = {'deb': ['apt-get', 'install', '--yes', '--no-install-recommends'],
+               'rpm': RPM_INSTALL,
+               'arch': ['pacman', '-U', '--noconfirm', '--ask', '4']}[kind]
+    return run(command + [str(path) for path in paths], expected, timeout=300)
+
+
+def installed(name):
+    if kind == 'deb':
+        status = run(['dpkg-query', '-W', '-f', '${db:Status-Status}', name], expected=None)
+        return status.returncode == 0 and status.stdout == 'installed'
+    return run([*{'rpm': ['rpm', '-q'], 'arch': ['pacman', '-Q']}[kind], name],
+               expected=None).returncode == 0
+
+
+def installed_revision():
+    return json.loads(Path('/usr/share/oscmix-desk/package.json').read_text())[
+        'package_revision']
 
 
 def app_revision():
@@ -90,9 +110,8 @@ def payload(package):
     return json.loads(package.with_suffix(package.suffix + '.json').read_text())['payload']
 
 
-def desktop_sessions(subject):
-    """The mixer or the app in a GNOME, a KDE and an Xfce session, where the
-    image has them."""
+def desktop_sessions():
+    """The app in a GNOME, a KDE and an Xfce session, where the image has them."""
     if 'VERSION_ID="24.04"' not in Path('/etc/os-release').read_text():
         return
     # A nested shell still needs a system bus, even though this disposable
@@ -100,7 +119,7 @@ def desktop_sessions(subject):
     if not Path('/run/dbus/pid').exists():
         Path('/run/dbus').mkdir(exist_ok=True)
         run(['dbus-daemon', '--system', '--fork'])
-    with Path('/work/build/qualification/logind-%s.log' % subject).open('w') as log:
+    with Path('/work/build/qualification/logind.log').open('w') as log:
         logind = subprocess.Popen(['/usr/lib/systemd/systemd-logind'], stdout=log, stderr=log)
         try:
             for _attempt in range(50):
@@ -117,9 +136,8 @@ def desktop_sessions(subject):
                 run(['runuser', '-u', 'tester', '--', 'env', 'OSCMIX_QUALIFY_DESKTOP=1',
                      'xvfb-run', '-a', '-s', '-screen 0 1600x1000x24', 'dbus-run-session',
                      '--', '/usr/bin/python3', 'tests/desktop_session.py',
-                     '--desktop', desktop, '--subject', subject, '--output',
-                     '/work/build/qualification/desktop-%s-%s' % (subject, desktop)],
-                    timeout=330)
+                     '--desktop', desktop, '--output',
+                     '/work/build/qualification/desktop-' + desktop], timeout=330)
         finally:
             logind.terminate()
             logind.wait(timeout=10)
@@ -135,26 +153,19 @@ def verify_files(package):
 
 
 previous = artifact('previous')
+# The release before had the GTK mixer as a companion package.
+previous_gtk = artifact('previous', 'gtk')
 first, repeated, second = [artifact(name) for name in ('package', 'repeated', 'upgraded')]
-gtk, gtk_repeated, gtk_second = [artifact(name, 'gtk')
+app, app_repeated, app_second = [artifact(name, 'app')
                                 for name in ('package', 'repeated', 'upgraded')]
-assert not payload(first).keys() & payload(gtk).keys(), 'core and GTK own the same file'
-# The app's package is built beside the folders the repositories are made of,
-# each time with the service's package it needs: that one is the same file.
-app, app_repeated, app_second = [artifact('app/' + name, 'app')
-                                for name in ('package', 'repeated', 'upgraded')]
-for name, service in (('package', first), ('repeated', repeated), ('upgraded', second)):
-    assert sha(artifact('app/' + name)) == sha(service), name
-    assert not [path for path in Path('/work/build/qualification', name).iterdir()
-                if path.name.startswith('oscmix-desk-app')], name
 assert not payload(first).keys() & payload(app).keys(), 'core and app own the same file'
 # The app's package takes the companion's place: the application's icon is in both.
-assert payload(gtk).keys() & payload(app).keys() == {ICON}
-build_pairs = [(first, repeated), (gtk, gtk_repeated), (app, app_repeated)]
+assert payload(previous_gtk).keys() & payload(app).keys() == {ICON}
+build_pairs = [(first, repeated), (app, app_repeated)]
 if kind != 'arch':
     client_first, client_repeated, client_second = [artifact(name, 'repository')
                                                    for name in ('package', 'repeated', 'upgraded')]
-    assert not payload(client_first).keys() & (payload(first).keys() | payload(gtk).keys())
+    assert not payload(client_first).keys() & (payload(first).keys() | payload(app).keys())
     build_pairs.append((client_first, client_repeated))
 for a, b in build_pairs:
     equal = sha(a) == sha(b)
@@ -187,76 +198,44 @@ cli()
 assert not Path('/usr/bin/oscmix-gtk').exists()
 assert not (config / 'service-allowed').exists()
 run(['runuser', '-u', 'tester', '--', '/opt/qa/bin/python', 'tests/package_migration.py'])
-install(gtk)
-verify_files(gtk)
-verify_files(first)
-assert installed_revision() == 1
-assert not FENCE.exists()
-assert not GTK_FENCE.exists()
-# dpkg can unpack before checking Depends: the GTK fence must then stay
-# until a matching package is successfully configured.
-rejected = install(gtk_second, expected=None)
-assert rejected.returncode != 0
-install(gtk)
-assert not GTK_FENCE.exists()
-remove('oscmix-desk-gtk')
-assert not Path('/usr/bin/oscmix-gtk').exists()
-assert not Path('/usr/share/glib-2.0/schemas/oscmix.gschema.xml').exists()
-verify_files(first)
-install(gtk)
-run(['runuser', '-u', 'tester', '--', 'env', 'OSCMIX_QUALIFY_DESKTOP=1', 'GDK_BACKEND=x11',
-     'XDG_CURRENT_DESKTOP=Xvfb', 'xvfb-run', '-a', 'dbus-run-session', '--',
-     '/usr/bin/python3', 'tests/gtk_control.py', '--backend', '/usr/bin/oscmix',
-     '--gtk', '/usr/bin/oscmix-gtk', '--session', '/usr/bin/oscmix-session',
-     '--launcher', '/usr/bin/oscmix-launch',
-     '--output', '/work/build/qualification/desktop'], timeout=180)
-desktop_sessions('gtk')
 preserved[config / 'service-allowed'] = 'activation opt-in fixture\n'
 (config / 'service-allowed').write_text(preserved[config / 'service-allowed'])
-helper = Path(tempfile.mkdtemp(prefix='oscmix-lifecycle-')) / 'oscmix-gtk'
-helper.write_text('#!/usr/bin/python3\nimport time\ntime.sleep(60)\n')
-helper.chmod(0o755)
-busy = subprocess.Popen([str(helper)])
+# The release before with its GTK companion: the upgrade takes the companion
+# away and brings the app in its place.
+install(previous, previous_gtk)
+verify_files(previous)
+verify_files(previous_gtk)
+cli()
+assert installed('oscmix-desk-gtk')
+# A mixer of the old companion that still runs keeps the upgrade from starting.
+busy = busy_as('oscmix-gtk')
 try:
-    time.sleep(0.2)
-    refusal = install(second, gtk_second, expected=None)
+    refusal = migrate(first, app, expected=None)
     assert refusal.returncode != 0
     assert 'still running PIDs' in refusal.stderr + refusal.stdout
-    assert installed_revision() == 1
-    assert installed_revision(True) == 1
-    refused_remove = remove('oscmix-desk-gtk', expected=None)
-    assert refused_remove.returncode != 0
+    verify_files(previous)
+    verify_files(previous_gtk)
+    assert installed('oscmix-desk-gtk')
+    assert not installed('oscmix-desk-app')
 finally:
     busy.terminate()
     busy.wait(timeout=5)
-install(second, gtk_second)
-verify_files(second)
-verify_files(gtk_second)
-assert installed_revision() == 2
-assert installed_revision(True) == 2
-cli()
-assert not FENCE.exists()
-assert not GTK_FENCE.exists()
-FENCE.touch()
-GTK_FENCE.touch()
-install(gtk_second)
-assert FENCE.exists(), 'GTK repair cleared the incomplete core transaction'
-assert not GTK_FENCE.exists()
-install(second)
-assert not FENCE.exists()
-install(first, gtk)
+migrate(first, app)
+verify_files(first)
+verify_files(app)
 assert installed_revision() == 1
-assert installed_revision(True) == 1
-cli()
-remove('oscmix-desk-gtk')
-install(previous)
-verify_files(previous)
+assert app_revision() == 1
+assert not installed('oscmix-desk-gtk')
+# Nothing of the companion is left but the icon, which is the app's now.
+assert 'usr/bin/oscmix-gtk' in payload(previous_gtk)
+left = [name for name in payload(previous_gtk).keys() - {ICON} if Path('/', name).exists()]
+assert not left, left
+assert not FENCE.exists()
+assert not GTK_FENCE.exists()
+assert not APP_FENCE.exists()
 cli()
 assert all(path.read_text() == content for path, content in preserved.items())
-install(first, gtk)
-verify_files(first)
-verify_files(gtk)
-remove('oscmix-desk-gtk')
+remove('oscmix-desk-app')
 # The desktop app's package, beside the exactly matching service.
 install(app)
 verify_files(app)
@@ -289,7 +268,7 @@ run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-
      'tests/package_app_backend.py', '--output', '/work/build/qualification/app-backend'],
     timeout=420)
 # The same inside a desktop's own session, on its kind of display.
-desktop_sessions('app')
+desktop_sessions()
 # Root starting the app leaves bytecode beside the package's files.
 as_root = 'import sys; sys.path.insert(0, "/usr/lib/oscmix-desk"); import oscmix_desk_app.board'
 run(['/usr/bin/python3', '-c', as_root])
@@ -314,6 +293,24 @@ busy = busy_as('oscmix-session')
 try:
     install(app)
     assert not APP_FENCE.exists()
+    # But never ahead of its service: where the service's package refuses a
+    # change of both, the app that is installed stays the one that runs.
+    refusal = install(second, app_second, expected=None)
+    assert refusal.returncode != 0
+    assert 'still running PIDs' in refusal.stderr + refusal.stdout
+    assert installed_revision() == 1
+    assert not FENCE.exists()
+    if kind == 'deb':
+        # dpkg goes on to the app's package and unpacks it; it stays
+        # unconfigured beside the older service, and its marker keeps the
+        # app from starting until both are installed.
+        assert APP_FENCE.exists()
+        assert not installed('oscmix-desk-app')
+    else:
+        assert app_revision() == 1
+        verify_files(app)
+        assert not APP_FENCE.exists()
+        assert installed('oscmix-desk-app')
 finally:
     busy.terminate()
     busy.wait(timeout=5)
@@ -382,5 +379,6 @@ if kind != 'arch':
     remove('oscmix-desk-repository')
     assert not Path('/usr/bin/oscmix-repository').exists()
     assert all(path.read_text() == content for path, content in preserved.items())
-print(json.dumps(dict(lifecycle='passed', reproducible=True, companion=True, app=True,
+print(json.dumps(dict(lifecycle='passed', reproducible=True, app=True,
+                      companion_replaced=previous_gtk.name,
                       actual_previous_version=previous.name)), flush=True)

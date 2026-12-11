@@ -16,8 +16,8 @@ GPL3 = '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986'
 ISC_GRANT = ('Permission to use, copy, modify, and/or distribute this software for any purpose\n'
              'with or without fee is hereby granted, provided that the above copyright notice\n'
              'and this permission notice appear in all copies.\n')
-PACKAGING = ('scripts/package_formats.py', 'scripts/package_gtk.py',
-             'scripts/package_repository_client.py', 'packaging/nix/package.nix')
+PACKAGING = ('scripts/package_formats.py', 'scripts/package_repository_client.py',
+             'packaging/nix/package.nix')
 
 
 def flowed(*parts):
@@ -96,8 +96,6 @@ def test_every_package_declares_the_project_under_the_gpl_version_3_or_later():
     formats = repo_file('scripts/package_formats.py').read_text()
     assert formats.count('\nLicense: GPL-3.0-or-later AND ISC AND Unlicense\n') == 1
     assert formats.count("\nlicense=('GPL-3.0-or-later' 'ISC' 'Unlicense')\n") == 1
-    companion = repo_file('scripts/package_gtk.py').read_text()
-    assert companion.count('\nLicense: GPL-3.0-or-later AND ISC AND Unlicense\n') == 1
     client = repo_file('scripts/package_repository_client.py').read_text()
     assert client.count('\nLicense: GPL-3.0-or-later\n') == 1
     nix = repo_file('packaging/nix/package.nix').read_text()
@@ -123,25 +121,23 @@ def test_the_nix_package_carries_the_notice_and_the_three_texts():
 
 def test_a_package_with_the_backend_carries_the_notice_and_the_three_texts(tmp_path):
     backend = tmp_path / 'backend'
-    (backend / 'gtk').mkdir(parents=True)
-    for name in ('oscmix', 'alsaseqio', 'gtk/oscmix-gtk'):
+    backend.mkdir()
+    for name in ('oscmix', 'alsaseqio'):
         (backend / name).write_text(backend_identity_stub())
         (backend / name).chmod(0o755)
     (backend / 'LICENSE').write_text('backend licence fixture\n')
     (backend / '.oscmix-desk-source.json').write_text('{"fixture": true}\n')
-    (backend / 'gtk/oscmix.gschema.xml').write_text('<schemalist/>\n')
-    for package, options in (('oscmix-desk', []), ('oscmix-desk-gtk', ['--gtk-only'])):
-        stage = tmp_path / package
-        subprocess.run(['bash', str(repo_file('scripts/stage-install.sh')), '--destdir',
-                        str(stage), '--backend', str(backend), *options],
-                       capture_output=True, text=True, check=True)
-        texts = stage / 'usr/share/licenses' / package
-        assert sorted(path.name for path in texts.iterdir()) == [
-            'COPYRIGHT', 'LICENSE', 'oscmix-LICENSE', 'oscmix-patches-LICENSE']
-        assert hashlib.sha256((texts / 'LICENSE').read_bytes()).hexdigest() == GPL3
-        assert (texts / 'COPYRIGHT').read_bytes() == repo_file('COPYRIGHT').read_bytes()
-        assert (texts / 'oscmix-LICENSE').read_text() == 'backend licence fixture\n'
-        assert ISC_GRANT in (texts / 'oscmix-patches-LICENSE').read_text()
+    stage = tmp_path / 'oscmix-desk'
+    subprocess.run(['bash', str(repo_file('scripts/stage-install.sh')), '--destdir',
+                    str(stage), '--backend', str(backend)],
+                   capture_output=True, text=True, check=True)
+    texts = stage / 'usr/share/licenses/oscmix-desk'
+    assert sorted(path.name for path in texts.iterdir()) == [
+        'COPYRIGHT', 'LICENSE', 'oscmix-LICENSE', 'oscmix-patches-LICENSE']
+    assert hashlib.sha256((texts / 'LICENSE').read_bytes()).hexdigest() == GPL3
+    assert (texts / 'COPYRIGHT').read_bytes() == repo_file('COPYRIGHT').read_bytes()
+    assert (texts / 'oscmix-LICENSE').read_text() == 'backend licence fixture\n'
+    assert ISC_GRANT in (texts / 'oscmix-patches-LICENSE').read_text()
 
 
 def test_the_repository_package_carries_the_notice_and_the_licence(tmp_path):

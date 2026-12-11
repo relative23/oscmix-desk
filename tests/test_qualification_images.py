@@ -58,16 +58,20 @@ def test_every_native_image_builds_the_apps_package_from_the_pinned_wheel():
         recipe = module.dockerfile(target, "1" * 40, "2" * 40, True, True, "3" * 40)
         builds = [line for line in recipe.splitlines() if " --with-app" in line]
         assert len(builds) == 3, target
+        # The service's and the app's package come from one build, into the
+        # folder the signed repositories are made of.
         for line, folder in zip(builds, ("package", "repeated", "upgraded"), strict=True):
-            assert line.endswith(" --output /work/build/qualification/app/" + folder
-                                 + " --with-app --slint-wheel /tmp/slint-wheel/*.whl"), target
-        # The signed repositories are made of these folders and do not know the
-        # app's package: no build puts it there.
-        beside = [line for line in recipe.splitlines() if " --with-gtk" in line]
-        assert len(beside) == 3, target
-        for line, folder in zip(beside, ("package", "repeated", "upgraded"), strict=True):
             assert line.endswith(" --output /work/build/qualification/" + folder
-                                 + " --with-gtk"), target
+                                 + " --with-app --slint-wheel /tmp/slint-wheel/*.whl"), target
+        # Only the release before is built with its GTK companion, which an
+        # upgrade has to take away.
+        beside = [line for line in recipe.splitlines() if " --with-gtk" in line]
+        assert len(beside) == 1, target
+        assert beside[0].startswith(
+            "RUN git worktree add --detach /tmp/previous-source " + "3" * 40
+            + " && python3 /tmp/previous-source/scripts/build-package.py "), target
+        assert beside[0].endswith(
+            " --output /work/build/qualification/previous --with-gtk"), target
         # The wheel is fetched from where the pins say, before the first build.
         fetch = recipe.index("json.load(open('packaging/slint-wheels.json'))['wheels']"
                              "[platform.machine()]")

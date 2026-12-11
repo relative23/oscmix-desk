@@ -21,7 +21,7 @@ from pathlib import Path
 from repository_client_setup import CERTIFICATE, trust
 
 FENCE = Path('/var/lib/oscmix-desk/package-update')
-GTK_FENCE = FENCE.with_name('gtk-package-update')
+APP_FENCE = FENCE.with_name('app-package-update')
 
 
 class Client:
@@ -77,8 +77,8 @@ class Client:
                      'zypper': ['refresh', '--force']}[self.kind]
         return self.run(self.command + arguments, success)
 
-    def install(self, version=None, gtk=True, success=True, downgrade=False):
-        names = ['oscmix-desk', *(['oscmix-desk-gtk'] if gtk else [])]
+    def install(self, version=None, app=True, success=True, downgrade=False):
+        names = ['oscmix-desk', *(['oscmix-desk-app'] if app else [])]
         if version:
             separator = '-' if self.kind == 'dnf' else '='
             names = [name + separator + version for name in names]
@@ -89,11 +89,11 @@ class Client:
 
     def upgrade_command(self):
         return self.command + [{'apt': 'install', 'dnf': 'upgrade', 'zypper': 'update'}[self.kind],
-                               'oscmix-desk', 'oscmix-desk-gtk']
+                               'oscmix-desk', 'oscmix-desk-app']
 
-    def remove(self, gtk=True):
+    def remove(self, app=True):
         return self.run(self.command + ['remove', 'oscmix-desk',
-                                       *(['oscmix-desk-gtk'] if gtk else [])])
+                                       *(['oscmix-desk-app'] if app else [])])
 
 
 class QuietServer(http.server.SimpleHTTPRequestHandler):
@@ -105,10 +105,10 @@ class QuietServer(http.server.SimpleHTTPRequestHandler):
                                          if_modified_since=self.headers.get('If-Modified-Since')))
 
 
-def check_installed(repo, revision, gtk=True):
-    for component in ('core', 'gtk') if gtk else ('core',):
+def check_installed(repo, revision, app=True):
+    for component in ('core', 'app') if app else ('core',):
         installed = Path('/usr/share/oscmix-desk',
-                         'package.json' if component == 'core' else 'gtk-package.json')
+                         'package.json' if component == 'core' else 'app-package.json')
         actual = json.loads(installed.read_text())
         assert actual['package_revision'] == revision, actual
         manifests = [path for path in (repo / 'provenance').glob('*.json')
@@ -124,13 +124,13 @@ def check_installed(repo, revision, gtk=True):
                 continue  # native container policy can omit optional documentation
             assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
     assert not FENCE.exists()
-    assert not GTK_FENCE.exists()
+    assert not APP_FENCE.exists()
 
 
 def interrupted_update(client):
     """Stop the real transaction after its package hook creates the fence."""
     assert not FENCE.exists()
-    assert not GTK_FENCE.exists()
+    assert not APP_FENCE.exists()
     with (client.output / 'interrupted.log').open('w') as log:
         child = subprocess.Popen(client.upgrade_command(), start_new_session=True,
                                  stdout=log, stderr=subprocess.STDOUT)
@@ -138,7 +138,7 @@ def interrupted_update(client):
         try:
             deadline = time.monotonic() + 45
             while time.monotonic() < deadline and child.poll() is None:
-                if FENCE.exists() or GTK_FENCE.exists():
+                if FENCE.exists() or APP_FENCE.exists():
                     os.killpg(child.pid, signal.SIGSTOP)
                     stopped = True
                     break
@@ -148,26 +148,26 @@ def interrupted_update(client):
             if child.poll() is None:
                 os.killpg(child.pid, signal.SIGKILL)
             child.wait(timeout=10)
-        assert FENCE.exists() or GTK_FENCE.exists(), 'interruption lost the maintenance fence'
+        assert FENCE.exists() or APP_FENCE.exists(), 'interruption lost the maintenance fence'
     # Pending helper descendants may need to be reaped by the container's init.
     time.sleep(.2)
     if client.kind == 'apt':
-        # An interrupted unpack can leave the companion in reinstreq state;
+        # An interrupted unpack can leave the app's package in reinstreq state;
         # configuration first drains dpkg's journal but cannot repair missing
         # files. Its failure is retained; only complete reinstallation passes.
         configured = client.run(['dpkg', '--configure', '-a'], success=None)
         assert configured.returncode in (0, 1), configured.stderr
         client.run(client.command + ['--fix-broken', 'install', '--reinstall',
-                                     'oscmix-desk', 'oscmix-desk-gtk'])
+                                     'oscmix-desk', 'oscmix-desk-app'])
     else:
         # The RPM %pre fence can exist before the rpmdb has changed. An install
         # completes either that state or a partially recorded upgrade.
         client.run(client.upgrade_command())
-        if FENCE.exists() or GTK_FENCE.exists():
+        if FENCE.exists() or APP_FENCE.exists():
             option = ['reinstall'] if client.kind == 'dnf' else ['install', '--force']
-            client.run(client.command + [*option, 'oscmix-desk', 'oscmix-desk-gtk'])
+            client.run(client.command + [*option, 'oscmix-desk', 'oscmix-desk-app'])
     assert not FENCE.exists()
-    assert not GTK_FENCE.exists()
+    assert not APP_FENCE.exists()
 
 
 def exercise(args):
@@ -222,13 +222,13 @@ def exercise(args):
 
         serve(args.fixtures / 'first')
         client.refresh()
-        client.install(gtk=False)
-        check_installed(args.fixtures / 'first', 1, gtk=False)
-        assert not Path('/usr/bin/oscmix-gtk').exists()
+        client.install(app=False)
+        check_installed(args.fixtures / 'first', 1, app=False)
+        assert not Path('/usr/bin/oscmix-desk-app').exists()
         assert not (state / 'service-allowed').exists()
         client.install()
         check_installed(args.fixtures / 'first', 1)
-        result['subscription'] = 'core alone and then exact GTK pair; no activation'
+        result['subscription'] = 'core alone and then the app of its build; no activation'
 
         for scenario in ('missing-package', 'altered-package'):
             damaged = args.output / scenario
@@ -268,8 +268,9 @@ def exercise(args):
         result['rollback'] = 'explicit older pair selected from retained channel metadata'
         client.remove()
         assert not Path('/usr/bin/oscmix-session').exists()
+        assert not Path('/usr/bin/oscmix-desk-app').exists()
         assert not FENCE.exists()
-        assert not GTK_FENCE.exists()
+        assert not APP_FENCE.exists()
         for path, content in preserved.items():
             info = path.stat()
             assert (path.read_text(), info.st_uid, info.st_gid, info.st_mode & 0o777) == (

@@ -167,7 +167,7 @@ def exercise(args, temporary):
                 assert BUILDER.sha(output / 'second' / path) == digest, path
 
         # A certificate/helper update must not force a new mixer/backend build.
-        # The previously authenticated exact core/GTK pair stays in this branch.
+        # The previously authenticated exact core/app pair stays in this branch.
         with tempfile.TemporaryDirectory(prefix='oscmix-client-update-') as temporary:
             client_input = Path(temporary)
             for manifest in (inputs / 'upgraded').glob('*.' + kind + '.json'):

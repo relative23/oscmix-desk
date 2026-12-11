@@ -54,7 +54,7 @@ are separate sources of capability information.
 | Desktop audio | `--pipewire-sinks` generates named stereo sinks mapped onto hardware playback channels. PipeWire routes application audio; desk configures the hardware mixer. Neither replaces the other. |
 | Installation | Source installation has preflight, manual operation and explicit activation. DEB/RPM/Arch packages share payload staging and maintenance rules, as do the OpenRC/runit adapters, the opt-in NixOS module, Silverblue layering and the signed APT/RPM repositories. |
 | Playback mode | UCX II playback writes validate the exact active ALSA/USB mode before each write phase. Known incompatible modes are refused; idle playback is explicitly reported as unvalidated. |
-| Existing mixer | Matching `oscmix-desk-gtk` packages provide the coordinated upstream GTK. The launcher checks protocol and exact backend identity. Desk and GTK share observations; GTK edits are inhibited during whole desk operations and are never replayed after busy/disconnect. |
+| Existing mixer | The source installation builds the coordinated upstream GTK; the packages of the releases up to 0.10.2 brought it as `oscmix-desk-gtk`, and the packages after them hold the desktop app in its place. The launcher checks protocol and exact backend identity. Desk and GTK share observations; GTK edits are inhibited during whole desk operations and are never replayed after busy/disconnect. |
 
 The coordinated GTK uses the backend lease, while desk also holds its file
 lock for configuration and marker decisions. The old standalone UDP mode is

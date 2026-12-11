@@ -115,7 +115,7 @@ def test_staging_cannot_write_inside_an_input_or_keyring(builder, tmp_path, sour
 
 @pytest.fixture
 def pair(tmp_path):
-    for component, name in [('core', 'oscmix-desk'), ('gtk', 'oscmix-desk-gtk')]:
+    for component, name in [('core', 'oscmix-desk'), ('app', 'oscmix-desk-app')]:
         artifact = tmp_path / (name + '.deb')
         artifact.write_bytes(component.encode())
         record = dict(artifact=artifact.name,
@@ -141,25 +141,68 @@ def test_invalid_pair_is_refused_before_signing(builder, pair, problem, monkeypa
     else:
         record['development'] = True
     manifest.write_text(json.dumps(record))
-    # Manifests sort GTK first; allow its read-only header inspection, but
+    # Manifests sort the app's first; allow its read-only header inspection, but
     # never permit signing while the complete pair has not been validated.
     def header(command, **kwargs):
         if command[-1] == 'Depends':
             return 'oscmix-desk (= 0.8.0-1)\n'
-        return 'Package: oscmix-desk-gtk\nVersion: 0.8.0-1\nArchitecture: amd64\n'
+        return 'Package: oscmix-desk-app\nVersion: 0.8.0-1\nArchitecture: amd64\n'
     monkeypatch.setattr(builder, 'run', header)
     with pytest.raises(ValueError, match=r'distribution|digest|development'):
         builder.read_packages(pair, 'debian13', False, 'a' * 40)
 
 
-def test_gtk_requires_an_exact_core_version_before_pair_is_accepted(builder, pair, monkeypatch):
+def test_the_app_requires_an_exact_core_version_before_pair_is_accepted(
+        builder, pair, monkeypatch):
     def header(command, **kwargs):
         if command[-1] == 'Depends':
             return 'oscmix-desk (>= 0.8.0-1)\n'
-        return 'Package: oscmix-desk-gtk\nVersion: 0.8.0-1\nArchitecture: amd64\n'
+        return 'Package: oscmix-desk-app\nVersion: 0.8.0-1\nArchitecture: amd64\n'
     monkeypatch.setattr(builder, 'run', header)
-    with pytest.raises(ValueError, match='exact core package version'):
+    with pytest.raises(ValueError, match='the app does not require the exact core package'):
         builder.read_packages(pair, 'debian13', False, 'a' * 40)
+
+
+def test_a_new_gtk_companion_does_not_enter_a_repository(builder, pair, monkeypatch):
+    manifest = pair / 'oscmix-desk-app.deb.json'
+    record = json.loads(manifest.read_text())
+    record.update(component='gtk', package_name='oscmix-desk-gtk')
+    manifest.write_text(json.dumps(record))
+    monkeypatch.setattr(builder, 'run', lambda command, **kwargs: pytest.fail(
+        'a package of no known component was looked into'))
+    with pytest.raises(ValueError, match='unexpected package component'):
+        builder.read_packages(pair, 'debian13', False, 'a' * 40)
+
+
+@pytest.mark.parametrize(('added', 'refused'), [([], False), (['repository'], True),
+                                               (['core', 'app'], False)])
+def test_a_snapshot_from_before_the_app_is_renewed_and_only_then_completed(
+        builder, tmp_path, monkeypatch, added, refused):
+    # The repositories of the releases up to 0.10 hold the GTK companion and no app.
+    held = [dict(name=name, version='0.10.2-1')
+            for name in ('oscmix-desk', 'oscmix-desk-gtk', 'oscmix-desk-repository')]
+    args = SimpleNamespace(output=tmp_path / 'out', packages=tmp_path / 'input' if added else None,
+                           previous=tmp_path / 'previous', gnupghome=tmp_path / 'keyring',
+                           target='fedora45', development=False, expected_commit='a' * 40)
+    names = dict(builder.PACKAGE_NAMES)
+    monkeypatch.setattr(builder, 'read_packages', lambda *_: [
+        (None, None, dict(component=component, package_name=names[component]))
+        for component in added])
+    monkeypatch.setattr(builder, 'Signer', lambda *_: None)
+    monkeypatch.setattr(builder, 'restore_previous', lambda *_: dict(packages=list(held)))
+
+    class Passed(Exception):
+        pass
+
+    def reached(*_):
+        raise Passed
+
+    # What comes after the rule in an RPM channel: the signatures of what it holds.
+    monkeypatch.setattr(builder, 'refresh_rpm_signatures', reached)
+    with pytest.raises(ValueError if refused else Passed) as said:
+        builder.build(args)
+    if refused:
+        assert str(said.value) == 'repository snapshot would lack a required package component'
 
 
 def test_repository_client_update_does_not_require_rebuilding_the_backend(
@@ -195,7 +238,7 @@ def test_initial_repository_requires_the_packaged_subscription(builder, tmp_path
                            development=True, expected_commit='a' * 40)
     monkeypatch.setattr(builder, 'read_packages',
                         lambda *_: [(None, None, dict(component='core')),
-                                    (None, None, dict(component='gtk'))])
+                                    (None, None, dict(component='app'))])
     with pytest.raises(ValueError, match='initial repository requires'):
         builder.build(args)
     assert not args.output.exists()

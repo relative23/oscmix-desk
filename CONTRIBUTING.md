@@ -73,9 +73,14 @@ python3 scripts/qualify-distribution.py --target ubuntu2404 --native --developme
   --output build/ubuntu-packages
 ```
 
-A `--native` run builds the service's package, the GTK companion and the desktop
-app's package, for which it fetches the pinned Slint wheel while the image is
-built. In the container it installs, upgrades and removes them, and it starts the
+A `--native` run builds the service's package and the desktop app's package, for
+which it fetches the pinned Slint wheel while the image is built, and the
+packages of an earlier release (`--previous-tag`) with its GTK companion. In the
+container it installs, upgrades and removes them. It upgrades the earlier
+release with its companion to service and app, which must take the companion
+away and must leave everything as it was while a mixer still runs, and it has
+the service's package refuse a change of both while a service runs, after which
+the installed app must still be the one that starts. It starts the
 installed app before an X server without a screen: the window must be there under
 the application's name and drawn, a request to end must end the app cleanly, and
 every library the running app has open must belong to a package that the app's
@@ -92,10 +97,10 @@ reads the window as an assistive tool does, by the accessibility bus: the status
 bar's texts, and a key it presses while an operation holds the interface, which
 must reach the interface once, when the operation is over. On Ubuntu 24.04 the same
 check runs again inside a GNOME and a KDE session on Wayland and an Xfce session on
-X11, where the app must have taken the session's kind of display. The app's
-package is built into folders of its own (`build/qualification/app/`), each time
-with the service's package it needs: the signed repositories are made of the folders
-beside them and do not carry the app's package yet.
+X11, where the app must have taken the session's kind of display. The second
+step, `scripts/qualify-repositories.py`, makes signed repositories of the
+service's package, the app's and the repository client and has `apt`, `dnf` or
+`zypper` install, upgrade, repair and remove service and app from them.
 
 ## Hardware verification
 

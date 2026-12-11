@@ -200,6 +200,18 @@ def test_the_release_fingerprints_every_requirements_file():
         assert "'%s'" % name in workflow, name
 
 
+def test_the_release_collects_the_packages_a_native_run_builds():
+    # A release takes one manifest for each package of a target and refuses
+    # any other set: the names are the components the repository builder knows,
+    # and Arch has no repository client.
+    workflow = repo_file(".github", "workflows", "release.yml").read_text()
+    assert ("components = {'core', 'app'} if target == 'arch' "
+            "else {'core', 'app', 'repository'}\n") in workflow
+    builder = repo_file("scripts", "build-repository.py").read_text()
+    assert ("PACKAGE_NAMES = {'core': 'oscmix-desk', 'app': 'oscmix-desk-app',\n"
+            "                 'repository': 'oscmix-desk-repository'}\n") in builder
+
+
 def test_the_workflow_is_scheduled_at_all():
     """A job conditioned on `schedule` in a workflow with no schedule
     never runs again, and nothing would say so."""

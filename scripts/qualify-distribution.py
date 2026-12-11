@@ -112,11 +112,7 @@ def dockerfile(target, pin, commit, native, development, previous):
                      + ' --backend-source build/oscmix --build-dir /tmp/oscmix-build'
                      + ' --package-revision ' + str(revision)
                      + (' --development' if development else ''))
-            text += build + ' --output /work/build/qualification/' + directory + ' --with-gtk\n'
-            # The signed repositories are built from the folders above and do
-            # not know the desktop app's package: it is built beside them, with
-            # the service's package it needs.
-            text += (build + ' --output /work/build/qualification/app/' + directory
+            text += (build + ' --output /work/build/qualification/' + directory
                      + ' --with-app --slint-wheel /tmp/slint-wheel/*.whl\n')
             if kind != 'arch':
                 text += ('RUN python3 scripts/build-package.py --format ' + kind
@@ -127,7 +123,9 @@ def dockerfile(target, pin, commit, native, development, previous):
         text += ('RUN git worktree add --detach /tmp/previous-source ' + previous + ' && '
                  'python3 /tmp/previous-source/scripts/build-package.py --format ' + kind
                  + ' --backend-source /work/build/oscmix --build-dir /tmp/previous-build'
-                 + ' --output /work/build/qualification/previous\n')
+                 # The release before had the GTK mixer as a companion package:
+                 # an upgrade has to take it away.
+                 + ' --output /work/build/qualification/previous --with-gtk\n')
     return text
 
 

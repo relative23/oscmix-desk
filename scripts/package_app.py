@@ -221,7 +221,9 @@ def rpm(root, stage, work, output, record):
     for key, value in {
         'VERSION': record['version'], 'RELEASE': release, 'SUMMARY': SUMMARY,
         'LICENCE': ' AND '.join(LICENCES), 'NEEDED': '\n'.join(needed),
-        'INSTALL_GUARD': guard(root, 'install', 'app', rpm_scriptlet=True).replace('%', '%%'),
+        # RPM alone goes on with a package whose service was refused.
+        'INSTALL_GUARD': guard(root, 'install', 'app', rpm_scriptlet=True,
+                               service=deb_version(record)).replace('%', '%%'),
         'REMOVE_GUARD': guard(root, 'remove', 'app', rpm_scriptlet=True).replace('%', '%%'),
         'FINISH_GUARD': guard(root, 'finish', 'app', rpm_scriptlet=True).replace('%', '%%'),
     }.items():
