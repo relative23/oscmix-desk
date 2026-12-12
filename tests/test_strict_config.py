@@ -313,7 +313,7 @@ def test_check_accepts_no_profiles_and_refuses_an_invalid_profile_directory(
                                    ('--osc-port', '7223')])
 def test_check_refuses_conflicting_actions_and_device_overrides_before_reading_files(
         monkeypatch, other):
-    monkeypatch.setattr(cli, '_check_configurations',
+    monkeypatch.setattr(cli, 'check_configurations',
                         lambda *_: pytest.fail('read files before usage validation'))
     with pytest.raises(SystemExit) as stopped:
         cli.main(['--check', *other])

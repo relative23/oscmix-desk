@@ -24,7 +24,7 @@ from oscmix_desk.process import RELOAD_DONE, RELOAD_NOT_RUNNING, reload_service
 from oscmix_desk.profiles import restore_main, switch_profile
 
 from . import deskstate
-from .deskstate import MAIN, DeskFiles, Found
+from .deskstate import MAIN, Checked, DeskFiles, Found
 from .deskview import called
 
 #: How an outcome stands: as asked, with something to know, or not done.
@@ -104,6 +104,9 @@ class ServiceDesks:
     def named(self, name: str) -> Found:
         return self._files.named(name)
 
+    def check(self) -> Checked:
+        return self._files.check()
+
     def use(self, name: str) -> Done:
         """Use a desk, as ``--no-profile`` or ``--profile NAME`` does."""
         path = self._find()
@@ -130,6 +133,9 @@ class ExampleDesks:
 
     def named(self, name: str) -> Found:
         return self._found[name]
+
+    def check(self) -> Checked:
+        return Checked(("routing.conf", "profiles/late.conf"))
 
     def use(self, name: str) -> Done:
         self._in_effect = name

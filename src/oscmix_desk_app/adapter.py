@@ -17,7 +17,6 @@ import slint
 from . import (
     about,
     channelviews,
-    deskview,
     effects,
     matrixviews,
     panels,
@@ -211,6 +210,7 @@ class MixerWindow:
             "desk_filter_chosen": board.filter_desk, "desk_moved": board.move_desk,
             "desk_put": board.put_desk, "desk_chosen": board.choose_desk,
             "desk_asked": board.ask_desk, "desk_answered": board.answer_desk,
+            "desk_paged": board.page_desk, "desk_compared": board.compare_desk,
             "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
             "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
             "room_pressed": board.press_room, "room_picked": board.pick_main,
@@ -303,7 +303,7 @@ class MixerWindow:
             self._values.show("files_window", windowviews.files_window(board))
         if "desk" in board.windows:
             board.watch_desk(time.monotonic())
-            self._desk.show(deskview.lines(board.judged, board.desk_filter, board.desk_first))
+            self._desk.show(board.desk_lines())
             self._values.show("desk_names", board.desk_choices())
             self._values.show("desk_window", board.desk_view())
         self._values.show("device_window", windowviews.device_window(board))

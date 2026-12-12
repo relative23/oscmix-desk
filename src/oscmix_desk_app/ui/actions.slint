@@ -83,6 +83,10 @@ export global Desk {
     callback desk-chosen(place: int);
     callback desk-asked(what: string);
     callback desk-answered(yes: bool);
+    // A page key of the desk's window (its place), and a desk for one side
+    // of the comparison (0 or 1) by its place among the desks.
+    callback desk-paged(which: int);
+    callback desk-compared(side: int, place: int);
 
     // The effects: a knob of the reverb or of the echo ("reverb.predelay",
     // "echo.delay"), an effect's switch ("reverb", "echo") and one of its

@@ -5,6 +5,8 @@
 // lines of the part that shows. Keys under the facts switch to a desk,
 // have the service read its desk again or read the interface again; the
 // first two ask first, and what the last one came to stays beneath them.
+// Two more pages of the list hold two desks against each other and the
+// check of the desk's files.
 
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
@@ -12,6 +14,7 @@ import { Card, Segments } from "window.slint";
 import { Chooser } from "chooser.slint";
 import { ActionKey } from "key.slint";
 import { Cell, Columns, DeskLine, DeskRow, Fact, Tones } from "desklines.slint";
+import { CheckHead, CompareHead } from "deskpages.slint";
 
 export { DeskLine }
 
@@ -45,6 +48,25 @@ export struct DeskData {
     tone: string,
     free: bool,
     readable: bool,
+    // The page the list shows (0 the interface, 1 the comparison, 2 the
+    // check), its title and the heads above its columns; the two desks the
+    // comparison holds, by name and by place, and how many registers
+    // differ; what the check came to and how it stands ("ok" or "bad");
+    // whether what stands in an empty list is a refusal ("bad").
+    page: int,
+    title: string,
+    head-path: string,
+    head-desk: string,
+    head-device: string,
+    head-state: string,
+    first-desk: string,
+    second-desk: string,
+    first-choice: int,
+    second-choice: int,
+    compare-sum: string,
+    check-sum: string,
+    check-tone: string,
+    empty-tone: string,
 }
 
 export component DeskContent inherits Rectangle {
@@ -215,9 +237,37 @@ export component DeskContent inherits Rectangle {
         y: 24px + facts.height;
         width: root.wide - 24px;
         height: 58px + 32px + 18px + root.shown + 6px + 18px;
-        title: "Every declared register";
+        title: root.data.title;
 
+        // The page keys stand in the card's title line.
         Segments {
+            x: list.inner - self.width;
+            y: -40px;
+            width: 3 * 78px + 2px;
+            name: "Desk page";
+            choices: ["Interface", "Compare", "Check"];
+            selected: root.data.page;
+            chosen(index) => { Desk.desk-paged(index); }
+        }
+        if root.data.page == 1: CompareHead {
+            x: 0;
+            y: 0;
+            width: list.inner;
+            names: root.names;
+            first: root.data.first-desk;
+            second: root.data.second-desk;
+            first-choice: root.data.first-choice;
+            second-choice: root.data.second-choice;
+            sum: root.data.compare-sum;
+        }
+        if root.data.page == 2: CheckHead {
+            x: 0;
+            y: 0;
+            width: list.inner;
+            sum: root.data.check-sum;
+            tone: root.data.check-tone;
+        }
+        if root.data.page == 0: Segments {
             x: 0;
             y: 0;
             width: list.inner;
@@ -226,47 +276,54 @@ export component DeskContent inherits Rectangle {
             selected: root.data.filter;
             chosen(index) => { Desk.desk-filter-chosen(index); }
         }
-        // The head above the columns.
+        // The head above the columns, read out as one line of what its
+        // cells show.
         Rectangle {
             x: 0;
             y: 32px;
             width: Columns.wide;
             height: 16px;
+            accessible-role: text;
+            accessible-label: "Columns";
+            accessible-value: path-head.text
+                + (desk-head.text == "" ? "" : ", " + desk-head.text)
+                + (device-head.text == "" ? "" : ", " + device-head.text)
+                + ", " + state-head.text;
 
-            Cell {
+            path-head := Cell {
                 x: Columns.path;
                 width: Columns.path-width;
                 height: 16px;
-                text: "Register";
+                text: root.data.head-path;
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
                 font-weight: Theme.weight-label;
             }
-            Cell {
+            desk-head := Cell {
                 x: Columns.desk;
                 width: Columns.desk-width;
                 height: 16px;
-                text: "Desk";
+                text: root.data.head-desk;
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
                 font-weight: Theme.weight-label;
                 horizontal-alignment: right;
             }
-            Cell {
+            device-head := Cell {
                 x: Columns.device;
                 width: Columns.device-width;
                 height: 16px;
-                text: "Interface";
+                text: root.data.head-device;
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
                 font-weight: Theme.weight-label;
                 horizontal-alignment: right;
             }
-            Cell {
+            state-head := Cell {
                 x: Columns.state + 14px;
                 width: Columns.state-width - 14px;
                 height: 16px;
-                text: "State";
+                text: root.data.head-state;
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
                 font-weight: Theme.weight-label;
@@ -303,6 +360,9 @@ export component DeskContent inherits Rectangle {
                 width: parent.width;
                 line: line;
                 pointed: index == wheel.under;
+                first-word: root.data.page == 0 ? "desk" : root.data.page == 1
+                    ? root.data.first-desk : "";
+                second-word: root.data.page == 0 ? "interface" : root.data.second-desk;
             }
             if root.data.empty != "": Text {
                 x: 0;
@@ -310,15 +370,15 @@ export component DeskContent inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 text: root.data.empty;
-                color: Theme.fg-3;
+                color: root.data.empty-tone == "bad" ? Theme.bad : Theme.fg-3;
                 font-size: 11.5px;
                 font-weight: Theme.weight-value;
-                font-italic: true;
+                font-italic: root.data.empty-tone != "bad";
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 wrap: word-wrap;
                 accessible-role: text;
-                accessible-label: "Every declared register, none";
+                accessible-label: root.data.title + ", none";
                 accessible-value: self.text;
             }
         }
@@ -332,7 +392,7 @@ export component DeskContent inherits Rectangle {
             border-radius: 3px;
             background: Theme.well;
             accessible-role: slider;
-            accessible-label: "Every declared register, position";
+            accessible-label: root.data.title + ", position";
             accessible-value-minimum: 0;
             accessible-value-maximum: root.data.count - root.data.rows;
             accessible-value: root.data.first;

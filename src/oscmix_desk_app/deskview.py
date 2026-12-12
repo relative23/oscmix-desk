@@ -79,12 +79,6 @@ def furthest(judged: tuple[Judged, ...], chosen: str) -> int:
     return max(len(flat(judged, chosen)) - ROWS, 0)
 
 
-def lines(judged: tuple[Judged, ...], chosen: str, first: int) -> list[dict[str, object]]:
-    """The shown part of the list."""
-    start = min(max(first, 0), furthest(judged, chosen))
-    return flat(judged, chosen)[start:start + ROWS]
-
-
 def _empty(found: Found, judged: tuple[Judged, ...], chosen: str) -> str:
     """What stands in the list's room while it has no line."""
     if found.config is None:

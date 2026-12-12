@@ -55,10 +55,18 @@ def test_a_filter_keeps_the_lines_it_asks_for_and_a_part_without_one_has_no_head
 def test_a_long_list_shows_fourteen_lines_from_its_first_and_stops_at_its_end():
     assert deskview.ROWS == 14
     assert deskview.furthest(JUDGED, "all") == 1
-    assert paths(deskview.lines(JUDGED, "all", 0))[0] == "Links · 3"
-    assert paths(deskview.lines(JUDGED, "all", 1))[-1] == "/input/7/hi-z"
-    assert paths(deskview.lines(JUDGED, "all", 9)) == paths(deskview.lines(JUDGED, "all", 1))
-    assert len(deskview.lines(JUDGED, "differs", 3)) == 8
+    board = demo.demo_board()
+    board.judged = JUDGED
+    board.put_desk(0)
+    assert paths(board.desk_lines())[0] == "Links · 3"
+    board.put_desk(1)
+    assert paths(board.desk_lines())[-1] == "/input/7/hi-z"
+    last = paths(board.desk_lines())
+    board.put_desk(9)
+    assert paths(board.desk_lines()) == last
+    board.filter_desk(1)
+    board.put_desk(3)
+    assert len(board.desk_lines()) == 8
 
 
 def test_above_the_list_stand_the_desk_its_file_and_how_the_interface_holds_it():

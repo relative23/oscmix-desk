@@ -28,8 +28,8 @@ from .paths import discover_config_path, profile_path
 from .pipewire import find_sink, generate_pipewire_conf, pw_dump_objects
 from .preview import transition_lines
 from .profiles import (
-    _check_configurations,
     _restore_config,
+    check_configurations,
     compare_desks,
     describe_profiles,
     effective_config,
@@ -187,7 +187,7 @@ def _act(args: argparse.Namespace, config: Config, config_path: Path | None) -> 
 def _check_files(config_path: Path | None) -> int:
     """Report strict offline validation, without entering a device operation."""
     try:
-        checked = _check_configurations(config_path)
+        checked = check_configurations(config_path)
     except ConfigError as exc:
         log.error("configuration check refused: %s", exc)
         return EXIT_CONFIG

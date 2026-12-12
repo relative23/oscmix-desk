@@ -339,6 +339,16 @@
   not confirmed, the choice not remembered or not for good, a refused reload), red when
   nothing or only part was written. No desk is switched while a solo or a control room key
   of the app stands in the mix's place. `Read again` reads the interface again.
+- The Desk window compares two desks and checks the desk's files: keys in the list's title
+  change its page. `Compare` holds two desks against each other without the device, as
+  `--diff-profile` does (by default the desk in effect against the one chosen to switch
+  to, each side chosen in a list): every register they set differently, under the apply's
+  three parts, with both values and what a switch from the first to the second does with
+  it, a change of policy included. `Check` runs the service's own check of `--check`
+  (routing.conf, every profile and the stored selection, strictly, offline) whenever one
+  of the files changed, and lists the files it found valid with a green lamp, or says why
+  it refused with a red one. The Desk menu has a line for each of the window's pages.
+  Neither page writes anything.
 
 ### Fixed
 

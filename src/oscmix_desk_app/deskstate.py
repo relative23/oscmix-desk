@@ -16,7 +16,10 @@ Where the two differ, the desk says who keeps the interface's value:
 AutoSet owns a gain it set, a REMEMBERed value stays as a hand set it
 until the next session, a PINned one is written again by a reload, a
 resume or a repair. A register the interface never reports is written by
-every apply, whatever it holds. Nothing here knows the toolkit.
+every apply, whatever it holds. Two desks are compared as
+``oscmix-session --diff-profile`` compares them, and the files are
+checked by the check of ``--check`` (``profiles.check_configurations``),
+both without the interface. Nothing here knows the toolkit.
 """
 
 import math
@@ -34,7 +37,7 @@ from oscmix_desk.marker import active_profile, active_profile_path
 from oscmix_desk.model import Config
 from oscmix_desk.osc import Args, Value
 from oscmix_desk.paths import discover_config_path, list_profiles, profile_path, profiles_dir
-from oscmix_desk.profiles import effective_config, load_profile
+from oscmix_desk.profiles import check_configurations, effective_config, load_profile
 from oscmix_desk.reconcile import (
     MISSING,
     PHASE_LINK,
@@ -179,6 +182,63 @@ def counts(judged: tuple[Judged, ...]) -> dict[str, int]:
     return found
 
 
+# -- two desks against each other ---------------------------------------------
+
+#: What a switch from the first desk to the second does with a register the
+#: two set differently: writes another value, writes one where the first
+#: left the register alone, leaves the first's value standing, or keeps the
+#: value and holds it with another policy.
+CHANGES, ADDS, LEAVES, HOLDS = "changes", "adds", "leaves", "holds"
+
+
+@dataclass(frozen=True)
+class Compared:
+    """A register two desks set differently."""
+
+    path: str
+    group: str
+    first: str
+    second: str
+    state: str
+    #: The policies the two hold it with, where both set it and they differ.
+    policies: tuple[str, str] | None = None
+
+
+def _set_by(config: Config) -> dict[str, tuple[Entry, str, str]]:
+    """Each register a desk sets, its value as written and the policy it
+    holds it with, as the service's comparison reads a desk
+    (``profiles.compare_desks``)."""
+    device = device_for_name(config.device_name)
+    return {entry.path: (entry, " ".join(map(str, entry.args)),
+                         "remember" if entry.base
+                         else policy_for(entry.path, device, config.policies).value)
+            for entry in desired(config)}
+
+
+def _natural(path: str) -> tuple[int | str, ...]:
+    return tuple(int(part) if part.isdigit() else part for part in path.split("/"))
+
+
+def compare(first: Config, second: Config) -> tuple[Compared, ...]:
+    """Every register the two desks set differently, in the apply's order and
+    then by its path, as ``oscmix-session --diff-profile`` lists them."""
+    sides = (_set_by(first), _set_by(second))
+    devices = (device_for_name(first.device_name), device_for_name(second.device_name))
+    groups = {path: group(entry) for side in sides for path, (entry, _, _) in side.items()}
+    found = []
+    for path in groups:
+        before, after = sides[0].get(path), sides[1].get(path)
+        policies = (before[2], after[2]) if before and after and before[2] != after[2] else None
+        if before and after and before[1] == after[1] and policies is None:
+            continue
+        state = (ADDS if before is None else LEAVES if after is None
+                 else CHANGES if before[1] != after[1] else HOLDS)
+        values = [shown(side[0].args, register_at(device, path)) if side else "-"
+                  for side, device in zip((before, after), devices, strict=True)]
+        found.append(Compared(path, groups[path], values[0], values[1], state, policies))
+    return tuple(sorted(found, key=lambda line: (GROUPS.index(line.group), _natural(line.path))))
+
+
 # -- the desk in effect ------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -277,6 +337,20 @@ NO_FILE = "No routing.conf: there is no desk to compare"
 UNREADABLE = "The desk cannot be read: %s"
 
 
+@dataclass(frozen=True)
+class Checked:
+    """What a check of the desk's files came to: the files found valid, as
+    named beside routing.conf, or why the check refused."""
+
+    files: tuple[str, ...]
+    refusal: str = ""
+
+
+def _beside(path: Path, folder: Path) -> str:
+    """A file as named from routing.conf's folder."""
+    return str(path.relative_to(folder)) if path.is_relative_to(folder) else str(path)
+
+
 class DeskFiles:
     """The desk the service applies, read again only when its files change."""
 
@@ -284,6 +358,8 @@ class DeskFiles:
         self._find = find
         self._seen: tuple[object, ...] | None = None
         self._found = Found(None, "", "")
+        self._checked_at: tuple[object, ...] | None = None
+        self._checked = Checked(())
 
     def _watched(self, path: Path) -> list[Path]:
         """routing.conf, the marker of the remembered profile and every profile."""
@@ -302,6 +378,25 @@ class DeskFiles:
         if signature != self._seen:
             self._seen, self._found = signature, _read(path)
         return self._found
+
+    def check(self) -> Checked:
+        """routing.conf, every profile and the stored selection, checked as
+        ``oscmix-session --check`` checks them, offline; again only when a
+        file changed."""
+        path = self._find()
+        if path is None:
+            return Checked((), NO_FILE)
+        signature = (str(path), _signature(self._watched(path)))
+        if signature != self._checked_at:
+            try:
+                files = check_configurations(path)
+            except ConfigError as problem:
+                # The refusal names its file from routing.conf's folder too.
+                self._checked = Checked((), str(problem).replace(str(path.parent) + os.sep, ""))
+            else:
+                self._checked = Checked(tuple(_beside(file, path.parent) for file in files))
+            self._checked_at = signature
+        return self._checked
 
     def names(self) -> list[str]:
         """routing.conf, and every profile beside it."""

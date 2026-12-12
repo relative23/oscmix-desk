@@ -468,7 +468,7 @@ def describe_profiles(config_path: Path | None = None, *,
     return lines
 
 
-def _check_configurations(config_path: Path | None) -> Sequence[Path]:
+def check_configurations(config_path: Path | None) -> Sequence[Path]:
     """Strictly validate the main desk, every profile and the stored selection.
 
     No device access or marker change. Directory enumeration errors and broken

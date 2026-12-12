@@ -306,7 +306,14 @@ desk again, and `Read again` reads the interface again. The first two ask first,
 the interface holds against that desk now, and what they came to stays under the keys in
 the command line's words, with a lamp: green as asked, amber with something to know, red
 when nothing or only part was written. No desk is switched while a solo or a control room
-key of the app is on. The window saves no desk and edits no file yet.
+key of the app is on. The keys in the list's title change its page: `Compare` holds two
+desks against each other as `oscmix-session --diff-profile` does, without the device,
+each register they set differently in a line with what a switch from the first to the
+second does with it (writes the second value, writes one the first left alone, leaves the
+first standing, or holds the same value under another policy); `Check` checks
+routing.conf, every profile and the stored selection as `oscmix-session --check` does and
+lists the files it found valid, or says why it refused. The Desk menu opens the window at
+either page. The window saves no desk and edits no file yet.
 
 What to know before using it on a real interface:
 

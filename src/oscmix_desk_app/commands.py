@@ -176,6 +176,7 @@ class Commands:
             "rename": lambda _: board.name_selected(),
             "window": lambda which: board.open_window(WINDOWS[which]),
             "desk-filter": self._desk_filter,
+            "desk-page": self._desk_page,
             "close-window": lambda _: self._close_front(),
             "close-windows": lambda _: board.windows.clear(),
             "quit": lambda _: self._leave() if self._leave is not None else None,
@@ -210,6 +211,10 @@ class Commands:
 
     def _desk_filter(self, which: int) -> None:
         self.board.filter_desk(which)
+        self.board.open_window("desk")
+
+    def _desk_page(self, which: int) -> None:
+        self.board.page_desk(which)
         self.board.open_window("desk")
 
     def _close_front(self) -> None:
@@ -293,7 +298,9 @@ class Commands:
     def _desk(self) -> list[dict[str, object]]:
         board = self.board
         return [
-            _item("Desk against the interface\u2026", "window", WINDOWS.index("desk")),
+            _item("Desk against the interface\u2026", "desk-page", 0),
+            _item("Compare two desks\u2026", "desk-page", 1),
+            _item("Check the desk's files\u2026", "desk-page", 2),
             _plain("separator"),
             _plain("heading", "Show"),
             *[_item(words, "desk-filter", which, checked=board.desk_filter == key,

@@ -414,7 +414,12 @@ package installs it yet.
   again once a second (`watch_desk`, by the time that passes, not by the example's held
   moment), and a filter and the list's first line are kept there. `deskview.py` says what
   the window shows, fourteen lines at a time under heads for the apply's three parts.
-  Looking writes nothing.
+  Two more pages of the window hold two desks against each other and the check of the
+  files: `deskstate.compare` reads a desk as the service's `profiles.compare_desks` does
+  (`reconcile.desired`, the value as written, the policy by `policy_for` or REMEMBER for
+  a base), and `DeskFiles.check` calls the service's `profiles.check_configurations`, the
+  check of `--check`, again only when a file changed; `deskpages.py` says what the two
+  pages show. Looking writes nothing.
 - **The desk's operations.** `deskops.py` calls the service's own `profiles.switch_profile`,
   `profiles.restore_main` and `process.reload_service`, as the command line does, and
   turns an `Outcome` into its line (`Outcome.describe`) and how it stands, by the command

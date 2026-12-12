@@ -1,0 +1,93 @@
+// The heads of the desk window's two other pages: the two desks the
+// comparison holds and how many registers they set differently, and what
+// the check of the desk's files came to.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Chooser } from "chooser.slint";
+import { Cell, Tones } from "desklines.slint";
+
+// The two desks, each chosen among the desks, and the count of the lines.
+export component CompareHead inherits Rectangle {
+    in property <[string]> names;
+    in property <string> first;
+    in property <string> second;
+    in property <int> first-choice;
+    in property <int> second-choice;
+    in property <string> sum;
+
+    height: Theme.key-height;
+
+    Chooser {
+        x: 0;
+        y: 0;
+        width: 180px;
+        height: Theme.key-height;
+        name: "First desk to compare";
+        text: root.first;
+        choices: root.names;
+        selected: root.first-choice;
+        chosen(place) => { Desk.desk-compared(0, place); }
+    }
+    Cell {
+        x: 186px;
+        width: 48px;
+        height: Theme.key-height;
+        text: "against";
+        color: Theme.fg-2;
+        font-weight: Theme.weight-label;
+        horizontal-alignment: center;
+    }
+    Chooser {
+        x: 240px;
+        y: 0;
+        width: 180px;
+        height: Theme.key-height;
+        name: "Second desk to compare";
+        text: root.second;
+        choices: root.names;
+        selected: root.second-choice;
+        chosen(place) => { Desk.desk-compared(1, place); }
+    }
+    Cell {
+        x: 432px;
+        width: root.width - 432px;
+        height: Theme.key-height;
+        text: root.sum;
+        color: Theme.fg-2;
+        horizontal-alignment: right;
+        accessible-role: text;
+        accessible-label: "Desks compared";
+        accessible-value: self.text;
+    }
+}
+
+// What the check came to, with its lamp.
+export component CheckHead inherits Rectangle {
+    in property <string> sum;
+    // "ok" or "bad".
+    in property <string> tone;
+
+    height: Theme.key-height;
+    accessible-role: text;
+    accessible-label: "Desk files check";
+    accessible-value: root.sum;
+
+    Rectangle {
+        x: 0;
+        y: (parent.height - 8px) / 2;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: Tones.of(root.tone == "ok" ? "matches" : "missing");
+    }
+    Cell {
+        x: 14px;
+        width: root.width - 14px;
+        height: Theme.key-height;
+        text: root.sum;
+        color: root.tone == "ok" ? Theme.fg : Theme.bad;
+    }
+}
