@@ -24,7 +24,7 @@ from app_window import (
 
 pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
-MENUS = ("File", "Edit", "View", "Mixer", "Device", "Window", "Help")
+MENUS = ("File", "Edit", "View", "Desk", "Mixer", "Device", "Window", "Help")
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def choose(window, menu, line):
     window.click(window.named("%s menu: %s" % (menu, line)))
 
 
-def test_the_menu_bar_stands_above_the_toolbar_with_its_seven_menus(window):
+def test_the_menu_bar_stands_above_the_toolbar_with_its_eight_menus(window):
     bar, tools = window.named("Menu bar"), window.named("Toolbar")
     assert (bar.x, bar.y, bar.width) == (0, 0, window.width)
     assert tools.y == bar.bottom

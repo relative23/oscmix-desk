@@ -69,9 +69,9 @@ def test_every_key_of_the_app_is_listed_once_in_the_window_of_keys(app):
     assert len(gestures) == 13
 
 
-def test_the_menu_bar_has_seven_menus_with_their_lines(app):
+def test_the_menu_bar_has_eight_menus_with_their_lines(app):
     assert [found["title"] for found in app.menus()] == [
-        "File", "Edit", "View", "Mixer", "Device", "Window", "Help"]
+        "File", "Edit", "View", "Desk", "Mixer", "Device", "Window", "Help"]
     assert labels(app, "File") == ["Close window", "separator", "Quit"]
     assert labels(app, "Edit") == [
         "Undo", "Redo", "separator", "Copy channel settings", "Paste channel settings",
@@ -80,6 +80,9 @@ def test_the_menu_bar_has_seven_menus_with_their_lines(app):
         "Mixer", "Matrix", "separator", "Three rows", "Two rows (hide playback)", "separator",
         "heading", "Peak and RMS", "Peak only", "separator", "Record view", "separator",
         "Full screen"]
+    assert labels(app, "Desk") == [
+        "Desk against the interface\u2026", "separator", "heading", "All", "Differs",
+        "AutoSet", "Not reported", "Pinned"]
     assert labels(app, "Mixer")[:4] == ["Clear solo", "separator", "heading", "Tracking"]
     assert labels(app, "Mixer")[-3:] == ["separator", "Effects\u2026", "Room EQ\u2026"]
     assert len(labels(app, "Mixer")) == 25

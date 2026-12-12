@@ -82,6 +82,7 @@ _.key_pressed_anywhere           # noqa: F821  -- the window's request for a key
 _.menu_asked                     # noqa: F821  -- the window's request for a strip's menu
 _.strip_menu_x                   # noqa: F821  -- where in the window that menu opens
 _.strip_menu_y                   # noqa: F821  -- likewise
+_.desk_lines                     # noqa: F821  -- the lines of the desk's window that show
 
 # The desktop app's channel values (oscmix_desk_app.processing): fields a
 # knob reads and writes by the name its row of PARAMETERS gives, which is

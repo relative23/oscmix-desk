@@ -9,10 +9,10 @@ from support import repo_file
 #: Archivo's variable file and its licence as google/fonts published them on 2026-12-08.
 ARCHIVO = '0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053'
 LICENCE = '108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b'
-#: The menu bar's seven words, each as many pixels wide as Archivo sets it. Another font
-#: sets them differently (Liberation Sans: 19, 21, 28, 30, 37, 45, 25); measure them again
-#: when the toolkit or the menu bar's type changes.
-WORDS = [20, 22, 27, 31, 39, 44, 26]
+#: The menu bar's eight words, each as many pixels wide as Archivo sets it. Another font
+#: sets them differently (Liberation Sans, without "Desk": 19, 21, 28, 30, 37, 45, 25);
+#: measure them again when the toolkit or the menu bar's type changes.
+WORDS = [20, 22, 27, 28, 31, 39, 44, 26]
 
 
 def font_file(name):
@@ -50,4 +50,4 @@ def test_the_font_is_archivo_as_published_with_its_licence_beside_it():
 def test_the_window_draws_its_texts_with_the_apps_font():
     with running() as window:
         picture = window.picture()
-    assert words(picture, 8, 360, 2, 24) == WORDS
+    assert words(picture, 8, 420, 2, 24) == WORDS

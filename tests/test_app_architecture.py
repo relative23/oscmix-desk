@@ -4,9 +4,10 @@ The service runs on the standard library alone and must stay that way,
 so the app is a package of its own that the service never imports.
 Inside it the toolkit is confined to one module: Slint's Python API is a
 beta, and what changes with it should change in one file. The service is
-confined to one module as well, the line to the interface, and to the
-modules of it that are listed here. The window's own files keep their
-colours in one place and compile without a remark.
+confined to two modules, the line to the interface and the desk it
+applies, and to the modules of it that are listed here for each. The
+window's own files keep their colours in one place and compile without a
+remark.
 """
 
 import ast
@@ -24,13 +25,18 @@ CORE = PROJECT_ROOT / "src" / "oscmix_desk"
 UI = APP / "ui"
 #: The one module that may import the toolkit.
 TOOLKIT_MODULE = "adapter"
-#: The one module that may import the service, and what it may use of it:
-#: the checked connection of a window, the desk's configuration and where
-#: it lies, the reading of what the backend delivers, and the look at why
-#: no backend is there, with the name of the unit that would run one.
-SERVICE_MODULE = "link"
-SERVICE_PARTS = {"backend", "config", "constants", "diagnostics", "errors", "guiclient", "osc",
-                 "paths", "process", "protocol"}
+#: The modules that may import the service, and what each may use of it.
+#: The line to the interface: the checked connection of a window, the
+#: desk's configuration and where it lies, the reading of what the backend
+#: delivers, and the look at why no backend is there, with the name of the
+#: unit that would run one. The desk: which desk is in effect, the plan an
+#: apply writes by, and the rules of who keeps a difference.
+SERVICE_PARTS = {
+    "link": {"backend", "config", "constants", "diagnostics", "errors", "guiclient", "osc",
+             "paths", "process", "protocol"},
+    "deskstate": {"autogain", "config", "devices", "errors", "marker", "model", "osc", "paths",
+                  "profiles", "reconcile", "registers"},
+}
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
 ALLOWED = {
@@ -65,8 +71,11 @@ ALLOWED = {
     "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer", "monitoring",
                    "pairs", "processing"},
     "recorderkeys": {"boardparts", "recorderfiles", "transport"},
+    "deskstate": {"values"},
+    "deskview": {"deskstate"},
+    "deskkeys": {"boardparts", "deskstate", "deskview", "wire"},
     "typed": {"boardparts", "controlroom", "effects", "knobs", "matrix", "mixer", "values"},
-    "board": {"boardparts", "handles", "history", "mixer", "pairs", "processing",
+    "board": {"boardparts", "deskkeys", "handles", "history", "mixer", "pairs", "processing",
               "recorderkeys", "roomeq", "typed", "values"},
     "meters": {"board", "mixer", "values"},
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
@@ -75,15 +84,15 @@ ALLOWED = {
     "windowviews": {"board", "boardparts", "controlroom", "device", "effects", "knobs",
                     "mixer", "recorderfiles", "transport", "values"},
     "roomviews": {"board", "channelviews", "curves", "knobs", "mixer", "roomeq"},
-    "commands": {"board", "boardparts"},
+    "commands": {"board", "boardparts", "deskview"},
     "panels": {"board", "channelviews", "mixer", "quickviews", "recorder", "transport"},
-    "demo": {"board", "controlroom", "curves", "effects", "mixer", "processing", "roomeq",
-             "values"},
-    "adapter": {"about", "board", "channelviews", "commands", "effects", "matrixviews", "meters",
-                "mixer", "panels", "processing", "quickviews", "roomviews", "session",
-                "startup", "windowviews"},
-    "__main__": {"adapter", "board", "demo", "link", "preferences", "reports", "session",
-                 "standins", "startup"},
+    "demo": {"board", "controlroom", "curves", "deskstate", "effects", "mixer", "processing",
+             "roomeq", "values", "wire"},
+    "adapter": {"about", "board", "channelviews", "commands", "deskview", "effects",
+                "matrixviews", "meters", "mixer", "panels", "processing", "quickviews",
+                "roomviews", "session", "startup", "windowviews"},
+    "__main__": {"adapter", "board", "demo", "deskstate", "link", "preferences", "reports",
+                 "session", "standins", "startup"},
 }
 
 
@@ -145,9 +154,9 @@ def test_only_the_adapter_knows_the_toolkit(path):
 
 
 @pytest.mark.parametrize("path", modules(APP), ids=lambda path: path.stem)
-def test_only_the_line_to_the_interface_uses_the_service(path):
+def test_only_the_line_to_the_interface_and_the_desk_use_the_service(path):
     # A part of the service the app comes to need is an edit here.
-    assert service_parts(path) == (SERVICE_PARTS if path.stem == SERVICE_MODULE else set())
+    assert service_parts(path) == SERVICE_PARTS.get(path.stem, set())
 
 
 def test_a_use_of_the_service_is_seen_however_it_is_written(tmp_path):
@@ -204,7 +213,7 @@ def slint_files() -> list[Path]:
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
         "aboutwindow.slint", "actions.slint", "app.slint", "cellbar.slint", "chooser.slint",
-        "devicefacts.slint",
+        "deskwindow.slint", "devicefacts.slint",
         "dynamics.slint",
         "effects.slint", "effectswindow.slint", "eq.slint", "eqplot.slint", "fader.slint",
         "fileswindow.slint",

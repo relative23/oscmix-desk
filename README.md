@@ -240,8 +240,9 @@ reports it, panels for a channel's
 settings, equalizer and dynamics, panels for the reverb and the echo and for the control
 room (Speaker B, the external input, Mute FX and talkback are done by the app, since the
 interface has none of them), a matrix of every send, windows for the effects, the room
-correction, the device, the preferences and the recorder's files, a menu bar with keys
-for the commands, a
+correction, the device, the preferences and the recorder's files, a window that holds
+the desk the service applies against what the interface reports (see below), a menu bar
+with keys for the commands, a
 menu on every strip (right button) and a status bar. In a low window the fader comes
 first: a strip leaves out its knobs before its fader would have less way than its cap is
 long, and the scale beside it keeps only the numbers that have room. Two rows (View menu)
@@ -290,6 +291,16 @@ enabled and stopped, a key "Start service" in the status bar (and a line of the 
 starts it, and the app finds its backend at once. The lamp beside it is red
 without an interface, amber while the interface is read or set by a desk operation, and
 green when the app is ready.
+
+The Desk window (the toolbar's key `Desk`, or the Desk menu) shows the desk in effect:
+routing.conf or the remembered profile, with its file. Every register it declares stands in
+a line with the desk's value, the interface's and how the interface holds it, judged as
+`oscmix-session --diff` judges it: it matches; it differs, and AutoSet, REMEMBER (until the
+next start or a switch) or PIN (a reload writes it again) keeps the difference; it is
+missing from the reports; or the interface never reports it, so every apply writes it
+again. Filters keep what differs, what AutoSet keeps, what is never reported and what the
+desk pins. The window follows the files and the interface while it is open and writes
+nothing; it applies, switches and saves nothing yet.
 
 What to know before using it on a real interface:
 

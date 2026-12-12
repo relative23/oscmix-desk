@@ -311,10 +311,11 @@ package installs it yet.
   and the command line keep running on the standard library alone. Inside the app only
   `adapter.py` imports the toolkit ([Slint](https://slint.dev) 1.19.1, through its Python
   API, whose package Slint versions 1.19.1b1 while it calls that API a beta; pinned in
-  `requirements-app.txt`), and only `link.py` imports the service: the
+  `requirements-app.txt`), and only two modules import the service: `link.py` the
   checked connection, the desk's configuration and the reading of what the backend
-  delivers, module by module as `tests/test_app_architecture.py` lists them. That test
-  holds all three rules.
+  delivers, and `deskstate.py` what reads a desk (which desk is in effect, the plan an
+  apply writes by, the rules of who keeps a difference), module by module as
+  `tests/test_app_architecture.py` lists them. That test holds all three rules.
 - **The interface behind the window.** Four modules stand between the board and the
   backend, and each does one thing. `wire.py` says the mixer as the values the interface
   takes (`render`: a path and its arguments per value). A strip is one channel or a linked
@@ -401,6 +402,18 @@ package installs it yet.
   window's own measures is decided in the window: a strip (`ui/strip.slint`) shows its
   knobs only where they leave the fader a way as long as its cap, and on a wide strip
   the height of the three panel keys beside it.
+- **The desk in the window.** `deskstate.py` finds routing.conf as the service's command
+  line does from the same session, asks `profiles.effective_config` which desk is in
+  effect, and reads the files again only when one of them (routing.conf, the profiles'
+  marker, a profile) was written since (`DeskFiles`). It judges the desk against what the
+  session has heard from the interface with the service's own `reconcile.desired` and
+  `reconcile.plan`, the comparison `--diff` prints, and says who keeps a difference
+  (`autogain.retained_gains` for AutoSet, `reconcile.policy_for` for REMEMBER and PIN).
+  `deskkeys.py` is the board's part: while the desk's window is open the board looks
+  again once a second (`watch_desk`, by the time that passes, not by the example's held
+  moment), and a filter and the list's first line are kept there. `deskview.py` says what
+  the window shows, fourteen lines at a time under heads for the apply's three parts.
+  Nothing of it writes.
 - **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
   auto level and settings as values that never change (a change makes a new one, so an
   undo step and a snapshot keep them by holding on to them), and one table with the range,

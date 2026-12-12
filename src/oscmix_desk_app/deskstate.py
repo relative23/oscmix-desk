@@ -1,0 +1,292 @@
+"""The desk the service applies, and how the interface holds it: every
+register the desk declares, what the interface says of it, and who keeps
+a difference.
+
+Beside the line to the interface this is the one module of the app that
+uses the service's own code, and it uses only what reads a desk. The app
+finds routing.conf as the service's command line does from this session
+(``discover_config_path``) and asks which desk is in effect
+(``profiles.effective_config``): a remembered profile that does not load
+leaves routing.conf in effect, and the desk says so. The comparison is
+the one ``oscmix-session --diff`` prints and an apply plans by
+(``reconcile.desired`` and ``reconcile.plan``), held against what the app
+has heard from the interface; nothing here asks the interface anything.
+Where the two differ, the desk says who keeps the interface's value:
+AutoSet owns a gain it set, a REMEMBERed value stays as a hand set it
+until the next session, a PINned one is written again by a reload, a
+resume or a repair. A register the interface never reports is written by
+every apply, whatever it holds. Nothing here knows the toolkit.
+"""
+
+import math
+import os
+import tempfile
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+from oscmix_desk.autogain import retained_gains
+from oscmix_desk.config import load_config
+from oscmix_desk.devices import device_for_name
+from oscmix_desk.errors import ConfigError
+from oscmix_desk.marker import active_profile, active_profile_path
+from oscmix_desk.model import Config
+from oscmix_desk.osc import Args, Value
+from oscmix_desk.paths import discover_config_path, profiles_dir
+from oscmix_desk.profiles import effective_config
+from oscmix_desk.reconcile import (
+    MISSING,
+    PHASE_LINK,
+    PHASE_MIX,
+    REWRITE,
+    Entry,
+    desired,
+    plan,
+    policy_for,
+)
+from oscmix_desk.registers import BOOL, ENUM, PIN, Register, register_at
+
+from .values import format_pan
+
+#: The groups of the apply's order, as the diff names them.
+LINKS, MIX, CHANNELS = "links", "mix matrix", "channel and global state"
+GROUPS = (LINKS, MIX, CHANNELS)
+
+#: How the interface holds a declared value.
+MATCHES, AUTOSET, REMEMBER, PINNED, ABSENT, NEVER, UNREAD = (
+    "matches", "autoset", "remember", "pin", "missing", "never", "unread")
+#: The states in which the interface holds another value than the desk.
+DIFFERS = (AUTOSET, REMEMBER, PINNED, ABSENT)
+
+LABELS = {
+    MATCHES: "Matches",
+    AUTOSET: "Differs · kept by AutoSet",
+    REMEMBER: "Differs · kept by REMEMBER",
+    PINNED: "Differs · PIN",
+    ABSENT: "Missing",
+    NEVER: "Not reported",
+    UNREAD: "Not read",
+}
+
+#: What follows from a state, in a sentence.
+EFFECTS = {
+    MATCHES: "The interface holds the desk's value.",
+    AUTOSET: "AutoSet owns this gain: an apply writes it only once AutoSet is off.",
+    REMEMBER: "Remembered: the interface's value stays until the next start or a switch.",
+    PINNED: "Pinned: a reload, a resume or a repair writes the desk's value again.",
+    ABSENT: "Declared, but the interface did not report it.",
+    NEVER: "The interface never reports it: every apply writes it again.",
+    UNREAD: "The interface has not been read.",
+}
+
+
+@dataclass(frozen=True)
+class Judged:
+    """One declared register and how the interface holds it."""
+
+    path: str
+    group: str
+    desk: str
+    device: str
+    state: str
+    #: Whether a reload, a resume or a repair writes the desk's value again.
+    pinned: bool = False
+
+
+def group(entry: Entry) -> str:
+    """The part of the apply's order a register is written in."""
+    if entry.phase == PHASE_LINK:
+        return LINKS
+    return MIX if entry.phase == PHASE_MIX else CHANNELS
+
+
+def shown(args: Args | None, register: Register | None = None) -> str:
+    """Values as the desk writes them: a choice by the interface's own name,
+    a switch as on or off, a level to a hundredth, a mix cell as level and
+    pan; a dash for a value the interface did not say."""
+    if args is None:
+        return "-"
+    if register is not None and not register.per_channel and len(args) == 2 \
+            and isinstance(args[1], (int, float)):
+        return "%s %s" % (_one(args[0]), format_pan(args[1]))
+    if register is not None and args and type(args[0]) is int:
+        if register.domain == BOOL and args[0] in (0, 1):
+            return "on" if args[0] else "off"
+        if register.domain == ENUM:
+            wire = register.values or tuple(range(len(register.choices)))
+            if args[0] in wire:
+                return register.choices[wire.index(args[0])]
+    return " ".join(_one(value) for value in args)
+
+
+def _one(value: Value) -> str:
+    if value == -math.inf:
+        return "-inf"
+    if isinstance(value, float):
+        text = "%.2f" % value
+        return text.removesuffix("0")
+    return str(value)
+
+
+def _flags(seen: Mapping[str, Args]) -> dict[str, tuple[str, Args]]:
+    """The interface's AutoSet and link flags, as AutoSet's rules read them:
+    a whole number, never a guess."""
+    return {path: ("i", args) for path, args in seen.items()
+            if path.endswith(("/autoset", "/stereo")) and len(args) == 1
+            and type(args[0]) is int}
+
+
+def judge(config: Config, seen: Mapping[str, Args], *, read: bool = True) -> tuple[Judged, ...]:
+    """Every register the desk declares, in the order an apply writes them,
+    with what the interface said of it and how it holds it. Before the
+    interface is read, nothing is known of it."""
+    entries = sorted(desired(config), key=lambda entry: GROUPS.index(group(entry)))
+    device = device_for_name(config.device_name)
+    if not read:
+        return tuple(Judged(entry.path, group(entry), shown(entry.args, register_at(
+            device, entry.path)), "-", UNREAD) for entry in entries)
+    reasons = {write.path: write.reason for write in plan(entries, seen, device).writes}
+    owned = retained_gains(config, _flags(seen))
+    judged = []
+    for entry in entries:
+        reason = reasons.get(entry.path)
+        pinned = not entry.base and policy_for(entry.path, device, config.policies) == PIN
+        if reason is None:
+            state = MATCHES
+        elif reason == REWRITE:
+            state = NEVER
+        elif reason == MISSING:
+            state = ABSENT
+        elif entry.path in owned:
+            state = AUTOSET
+        elif not pinned:
+            state = REMEMBER
+        else:
+            state = PINNED
+        heard = None if state == NEVER else seen.get(entry.path)
+        register = register_at(device, entry.path)
+        judged.append(Judged(entry.path, group(entry), shown(entry.args, register),
+                             shown(heard, register), state, pinned))
+    return tuple(judged)
+
+
+def counts(judged: tuple[Judged, ...]) -> dict[str, int]:
+    """How many registers stand in each state."""
+    found = dict.fromkeys(LABELS, 0)
+    for line in judged:
+        found[line.state] += 1
+    return found
+
+
+# -- the desk in effect ------------------------------------------------------
+
+@dataclass(frozen=True)
+class Found:
+    """The desk in effect, which file it is, and why there is none."""
+
+    config: Config | None
+    #: "routing.conf", or the profile's name.
+    name: str
+    where: str
+    #: Why the desk cannot be shown, or what to know of it; empty when
+    #: there is nothing to say.
+    note: str = ""
+
+
+#: The example desk: a route the example mixer holds, one it holds in
+#: another way, input monitoring for the vocal, a pinned monitor level, a
+#: gain that AutoSet owns, and a reference level the phones differ in.
+EXAMPLE = """\
+[device]
+name = Fireface UCX II
+usb-id = 2a39:3fd9
+
+[route:main-out]
+playback = 1/2
+output = 1/2
+level = 0.0
+volume = -10.0
+
+[route:phones]
+playback = 1/2
+output = 7/8
+level = -4.0
+
+[route:mics-to-phones]
+input = 1/2
+output = 7/8
+level = -6.0
+
+[input:1]
+gain = 40.0
+
+[input:3]
+hi-z = true
+
+[output:3]
+reflevel = +13dBu
+"""
+
+
+def example() -> Found:
+    """The example desk, as the service would read it from a file."""
+    with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
+        path = Path(folder) / "routing.conf"
+        path.write_text(EXAMPLE)
+        return Found(load_config(path), "routing.conf", "Example desk (not a file)")
+
+
+def _signature(paths: list[Path]) -> tuple[tuple[str, int, int], ...]:
+    """When and how large each file was last written; a missing one counts too."""
+    found = []
+    for path in paths:
+        try:
+            stat = os.stat(path)
+        except OSError:
+            found.append((str(path), -1, -1))
+        else:
+            found.append((str(path), stat.st_mtime_ns, stat.st_size))
+    return tuple(found)
+
+
+class DeskFiles:
+    """The desk the service applies, read again only when its files change."""
+
+    def __init__(self, find: Callable[[], Path | None] = discover_config_path) -> None:
+        self._find = find
+        self._seen: tuple[object, ...] | None = None
+        self._found = Found(None, "", "")
+
+    def _watched(self, path: Path) -> list[Path]:
+        """routing.conf, the marker of the remembered profile and every profile."""
+        marker = active_profile_path(path)
+        folder = profiles_dir(path)
+        profiles = sorted(folder.glob("*.conf")) if folder is not None and folder.is_dir() else []
+        return [path, *([marker] if marker is not None else []), *profiles]
+
+    def current(self) -> Found:
+        """The desk in effect now."""
+        path = self._find()
+        if path is None:
+            self._seen, self._found = None, Found(
+                None, "", "", "No routing.conf: there is no desk to compare")
+            return self._found
+        signature = (str(path), _signature(self._watched(path)))
+        if signature != self._seen:
+            self._seen, self._found = signature, _read(path)
+        return self._found
+
+
+def _read(path: Path) -> Found:
+    """The desk in effect, from its files."""
+    try:
+        config, name = effective_config(path, quiet=True)
+    except ConfigError as problem:
+        return Found(None, "routing.conf", str(path), "The desk cannot be read: %s" % problem)
+    if name is not None:
+        folder = profiles_dir(path)
+        return Found(config, name, str(folder / ("%s.conf" % name)) if folder else str(path))
+    remembered = active_profile(path)
+    note = ("The remembered profile %s cannot be used; the service applies routing.conf"
+            % remembered) if remembered is not None else ""
+    return Found(config, "routing.conf", str(path), note)

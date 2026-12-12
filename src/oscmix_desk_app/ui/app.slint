@@ -21,7 +21,7 @@ import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
 import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
 import { RoomEqData, RoomOutput, RoomMarks, KeyLine, DeviceFacts } from "windows.slint";
-import { FilesData, FileLine, AboutData } from "windows.slint";
+import { FilesData, FileLine, AboutData, DeskData, DeskLine } from "windows.slint";
 import { MenuBar, MenuList, MenuData, MenuLine } from "menubar.slint";
 import { StatusBar, StatusData } from "statusbar.slint";
 
@@ -31,7 +31,7 @@ export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCoun
 export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
 export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine, StatusData }
-export { DeviceFacts, RecorderData, TransportData, FilesData, FileLine }
+export { DeviceFacts, RecorderData, TransportData, FilesData, FileLine, DeskData, DeskLine }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -105,6 +105,9 @@ export component AppWindow inherits Window {
     // The notices of the app and its licence, set once.
     in property <AboutData> about-window;
     in property <[FileLine]> file-lines;
+    // The window of the desk against the interface, and its lines that show.
+    in property <DeskData> desk-window;
+    in property <[DeskLine]> desk-lines;
     // The inputs a list of the device window offers, and none as the last.
     in property <[string]> input-choices;
     in property <PreferencesData> preferences-window;
@@ -339,6 +342,8 @@ export component AppWindow inherits Window {
             files: root.files-window;
             about: root.about-window;
             file-lines: root.file-lines;
+            desk: root.desk-window;
+            desk-lines: root.desk-lines;
         }
     }
 

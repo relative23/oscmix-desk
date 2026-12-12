@@ -11,7 +11,7 @@ shows at a given moment.
 import math
 from dataclasses import replace
 
-from . import curves
+from . import curves, deskstate, wire
 from .board import Board
 from .controlroom import ControlRoom
 from .effects import Echo, Reverb
@@ -201,7 +201,22 @@ def demo_board() -> Board:
     board.snapshot_selected = 0
     board.layouts[1] = {("input", index) for index in _TRACKING}
     board.layouts[2] = {("input", index) for index in _PODCAST}
+    board.desk_source = deskstate.example
+    board.desk_said = lambda: demo_said(board)
     return board
+
+
+def demo_said(board: Board) -> dict[str, tuple[float | int | str, ...]]:
+    """What an interface with the example mixer would report: its values,
+    which of its odd input and output channels are linked to the next,
+    and what it says of itself."""
+    said: dict[str, tuple[float | int | str, ...]] = {
+        path: value.args for path, value in wire.render(board.mixer, plain=True).items()}
+    for strip in board.mixer.channels():
+        if strip.row != "playback" and strip.first % 2:
+            said["/%s/%d/stereo" % (strip.row, strip.first)] = (int(strip.width == 2),)
+    said.update(board.device)
+    return said
 
 
 def demo_levels(row: str, index: int, seconds: float) -> tuple[float, ...]:

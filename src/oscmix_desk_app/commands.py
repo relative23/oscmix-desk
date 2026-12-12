@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 from .board import GROUP_KINDS, GROUPS_PER_KIND, LAYOUT_NAMES, PANELS, SNAPSHOT_NAMES, Board
 from .boardparts import WINDOWS
+from .deskview import FILTERS as DESK_FILTERS
 
 #: Keys without a letter, as a key event names them, and the words the
 #: menus and the list of keys use for them.
@@ -24,7 +25,7 @@ _NAMED = {
 WINDOW_TITLES = {
     "effects": "Effects: reverb and echo", "roomeq": "Room EQ", "device": "Device",
     "preferences": "Preferences", "keys": "Keyboard and mouse",
-    "files": "Recorder files", "about": "About oscmix-desk",
+    "files": "Recorder files", "about": "About oscmix-desk", "desk": "Desk",
 }
 
 #: The line that starts the interface's stopped service.
@@ -174,6 +175,7 @@ class Commands:
             "reset-channel": lambda _: board.reset_channel(),
             "rename": lambda _: board.name_selected(),
             "window": lambda which: board.open_window(WINDOWS[which]),
+            "desk-filter": self._desk_filter,
             "close-window": lambda _: self._close_front(),
             "close-windows": lambda _: board.windows.clear(),
             "quit": lambda _: self._leave() if self._leave is not None else None,
@@ -206,6 +208,10 @@ class Commands:
         if now != wanted:
             self.board.switch_option(option)
 
+    def _desk_filter(self, which: int) -> None:
+        self.board.filter_desk(which)
+        self.board.open_window("desk")
+
     def _close_front(self) -> None:
         if self.board.windows:
             self.board.close_window(self.board.windows[-1])
@@ -237,7 +243,7 @@ class Commands:
         """The menu bar: each menu with its lines as they stand now."""
         return [_laid_out(title, items) for title, items in (
             ("File", self._file()), ("Edit", self._edit()), ("View", self._view()),
-            ("Mixer", self._mixer()), ("Device", self._device()),
+            ("Desk", self._desk()), ("Mixer", self._mixer()), ("Device", self._device()),
             ("Window", self._window()), ("Help", self._help()))]
 
     def _file(self) -> list[dict[str, object]]:
@@ -282,6 +288,17 @@ class Commands:
             _item("Record view", "record-view", checked=board.record_view),
             _plain("separator"),
             _item("Full screen", "full-screen", checked=self.full_screen),
+        ]
+
+    def _desk(self) -> list[dict[str, object]]:
+        board = self.board
+        return [
+            _item("Desk against the interface\u2026", "window", WINDOWS.index("desk")),
+            _plain("separator"),
+            _plain("heading", "Show"),
+            *[_item(words, "desk-filter", which, checked=board.desk_filter == key,
+                    name="Show %s" % words.lower())
+              for which, (key, words) in enumerate(DESK_FILTERS)],
         ]
 
     def _mixer(self) -> list[dict[str, object]]:

@@ -49,8 +49,9 @@ def main(arguments: list[str] | None = None) -> int:
 
 def _example(size: tuple[int, int] | None, still: float | None) -> None:
     """The window with a desk of example data."""
+    # The toolkit first: the board reads desks with the service's code.
+    from .adapter import MixerWindow  # isort: skip
     from . import demo
-    from .adapter import MixerWindow
     from .link import VERSION
 
     if still is None:
@@ -72,10 +73,12 @@ def live(line: "Link", size: tuple[int, int] | None = None) -> None:
     from . import preferences, reports, standins
     from .adapter import MixerWindow
     from .board import Board
+    from .deskstate import DeskFiles
     from .link import VERSION
     from .session import Session
 
     board = Board(reports.desk({}))
+    board.desk_source = DeskFiles().current
     kept = preferences.Preferences(preferences.location(os.environ))
     kept.apply_view(board)
     session = Session(board, line, noted=standins.Notes(standins.directory(os.environ)),

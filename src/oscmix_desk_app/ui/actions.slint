@@ -72,6 +72,11 @@ export global Desk {
     callback recorder-file-chosen(place: int);
     callback recorder-files-moved(lines: int);
     callback recorder-files-put(first: int);
+    // The desk's window: a filter key (its place), the wheel over the list
+    // (by lines) and the list's bar (the first line to show).
+    callback desk-filter-chosen(which: int);
+    callback desk-moved(lines: int);
+    callback desk-put(first: int);
 
     // The effects: a knob of the reverb or of the echo ("reverb.predelay",
     // "echo.delay"), an effect's switch ("reverb", "echo") and one of its

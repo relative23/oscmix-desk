@@ -17,6 +17,7 @@ import slint
 from . import (
     about,
     channelviews,
+    deskview,
     effects,
     matrixviews,
     panels,
@@ -173,6 +174,8 @@ class MixerWindow:
             setattr(self.window, "room_%s" % part, rows.model)
         self._files = Rows(lambda **view: shaped(view), [])
         self.window.file_lines = self._files.model
+        self._desk = Rows(lambda **view: shaped(view), [])
+        self.window.desk_lines = self._desk.model
         self._bind()
         self._draw()
         self._timer = slint.Timer()
@@ -205,6 +208,8 @@ class MixerWindow:
             "recorder_answered": board.answer_recorder,
             "recorder_file_chosen": board.choose_file,
             "recorder_files_moved": board.move_files, "recorder_files_put": board.put_files,
+            "desk_filter_chosen": board.filter_desk, "desk_moved": board.move_desk,
+            "desk_put": board.put_desk,
             "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
             "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
             "room_pressed": board.press_room, "room_picked": board.pick_main,
@@ -295,6 +300,11 @@ class MixerWindow:
         if "files" in board.windows:
             self._files.show(windowviews.file_lines(board))
             self._values.show("files_window", windowviews.files_window(board))
+        if "desk" in board.windows:
+            board.watch_desk(time.monotonic())
+            self._desk.show(deskview.lines(board.judged, board.desk_filter, board.desk_first))
+            self._values.show("desk_window", deskview.view(
+                board.found, board.judged, board.desk_filter, board.desk_first))
         self._values.show("device_window", windowviews.device_window(board))
         self._values.show("device_facts", windowviews.device_facts(board))
         self._values.show("preferences_window", windowviews.preferences_window(board))
@@ -322,7 +332,10 @@ class MixerWindow:
 
     def _tick(self) -> None:
         """One frame: what the interface had to tell is drawn."""
-        if self._session is not None and self._session.tick():
+        told = self._session is not None and self._session.tick()
+        # The desk is looked at again while its window is open, by the
+        # time that passes: the example's signal may stand at one moment.
+        if self._board.watch_desk(time.monotonic()) or told:
             self._draw()
 
     def _show_meters(self) -> None:

@@ -1,0 +1,391 @@
+// The window of the desk: which desk the service applies, and every
+// register it declares against what the interface says of it, in the
+// order an apply writes them. Nothing here writes. A long list shows a
+// part: the wheel and the bar at its right move it, and the app is told,
+// which hands over the lines of the part that shows.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Card, Segments } from "window.slint";
+
+// A line of the list: the head of a part of the apply's order, or a
+// declared register with the desk's value, the interface's and how the
+// interface holds it.
+export struct DeskLine {
+    head: bool,
+    title: string,
+    path: string,
+    desk: string,
+    device: string,
+    // "matches", "autoset", "remember", "pin", "missing", "never" or "unread".
+    state: string,
+    label: string,
+    effect: string,
+}
+
+export struct DeskData {
+    // The desk in effect ("routing.conf", "Profile NAME"), its file, what
+    // to know of it, and how the interface holds it, in a line.
+    name: string,
+    where: string,
+    note: string,
+    sum: string,
+    // The filter's place among the keys.
+    filter: int,
+    // The lines of the list, the first one shown and how many show at once.
+    count: int,
+    first: int,
+    rows: int,
+    // What stands in the list's room while it has no line.
+    empty: string,
+}
+
+// A word of a line or of the head above the lines.
+component Cell inherits Text {
+    y: 0;
+    height: 20px;
+    font-size: 11.5px;
+    font-weight: Theme.weight-value;
+    vertical-alignment: center;
+    overflow: elide;
+    accessible-role: none;
+}
+
+// The columns: where each begins and how wide it is.
+global Columns {
+    out property <length> path: 4px;
+    out property <length> path-width: 196px;
+    out property <length> desk: 206px;
+    out property <length> desk-width: 92px;
+    out property <length> device: 304px;
+    out property <length> device-width: 92px;
+    out property <length> state: 404px;
+    out property <length> state-width: 196px;
+    out property <length> wide: 604px;
+}
+
+// The colour a state is told by.
+global Tones {
+    public pure function of(state: string) -> color {
+        return state == "matches" ? Theme.ok : state == "never" || state == "unread" ? Theme.fg-3
+            : state == "missing" ? Theme.bad : Theme.wait;
+    }
+}
+
+component DeskRow inherits Rectangle {
+    in property <DeskLine> line;
+    // Whether the pointer stands on the line.
+    in property <bool> pointed;
+
+    height: 20px;
+    border-radius: 4px;
+    background: root.pointed && !root.line.head ? Theme.highlight : transparent;
+    accessible-role: text;
+    accessible-label: root.line.head ? root.line.title : root.line.path;
+    accessible-value: root.line.head ? "" : "desk " + root.line.desk + ", interface "
+        + root.line.device + ", " + root.line.label;
+    accessible-description: root.line.effect;
+
+    if root.line.head: Cell {
+        x: Columns.path;
+        width: Columns.wide - Columns.path;
+        text: root.line.title;
+        color: Theme.fg-2;
+        font-size: Theme.text-small;
+        font-weight: Theme.weight-label;
+    }
+    if !root.line.head: Cell {
+        x: Columns.path;
+        width: Columns.path-width;
+        text: root.line.path;
+        color: Theme.fg;
+    }
+    if !root.line.head: Cell {
+        x: Columns.desk;
+        width: Columns.desk-width;
+        text: root.line.desk;
+        color: Theme.fg;
+        horizontal-alignment: right;
+    }
+    if !root.line.head: Cell {
+        x: Columns.device;
+        width: Columns.device-width;
+        text: root.line.device;
+        color: root.line.state == "matches" ? Theme.fg : Theme.fg-2;
+        horizontal-alignment: right;
+    }
+    if !root.line.head: Rectangle {
+        x: Columns.state;
+        y: 6px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: Tones.of(root.line.state);
+    }
+    if !root.line.head: Cell {
+        x: Columns.state + 14px;
+        width: Columns.state-width - 14px;
+        text: root.line.label;
+        color: Theme.fg-2;
+    }
+}
+
+// A line of what is known of the desk: the word and its value.
+component Fact inherits Rectangle {
+    in property <string> name;
+    in property <string> label;
+    in property <string> words;
+    in property <color> ink: Theme.fg;
+
+    height: 18px;
+    accessible-role: text;
+    accessible-label: root.name;
+    accessible-value: root.words;
+
+    Cell {
+        x: 0;
+        width: 80px;
+        height: 18px;
+        text: root.label;
+        color: Theme.fg-2;
+        font-weight: Theme.weight-label;
+    }
+    Cell {
+        x: 88px;
+        width: parent.width - 88px;
+        height: 18px;
+        text: root.words;
+        color: root.ink;
+    }
+}
+
+export component DeskContent inherits Rectangle {
+    in property <DeskData> data;
+    in property <[DeskLine]> lines;
+
+    // The height of a line, and of the room the lines have: always as many
+    // as show at once, so that a filter does not change the window's size.
+    property <length> pitch: 20px;
+    property <length> shown: root.data.rows * root.pitch;
+    // Whether the list is longer than what shows.
+    property <bool> long: root.data.count > root.data.rows;
+
+    // Wide enough for the columns and, right of them, a long list's bar.
+    out property <length> wide: 12px + 24px + Columns.wide + 12px + 12px;
+    out property <length> high: 12px + facts.height + 12px + list.height + 12px;
+
+    facts := Card {
+        x: 12px;
+        y: 12px;
+        width: root.wide - 24px;
+        height: 58px + 4 * 18px;
+        title: "Desk in effect";
+
+        Fact {
+            y: 0;
+            width: facts.inner;
+            name: "Desk name";
+            label: "Desk";
+            words: root.data.name != "" ? root.data.name : "None";
+        }
+        Fact {
+            y: 18px;
+            width: facts.inner;
+            name: "Desk file";
+            label: "File";
+            words: root.data.where;
+            ink: Theme.fg-2;
+        }
+        Fact {
+            y: 36px;
+            width: facts.inner;
+            name: "Desk against the interface";
+            label: "Interface";
+            words: root.data.sum;
+        }
+        if root.data.note != "": Fact {
+            y: 54px;
+            width: facts.inner;
+            name: "Desk note";
+            label: "Note";
+            words: root.data.note;
+            ink: Theme.wait;
+        }
+    }
+    list := Card {
+        x: 12px;
+        y: 24px + facts.height;
+        width: root.wide - 24px;
+        height: 58px + 32px + 18px + root.shown + 6px + 18px;
+        title: "Every declared register";
+
+        Segments {
+            x: 0;
+            y: 0;
+            width: list.inner;
+            name: "Show";
+            choices: ["All", "Differs", "AutoSet", "Not reported", "Pinned"];
+            selected: root.data.filter;
+            chosen(index) => { Desk.desk-filter-chosen(index); }
+        }
+        // The head above the columns.
+        Rectangle {
+            x: 0;
+            y: 32px;
+            width: Columns.wide;
+            height: 16px;
+
+            Cell {
+                x: Columns.path;
+                width: Columns.path-width;
+                height: 16px;
+                text: "Register";
+                color: Theme.fg-3;
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-label;
+            }
+            Cell {
+                x: Columns.desk;
+                width: Columns.desk-width;
+                height: 16px;
+                text: "Desk";
+                color: Theme.fg-3;
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-label;
+                horizontal-alignment: right;
+            }
+            Cell {
+                x: Columns.device;
+                width: Columns.device-width;
+                height: 16px;
+                text: "Interface";
+                color: Theme.fg-3;
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-label;
+                horizontal-alignment: right;
+            }
+            Cell {
+                x: Columns.state + 14px;
+                width: Columns.state-width - 14px;
+                height: 16px;
+                text: "State";
+                color: Theme.fg-3;
+                font-size: Theme.text-small;
+                font-weight: Theme.weight-label;
+            }
+        }
+        // The lines, and the wheel that moves a long list line by line.
+        wheel := TouchArea {
+            // What the wheel has turned and no line has answered yet.
+            property <length> rest;
+            // The shown line the pointer stands on, or -1.
+            property <int> under: self.has-hover ? Math.floor(self.mouse-y / root.pitch) : -1;
+
+            x: 0;
+            y: 50px;
+            width: Columns.wide;
+            height: root.shown;
+            scroll-event(event) => {
+                // A short list has nothing to move, and keeps the wheel
+                // from what lies under the window.
+                if (!root.long) {
+                    return accept;
+                }
+                self.rest += event.delta-y;
+                if (Math.abs(self.rest / 1px) >= root.pitch / 1px) {
+                    Desk.desk-moved(self.rest > 0 ? -Math.floor(self.rest / root.pitch) : Math.floor(-self.rest / root.pitch));
+                    self.rest = 0px;
+                }
+                return accept;
+            }
+
+            for line[index] in root.lines: DeskRow {
+                x: 0;
+                y: index * root.pitch;
+                width: parent.width;
+                line: line;
+                pointed: index == wheel.under;
+            }
+            if root.data.empty != "": Text {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                text: root.data.empty;
+                color: Theme.fg-3;
+                font-size: 11.5px;
+                font-weight: Theme.weight-value;
+                font-italic: true;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                accessible-role: text;
+                accessible-label: "Every declared register, none";
+                accessible-value: self.text;
+            }
+        }
+        // The bar of a long list: where the shown part lies, and a grip
+        // to move it by.
+        if root.long: Rectangle {
+            x: list.inner - 6px;
+            y: 50px;
+            width: 6px;
+            height: root.shown;
+            border-radius: 3px;
+            background: Theme.well;
+            accessible-role: slider;
+            accessible-label: "Every declared register, position";
+            accessible-value-minimum: 0;
+            accessible-value-maximum: root.data.count - root.data.rows;
+            accessible-value: root.data.first;
+            accessible-action-increment => { Desk.desk-moved(1); }
+            accessible-action-decrement => { Desk.desk-moved(-1); }
+
+            Rectangle {
+                x: 1px;
+                y: root.data.first / root.data.count * parent.height;
+                width: 4px;
+                height: max(12px, root.data.rows / root.data.count * parent.height);
+                border-radius: 2px;
+                background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
+                opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
+            }
+            grip := TouchArea {
+                // The first line when the grip was taken.
+                property <int> from;
+
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) {
+                        self.from = root.data.first;
+                    }
+                }
+                moved => {
+                    // Only the left button moves the list.
+                    if (self.pressed) {
+                        Desk.desk-put(self.from + Math.round((self.mouse-y - self.pressed-y) / self.height * root.data.count));
+                    }
+                }
+                scroll-event(event) => {
+                    Desk.desk-moved(event.delta-y > 0 ? -3 : 3);
+                    return accept;
+                }
+            }
+        }
+        // What follows from the state of the line under the pointer.
+        Cell {
+            x: Columns.path;
+            y: 56px + root.shown;
+            width: Columns.wide - Columns.path;
+            height: 18px;
+            text: wheel.under >= 0 && wheel.under < root.lines.length && !root.lines[wheel.under].head
+                ? root.lines[wheel.under].effect : "Point at a line to see what follows from its state.";
+            color: Theme.fg-2;
+            font-weight: Theme.weight-label;
+            accessible-role: text;
+            accessible-label: "What follows";
+            accessible-value: self.text;
+        }
+    }
+}

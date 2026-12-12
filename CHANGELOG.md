@@ -99,7 +99,7 @@
   frequency and width as knobs, beside the delay. Ranges and types are those of the
   service's device table. The window counts the channels in use: the interface corrects
   sixteen at most, and the switch of a further output waits until one is switched off.
-- A menu bar above the toolbar: File, Edit, View, Mixer, Device, Window and Help. A line
+- A menu bar above the toolbar: File, Edit, View, Desk, Mixer, Device, Window and Help. A line
   shows its key and whether it is chosen, and waits dimmed while it cannot be done; Undo
   and Redo say what they would do; the Window menu lists the open windows. An open menu
   takes the arrow keys, Return and Escape.
@@ -315,6 +315,19 @@
   toolkit's library is patched (to its libraries and to the window libraries it opens
   itself), and the session's wrapper names the app for `--status`. The package's argument
   `withApp = false` leaves the app out.
+- The desktop app shows the desk: a window "Desk" (a key in the toolbar, and the Desk
+  menu) holds the desk the service applies, routing.conf or the remembered profile, with
+  its file, against what the interface has reported. Every register the desk declares
+  stands in a line with the desk's value, the interface's and its state, in the order an
+  apply writes (links, mix matrix, channel and global state), as `oscmix-session --diff`
+  judges it: it matches, it differs and AutoSet, REMEMBER or PIN keeps the difference, it
+  is missing from the reports, or the interface never reports it and every apply writes
+  it again. A filter keeps what differs, what AutoSet keeps, what is never reported or
+  what the desk pins; the line under the pointer says what follows from its state. The
+  window reads the files again when one of them changes and looks at the interface's
+  reports once a second while it is open; a remembered profile that does not load, or a
+  desk that cannot be read, is said there. It writes nothing. With `--demo` it holds an
+  example desk against the example interface.
 
 ### Fixed
 
