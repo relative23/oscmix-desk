@@ -177,3 +177,31 @@ def test_the_example_desk_is_no_file():
     found = deskstate.example()
     assert (found.name, found.where) == ("routing.conf", "Example desk (not a file)")
     assert found.config.device_name == "Fireface UCX II"
+
+
+def test_the_desks_are_routing_conf_and_its_profiles_each_read_as_a_switch_reads_it(tmp_path):
+    files = DeskFiles(lambda: tmp_path / "routing.conf")
+    (tmp_path / "routing.conf").write_text(MAIN)
+    assert files.names() == ["routing.conf"]
+    (tmp_path / "profiles").mkdir()
+    (tmp_path / "profiles" / "tracking.conf").write_text(TRACKING)
+    (tmp_path / "profiles" / "broken.conf").write_text("[input:3]\nhi-z = maybe\n")
+    assert files.names() == ["routing.conf", "broken", "tracking"]
+    main, tracking = files.named("routing.conf"), files.named("tracking")
+    assert (main.name, main.where, [line.desk for line in judge(main.config, {})]) == (
+        "routing.conf", str(tmp_path / "routing.conf"), ["on"])
+    assert (tracking.name, tracking.where, [line.desk for line in judge(tracking.config, {})]) == (
+        "tracking", str(tmp_path / "profiles" / "tracking.conf"), ["off"])
+    broken = files.named("broken")
+    assert (broken.config, broken.where) == (None, str(tmp_path / "profiles" / "broken.conf"))
+    assert broken.note.startswith("The desk cannot be read: [input:3] hi-z")
+    assert DeskFiles(lambda: None).names() == []
+    assert DeskFiles(lambda: None).named("tracking").note == (
+        "No routing.conf: there is no desk to compare")
+
+
+def test_the_example_has_a_profile_too():
+    late = deskstate.example("late")
+    assert (late.name, late.where) == ("late", "Example desk (not a file)")
+    assert [line.path for line in judge(late.config, {})][-2:] == [
+        "/output/2/volume", "/mix/7/playback/1"]

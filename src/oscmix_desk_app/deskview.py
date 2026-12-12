@@ -127,3 +127,47 @@ def view(found: Found, judged: tuple[Judged, ...], chosen: str, first: int) -> d
         "count": len(every), "first": min(max(first, 0), furthest(judged, chosen)),
         "rows": ROWS, "empty": _empty(found, judged, chosen),
     }
+
+
+def called(name: str) -> str:
+    """A desk as a sentence names it."""
+    return name if name == "routing.conf" else "the profile %s" % name
+
+
+def use_question(name: str, judged: tuple[Judged, ...]) -> str:
+    """What to know before a desk is used: everything it declares is
+    written, and how the interface holds it now."""
+    values = "its value and reads it" if len(judged) == 1 else "its %d values and reads them" % (
+        len(judged))
+    return ("Switch to %s? The service writes %s back. Against the interface now: %s."
+            % (called(name), values, _sum(judged) or "nothing"))
+
+
+def reload_question(found: Found, judged: tuple[Judged, ...]) -> str:
+    """What to know before a reload: what the desk pins is written again."""
+    if found.config is None:
+        return "Have oscmix.service read its desk again? It writes again what the desk pins."
+    now = ("the interface has not been read" if counts(judged)[UNREAD]
+           else "%d pinned values differ on the interface now" % counts(judged)[PINNED])
+    return ("Have oscmix.service read %s again? It writes again what the desk pins and keeps "
+            "what REMEMBER keeps; %s." % (called(found.name), now))
+
+
+def desk_names(names: list[str], in_effect: str) -> list[str]:
+    """The desks as the chooser lists them, the one in effect marked."""
+    return [name + (" · in effect" if name == in_effect else "") for name in names]
+
+
+def acts(names: list[str], chosen: str, asked: tuple[str, str] | None, question: str,
+         busy: str, words: str, tone: str) -> dict[str, object]:
+    """What the window shows of the operations: the desk the chooser
+    shows, the question that waits and its key, the operation that runs,
+    and what the last one came to."""
+    return {
+        "choice": names.index(chosen) if chosen in names else -1, "chosen": chosen,
+        "question": question,
+        "answer": "" if asked is None else "Reload" if asked[0] == "reload" else (
+            "Switch to %s" % asked[1]),
+        "busy": busy, "done": words, "tone": tone, "free": not busy and asked is None,
+    }
+

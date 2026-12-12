@@ -326,8 +326,19 @@
   what the desk pins; the line under the pointer says what follows from its state. The
   window reads the files again when one of them changes and looks at the interface's
   reports once a second while it is open; a remembered profile that does not load, or a
-  desk that cannot be read, is said there. It writes nothing. With `--demo` it holds an
-  example desk against the example interface.
+  desk that cannot be read, is said there. Looking writes nothing. With `--demo` it holds
+  an example desk against the example interface, with one profile to switch to.
+- The Desk window switches desks and reloads the service: a chooser lists routing.conf and
+  every profile, the one in effect marked; the key `Switch` runs the service's own switch
+  (`--profile NAME`, or `--no-profile` for routing.conf: the interface's lock, every value
+  of the desk written and read back, the choice remembered and handed to the running
+  service), and `Reload service` has the running service read its desk again and write
+  what it pins. Each asks first and says what the interface holds against that desk now;
+  the operation runs beside the window, and what it came to stays under the keys in the
+  command line's words, with a lamp: green as asked, amber with something to know (a value
+  not confirmed, the choice not remembered or not for good, a refused reload), red when
+  nothing or only part was written. No desk is switched while a solo or a control room key
+  of the app stands in the mix's place. `Read again` reads the interface again.
 
 ### Fixed
 

@@ -2,10 +2,11 @@
 register the desk declares, what the interface says of it, and who keeps
 a difference.
 
-Beside the line to the interface this is the one module of the app that
-uses the service's own code, and it uses only what reads a desk. The app
-finds routing.conf as the service's command line does from this session
-(``discover_config_path``) and asks which desk is in effect
+Beside the line to the interface and the desk's operations (``deskops``)
+this is the module of the app that uses the service's own code, and it
+uses only what reads a desk. The app finds routing.conf as the service's
+command line does from this session (``discover_config_path``) and asks
+which desk is in effect
 (``profiles.effective_config``): a remembered profile that does not load
 leaves routing.conf in effect, and the desk says so. The comparison is
 the one ``oscmix-session --diff`` prints and an apply plans by
@@ -32,8 +33,8 @@ from oscmix_desk.errors import ConfigError
 from oscmix_desk.marker import active_profile, active_profile_path
 from oscmix_desk.model import Config
 from oscmix_desk.osc import Args, Value
-from oscmix_desk.paths import discover_config_path, profiles_dir
-from oscmix_desk.profiles import effective_config
+from oscmix_desk.paths import discover_config_path, list_profiles, profile_path, profiles_dir
+from oscmix_desk.profiles import effective_config, load_profile
 from oscmix_desk.reconcile import (
     MISSING,
     PHASE_LINK,
@@ -228,12 +229,35 @@ reflevel = +13dBu
 """
 
 
-def example() -> Found:
-    """The example desk, as the service would read it from a file."""
+#: A profile of the example desk: the same routes, quieter, the mics off
+#: the phones.
+EXAMPLE_PROFILE = """\
+[route:main-out]
+playback = 1/2
+output = 1/2
+level = 0.0
+volume = -30.0
+
+[route:phones]
+playback = 1/2
+output = 7/8
+level = -12.0
+"""
+
+#: The main desk's name among the desks, whatever its file is called.
+MAIN = "routing.conf"
+
+
+def example(name: str = MAIN) -> Found:
+    """A desk of the example, as the service would read it from a file:
+    routing.conf, or its one profile, ``late``."""
     with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
         path = Path(folder) / "routing.conf"
         path.write_text(EXAMPLE)
-        return Found(load_config(path), "routing.conf", "Example desk (not a file)")
+        (Path(folder) / "profiles").mkdir()
+        (Path(folder) / "profiles" / "late.conf").write_text(EXAMPLE_PROFILE)
+        config = load_config(path) if name == MAIN else load_profile(name, path)
+        return Found(config, name, "Example desk (not a file)")
 
 
 def _signature(paths: list[Path]) -> tuple[tuple[str, int, int], ...]:
@@ -247,6 +271,10 @@ def _signature(paths: list[Path]) -> tuple[tuple[str, int, int], ...]:
         else:
             found.append((str(path), stat.st_mtime_ns, stat.st_size))
     return tuple(found)
+
+
+NO_FILE = "No routing.conf: there is no desk to compare"
+UNREADABLE = "The desk cannot be read: %s"
 
 
 class DeskFiles:
@@ -268,13 +296,29 @@ class DeskFiles:
         """The desk in effect now."""
         path = self._find()
         if path is None:
-            self._seen, self._found = None, Found(
-                None, "", "", "No routing.conf: there is no desk to compare")
+            self._seen, self._found = None, Found(None, "", "", NO_FILE)
             return self._found
         signature = (str(path), _signature(self._watched(path)))
         if signature != self._seen:
             self._seen, self._found = signature, _read(path)
         return self._found
+
+    def names(self) -> list[str]:
+        """routing.conf, and every profile beside it."""
+        path = self._find()
+        return [] if path is None else [MAIN, *list_profiles(path)]
+
+    def named(self, name: str) -> Found:
+        """A desk by its name, as a switch to it reads it."""
+        path = self._find()
+        if path is None:
+            return Found(None, name, "", NO_FILE)
+        where = path if name == MAIN else profile_path(name, path)
+        try:
+            config = load_config(path) if name == MAIN else load_profile(name, path)
+        except ConfigError as problem:
+            return Found(None, name, str(where), UNREADABLE % problem)
+        return Found(config, name, str(where))
 
 
 def _read(path: Path) -> Found:
@@ -282,11 +326,11 @@ def _read(path: Path) -> Found:
     try:
         config, name = effective_config(path, quiet=True)
     except ConfigError as problem:
-        return Found(None, "routing.conf", str(path), "The desk cannot be read: %s" % problem)
+        return Found(None, MAIN, str(path), UNREADABLE % problem)
     if name is not None:
         folder = profiles_dir(path)
         return Found(config, name, str(folder / ("%s.conf" % name)) if folder else str(path))
     remembered = active_profile(path)
     note = ("The remembered profile %s cannot be used; the service applies routing.conf"
             % remembered) if remembered is not None else ""
-    return Found(config, "routing.conf", str(path), note)
+    return Found(config, MAIN, str(path), note)

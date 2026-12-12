@@ -73,12 +73,12 @@ def live(line: "Link", size: tuple[int, int] | None = None) -> None:
     from . import preferences, reports, standins
     from .adapter import MixerWindow
     from .board import Board
-    from .deskstate import DeskFiles
+    from .deskops import ServiceDesks
     from .link import VERSION
     from .session import Session
 
     board = Board(reports.desk({}))
-    board.desk_source = DeskFiles().current
+    board.desks = ServiceDesks()
     kept = preferences.Preferences(preferences.location(os.environ))
     kept.apply_view(board)
     session = Session(board, line, noted=standins.Notes(standins.directory(os.environ)),

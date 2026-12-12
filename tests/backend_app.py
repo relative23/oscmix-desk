@@ -3,8 +3,10 @@ using simulated MIDI only: a hand on a control ends as a register on the
 MIDI side, a register the interface reports moves the control, a desk
 operation makes the window wait, an app that connects later reads the
 recorder the interface reported before, a strip's REC key ends as the mark
-of its channels, the recorder's keys end as its command words, and a
-strip's Stereo key ends as the link of its two channels.
+of its channels, the recorder's keys end as its command words, a strip's
+Stereo key ends as the link of its two channels, and the desk window's
+switch to a profile is the service's own operation, read back and
+remembered.
 
 Run after building the versioned backend patches:
   OSCMIX_CONTROL_BINARY=/absolute/path/oscmix python -m pytest tests/backend_app.py
@@ -20,7 +22,7 @@ from pathlib import Path
 import pytest
 from app_window import AVAILABLE, REASON, live
 from control_peer import BEGIN, DESK, DEVICE, END, OK, READER, SimulatedMidi, wait_for
-from support import short_directory
+from support import control_owner, fake_proc, short_directory
 
 pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
@@ -46,6 +48,8 @@ MARK_IN_19, MARK_IN_20, MARK_OUT_3, MARK_OUT_4 = 0x0483, 0x04C3, 0x0585, 0x05C5
 RECORD_VIEW = "Record view: a REC key on every input and output"
 #: The link and the phase of the inputs 5 and 6.
 LINK_IN_5, LINK_IN_6, PHASE_IN_5, PHASE_IN_6 = 0x0102, 0x0142, 0x0107, 0x0147
+#: The fifth output's volume, -30 dB as a profile of the desk sets it.
+VOLUME_5, MINUS_30 = 0x600, 0xFED4
 
 
 @pytest.fixture(scope="module")
@@ -298,3 +302,87 @@ def test_a_strip_s_stereo_key_ends_as_the_link_of_its_two_channels(spoken):
     # the refresh after it, and the refresh after the playback channels' link.
     assert spoken.registers() == [*REFRESH, (PHASE_IN_6, 1), (LINK_IN_5, 0), (LINK_IN_6, 0),
                                   *REFRESH, *REFRESH]
+
+
+def machine(root, binary):
+    """A desk with two profiles, the interface in the process table and a
+    backend at its control socket, as the service finds them; no service
+    runs, and the machine's own user manager is never asked."""
+    shared = root / "s"
+    shared.mkdir(parents=True)
+    endpoint = shared / "2a39-3fd9-00000000.control"
+    (root / "routing.conf").write_text("[device]\nserial=00000000\n[output:5]\nvolume=-33\n")
+    (root / "profiles").mkdir()
+    (root / "profiles" / "a.conf").write_text("[output:5]\nvolume=-30\n")
+    (root / "profiles" / "broken.conf").write_text("[output:5]\nvolume=loud\n")
+    usb = root / "sysfs" / "1-1"
+    usb.mkdir(parents=True)
+    (usb / "idVendor").write_text("2a39\n")
+    (usb / "idProduct").write_text("3fd9\n")
+    guard = root / "bin"
+    guard.mkdir()
+    (guard / "systemctl").write_text("#!/bin/sh\nexit 1\n")
+    (guard / "systemctl").chmod(0o755)
+    proc = fake_proc(root / "proc", boxes=[(24, "00000000")])
+    target = SimulatedMidi(binary, endpoint)
+    control_owner(proc, endpoint, target.child.pid, 24)
+    for name in ("home", "config", "state"):
+        (root / name).mkdir(mode=0o700)
+    return target, {
+        "OSCMIX_LOCK_DIR": str(shared), "OSCMIX_SYSFS_USB": str(usb.parent),
+        "OSCMIX_SYSTEM_CONFIG": str(root / "absent"), "OSCMIX_CONFIG": str(root / "routing.conf"),
+        "OSCMIX_SEQ_DEV": str(root / "no-sequencer"), "OSCMIX_NO_NOTIFY": "1",
+        "OSCMIX_PROC_ROOT": str(proc), "PATH": str(guard) + ":/usr/bin:/bin",
+        "HOME": str(root / "home"), "XDG_CONFIG_HOME": str(root / "config"),
+        "XDG_STATE_HOME": str(root / "state")}
+
+
+def test_the_desk_window_s_switch_is_the_service_s_operation():
+    root = short_directory()
+    target, environment = machine(root, Path(os.environ["OSCMIX_CONTROL_BINARY"]).resolve())
+    try:
+        wait_for(lambda: target.path.exists())
+        with live(target.path, target.child.pid, environment=environment) as window:
+            wait_for(lambda: window.named("Interface").value == "Fireface UCX II", timeout=10)
+            window.click(window.named("Desk window"))
+            assert reads(window, "Desk name", "routing.conf")
+            # A profile that cannot be read is said, and nothing is asked.
+            window.click(window.named("Desk to switch to"))
+            window.click(window.named("Desk to switch to broken"))
+            window.click(window.named("Switch to the chosen desk"))
+            assert reads(window, "Status message", "The desk cannot be read: [output:5] volume: "
+                         "'loud' is not a number in dB")
+            window.click(window.named("Desk to switch to"))
+            window.click(window.named("Desk to switch to a"))
+            window.click(window.named("Switch to the chosen desk"))
+            assert window.named("Desk operation").value == (
+                "Switch to the profile a? The service writes its value and reads it back. "
+                "Against the interface now: 0 differ \u00b7 1 missing \u00b7 0 not reported "
+                "\u00b7 0 match.")
+            assert target.registers() == REFRESH
+            window.click(window.named("Switch to a"))
+            wait_for(lambda: (VOLUME_5, MINUS_30) in target.registers(), timeout=20)
+            # The window's own line waits while its switch holds the interface.
+            assert reads(window, "Interface", BUSY)
+            assert window.named("Switch to the chosen desk").enabled is False
+            # The interface reports what was written until the read-back ended.
+            while window.named("Desk operation").value.startswith("The service writes"):
+                target.inject((VOLUME_5, -300))
+                time.sleep(0.1)
+            assert window.named("Desk operation").value == (
+                "Applied 'a' and verified it at the device")
+            assert (root / "active-profile").read_text() == "a\n"
+            assert reads(window, "Desk name", "Profile a")
+            # Without a running service, a reload has nothing to ask.
+            window.click(window.named("Have the service read its desk again"))
+            assert window.named("Desk operation").value.startswith(
+                "Have oscmix.service read the profile a again?")
+            window.click(window.named("Reload"))
+            assert reads(window, "Desk operation",
+                         "oscmix.service is not running: there was nothing to reload")
+        # The operation wrote the profile's value, and the app nothing of its own but
+        # its questions for the interface's state.
+        assert [word for word in target.registers() if word not in REFRESH] == [
+            (VOLUME_5, MINUS_30)]
+    finally:
+        target.close()

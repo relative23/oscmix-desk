@@ -77,6 +77,12 @@ export global Desk {
     callback desk-filter-chosen(which: int);
     callback desk-moved(lines: int);
     callback desk-put(first: int);
+    // The desk its chooser shows (its place among the desks), a key that
+    // asks to use it ("use") or to reload the service ("reload"), and the
+    // answer to the question that follows.
+    callback desk-chosen(place: int);
+    callback desk-asked(what: string);
+    callback desk-answered(yes: bool);
 
     // The effects: a knob of the reverb or of the echo ("reverb.predelay",
     // "echo.delay"), an effect's switch ("reverb", "echo") and one of its

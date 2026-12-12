@@ -49,6 +49,7 @@ export component WindowLayer inherits Rectangle {
     in property <AboutData> about;
     in property <DeskData> desk;
     in property <[DeskLine]> desk-lines;
+    in property <[string]> desk-names;
 
     property <int> front: max(max(max(self.order.effects, self.order.roomeq), max(self.order.device, self.order.preferences)), max(max(self.order.keys, self.order.files), max(self.order.about, self.order.desk)));
 
@@ -189,6 +190,7 @@ export component WindowLayer inherits Rectangle {
         desk-content := DeskContent {
             data: root.desk;
             lines: root.desk-lines;
+            names: root.desk-names;
         }
     }
 }

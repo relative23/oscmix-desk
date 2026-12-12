@@ -4,8 +4,9 @@ The service runs on the standard library alone and must stay that way,
 so the app is a package of its own that the service never imports.
 Inside it the toolkit is confined to one module: Slint's Python API is a
 beta, and what changes with it should change in one file. The service is
-confined to two modules, the line to the interface and the desk it
-applies, and to the modules of it that are listed here for each. The
+confined to three modules, the line to the interface, the reading of the
+desk it applies and the operations on the desks, and to the modules of it
+that are listed here for each. The
 window's own files keep their colours in one place and compile without a
 remark.
 """
@@ -30,12 +31,14 @@ TOOLKIT_MODULE = "adapter"
 #: desk's configuration and where it lies, the reading of what the backend
 #: delivers, and the look at why no backend is there, with the name of the
 #: unit that would run one. The desk: which desk is in effect, the plan an
-#: apply writes by, and the rules of who keeps a difference.
+#: apply writes by, and the rules of who keeps a difference. The operations:
+#: a switch, a switch back to routing.conf and a reload, and their outcome.
 SERVICE_PARTS = {
     "link": {"backend", "config", "constants", "diagnostics", "errors", "guiclient", "osc",
              "paths", "process", "protocol"},
     "deskstate": {"autogain", "config", "devices", "errors", "marker", "model", "osc", "paths",
                   "profiles", "reconcile", "registers"},
+    "deskops": {"outcome", "paths", "process", "profiles"},
 }
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
@@ -73,7 +76,9 @@ ALLOWED = {
     "recorderkeys": {"boardparts", "recorderfiles", "transport"},
     "deskstate": {"values"},
     "deskview": {"deskstate"},
-    "deskkeys": {"boardparts", "deskstate", "deskview", "wire"},
+    "deskops": {"deskstate", "deskview"},
+    "deskkeys": {"boardparts", "deskops", "deskstate", "deskview", "mixer", "monitoring",
+                 "wire"},
     "typed": {"boardparts", "controlroom", "effects", "knobs", "matrix", "mixer", "values"},
     "board": {"boardparts", "deskkeys", "handles", "history", "mixer", "pairs", "processing",
               "recorderkeys", "roomeq", "typed", "values"},
@@ -86,12 +91,12 @@ ALLOWED = {
     "roomviews": {"board", "channelviews", "curves", "knobs", "mixer", "roomeq"},
     "commands": {"board", "boardparts", "deskview"},
     "panels": {"board", "channelviews", "mixer", "quickviews", "recorder", "transport"},
-    "demo": {"board", "controlroom", "curves", "deskstate", "effects", "mixer", "processing",
+    "demo": {"board", "controlroom", "curves", "deskops", "effects", "mixer", "processing",
              "roomeq", "values", "wire"},
     "adapter": {"about", "board", "channelviews", "commands", "deskview", "effects",
                 "matrixviews", "meters", "mixer", "panels", "processing", "quickviews",
                 "roomviews", "session", "startup", "windowviews"},
-    "__main__": {"adapter", "board", "demo", "deskstate", "link", "preferences", "reports",
+    "__main__": {"adapter", "board", "demo", "deskops", "link", "preferences", "reports",
                  "session", "standins", "startup"},
 }
 
@@ -154,7 +159,7 @@ def test_only_the_adapter_knows_the_toolkit(path):
 
 
 @pytest.mark.parametrize("path", modules(APP), ids=lambda path: path.stem)
-def test_only_the_line_to_the_interface_and_the_desk_use_the_service(path):
+def test_only_the_line_to_the_interface_and_the_desk_s_modules_use_the_service(path):
     # A part of the service the app comes to need is an edit here.
     assert service_parts(path) == SERVICE_PARTS.get(path.stem, set())
 
@@ -213,7 +218,7 @@ def slint_files() -> list[Path]:
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
         "aboutwindow.slint", "actions.slint", "app.slint", "cellbar.slint", "chooser.slint",
-        "deskwindow.slint", "devicefacts.slint",
+        "desklines.slint", "deskwindow.slint", "devicefacts.slint",
         "dynamics.slint",
         "effects.slint", "effectswindow.slint", "eq.slint", "eqplot.slint", "fader.slint",
         "fileswindow.slint",

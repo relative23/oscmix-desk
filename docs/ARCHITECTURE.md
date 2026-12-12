@@ -311,11 +311,12 @@ package installs it yet.
   and the command line keep running on the standard library alone. Inside the app only
   `adapter.py` imports the toolkit ([Slint](https://slint.dev) 1.19.1, through its Python
   API, whose package Slint versions 1.19.1b1 while it calls that API a beta; pinned in
-  `requirements-app.txt`), and only two modules import the service: `link.py` the
+  `requirements-app.txt`), and only three modules import the service: `link.py` the
   checked connection, the desk's configuration and the reading of what the backend
-  delivers, and `deskstate.py` what reads a desk (which desk is in effect, the plan an
-  apply writes by, the rules of who keeps a difference), module by module as
-  `tests/test_app_architecture.py` lists them. That test holds all three rules.
+  delivers, `deskstate.py` what reads a desk (which desk is in effect, the plan an apply
+  writes by, the rules of who keeps a difference), and `deskops.py` the operations on the
+  desks (a switch, the switch back to routing.conf, a reload, and their outcome), module by
+  module as `tests/test_app_architecture.py` lists them. That test holds all three rules.
 - **The interface behind the window.** Four modules stand between the board and the
   backend, and each does one thing. `wire.py` says the mixer as the values the interface
   takes (`render`: a path and its arguments per value). A strip is one channel or a linked
@@ -413,7 +414,19 @@ package installs it yet.
   again once a second (`watch_desk`, by the time that passes, not by the example's held
   moment), and a filter and the list's first line are kept there. `deskview.py` says what
   the window shows, fourteen lines at a time under heads for the apply's three parts.
-  Nothing of it writes.
+  Looking writes nothing.
+- **The desk's operations.** `deskops.py` calls the service's own `profiles.switch_profile`,
+  `profiles.restore_main` and `process.reload_service`, as the command line does, and
+  turns an `Outcome` into its line (`Outcome.describe`) and how it stands, by the command
+  line's exit codes, with what the backend can never report counted as confirmed. A
+  switch reads the interface back for seconds, so an operation runs on a thread of its own
+  (`Job`) and the board takes its outcome at the next look (`DeskRequests._ended`), even
+  with the window shut; the window's own line to the backend waits while the operation
+  holds the interface, as for any other writer. Before either the board asks, with the
+  judgement of that desk against what the session has heard, and it refuses while a solo
+  or a control room key of the app stands in the mix's place, since the app would put back
+  what stood there over the new desk. `ExampleDesks` gives `--demo` routing.conf and one
+  profile and writes nothing.
 - **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
   auto level and settings as values that never change (a change makes a new one, so an
   undo step and a snapshot keep them by holding on to them), and one table with the range,

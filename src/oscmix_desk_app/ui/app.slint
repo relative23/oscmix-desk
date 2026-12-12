@@ -108,6 +108,7 @@ export component AppWindow inherits Window {
     // The window of the desk against the interface, and its lines that show.
     in property <DeskData> desk-window;
     in property <[DeskLine]> desk-lines;
+    in property <[string]> desk-names;
     // The inputs a list of the device window offers, and none as the last.
     in property <[string]> input-choices;
     in property <PreferencesData> preferences-window;
@@ -344,6 +345,7 @@ export component AppWindow inherits Window {
             file-lines: root.file-lines;
             desk: root.desk-window;
             desk-lines: root.desk-lines;
+            desk-names: root.desk-names;
         }
     }
 

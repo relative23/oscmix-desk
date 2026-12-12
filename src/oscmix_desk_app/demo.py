@@ -11,7 +11,7 @@ shows at a given moment.
 import math
 from dataclasses import replace
 
-from . import curves, deskstate, wire
+from . import curves, deskops, wire
 from .board import Board
 from .controlroom import ControlRoom
 from .effects import Echo, Reverb
@@ -201,7 +201,7 @@ def demo_board() -> Board:
     board.snapshot_selected = 0
     board.layouts[1] = {("input", index) for index in _TRACKING}
     board.layouts[2] = {("input", index) for index in _PODCAST}
-    board.desk_source = deskstate.example
+    board.desks = deskops.ExampleDesks()
     board.desk_said = lambda: demo_said(board)
     return board
 

@@ -1,0 +1,141 @@
+// The parts of the desk's window that its lines are made of: a line of
+// the list with its columns and the colour of its state, and a line of
+// what is known of the desk.
+
+import { Theme } from "tokens.slint";
+
+// A line of the list: the head of a part of the apply's order, or a
+// declared register with the desk's value, the interface's and how the
+// interface holds it.
+export struct DeskLine {
+    head: bool,
+    title: string,
+    path: string,
+    desk: string,
+    device: string,
+    // "matches", "autoset", "remember", "pin", "missing", "never" or "unread".
+    state: string,
+    label: string,
+    effect: string,
+}
+
+// A word of a line or of the head above the lines.
+export component Cell inherits Text {
+    y: 0;
+    height: 20px;
+    font-size: 11.5px;
+    font-weight: Theme.weight-value;
+    vertical-alignment: center;
+    overflow: elide;
+    accessible-role: none;
+}
+
+// The columns: where each begins and how wide it is.
+export global Columns {
+    out property <length> path: 4px;
+    out property <length> path-width: 196px;
+    out property <length> desk: 206px;
+    out property <length> desk-width: 92px;
+    out property <length> device: 304px;
+    out property <length> device-width: 92px;
+    out property <length> state: 404px;
+    out property <length> state-width: 196px;
+    out property <length> wide: 604px;
+}
+
+// The colour a state is told by.
+export global Tones {
+    public pure function of(state: string) -> color {
+        return state == "matches" ? Theme.ok : state == "never" || state == "unread" ? Theme.fg-3
+            : state == "missing" ? Theme.bad : Theme.wait;
+    }
+}
+
+export component DeskRow inherits Rectangle {
+    in property <DeskLine> line;
+    // Whether the pointer stands on the line.
+    in property <bool> pointed;
+
+    height: 20px;
+    border-radius: 4px;
+    background: root.pointed && !root.line.head ? Theme.highlight : transparent;
+    accessible-role: text;
+    accessible-label: root.line.head ? root.line.title : root.line.path;
+    accessible-value: root.line.head ? "" : "desk " + root.line.desk + ", interface "
+        + root.line.device + ", " + root.line.label;
+    accessible-description: root.line.effect;
+
+    if root.line.head: Cell {
+        x: Columns.path;
+        width: Columns.wide - Columns.path;
+        text: root.line.title;
+        color: Theme.fg-2;
+        font-size: Theme.text-small;
+        font-weight: Theme.weight-label;
+    }
+    if !root.line.head: Cell {
+        x: Columns.path;
+        width: Columns.path-width;
+        text: root.line.path;
+        color: Theme.fg;
+    }
+    if !root.line.head: Cell {
+        x: Columns.desk;
+        width: Columns.desk-width;
+        text: root.line.desk;
+        color: Theme.fg;
+        horizontal-alignment: right;
+    }
+    if !root.line.head: Cell {
+        x: Columns.device;
+        width: Columns.device-width;
+        text: root.line.device;
+        color: root.line.state == "matches" ? Theme.fg : Theme.fg-2;
+        horizontal-alignment: right;
+    }
+    if !root.line.head: Rectangle {
+        x: Columns.state;
+        y: 6px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: Tones.of(root.line.state);
+    }
+    if !root.line.head: Cell {
+        x: Columns.state + 14px;
+        width: Columns.state-width - 14px;
+        text: root.line.label;
+        color: Theme.fg-2;
+    }
+}
+
+// A line of what is known of the desk: the word and its value.
+export component Fact inherits Rectangle {
+    in property <string> name;
+    in property <string> label;
+    in property <string> words;
+    in property <color> ink: Theme.fg;
+
+    height: 18px;
+    accessible-role: text;
+    accessible-label: root.name;
+    accessible-value: root.words;
+
+    Cell {
+        x: 0;
+        width: 80px;
+        height: 18px;
+        text: root.label;
+        color: Theme.fg-2;
+        font-weight: Theme.weight-label;
+    }
+    Cell {
+        x: 88px;
+        width: parent.width - 88px;
+        height: 18px;
+        text: root.words;
+        color: root.ink;
+    }
+}

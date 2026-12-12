@@ -1,27 +1,19 @@
 // The window of the desk: which desk the service applies, and every
 // register it declares against what the interface says of it, in the
-// order an apply writes them. Nothing here writes. A long list shows a
-// part: the wheel and the bar at its right move it, and the app is told,
-// which hands over the lines of the part that shows.
+// order an apply writes them. A long list shows a part: the wheel and the
+// bar at its right move it, and the app is told, which hands over the
+// lines of the part that shows. Keys under the facts switch to a desk,
+// have the service read its desk again or read the interface again; the
+// first two ask first, and what the last one came to stays beneath them.
 
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
 import { Card, Segments } from "window.slint";
+import { Chooser } from "chooser.slint";
+import { ActionKey } from "key.slint";
+import { Cell, Columns, DeskLine, DeskRow, Fact, Tones } from "desklines.slint";
 
-// A line of the list: the head of a part of the apply's order, or a
-// declared register with the desk's value, the interface's and how the
-// interface holds it.
-export struct DeskLine {
-    head: bool,
-    title: string,
-    path: string,
-    desk: string,
-    device: string,
-    // "matches", "autoset", "remember", "pin", "missing", "never" or "unread".
-    state: string,
-    label: string,
-    effect: string,
-}
+export { DeskLine }
 
 export struct DeskData {
     // The desk in effect ("routing.conf", "Profile NAME"), its file, what
@@ -38,132 +30,28 @@ export struct DeskData {
     rows: int,
     // What stands in the list's room while it has no line.
     empty: string,
-}
-
-// A word of a line or of the head above the lines.
-component Cell inherits Text {
-    y: 0;
-    height: 20px;
-    font-size: 11.5px;
-    font-weight: Theme.weight-value;
-    vertical-alignment: center;
-    overflow: elide;
-    accessible-role: none;
-}
-
-// The columns: where each begins and how wide it is.
-global Columns {
-    out property <length> path: 4px;
-    out property <length> path-width: 196px;
-    out property <length> desk: 206px;
-    out property <length> desk-width: 92px;
-    out property <length> device: 304px;
-    out property <length> device-width: 92px;
-    out property <length> state: 404px;
-    out property <length> state-width: 196px;
-    out property <length> wide: 604px;
-}
-
-// The colour a state is told by.
-global Tones {
-    public pure function of(state: string) -> color {
-        return state == "matches" ? Theme.ok : state == "never" || state == "unread" ? Theme.fg-3
-            : state == "missing" ? Theme.bad : Theme.wait;
-    }
-}
-
-component DeskRow inherits Rectangle {
-    in property <DeskLine> line;
-    // Whether the pointer stands on the line.
-    in property <bool> pointed;
-
-    height: 20px;
-    border-radius: 4px;
-    background: root.pointed && !root.line.head ? Theme.highlight : transparent;
-    accessible-role: text;
-    accessible-label: root.line.head ? root.line.title : root.line.path;
-    accessible-value: root.line.head ? "" : "desk " + root.line.desk + ", interface "
-        + root.line.device + ", " + root.line.label;
-    accessible-description: root.line.effect;
-
-    if root.line.head: Cell {
-        x: Columns.path;
-        width: Columns.wide - Columns.path;
-        text: root.line.title;
-        color: Theme.fg-2;
-        font-size: Theme.text-small;
-        font-weight: Theme.weight-label;
-    }
-    if !root.line.head: Cell {
-        x: Columns.path;
-        width: Columns.path-width;
-        text: root.line.path;
-        color: Theme.fg;
-    }
-    if !root.line.head: Cell {
-        x: Columns.desk;
-        width: Columns.desk-width;
-        text: root.line.desk;
-        color: Theme.fg;
-        horizontal-alignment: right;
-    }
-    if !root.line.head: Cell {
-        x: Columns.device;
-        width: Columns.device-width;
-        text: root.line.device;
-        color: root.line.state == "matches" ? Theme.fg : Theme.fg-2;
-        horizontal-alignment: right;
-    }
-    if !root.line.head: Rectangle {
-        x: Columns.state;
-        y: 6px;
-        width: 8px;
-        height: 8px;
-        border-radius: 4px;
-        border-width: 1px;
-        border-color: Theme.edge;
-        background: Tones.of(root.line.state);
-    }
-    if !root.line.head: Cell {
-        x: Columns.state + 14px;
-        width: Columns.state-width - 14px;
-        text: root.line.label;
-        color: Theme.fg-2;
-    }
-}
-
-// A line of what is known of the desk: the word and its value.
-component Fact inherits Rectangle {
-    in property <string> name;
-    in property <string> label;
-    in property <string> words;
-    in property <color> ink: Theme.fg;
-
-    height: 18px;
-    accessible-role: text;
-    accessible-label: root.name;
-    accessible-value: root.words;
-
-    Cell {
-        x: 0;
-        width: 80px;
-        height: 18px;
-        text: root.label;
-        color: Theme.fg-2;
-        font-weight: Theme.weight-label;
-    }
-    Cell {
-        x: 88px;
-        width: parent.width - 88px;
-        height: 18px;
-        text: root.words;
-        color: root.ink;
-    }
+    // The desk the chooser shows, by its place among the desks (-1 for
+    // none) and by its name; the question that waits and the word of the
+    // key that answers it yes; what the operation that runs does; what the
+    // last one came to, and how it stands ("ok", "wait", "bad" or "");
+    // whether a key may ask for an operation, and whether there is an
+    // interface to read again.
+    choice: int,
+    chosen: string,
+    question: string,
+    answer: string,
+    busy: string,
+    done: string,
+    tone: string,
+    free: bool,
+    readable: bool,
 }
 
 export component DeskContent inherits Rectangle {
     in property <DeskData> data;
     in property <[DeskLine]> lines;
+    // The desks a hand may use, the one in effect marked.
+    in property <[string]> names;
 
     // The height of a line, and of the room the lines have: always as many
     // as show at once, so that a filter does not change the window's size.
@@ -180,7 +68,7 @@ export component DeskContent inherits Rectangle {
         x: 12px;
         y: 12px;
         width: root.wide - 24px;
-        height: 58px + 4 * 18px;
+        height: 58px + 4 * 18px + 6px + Theme.key-height + 6px + 34px;
         title: "Desk in effect";
 
         Fact {
@@ -212,6 +100,114 @@ export component DeskContent inherits Rectangle {
             label: "Note";
             words: root.data.note;
             ink: Theme.wait;
+        }
+        // The desk to use and the keys, or the answers to the question.
+        Rectangle {
+            x: 0;
+            y: 78px;
+            width: facts.inner;
+            height: Theme.key-height;
+
+            if root.data.question == "": HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+
+                Rectangle {
+                    width: 82px;
+
+                    Cell {
+                        x: 0;
+                        width: parent.width;
+                        height: parent.height;
+                        text: "Switch to";
+                        color: Theme.fg-2;
+                        font-weight: Theme.weight-label;
+                    }
+                }
+                Chooser {
+                    width: 190px;
+                    height: Theme.key-height;
+                    name: "Desk to switch to";
+                    text: root.data.chosen;
+                    choices: root.names;
+                    selected: root.data.choice;
+                    enabled: root.data.free;
+                    chosen(place) => { Desk.desk-chosen(place); }
+                }
+                ActionKey {
+                    text: "Switch";
+                    name: "Switch to the chosen desk";
+                    enabled: root.data.free && root.data.chosen != "";
+                    pressed => { Desk.desk-asked("use"); }
+                }
+                ActionKey {
+                    text: "Reload service";
+                    name: "Have the service read its desk again";
+                    enabled: root.data.free;
+                    pressed => { Desk.desk-asked("reload"); }
+                }
+                ActionKey {
+                    text: "Read again";
+                    name: "Read the interface again";
+                    enabled: root.data.busy == "" && root.data.readable;
+                    pressed => { Desk.menu-chosen("read-again", 0); }
+                }
+            }
+            if root.data.question != "": HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+
+                ActionKey {
+                    text: root.data.answer;
+                    name: root.data.answer;
+                    tint: Theme.bad;
+                    pressed => { Desk.desk-answered(true); }
+                }
+                ActionKey {
+                    text: "Cancel";
+                    name: "Leave the desk as it is";
+                    pressed => { Desk.desk-answered(false); }
+                }
+            }
+        }
+        // The question, the operation that runs, or what the last one came to.
+        Rectangle {
+            x: 0;
+            y: 78px + Theme.key-height + 6px;
+            width: facts.inner;
+            height: 34px;
+            accessible-role: text;
+            accessible-label: "Desk operation";
+            accessible-value: outcome.text;
+
+            if root.data.question == "" && root.data.busy == "" && root.data.tone != "": Rectangle {
+                x: 0;
+                y: 4px;
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: Theme.edge;
+                background: Tones.of(root.data.tone == "ok" ? "matches" : root.data.tone == "bad" ? "missing" : "pin");
+            }
+            outcome := Text {
+                x: 14px;
+                y: 0;
+                width: parent.width - 14px;
+                height: parent.height;
+                text: root.data.question != "" ? root.data.question
+                    : root.data.busy != "" ? root.data.busy
+                    : root.data.done != "" ? root.data.done
+                    : "Switch to a desk or reload the service: what it came to stands here.";
+                color: root.data.question != "" ? Theme.fg
+                    : root.data.busy != "" || root.data.done != "" ? Theme.fg-2 : Theme.fg-3;
+                font-size: 11.5px;
+                font-weight: Theme.weight-value;
+                font-italic: root.data.question == "" && (root.data.busy != "" || root.data.done == "");
+                wrap: word-wrap;
+                overflow: elide;
+                accessible-role: none;
+            }
         }
     }
     list := Card {

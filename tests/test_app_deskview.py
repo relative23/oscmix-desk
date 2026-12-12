@@ -89,9 +89,23 @@ def opened_board():
     return board
 
 
+class Looked:
+    """The example's routing.conf, with a note of every look at the desk in effect."""
+
+    def __init__(self, looks):
+        self.looks = looks
+
+    def current(self):
+        self.looks.append(1)
+        return deskstate.example()
+
+    def names(self):
+        return ["routing.conf"]
+
+
 def test_the_board_looks_at_the_desk_when_its_window_opens_and_then_once_a_second():
     board, looks = demo.demo_board(), []
-    board.desk_source = lambda: looks.append(1) or deskstate.example()
+    board.desks = Looked(looks)
     assert board.watch_desk(10.0) is False
     assert looks == []
     board.open_window("desk")
@@ -128,7 +142,6 @@ def test_a_real_interface_is_judged_only_once_it_was_read_and_while_it_is_there(
 
 def test_a_filter_starts_the_list_at_its_top_and_the_list_stops_at_its_ends():
     board = opened_board()
-    board.desk_source = lambda: Found(object(), "routing.conf", "")
     board.judged = JUDGED
     board.move_desk(5)
     assert board.desk_first == 1

@@ -1,8 +1,9 @@
 {
- "measured": "2026-12-11, seconds per file: the whole suite on Python 3.12 in a bare Ubuntu 24.04 container limited to 4 CPUs; test_app_serviceui.py alone, on the same day; test_app_deskwindowui.py alone on a developer's machine on 2026-12-12 (70 s)",
+ "measured": "2026-12-11, seconds per file: the whole suite on Python 3.12 in a bare Ubuntu 24.04 container limited to 4 CPUs; test_app_serviceui.py alone, on the same day; test_app_deskwindowui.py alone on a developer's machine on 2026-12-12 (70 s), test_app_deskswitchui.py the same way and day (20 s)",
  "seconds": {
   "test_app_architecture.py": 2,
   "test_app_channelpanels.py": 230,
+  "test_app_deskswitchui.py": 20,
   "test_app_deskwindowui.py": 70,
   "test_app_fileswindowui.py": 96,
   "test_app_font.py": 2,

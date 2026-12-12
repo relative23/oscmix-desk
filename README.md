@@ -299,8 +299,14 @@ a line with the desk's value, the interface's and how the interface holds it, ju
 next start or a switch) or PIN (a reload writes it again) keeps the difference; it is
 missing from the reports; or the interface never reports it, so every apply writes it
 again. Filters keep what differs, what AutoSet keeps, what is never reported and what the
-desk pins. The window follows the files and the interface while it is open and writes
-nothing; it applies, switches and saves nothing yet.
+desk pins. The window follows the files and the interface while it is open; looking
+writes nothing. Under the facts, `Switch` uses the desk chosen beside it as `oscmix-session
+--profile NAME` (or `--no-profile`) does, `Reload service` has the running service read its
+desk again, and `Read again` reads the interface again. The first two ask first, with what
+the interface holds against that desk now, and what they came to stays under the keys in
+the command line's words, with a lamp: green as asked, amber with something to know, red
+when nothing or only part was written. No desk is switched while a solo or a control room
+key of the app is on. The window saves no desk and edits no file yet.
 
 What to know before using it on a real interface:
 
