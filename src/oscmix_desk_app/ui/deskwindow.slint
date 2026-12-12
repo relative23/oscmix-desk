@@ -5,6 +5,8 @@
 // lines of the part that shows. Keys under the facts switch to a desk,
 // have the service read its desk again or read the interface again; the
 // first two ask first, and what the last one came to stays beneath them.
+// A key in the title line keeps the interface as a new profile, by a name
+// typed in the keys' place (``deskacts.slint``).
 // Two more pages of the list hold two desks against each other and the
 // check of the desk's files. A press on a line of the first page chooses
 // it for the two keys under the list.
@@ -12,69 +14,12 @@
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
 import { Card, Segments } from "window.slint";
-import { Chooser } from "chooser.slint";
 import { ActionKey } from "key.slint";
-import { Cell, Columns, DeskFoot, DeskLine, DeskRow, Fact, Tones } from "desklines.slint";
+import { Cell, Columns, DeskFoot, DeskLine, DeskRow, Fact } from "desklines.slint";
 import { CheckHead, CompareHead } from "deskpages.slint";
+import { DeskActs, DeskData } from "deskacts.slint";
 
-export { DeskLine }
-
-export struct DeskData {
-    // The desk in effect ("routing.conf", "Profile NAME"), its file, what
-    // to know of it, and how the interface holds it, in a line.
-    name: string,
-    where: string,
-    note: string,
-    sum: string,
-    // The filter's place among the keys.
-    filter: int,
-    // The lines of the list, the first one shown and how many show at once.
-    count: int,
-    first: int,
-    rows: int,
-    // What stands in the list's room while it has no line.
-    empty: string,
-    // The desk the chooser shows, by its place among the desks (-1 for
-    // none) and by its name; the question that waits and the word of the
-    // key that answers it yes; what the operation that runs does; what the
-    // last one came to, and how it stands ("ok", "wait", "bad" or "");
-    // whether a key may ask for an operation, and whether there is an
-    // interface to read again.
-    choice: int,
-    chosen: string,
-    question: string,
-    answer: string,
-    busy: string,
-    done: string,
-    tone: string,
-    free: bool,
-    readable: bool,
-    // The page the list shows (0 the interface, 1 the comparison, 2 the
-    // check), its title and the heads above its columns; the two desks the
-    // comparison holds, by name and by place, and how many registers
-    // differ; what the check came to and how it stands ("ok" or "bad");
-    // whether what stands in an empty list is a refusal ("bad").
-    page: int,
-    title: string,
-    head-path: string,
-    head-desk: string,
-    head-device: string,
-    head-state: string,
-    first-desk: string,
-    second-desk: string,
-    first-choice: int,
-    second-choice: int,
-    compare-sum: string,
-    check-sum: string,
-    check-tone: string,
-    empty-tone: string,
-    // The chosen line by its register ("" for none), what follows from its
-    // state, and whether each of its keys may act.
-    line: string,
-    line-effect: string,
-    line-use: bool,
-    line-save: bool,
-}
+export { DeskData, DeskLine }
 
 export component DeskContent inherits Rectangle {
     in property <DeskData> data;
@@ -130,113 +75,24 @@ export component DeskContent inherits Rectangle {
             words: root.data.note;
             ink: Theme.wait;
         }
-        // The desk to use and the keys, or the answers to the question.
-        Rectangle {
+        // The key that keeps the interface as a profile, in the card's title line.
+        ActionKey {
+            x: facts.inner - self.width;
+            y: -39px;
+            width: 118px;
+            text: "Save as profile\u{2026}";
+            name: "Save the interface as a profile";
+            dimmed: !root.data.capture-ok;
+            enabled: root.data.free;
+            pressed => { Desk.capture-asked(); }
+        }
+        DeskActs {
             x: 0;
             y: 78px;
             width: facts.inner;
-            height: Theme.key-height;
-
-            if root.data.question == "": HorizontalLayout {
-                spacing: 6px;
-                alignment: start;
-
-                Rectangle {
-                    width: 82px;
-
-                    Cell {
-                        x: 0;
-                        width: parent.width;
-                        height: parent.height;
-                        text: "Switch to";
-                        color: Theme.fg-2;
-                        font-weight: Theme.weight-label;
-                    }
-                }
-                Chooser {
-                    width: 190px;
-                    height: Theme.key-height;
-                    name: "Desk to switch to";
-                    text: root.data.chosen;
-                    choices: root.names;
-                    selected: root.data.choice;
-                    enabled: root.data.free;
-                    chosen(place) => { Desk.desk-chosen(place); }
-                }
-                ActionKey {
-                    text: "Switch";
-                    name: "Switch to the chosen desk";
-                    enabled: root.data.free && root.data.chosen != "";
-                    pressed => { Desk.desk-asked("use"); }
-                }
-                ActionKey {
-                    text: "Reload service";
-                    name: "Have the service read its desk again";
-                    enabled: root.data.free;
-                    pressed => { Desk.desk-asked("reload"); }
-                }
-                ActionKey {
-                    text: "Read again";
-                    name: "Read the interface again";
-                    enabled: root.data.busy == "" && root.data.readable;
-                    pressed => { Desk.menu-chosen("read-again", 0); }
-                }
-            }
-            if root.data.question != "": HorizontalLayout {
-                spacing: 6px;
-                alignment: start;
-
-                ActionKey {
-                    text: root.data.answer;
-                    name: root.data.answer;
-                    tint: Theme.bad;
-                    pressed => { Desk.desk-answered(true); }
-                }
-                ActionKey {
-                    text: "Cancel";
-                    name: "Leave the desk as it is";
-                    pressed => { Desk.desk-answered(false); }
-                }
-            }
-        }
-        // The question, the operation that runs, or what the last one came to.
-        Rectangle {
-            x: 0;
-            y: 78px + Theme.key-height + 6px;
-            width: facts.inner;
-            height: 34px;
-            accessible-role: text;
-            accessible-label: "Desk operation";
-            accessible-value: outcome.text;
-
-            if root.data.question == "" && root.data.busy == "" && root.data.tone != "": Rectangle {
-                x: 0;
-                y: 4px;
-                width: 8px;
-                height: 8px;
-                border-radius: 4px;
-                border-width: 1px;
-                border-color: Theme.edge;
-                background: Tones.of(root.data.tone == "ok" ? "matches" : root.data.tone == "bad" ? "missing" : "pin");
-            }
-            outcome := Text {
-                x: 14px;
-                y: 0;
-                width: parent.width - 14px;
-                height: parent.height;
-                text: root.data.question != "" ? root.data.question
-                    : root.data.busy != "" ? root.data.busy
-                    : root.data.done != "" ? root.data.done
-                    : "Switch to a desk, reload the service or act on a line: what it came to stands here.";
-                color: root.data.question != "" ? Theme.fg
-                    : root.data.busy != "" || root.data.done != "" ? Theme.fg-2 : Theme.fg-3;
-                font-size: 11.5px;
-                font-weight: Theme.weight-value;
-                font-italic: root.data.question == "" && (root.data.busy != "" || root.data.done == "");
-                wrap: word-wrap;
-                overflow: elide;
-                accessible-role: none;
-            }
+            height: Theme.key-height + 6px + 34px;
+            data: root.data;
+            names: root.names;
         }
     }
     list := Card {

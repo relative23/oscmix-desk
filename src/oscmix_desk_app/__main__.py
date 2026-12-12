@@ -79,6 +79,8 @@ def live(line: "Link", size: tuple[int, int] | None = None) -> None:
 
     board = Board(reports.desk({}))
     board.desks = ServiceDesks()
+    # A profile made of the interface holds the playback values the app wrote.
+    board.desk_took = line.took
     kept = preferences.Preferences(preferences.location(os.environ))
     kept.apply_view(board)
     session = Session(board, line, noted=standins.Notes(standins.directory(os.environ)),

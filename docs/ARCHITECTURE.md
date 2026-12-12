@@ -126,7 +126,7 @@ acyclic graph.
 | `prechecks` | what an apply reads and refuses before it writes: AutoSet gain ownership, the input links mix writes depend on, the DSP limits, and the output volumes a peak-safe switch gives back |
 | `peaksafe` | `[desk] peak-safe`: an explicit apply sets every output it changes to the explicit zero first and gives each its declared, else reported, volume back last, on every path out |
 | `watch` | `[desk] enforce = watch`: one reader connection, opened before the start's apply, that judges device reports arriving outside every lease against the desk in effect -- only what a reconcile would write and the device reports -- and asks supervise for that reconcile; it never writes, and leaves a register the device keeps setting back to the device |
-| `reads` | the three actions that read the device and write nothing: `--snapshot`, `--diff`, `--dump-config` |
+| `reads` | the three actions that read the device and write nothing: `--snapshot`, `--diff`, `--dump-config`, and the text of `--capture`, also of a reading the desktop app heard, with the app's own writes (`capture_of`) |
 | `cli` | one action per invocation and the exit-code mapping, including a switch's device, persistence and service reload facts |
 | `__init__` | the supported surface -- read a config, open a Desk operation, switch profiles, the errors and outcomes -- including `Policy` and the optional profile-backend type `Control`; the only module that re-exports |
 
@@ -313,10 +313,12 @@ package installs it yet.
   `adapter.py` imports the toolkit ([Slint](https://slint.dev) 1.19.1, through its Python
   API, whose package Slint versions 1.19.1b1 while it calls that API a beta; pinned in
   `requirements-app.txt`), and only three modules import the service: `link.py` the
-  checked connection, the desk's configuration and the reading of what the backend
-  delivers, `deskstate.py` what reads a desk (which desk is in effect, the plan an apply
-  writes by, the rules of who keeps a difference), and `deskops.py` the operations on the
-  desks (a switch, the switch back to routing.conf, a reload, and their outcome), module by
+  checked connection, the desk's configuration, the reading of what the backend delivers
+  and the time stamp of the service's write journal, `deskstate.py` what reads a desk
+  (which desk is in effect, the plan an apply writes by, the rules of who keeps a
+  difference), and `deskops.py` the operations on the desks (a switch, the switch back to
+  routing.conf, a reload, a line saved, the interface kept as a profile, and their
+  outcome), module by
   module as `tests/test_app_architecture.py` lists them. That test holds all three rules.
 - **The interface behind the window.** Four modules stand between the board and the
   backend, and each does one thing. `wire.py` says the mixer as the values the interface
@@ -441,6 +443,20 @@ package installs it yet.
   an operation of the desk (`Job`) that calls the service's `deskedit.save_live` with the
   value the interface reported; the example's desks keep their texts and edit a copy in a
   folder of their own, so `--demo` writes no file of the user's.
+- **The interface as a profile.** `deskcapture.py` is the board's part of the key `Save as
+  profile…`: why it cannot ask now, a name of the day no desk has (`proposed`), the name
+  field and the save. A save takes no time worth a thread and runs at once:
+  `deskops.captured` hands the service's `reads.capture_of` the reports the session heard
+  since its last read (`Board.heard`, the interface's name in `Board.heard_from`), what the
+  backend took from the app at that interface (`Link.took`, kept as the service's journal
+  keeps a write, its time in UTC) and the backend's playback links as they stand now.
+  `capture_of` makes of them the profile `--capture` makes of a fresh read: per register
+  the device never reports, the later of the journal's write and the app's. The service's
+  `profiles.save_capture` stores it. What the service warns of meanwhile is kept for the
+  window and not printed (`_told`); the outcome names the input cells of the mix the
+  profile leaves out, which its base `clear-inputs` silences at a switch.
+  `ui/deskacts.slint` holds the window's keys, the question, the name field and the
+  outcome; `ExampleDesks` keeps a captured profile among its texts.
 - **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
   auto level and settings as values that never change (a change makes a new one, so an
   undo step and a snapshot keep them by holding on to them), and one table with the range,

@@ -18,7 +18,7 @@ from typing import Protocol
 
 from . import deskline, deskops, deskpages, deskstate, deskview, monitoring, reports
 from .boardparts import Part
-from .deskops import Done, Job
+from .deskops import Done, Heard, Job
 from .deskstate import Checked, Compared, Found, Judged
 from .mixer import Mixer
 from .wire import Args
@@ -42,6 +42,7 @@ class Desks(Protocol):
     def use(self, name: str) -> Done: ...
     def reload(self) -> Done: ...
     def save(self, name: str, path: str, args: Args, /) -> Done: ...
+    def capture(self, name: str, heard: Heard, /) -> Done: ...
 
 
 class NoDesks:
@@ -66,6 +67,9 @@ class NoDesks:
         return Done(NO_DESK, deskops.BAD)
 
     def save(self, _name: str, _path: str, _args: Args, /) -> Done:
+        return Done(NO_DESK, deskops.BAD)
+
+    def capture(self, _name: str, _heard: Heard, /) -> Done:
         return Done(NO_DESK, deskops.BAD)
 
 

@@ -362,6 +362,20 @@
   one, AutoSet owns the gain, a link is the Stereo key's, or a route or the desk's base
   makes the value. Neither key acts while a solo or a control room key of the app is on.
   `oscmix_desk.deskedit.save_live` is the service's part.
+- The Desk window keeps the interface as a profile: `Save as profile…` (in the window, or a
+  line of the Desk menu) asks for a name, proposes one of the day (`captured-2026-12-12`,
+  then `-2`, `-3`), and saves what the interface holds as the profile `--capture NAME`
+  makes, through the service's own save (no file replaced, the new file loaded as a profile
+  before it is linked). The values are the reports the app heard since its last read, with
+  no second read. The playback sends, which the interface never reports, come from the
+  service's write journal and from what the backend took from the app since it stands at
+  that interface, per register the later write; the backend's playback links count as they
+  stand. A name the service refuses keeps the field, with the reason. The outcome names
+  what the profile leaves out: input cells of the mix no route can say, which a switch to
+  it silences (its base is `clear-inputs`), and the playback when neither wrote a send. No
+  profile is made while a solo or a control room key of the app is on, before the
+  interface was read, or while an operation sets it. `oscmix_desk.reads.capture_of` is the
+  service's part.
 
 ### Fixed
 

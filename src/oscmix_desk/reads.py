@@ -50,7 +50,7 @@ from .reconcile import (
     observed,
     plan,
 )
-from .registers import Device
+from .registers import REESTABLISHED, Device, register_at
 
 #: How long --dump-config listens for the device's reply. The dump is
 #: over in ~2 s on a UCX II (tests/data/cold-plug-timeline.json); this is
@@ -270,11 +270,30 @@ def capture_text(config: Config, config_path: Path | None = None) -> str | None:
     return _rendered(config, config_path, include_written=True, capture=True)
 
 
+def capture_of(reading: DeviceRead, config: Config, config_path: Path | None = None,
+               also: Journal | None = None, also_from: str = "") -> str:
+    """A reading taken elsewhere as the profile ``--capture`` would make of it.
+
+    ``also`` holds writes the journal lacks, as the journal keeps them (``also_from`` names
+    their writer). Those of registers the device never reports count: per register the later
+    of such a write and the journal's, as between two users' journals.
+    """
+    return _render(reading, config, config_path, include_written=True, capture=True,
+                   also=also or {}, also_from=also_from)
+
+
 def _rendered(config: Config, config_path: Path | None, *, include_written: bool,
               capture: bool = False) -> str | None:
     reading = _read_device(config, config_path)
     if reading is None:
         return None
+    return _render(reading, config, config_path, include_written=include_written,
+                   capture=capture)
+
+
+def _render(reading: DeviceRead, config: Config, config_path: Path | None, *,
+            include_written: bool, capture: bool, also: Journal | None = None,
+            also_from: str = "") -> str:
     seen = reading.registers
 
     model = device_for_name(config.device_name)
@@ -289,8 +308,8 @@ def _rendered(config: Config, config_path: Path | None, *, include_written: bool
              "and %d global setting(s) reconstructed",
              len(seen), len(dumped.routes), len(dumped.channels),
              len(dumped.globals))
-    written = _written(config, config_path, reading, model, warnings) if include_written \
-        else None
+    written = _written(config, config_path, reading, model, warnings, also or {},
+                       also_from) if include_written else None
     for warning in warnings:
         log.warning("incomplete export: %s", warning)
     if capture and written is not None and not written.routes:
@@ -308,11 +327,18 @@ def _autoset_gains(dumped: Config, seen: Mapping[str, Args]) -> frozenset[str]:
     return retained_gains(dumped, flags)
 
 
+def _never_said(model: Device | None, path: str) -> bool:
+    register = register_at(model, path)
+    return register is not None and register.verify == REESTABLISHED
+
+
 def _written(config: Config, config_path: Path | None, reading: DeviceRead,
-             model: Device | None, warnings: list[str]) -> WrittenState:
-    """What desk last wrote where the device is silent, from the journal beside the lock."""
+             model: Device | None, warnings: list[str], also: Journal,
+             also_from: str) -> WrittenState:
+    """What desk last wrote where the device is silent, from the journal beside the lock
+    and from ``also``, per register the later write."""
     journal: Journal = {}
-    source = "no write journal"
+    sources: list[str] = []
     if reading.serial == "?":
         log.warning("the interface named no serial, so its write journal is unknown")
     else:
@@ -322,7 +348,15 @@ def _written(config: Config, config_path: Path | None, reading: DeviceRead,
             log.warning("no runtime lock directory, so there is no write journal")
         elif paths:
             journal = read_journals(config_path, key)
-            source = ", ".join(map(str, paths))
+            sources += map(str, paths)
+    # Of another writer's words only those of registers the device never says count.
+    also = {path: entry for path, entry in also.items() if _never_said(model, path)}
+    for path, entry in also.items():
+        if path not in journal or entry[2] >= journal[path][2]:
+            journal[path] = entry
+    if also:
+        sources.append(also_from)
+    source = ", ".join(sources) or "no write journal"
     written = written_state(journal, reading.registers, model, source, warnings)
     log.info("write journal: %d playback route(s) and %d mute flag(s) desk wrote",
              len(written.routes), len(written.mutes))

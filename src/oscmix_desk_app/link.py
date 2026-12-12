@@ -28,6 +28,7 @@ from oscmix_desk.constants import SERVICE_UNIT, __version__
 from oscmix_desk.diagnostics import backend_status, service_start_problem, service_status
 from oscmix_desk.errors import ConfigError
 from oscmix_desk.guiclient import connect_gui
+from oscmix_desk.journal import stamp
 from oscmix_desk.osc import decode_delivery
 from oscmix_desk.paths import discover_config_path
 from oscmix_desk.process import start_service
@@ -137,15 +138,22 @@ class Link:
     """One line to the interface, kept by a thread of its own."""
 
     def __init__(self, connect: Connect = backend, retry: float = RETRY,
-                 starter: Callable[[], bool] = start_service) -> None:
+                 starter: Callable[[], bool] = start_service,
+                 wall: Callable[[], float] = time.time) -> None:
         self._connect = connect
         self._retry = retry
         self._starter = starter
+        self._wall = wall
         #: Set to look for the backend at once, as after a start.
         self._wake = threading.Event()
         self._lock = threading.Lock()
         self._events: list[Event] = []
         self._pending: dict[str, tuple[str, Args]] = {}
+        #: The interface the line last stood at, and the last value of every
+        #: path the backend took from the app there, with when, as the
+        #: service's journal keeps a write.
+        self._at = ""
+        self._took: dict[str, tuple[str, Args, str]] = {}
         self._levels: dict[str, tuple[float, float]] = {}
         self._asked = False
         self._stopping = threading.Event()
@@ -198,6 +206,13 @@ class Link:
         (``/input/3/level``), or None where it has said none."""
         return self._levels.get(path)
 
+    def took(self) -> dict[str, tuple[str, Args, str]]:
+        """What the backend took from the app at the interface it stands
+        at, as the journal of the service keeps it: per path the tags, the
+        last value and when (UTC)."""
+        with self._lock:
+            return dict(self._took)
+
     # -- the thread -----------------------------------------------------
 
     def _tell(self, kind: str, path: str = "", args: Args = ()) -> None:
@@ -240,6 +255,10 @@ class Link:
                     self._pending.clear()
 
     def _serve(self, connection: Connection) -> None:
+        with self._lock:
+            # Another interface holds nothing the app wrote to the last one.
+            if connection.device_name != self._at:
+                self._at, self._took = connection.device_name, {}
         self._tell("connected", connection.device_name)
         busy = False
         with self._lock:
@@ -289,6 +308,7 @@ class Link:
             # A newer value asked for meanwhile still waits.
             if self._pending.get(path) == (tags, args):
                 del self._pending[path]
+            self._took[path] = (tags, args, stamp(self._wall()))
         self._tell("wrote", path, args)
 
     def _deliver(self, delivery: Delivery) -> None:

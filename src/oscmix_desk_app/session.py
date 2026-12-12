@@ -334,7 +334,7 @@ class Session:
         waiting = self.state == "reading" or self.busy
         self.board.unread = not self._loaded
         self.board.device = device.said(self._seen)
-        self.board.heard = self._seen
+        self.board.heard, self.board.heard_from = self._seen, self._device
         self.board.recorder = recorder.said(self._seen)
         self.board.presence = "absent" if self.state == "absent" else (
             "waiting" if waiting else "ready")

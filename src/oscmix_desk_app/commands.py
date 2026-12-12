@@ -177,6 +177,7 @@ class Commands:
             "window": lambda which: board.open_window(WINDOWS[which]),
             "desk-filter": self._desk_filter,
             "desk-page": self._desk_page,
+            "desk-capture": lambda _: self._desk_capture(),
             "close-window": lambda _: self._close_front(),
             "close-windows": lambda _: board.windows.clear(),
             "quit": lambda _: self._leave() if self._leave is not None else None,
@@ -216,6 +217,10 @@ class Commands:
     def _desk_page(self, which: int) -> None:
         self.board.page_desk(which)
         self.board.open_window("desk")
+
+    def _desk_capture(self) -> None:
+        self.board.open_window("desk")
+        self.board.ask_capture()
 
     def _close_front(self) -> None:
         if self.board.windows:
@@ -301,6 +306,8 @@ class Commands:
             _item("Desk against the interface\u2026", "desk-page", 0),
             _item("Compare two desks\u2026", "desk-page", 1),
             _item("Check the desk's files\u2026", "desk-page", 2),
+            _plain("separator"),
+            _item("Save the interface as a profile\u2026", "desk-capture"),
             _plain("separator"),
             _plain("heading", "Show"),
             *[_item(words, "desk-filter", which, checked=board.desk_filter == key,

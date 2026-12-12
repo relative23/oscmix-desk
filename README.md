@@ -319,7 +319,15 @@ on it: `Use desk` sets the desk's value on the interface through the app, as a h
 file, in place of the value on that line and nothing else, and the running service uses it
 once it reads its desk again (`Reload service`). Both ask first. A value made by a route or
 by the desk's base is changed in the file by hand, and a link by a strip's `Stereo` key.
-The window saves no whole desk yet.
+`Save as profile…` beside the facts (or the Desk menu) keeps what the interface holds as a
+new profile, as `oscmix-session --capture NAME` does: every value it reports, AutoSet's
+gains as comments, and the playback sends the interface never reports as the service or the
+app wrote them last. It asks for a name (one of the day is proposed), replaces no file, and
+the chooser then holds the new profile, ready to switch to. What the profile leaves out is
+said: an input cell of the mix that no route can say (pan, balance or the pairing of the
+channels), which a switch to that profile silences, and the playback sends when neither
+the service nor the app wrote one. No profile is made while a solo or a control room key of
+the app is on, or before the interface was read.
 
 What to know before using it on a real interface:
 

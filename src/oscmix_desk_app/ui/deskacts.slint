@@ -1,0 +1,269 @@
+// The keys of the desk window's upper card: the desk to switch to with
+// the keys Switch, Reload service and Read again; in their place the
+// answers to a question, or the name field of a profile made of the
+// interface; and beneath them the question, the operation that runs or
+// what the last one came to. The struct is what the board hands the
+// window of the desk.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Chooser } from "chooser.slint";
+import { ActionKey } from "key.slint";
+import { Cell, Tones } from "desklines.slint";
+
+export struct DeskData {
+    // The desk in effect ("routing.conf", "Profile NAME"), its file, what
+    // to know of it, and how the interface holds it, in a line.
+    name: string,
+    where: string,
+    note: string,
+    sum: string,
+    // The filter's place among the keys.
+    filter: int,
+    // The lines of the list, the first one shown and how many show at once.
+    count: int,
+    first: int,
+    rows: int,
+    // What stands in the list's room while it has no line.
+    empty: string,
+    // The desk the chooser shows, by its place among the desks (-1 for
+    // none) and by its name; the question that waits and the word of the
+    // key that answers it yes; what the operation that runs does; what the
+    // last one came to, and how it stands ("ok", "wait", "bad" or "");
+    // whether a key may ask for an operation, and whether there is an
+    // interface to read again.
+    choice: int,
+    chosen: string,
+    question: string,
+    answer: string,
+    busy: string,
+    done: string,
+    tone: string,
+    free: bool,
+    readable: bool,
+    // The page the list shows (0 the interface, 1 the comparison, 2 the
+    // check), its title and the heads above its columns; the two desks the
+    // comparison holds, by name and by place, and how many registers
+    // differ; what the check came to and how it stands ("ok" or "bad");
+    // whether what stands in an empty list is a refusal ("bad").
+    page: int,
+    title: string,
+    head-path: string,
+    head-desk: string,
+    head-device: string,
+    head-state: string,
+    first-desk: string,
+    second-desk: string,
+    first-choice: int,
+    second-choice: int,
+    compare-sum: string,
+    check-sum: string,
+    check-tone: string,
+    empty-tone: string,
+    // The chosen line by its register ("" for none), what follows from its
+    // state, and whether each of its keys may act.
+    line: string,
+    line-effect: string,
+    line-use: bool,
+    line-save: bool,
+    // Whether the name of a profile made of the interface is asked for,
+    // the name the field opens with, the question or why the name was
+    // refused (and whether it was), and whether the key may ask.
+    naming: bool,
+    profile-name: string,
+    capture-note: string,
+    capture-bad: bool,
+    capture-ok: bool,
+}
+
+// The field of a profile's name. It opens with the proposed name chosen
+// and the keyboard in it; Return saves, Escape leaves the interface
+// unsaved, and what it holds goes to the board as it is typed.
+component NameField inherits Rectangle {
+    in property <string> initial;
+
+    height: Theme.key-height;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.edge;
+    background: Theme.lcd;
+    clip: true;
+
+    input := TextInput {
+        x: 8px;
+        width: parent.width - 16px;
+        vertical-alignment: center;
+        color: Theme.fg;
+        font-size: 12px;
+        font-weight: Theme.weight-value;
+        accessible-role: text-input;
+        accessible-label: "Profile name";
+        accessible-value: self.text;
+
+        init => {
+            self.text = root.initial;
+            self.focus();
+            self.select-all();
+        }
+        edited => { Desk.capture-named(self.text); }
+        accepted => { Desk.capture-answered(true); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Desk.capture-answered(false);
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+export component DeskActs inherits Rectangle {
+    in property <DeskData> data;
+    // The desks a hand may use, the one in effect marked.
+    in property <[string]> names;
+
+    // The desk to use and the keys, or the answers to the question.
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: Theme.key-height;
+
+        if root.data.question == "" && !root.data.naming: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+
+            Rectangle {
+                width: 82px;
+
+                Cell {
+                    x: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    text: "Switch to";
+                    color: Theme.fg-2;
+                    font-weight: Theme.weight-label;
+                }
+            }
+            Chooser {
+                width: 190px;
+                height: Theme.key-height;
+                name: "Desk to switch to";
+                text: root.data.chosen;
+                choices: root.names;
+                selected: root.data.choice;
+                enabled: root.data.free;
+                chosen(place) => { Desk.desk-chosen(place); }
+            }
+            ActionKey {
+                text: "Switch";
+                name: "Switch to the chosen desk";
+                enabled: root.data.free && root.data.chosen != "";
+                pressed => { Desk.desk-asked("use"); }
+            }
+            ActionKey {
+                text: "Reload service";
+                name: "Have the service read its desk again";
+                enabled: root.data.free;
+                pressed => { Desk.desk-asked("reload"); }
+            }
+            ActionKey {
+                text: "Read again";
+                name: "Read the interface again";
+                enabled: root.data.busy == "" && root.data.readable;
+                pressed => { Desk.menu-chosen("read-again", 0); }
+            }
+        }
+        if root.data.question != "": HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+
+            ActionKey {
+                text: root.data.answer;
+                name: root.data.answer;
+                tint: Theme.bad;
+                pressed => { Desk.desk-answered(true); }
+            }
+            ActionKey {
+                text: "Cancel";
+                name: "Leave the desk as it is";
+                pressed => { Desk.desk-answered(false); }
+            }
+        }
+        if root.data.naming: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+
+            Rectangle {
+                width: 82px;
+
+                Cell {
+                    x: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    text: "Profile";
+                    color: Theme.fg-2;
+                    font-weight: Theme.weight-label;
+                }
+            }
+            NameField {
+                width: 190px;
+                initial: root.data.profile-name;
+            }
+            ActionKey {
+                text: "Save";
+                name: "Save the profile";
+                pressed => { Desk.capture-answered(true); }
+            }
+            ActionKey {
+                text: "Cancel";
+                name: "Leave the interface unsaved";
+                pressed => { Desk.capture-answered(false); }
+            }
+        }
+    }
+    // The question, the operation that runs, or what the last one came to.
+    Rectangle {
+        x: 0;
+        y: Theme.key-height + 6px;
+        width: root.width;
+        height: 34px;
+        accessible-role: text;
+        accessible-label: "Desk operation";
+        accessible-value: outcome.text;
+
+        if root.data.naming ? root.data.capture-bad
+            : root.data.question == "" && root.data.busy == "" && root.data.tone != "": Rectangle {
+            x: 0;
+            y: 4px;
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.edge;
+            background: Tones.of(root.data.naming || root.data.tone == "bad" ? "missing"
+                : root.data.tone == "ok" ? "matches" : "pin");
+        }
+        outcome := Text {
+            x: 14px;
+            y: 0;
+            width: parent.width - 14px;
+            height: parent.height;
+            text: root.data.naming ? root.data.capture-note
+                : root.data.question != "" ? root.data.question
+                : root.data.busy != "" ? root.data.busy
+                : root.data.done != "" ? root.data.done
+                : "Switch to a desk, reload the service or act on a line: what it came to stands here.";
+            color: root.data.naming ? (root.data.capture-bad ? Theme.fg-2 : Theme.fg)
+                : root.data.question != "" ? Theme.fg
+                : root.data.busy != "" || root.data.done != "" ? Theme.fg-2 : Theme.fg-3;
+            font-size: 11.5px;
+            font-weight: Theme.weight-value;
+            font-italic: !root.data.naming && root.data.question == ""
+                && (root.data.busy != "" || root.data.done == "");
+            wrap: word-wrap;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+}

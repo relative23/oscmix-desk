@@ -89,6 +89,11 @@ export global Desk {
     callback desk-compared(side: int, place: int);
     // A line of the desk against the interface, chosen by its register.
     callback desk-line-chosen(path: string);
+    // The key that keeps the interface as a profile, what its name field
+    // holds as it is typed, and Save (true) or Cancel.
+    callback capture-asked();
+    callback capture-named(text: string);
+    callback capture-answered(yes: bool);
 
     // The effects: a knob of the reverb or of the echo ("reverb.predelay",
     // "echo.delay"), an effect's switch ("reverb", "echo") and one of its

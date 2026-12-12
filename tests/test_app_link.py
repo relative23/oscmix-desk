@@ -424,3 +424,35 @@ def test_a_service_the_app_may_start_is_told_with_the_absence_and_started_at_onc
     may[0] = False
     assert line.start_service() is True
     assert events(line, 1, []) == [Event("absent", words)]
+
+
+def test_what_the_backend_took_is_kept_as_the_service_s_journal_keeps_a_write(backend):
+    seconds = iter([1000.0, 2000.0])
+    line = Link(backend, retry=0.01, wall=lambda: next(seconds))
+    line.start()
+    try:
+        connection = connected(line, backend)
+        connection.invalid = {C[0]}
+        line.write(*A1)
+        line.write(*C)
+        assert events(line, 2, []) == [
+            Event("wrote", A1[0], A1[2]),
+            Event("refused", C[0], ("backend refused the write to /input/1/gain (code 2)",))]
+        line.write(*A2)
+        assert events(line, 1, []) == [Event("wrote", A2[0], A2[2])]
+        assert line.took() == {A1[0]: ("f", (-10.0,), "1970-01-01T00:33:20.000000Z")}
+    finally:
+        line.stop(0.0)
+
+
+def test_what_was_taken_stays_with_its_interface(backend, line, monkeypatch):
+    first = connected(line, backend)
+    line.write(*A1)
+    assert events(line, 1, []) == [Event("wrote", A1[0], A1[2])]
+    first.lost = True
+    assert events(line, 2, [])[1] == Event("connected", NAME)
+    assert list(line.took()) == [A1[0]], "the same interface still holds it"
+    monkeypatch.setattr(Connection, "device_name", "Fireface UCX II (87654321)")
+    backend.connections[-1].lost = True
+    assert events(line, 2, [])[1] == Event("connected", "Fireface UCX II (87654321)")
+    assert line.took() == {}
