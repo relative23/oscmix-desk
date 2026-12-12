@@ -204,7 +204,8 @@ def save_live(path: str, args: Args, profile: str | None = None,
                           else "%s is not declared by this desk" % path)
     value = _spelled(register_at(device_for_name(before.device_name), path), path, args)
     changed, old = edited(text, place, value)
-    _replace(file, stat, changed, lambda written: _check(load(written), before, path, args))
+    replace_checked(file, stat, changed,
+                    lambda written: _check(load(written), before, path, args))
     return Saved(named, place, old, value)
 
 
@@ -215,9 +216,10 @@ def _check(after: Config, before: Config, path: str, args: Args) -> None:
         raise ConfigError("the edit would change more of the desk than %s" % path)
 
 
-def _replace(file: Path, stat: os.stat_result, text: str,
-             check: Callable[[Path], None]) -> None:
-    """Write the text beside the file, check it, and put it in the file's place."""
+def replace_checked(file: Path, stat: os.stat_result, text: str,
+                    check: Callable[[Path], None]) -> None:
+    """Write the text beside the file, check it, and put it in the file's place,
+    unless the file is no longer the one ``stat`` was taken of."""
     try:
         fd, name = tempfile.mkstemp(prefix=".%s-" % file.name, suffix=".tmp", dir=file.parent)
     except OSError as exc:

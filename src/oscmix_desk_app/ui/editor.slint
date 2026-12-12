@@ -1,0 +1,173 @@
+// A text of many lines, to edit or to read and copy: the wheel, a bar at
+// its right and the caret move it, and a line too long for it goes on in
+// the next, so that none of it is hidden. The app
+// gives a text and a turn, which grows whenever it gives another one than
+// the field holds; what a hand types goes out as it is typed. No key
+// reaches the app's own keys from here but those that end or close
+// something: in a text that is only read, a letter or Ctrl+Z would
+// otherwise act on the mixer.
+
+import { Theme } from "tokens.slint";
+
+export component TextPane inherits Rectangle {
+    in property <string> name;
+    in property <string> text;
+    in property <int> turn;
+    in property <bool> editable;
+
+    callback edited(text: string);
+    // Control and S.
+    callback saved();
+
+    // The keyboard goes back to the text, after a key beside it was pressed.
+    public function take-keyboard() {
+        input.focus();
+    }
+    // Everything chosen and copied, as Ctrl+A and Ctrl+C do.
+    public function copy-all() {
+        input.select-all();
+        input.copy();
+        input.focus();
+    }
+
+    property <length> line: 16px;
+    property <length> room-width: root.width - 26px;
+    property <length> room-height: root.height - 12px;
+    property <length> text-height: max(root.room-height, input.preferred-height);
+    // Where the text begins, seen from the room's top: never below it.
+    property <length> from-y: 0px;
+
+    function put(y: length) {
+        root.from-y = min(0px, max(root.room-height - root.text-height, y));
+    }
+    function take() {
+        input.text = root.text;
+        root.from-y = 0px;
+    }
+
+    init => { root.take(); }
+    changed turn => { root.take(); }
+
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.edge;
+    background: Theme.lcd;
+    clip: true;
+    forward-focus: input;
+    // The pane is the field: the text in it is as high as all of its lines.
+    accessible-role: text-input;
+    accessible-label: root.name;
+    accessible-value: input.text;
+    accessible-read-only: !root.editable;
+    accessible-action-set-value(value) => {
+        if (root.editable) {
+            input.text = value;
+            root.edited(value);
+        }
+    }
+
+    guard := FocusScope {
+        // It never takes the keyboard itself; it has the keys the text leaves.
+        enabled: false;
+
+        key-pressed(event) => {
+            if (root.editable && event.modifiers.control && event.text.to-lowercase() == "s") {
+                root.saved();
+                return accept;
+            }
+            if (event.text == Key.Escape || event.text == Key.Tab || event.text == Key.Backtab
+                    || event.text == Key.F2 || event.text == Key.F5 || event.text == Key.F11
+                    || (event.modifiers.control && (event.text.to-lowercase() == "w"
+                        || event.text.to-lowercase() == "q" || event.text == ","))) {
+                return reject;
+            }
+            return accept;
+        }
+
+        wheel := TouchArea {
+            mouse-cursor: MouseCursor.text;
+            scroll-event(event) => {
+                root.put(root.from-y + event.delta-y);
+                return accept;
+            }
+
+            Rectangle {
+                x: 8px;
+                y: 6px;
+                width: root.room-width;
+                height: root.room-height;
+                clip: true;
+
+                input := TextInput {
+                    x: 0;
+                    y: root.from-y;
+                    width: parent.width;
+                    height: root.text-height;
+                    single-line: false;
+                    wrap: word-wrap;
+                    read-only: !root.editable;
+                    page-height: root.room-height;
+                    color: Theme.fg;
+                    font-size: 12px;
+                    font-weight: Theme.weight-value;
+                    selection-background-color: Theme.accent-soft;
+                    selection-foreground-color: Theme.fg;
+                    accessible-role: none;
+
+                    edited => { root.edited(self.text); }
+                    cursor-position-changed(at) => {
+                        if (at.y + root.from-y < 0px) {
+                            root.put(-at.y);
+                        } else if (at.y + root.from-y > root.room-height - root.line) {
+                            root.put(root.room-height - root.line - at.y);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // The bar of a long text: where the shown part lies, and a grip.
+    if root.text-height > root.room-height: Rectangle {
+        x: root.width - 12px;
+        y: 6px;
+        width: 6px;
+        height: root.room-height;
+        border-radius: 3px;
+        background: Theme.well;
+        accessible-role: slider;
+        accessible-label: root.name + ", position";
+        accessible-value-minimum: 0;
+        accessible-value-maximum: Math.round((root.text-height - root.room-height) / root.line);
+        accessible-value: Math.round(-root.from-y / root.line);
+        accessible-action-increment => { root.put(root.from-y - root.line); }
+        accessible-action-decrement => { root.put(root.from-y + root.line); }
+
+        Rectangle {
+            x: 1px;
+            y: -root.from-y / root.text-height * parent.height;
+            width: 4px;
+            height: max(12px, root.room-height / root.text-height * parent.height);
+            border-radius: 2px;
+            background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
+            opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
+        }
+        grip := TouchArea {
+            property <length> from;
+
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    self.from = root.from-y;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.put(self.from - (self.mouse-y - self.pressed-y) / self.height * root.text-height);
+                }
+            }
+            scroll-event(event) => {
+                root.put(root.from-y + event.delta-y);
+                return accept;
+            }
+        }
+    }
+}

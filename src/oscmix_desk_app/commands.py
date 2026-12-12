@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 from .board import GROUP_KINDS, GROUPS_PER_KIND, LAYOUT_NAMES, PANELS, SNAPSHOT_NAMES, Board
 from .boardparts import WINDOWS
+from .deskeditor import EXPORT
 from .deskview import FILTERS as DESK_FILTERS
 
 #: Keys without a letter, as a key event names them, and the words the
@@ -26,6 +27,7 @@ WINDOW_TITLES = {
     "effects": "Effects: reverb and echo", "roomeq": "Room EQ", "device": "Device",
     "preferences": "Preferences", "keys": "Keyboard and mouse",
     "files": "Recorder files", "about": "About oscmix-desk", "desk": "Desk",
+    "deskfiles": "Desk files",
 }
 
 #: The line that starts the interface's stopped service.
@@ -178,9 +180,10 @@ class Commands:
             "desk-filter": self._desk_filter,
             "desk-page": self._desk_page,
             "desk-capture": lambda _: self._desk_capture(),
+            "desk-files": lambda which: board.open_files(("", EXPORT)[which]),
             "close-window": lambda _: self._close_front(),
             "close-windows": lambda _: board.windows.clear(),
-            "quit": lambda _: self._leave() if self._leave is not None else None,
+            "quit": lambda _: self._quit(),
             "read-again": lambda _: self._read() if self._read is not None else None,
             "start-service": lambda _: self._start() if self._start is not None else None,
             "view": lambda which: board.show(("mixer", "matrix")[which]),
@@ -221,6 +224,11 @@ class Commands:
     def _desk_capture(self) -> None:
         self.board.open_window("desk")
         self.board.ask_capture()
+
+    def _quit(self) -> None:
+        """End the app, once no edit of a desk's file would go unsaid."""
+        if self._leave is not None and self.board.may_leave():
+            self._leave()
 
     def _close_front(self) -> None:
         if self.board.windows:
@@ -306,8 +314,10 @@ class Commands:
             _item("Desk against the interface\u2026", "desk-page", 0),
             _item("Compare two desks\u2026", "desk-page", 1),
             _item("Check the desk's files\u2026", "desk-page", 2),
+            _item("Edit the desk's files\u2026", "desk-files", 0),
             _plain("separator"),
             _item("Save the interface as a profile\u2026", "desk-capture"),
+            _item("Show the interface as a config\u2026", "desk-files", 1),
             _plain("separator"),
             _plain("heading", "Show"),
             *[_item(words, "desk-filter", which, checked=board.desk_filter == key,

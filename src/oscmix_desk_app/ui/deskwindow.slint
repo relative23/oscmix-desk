@@ -9,7 +9,8 @@
 // typed in the keys' place (``deskacts.slint``).
 // Two more pages of the list hold two desks against each other and the
 // check of the desk's files. A press on a line of the first page chooses
-// it for the two keys under the list.
+// it for the two keys under the list, one on a file of the check opens its
+// text in the window of the desk's files.
 
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
@@ -204,7 +205,7 @@ export component DeskContent inherits Rectangle {
             width: Columns.wide;
             height: root.shown;
             clicked => {
-                if (root.data.page == 0 && self.under >= 0 && self.under < root.lines.length && !root.lines[self.under].head) {
+                if (root.data.page != 1 && self.under >= 0 && self.under < root.lines.length && !root.lines[self.under].head) {
                     Desk.desk-line-chosen(root.lines[self.under].path);
                 }
             }
@@ -230,7 +231,7 @@ export component DeskContent inherits Rectangle {
                 pointed: index == wheel.under;
                 chosen: root.data.page == 0 && !line.head && line.path == root.data.line;
                 picked => {
-                    if (root.data.page == 0 && !line.head) {
+                    if (root.data.page != 1 && !line.head) {
                         Desk.desk-line-chosen(line.path);
                     }
                 }
@@ -313,6 +314,7 @@ export component DeskContent inherits Rectangle {
                 ? root.lines[wheel.under].effect
                 : root.data.page == 0 && root.data.line != "" ? root.data.line-effect
                 : root.data.page == 0 ? "Point at a line to see what follows from its state; press it to act on it."
+                : root.data.page == 2 ? "Press a file to see and edit its text."
                 : "Point at a line to see what follows from its state.";
             keys: root.data.page == 0;
             use: root.data.line-use;

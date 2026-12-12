@@ -101,6 +101,7 @@ acyclic graph.
 | `observation` | latest decoded classification for a fixed expectation set and one observation window; matches are revocable, and no observation performs a write |
 | `dump` | the other direction: what the device reports, recovered as routes and settings and rendered as a `routing.conf` |
 | `deskedit` | set one value of a desk file to what the device reports: the section and key that declare a register, the value spelled as `dump` spells it, the line changed in place (spaces, comment, line end kept), the edited desk loaded and held against the device's value before the file is replaced whole; a route's or a base's value is refused |
+| `deskfiles` | a desk file opened, checked and saved as text: an edit is held against the files as they stand (the edited desk must load, and no desk may load worse than before; an edit of routing.conf is held against every profile), and a save puts the checked text in the file's place in one rename, unless it changed since it was opened |
 | `backend` | checked ODK1 connections, bounded leases/queues and provenance; shared read-only identity from `diagnostics` before connecting |
 | `guiclient` | a mixer window's kind of checked connection: the GUI role, which writes single values with the free generation, takes BUSY as a refusal that leaves the connection usable and never holds a lease; used by the desktop app, by nothing of the service |
 | `streams` | observe the exact interface's active ALSA/USB playback mode and enforce measured playback limits before write phases; no PCM or clock changes |
@@ -126,7 +127,7 @@ acyclic graph.
 | `prechecks` | what an apply reads and refuses before it writes: AutoSet gain ownership, the input links mix writes depend on, the DSP limits, and the output volumes a peak-safe switch gives back |
 | `peaksafe` | `[desk] peak-safe`: an explicit apply sets every output it changes to the explicit zero first and gives each its declared, else reported, volume back last, on every path out |
 | `watch` | `[desk] enforce = watch`: one reader connection, opened before the start's apply, that judges device reports arriving outside every lease against the desk in effect -- only what a reconcile would write and the device reports -- and asks supervise for that reconcile; it never writes, and leaves a register the device keeps setting back to the device |
-| `reads` | the three actions that read the device and write nothing: `--snapshot`, `--diff`, `--dump-config`, and the text of `--capture`, also of a reading the desktop app heard, with the app's own writes (`capture_of`) |
+| `reads` | the three actions that read the device and write nothing: `--snapshot`, `--diff`, `--dump-config`, and the text of `--capture`; the last two also of a reading the desktop app heard, with the app's own writes (`export_of`, `capture_of`) |
 | `cli` | one action per invocation and the exit-code mapping, including a switch's device, persistence and service reload facts |
 | `__init__` | the supported surface -- read a config, open a Desk operation, switch profiles, the errors and outcomes -- including `Policy` and the optional profile-backend type `Control`; the only module that re-exports |
 
@@ -317,8 +318,8 @@ package installs it yet.
   and the time stamp of the service's write journal, `deskstate.py` what reads a desk
   (which desk is in effect, the plan an apply writes by, the rules of who keeps a
   difference), and `deskops.py` the operations on the desks (a switch, the switch back to
-  routing.conf, a reload, a line saved, the interface kept as a profile, and their
-  outcome), module by
+  routing.conf, a reload, a line saved, the interface kept as a profile or shown as a
+  config, a file's text opened, checked and saved, and their outcome), module by
   module as `tests/test_app_architecture.py` lists them. That test holds all three rules.
 - **The interface behind the window.** Four modules stand between the board and the
   backend, and each does one thing. `wire.py` says the mixer as the values the interface
@@ -457,6 +458,20 @@ package installs it yet.
   profile leaves out, which its base `clear-inputs` silences at a switch.
   `ui/deskacts.slint` holds the window's keys, the question, the name field and the
   outcome; `ExampleDesks` keeps a captured profile among its texts.
+- **The desk's files as text.** `deskeditor.py` is the board's part of the window `Desk
+  files`: the list, and per file (`Kept`) the text as it was opened, the text a hand made
+  of it, the edit the last `Revert` put away and the service's last word. A file without an
+  edit is read again when its inode, size or time changed, looked at once a second while
+  the window is open. The service judges and writes (`deskfiles.check_edit`, `save_edit`):
+  it writes the edited text beside the file, loads every desk the file is part of before
+  and after, strictly, in part or not at all, and refuses what loads worse. `may_leave`
+  holds up the Quit command once; the toolkit's Python API has no word for a window the
+  desktop closes, so that close is not asked about. The interface as a config is
+  `reads.export_of`, what `--dump-config` prints. `ui/editor.slint` is the text itself. A
+  turn that grows tells it to take another text, so what a hand types is never written
+  over by a draw. It keeps every key from the app's shortcuts but those that close or end
+  something, since a text that is only read passes letters on, and they would act on the
+  mixer.
 - **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
   auto level and settings as values that never change (a change makes a new one, so an
   undo step and a snapshot keep them by holding on to them), and one table with the range,
@@ -495,7 +510,7 @@ package installs it yet.
   one list, line after line, and one area takes the pointer for all of them, so a cell stays
   the same element while its value changes.
 - **The windows.** The effects, the room correction, the device, the preferences, the
-  recorder's files, the list of keys and About open
+  recorder's files, the desk, the desk's files, the list of keys and About open
   as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over
   everything between the toolbar and the status bar.
   The board keeps which of them are open and in what order; where a window stands is the

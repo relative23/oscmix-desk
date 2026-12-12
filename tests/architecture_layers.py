@@ -188,6 +188,10 @@ ALLOWED_IMPORTS = {
     # files and writes one; it opens no connection.
     "deskedit": {"config", "devices", "dump", "errors", "model", "osc", "paths", "profiles",
                  "reconcile", "registers"},
+    # Checks and saves a desk file edited as text in the desktop app: the
+    # loaders a switch and ``--check`` use, and ``deskedit``'s write beside
+    # the file and rename. It reads files and writes one; no connection.
+    "deskfiles": {"config", "deskedit", "errors", "model", "paths", "profiles"},
     # The supported surface and nothing else since 0.7.0: what it imports
     # is what it re-exports, and the leaves it used to pull in for the
     # sake of their internals are reached through their own modules.

@@ -22,6 +22,7 @@ import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } f
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
 import { RoomEqData, RoomOutput, RoomMarks, KeyLine, DeviceFacts } from "windows.slint";
 import { FilesData, FileLine, AboutData, DeskData, DeskLine } from "windows.slint";
+import { DeskFilesData, DeskFileLine } from "windows.slint";
 import { MenuBar, MenuList, MenuData, MenuLine } from "menubar.slint";
 import { StatusBar, StatusData } from "statusbar.slint";
 
@@ -32,6 +33,7 @@ export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
 export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine, StatusData }
 export { DeviceFacts, RecorderData, TransportData, FilesData, FileLine, DeskData, DeskLine }
+export { DeskFilesData, DeskFileLine }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -109,6 +111,9 @@ export component AppWindow inherits Window {
     in property <DeskData> desk-window;
     in property <[DeskLine]> desk-lines;
     in property <[string]> desk-names;
+    // The window of the desk's files, and the lines of its list.
+    in property <DeskFilesData> deskfiles-window;
+    in property <[DeskFileLine]> deskfile-lines;
     // The inputs a list of the device window offers, and none as the last.
     in property <[string]> input-choices;
     in property <PreferencesData> preferences-window;
@@ -346,6 +351,8 @@ export component AppWindow inherits Window {
             desk: root.desk-window;
             desk-lines: root.desk-lines;
             desk-names: root.desk-names;
+            desk-files: root.deskfiles-window;
+            desk-file-lines: root.deskfile-lines;
         }
     }
 

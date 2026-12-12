@@ -1,0 +1,258 @@
+// The window of the desk's files: routing.conf and every profile beside it,
+// and last the interface as a config. A press on a line shows its text at
+// the right, where a file is edited; keys check the edit, put it in the
+// file's place or show the disk's text again. The interface as a config is
+// read and copied only.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Card, Segments } from "window.slint";
+import { ActionKey } from "key.slint";
+import { TextPane } from "editor.slint";
+
+// A line of the list: a file, whether its desk is in effect and whether it
+// holds an edit, or the interface as a config.
+export struct DeskFileLine {
+    name: string,
+    says: string,
+    effect: bool,
+    edited: bool,
+    chosen: bool,
+    export: bool,
+}
+
+export struct DeskFilesData {
+    title: string,
+    // Which file the text is, or what the export is made of.
+    where: string,
+    text: string,
+    turn: int,
+    export: bool,
+    editable: bool,
+    edited: bool,
+    // Whether the export holds the writes, too.
+    written: bool,
+    // What the third key does: "Revert", "Restore edit" or nothing.
+    revert: string,
+    state: string,
+    tone: string,
+}
+
+component FileLine inherits Rectangle {
+    in property <DeskFileLine> line;
+    in property <int> place;
+
+    height: 24px;
+    border-radius: 4px;
+    background: root.line.chosen ? Theme.accent-soft : touch.has-hover ? Theme.highlight : transparent;
+    accessible-role: button;
+    accessible-label: root.line.name;
+    accessible-value: root.line.says;
+    accessible-checkable: true;
+    accessible-checked: root.line.chosen;
+    accessible-action-default => { Desk.desk-file-chosen(root.place); }
+
+    // The desk in effect, as the status bar's lamp shows what is ready.
+    if root.line.effect: Rectangle {
+        x: 5px;
+        y: 8px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.ok;
+    }
+    Text {
+        x: 18px;
+        y: 0;
+        width: parent.width - 18px - (root.line.edited ? 46px : 6px);
+        height: parent.height;
+        text: root.line.name;
+        color: root.line.export ? Theme.fg-2 : Theme.fg;
+        font-size: 11.5px;
+        font-weight: Theme.weight-value;
+        font-italic: root.line.export;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    if root.line.edited: Text {
+        x: parent.width - 44px;
+        width: 40px;
+        height: parent.height;
+        text: "edited";
+        color: Theme.wait;
+        font-size: Theme.text-small;
+        font-weight: Theme.weight-label;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        clicked => { Desk.desk-file-chosen(root.place); }
+    }
+}
+
+export component DeskFilesContent inherits Rectangle {
+    in property <DeskFilesData> data;
+    in property <[DeskFileLine]> lines;
+
+    property <length> room: 484px;
+    // Three lines of what the service said of a text.
+    property <length> said: 46px;
+
+    out property <length> wide: 12px + list.width + 12px + shown.width + 12px;
+    out property <length> high: 12px + shown.height + 12px;
+
+    list := Card {
+        // The first line the list shows.
+        property <length> from-y: 0px;
+
+        x: 12px;
+        y: 12px;
+        width: 206px;
+        height: 58px + root.room;
+        title: "Files";
+
+        TouchArea {
+            x: -6px;
+            y: 0;
+            width: list.inner + 12px;
+            height: root.room;
+
+            scroll-event(event) => {
+                list.from-y = min(0px, max(root.room - root.lines.length * 24px, list.from-y + event.delta-y));
+                return accept;
+            }
+
+            Rectangle {
+                clip: true;
+
+                for line[index] in root.lines: FileLine {
+                    x: 0;
+                    y: list.from-y + index * 24px;
+                    width: parent.width;
+                    line: line;
+                    place: index;
+                }
+            }
+        }
+    }
+    shown := Card {
+        x: 24px + list.width;
+        y: 12px;
+        width: 530px;
+        height: 58px + root.room;
+        title: root.data.title;
+
+        Text {
+            x: 0;
+            y: 0;
+            width: shown.inner;
+            height: 18px;
+            text: root.data.where;
+            color: Theme.fg-3;
+            font-size: Theme.text-small;
+            font-weight: Theme.weight-label;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: text;
+            accessible-label: "Where the text comes from";
+            accessible-value: self.text;
+        }
+        pane := TextPane {
+            x: 0;
+            y: 22px;
+            width: shown.inner;
+            height: root.room - 22px - 6px - root.said - 6px - Theme.key-height;
+            name: "Text of " + root.data.title;
+            text: root.data.text;
+            turn: root.data.turn;
+            editable: root.data.editable;
+            edited(text) => { Desk.desk-file-edited(text); }
+            saved => { Desk.desk-file-asked("save"); }
+        }
+        // What the service said of the text, or how it stands: from its first
+        // word, whatever does not fit.
+        Text {
+            x: 0;
+            y: root.room - Theme.key-height - 6px - root.said;
+            width: shown.inner;
+            height: root.said;
+            text: root.data.state;
+            color: root.data.tone == "ok" ? Theme.ok : root.data.tone == "wait" ? Theme.wait
+                : root.data.tone == "bad" ? Theme.bad : Theme.fg-3;
+            font-size: 11.5px;
+            font-weight: Theme.weight-value;
+            wrap: word-wrap;
+            overflow: elide;
+            accessible-role: text;
+            accessible-label: "State of the text";
+            accessible-value: self.text;
+        }
+        if !root.data.export: HorizontalLayout {
+            x: 0;
+            y: root.room - Theme.key-height;
+            width: shown.inner;
+            height: Theme.key-height;
+            spacing: 6px;
+            alignment: start;
+
+            ActionKey {
+                text: "Check";
+                name: "Check the edit";
+                dimmed: !root.data.editable;
+                pressed => {
+                    Desk.desk-file-asked("check");
+                    pane.take-keyboard();
+                }
+            }
+            ActionKey {
+                text: "Save";
+                name: "Save the edit";
+                dimmed: !root.data.edited;
+                pressed => {
+                    Desk.desk-file-asked("save");
+                    pane.take-keyboard();
+                }
+            }
+            if root.data.revert != "": ActionKey {
+                text: root.data.revert;
+                name: root.data.revert == "Revert" ? "Revert to the file on disk" : "Take the edit back";
+                pressed => {
+                    Desk.desk-file-asked("revert");
+                    pane.take-keyboard();
+                }
+            }
+        }
+        if root.data.export: HorizontalLayout {
+            x: 0;
+            y: root.room - Theme.key-height;
+            width: shown.inner;
+            height: Theme.key-height;
+            spacing: 6px;
+            alignment: start;
+
+            Segments {
+                width: 240px;
+                height: Theme.key-height;
+                name: "What the config holds";
+                choices: ["Reported values", "With the writes"];
+                selected: root.data.written ? 1 : 0;
+                chosen(index) => { Desk.desk-export-written(index == 1); }
+            }
+            ActionKey {
+                text: "Make again";
+                name: "Make the config again";
+                pressed => {
+                    Desk.desk-file-asked("export");
+                    pane.take-keyboard();
+                }
+            }
+            ActionKey {
+                text: "Copy all";
+                name: "Copy the config";
+                pressed => { pane.copy-all(); }
+            }
+        }
+    }
+}

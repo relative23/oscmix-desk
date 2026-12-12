@@ -318,7 +318,8 @@ on it: `Use desk` sets the desk's value on the interface through the app, as a h
 (one step that Undo takes back); `Save live` writes the interface's value into the desk's
 file, in place of the value on that line and nothing else, and the running service uses it
 once it reads its desk again (`Reload service`). Both ask first. A value made by a route or
-by the desk's base is changed in the file by hand, and a link by a strip's `Stereo` key.
+by the desk's base is changed in the file by hand (the Desk files window below), and a link
+by a strip's `Stereo` key.
 `Save as profile…` beside the facts (or the Desk menu) keeps what the interface holds as a
 new profile, as `oscmix-session --capture NAME` does: every value it reports, AutoSet's
 gains as comments, and the playback sends the interface never reports as the service or the
@@ -328,6 +329,19 @@ said: an input cell of the mix that no route can say (pan, balance or the pairin
 channels), which a switch to that profile silences, and the playback sends when neither
 the service nor the app wrote one. No profile is made while a solo or a control room key of
 the app is on, or before the interface was read.
+
+The Desk files window (a line of the Desk menu, or a press on a file of the `Check` page)
+shows routing.conf and every profile as text, to edit: `Check` says whether the edited file
+loads and whether every profile still loads on an edited routing.conf, `Save` (or Ctrl+S)
+asks the same and then replaces the file whole, and `Revert` shows the file on disk again
+and keeps the edit for `Restore edit`. A save is refused, and the edit kept, when a desk
+would load worse than before or when another program changed the file meanwhile; the running
+service uses a saved file once it reads its desk again. An edit stays while another file is
+shown or the window is shut, and `Quit` (Ctrl+Q) stops once to name one that is not saved. A
+close by the desktop, such as the title bar's key, does not: such an edit is lost. The
+list's last line, `Interface as config`, is the text `oscmix-session --dump-config` writes,
+of what the app heard, on request with the writes as `--include-written` adds them, to read
+and copy.
 
 What to know before using it on a real interface:
 

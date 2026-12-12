@@ -17,7 +17,8 @@ from .processing import AutoLevel, Dynamics, Eq, LowCut
 #: What the window shows left of the side column.
 VIEWS = ("mixer", "matrix")
 #: The windows that open over the mixer, in the order their keys stand.
-WINDOWS = ("effects", "roomeq", "device", "preferences", "keys", "files", "about", "desk")
+WINDOWS = ("effects", "roomeq", "device", "preferences", "keys", "files", "about", "desk",
+           "deskfiles")
 #: How long a meter may hold its highest peak, in seconds.
 HOLD_CHOICES = (1.0, 2.0, 5.0, 10.0)
 

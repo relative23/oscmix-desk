@@ -18,7 +18,7 @@ from typing import Protocol
 
 from . import deskline, deskops, deskpages, deskstate, deskview, monitoring, reports
 from .boardparts import Part
-from .deskops import Done, Heard, Job
+from .deskops import Done, Heard, Job, Opened
 from .deskstate import Checked, Compared, Found, Judged
 from .mixer import Mixer
 from .wire import Args
@@ -43,6 +43,11 @@ class Desks(Protocol):
     def reload(self) -> Done: ...
     def save(self, name: str, path: str, args: Args, /) -> Done: ...
     def capture(self, name: str, heard: Heard, /) -> Done: ...
+    def text(self, name: str, /) -> tuple[Opened | None, str]: ...
+    def stale(self, opened: Opened, /) -> bool: ...
+    def check_text(self, name: str, text: str, /) -> Done: ...
+    def save_text(self, name: str, opened: Opened, text: str, /) -> Done: ...
+    def export(self, heard: Heard, written: bool, /) -> tuple[str, str]: ...
 
 
 class NoDesks:
@@ -71,6 +76,21 @@ class NoDesks:
 
     def capture(self, _name: str, _heard: Heard, /) -> Done:
         return Done(NO_DESK, deskops.BAD)
+
+    def text(self, _name: str, /) -> tuple[Opened | None, str]:
+        return None, NO_DESK
+
+    def stale(self, _opened: Opened, /) -> bool:
+        return False
+
+    def check_text(self, _name: str, _text: str, /) -> Done:
+        return Done(NO_DESK, deskops.BAD)
+
+    def save_text(self, _name: str, _opened: Opened, _text: str, /) -> Done:
+        return Done(NO_DESK, deskops.BAD)
+
+    def export(self, _heard: Heard, _written: bool, /) -> tuple[str, str]:
+        return "", NO_DESK
 
 
 class DeskRequests(Part):

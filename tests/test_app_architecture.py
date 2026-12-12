@@ -34,15 +34,16 @@ TOOLKIT_MODULE = "adapter"
 #: apply writes by, the rules of who keeps a difference, and which key of the
 #: desk's file declares a register. The operations: a switch, a switch back
 #: to routing.conf, a reload, a save of one value into the desk's file and
-#: of the interface as a profile, and their outcome. The line notes what the
-#: backend took as the service's journal notes a write.
+#: of the interface as a profile, a desk's file opened, checked and saved as
+#: text, and their outcome. The line notes what the backend took as the
+#: service's journal notes a write.
 SERVICE_PARTS = {
     "link": {"backend", "config", "constants", "diagnostics", "errors", "guiclient", "journal",
              "osc", "paths", "process", "protocol"},
     "deskstate": {"autogain", "config", "deskedit", "devices", "errors", "marker", "model", "osc",
                   "paths", "profiles", "reconcile", "registers"},
-    "deskops": {"deskedit", "discovery", "errors", "journal", "log", "outcome", "paths",
-                "process", "profiles", "reads"},
+    "deskops": {"deskedit", "deskfiles", "discovery", "errors", "journal", "log", "outcome",
+                "paths", "process", "profiles", "reads"},
 }
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
@@ -86,8 +87,9 @@ ALLOWED = {
     "deskkeys": {"boardparts", "deskline", "deskops", "deskpages", "deskstate", "deskview",
                  "mixer", "monitoring", "reports", "wire"},
     "deskcapture": {"deskkeys", "deskops"},
+    "deskeditor": {"deskcapture", "deskkeys", "deskops", "deskstate"},
     "typed": {"boardparts", "controlroom", "effects", "knobs", "matrix", "mixer", "values"},
-    "board": {"boardparts", "deskcapture", "handles", "history", "mixer", "pairs", "processing",
+    "board": {"boardparts", "deskeditor", "handles", "history", "mixer", "pairs", "processing",
               "recorderkeys", "roomeq", "typed", "values"},
     "meters": {"board", "mixer", "values"},
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
@@ -96,7 +98,7 @@ ALLOWED = {
     "windowviews": {"board", "boardparts", "controlroom", "device", "effects", "knobs",
                     "mixer", "recorderfiles", "transport", "values"},
     "roomviews": {"board", "channelviews", "curves", "knobs", "mixer", "roomeq"},
-    "commands": {"board", "boardparts", "deskview"},
+    "commands": {"board", "boardparts", "deskeditor", "deskview"},
     "panels": {"board", "channelviews", "mixer", "quickviews", "recorder", "transport"},
     "demo": {"board", "controlroom", "curves", "deskops", "effects", "mixer", "processing",
              "roomeq", "values", "wire"},
@@ -225,9 +227,11 @@ def slint_files() -> list[Path]:
 def test_the_window_is_made_of_the_expected_files():
     assert [path.name for path in slint_files()] == [
         "aboutwindow.slint", "actions.slint", "app.slint", "cellbar.slint", "chooser.slint",
-        "deskacts.slint", "desklines.slint", "deskpages.slint", "deskwindow.slint",
+        "deskacts.slint", "deskfiles.slint",
+        "desklines.slint", "deskpages.slint", "deskwindow.slint",
         "devicefacts.slint",
         "dynamics.slint",
+        "editor.slint",
         "effects.slint", "effectswindow.slint", "eq.slint", "eqplot.slint", "fader.slint",
         "fileswindow.slint",
         "key.slint", "knob.slint", "matrix.slint", "menubar.slint", "meter.slint",

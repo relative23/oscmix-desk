@@ -24,7 +24,7 @@ from .boardparts import (
     WindowRequests,
     fader_word,
 )
-from .deskcapture import CaptureRequests
+from .deskeditor import FileRequests
 from .history import History
 from .mixer import KEYS, SIDES, Channel, Mixer, State
 from .recorderkeys import RecorderRequests
@@ -69,7 +69,7 @@ class Groups:
         return found
 
 
-class Board(EffectRequests, RoomRequests, RecorderRequests, CaptureRequests, LinkRequests,
+class Board(EffectRequests, RoomRequests, RecorderRequests, FileRequests, LinkRequests,
             MatrixRequests, TypedRequests, SelectedRequests, WindowRequests):
     """The mixer with its history, groups, snapshots, layouts and options.
 

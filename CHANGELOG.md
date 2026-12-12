@@ -376,6 +376,20 @@
   profile is made while a solo or a control room key of the app is on, before the
   interface was read, or while an operation sets it. `oscmix_desk.reads.capture_of` is the
   service's part.
+- The desktop app edits the desk's files: a window `Desk files` (from the Desk menu, or by
+  a press on a file of the Desk window's `Check` page) lists routing.conf and every profile
+  and shows a file's text. `Check` asks the service what an edit would do, `Save` (Ctrl+S)
+  asks the same and replaces the file whole, through a link to its file and with its mode
+  and its line ends kept, and `Revert` shows the file on disk and keeps the edit for one
+  press more. Refused is an edit with which a desk loads worse than before, one of the
+  profiles on routing.conf included, and any save over a file that changed since it was
+  opened; a desk that was broken before is named and refuses nothing. Each file keeps its
+  edit while another is shown, a file not edited follows the disk, and `Quit` names an
+  edit that is not saved once before it ends the app (a close by the desktop cannot be
+  asked about). The list's last line shows the interface as the config `--dump-config`
+  writes, of what the app heard since its last read, on request with the writes of the
+  service and the app, to read and copy. `oscmix_desk.deskfiles` and
+  `oscmix_desk.reads.export_of` are the service's parts.
 
 ### Fixed
 

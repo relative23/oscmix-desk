@@ -282,6 +282,15 @@ def capture_of(reading: DeviceRead, config: Config, config_path: Path | None = N
                    also=also or {}, also_from=also_from)
 
 
+def export_of(reading: DeviceRead, config: Config, config_path: Path | None = None, *,
+              include_written: bool = False, also: Journal | None = None,
+              also_from: str = "") -> str:
+    """A reading taken elsewhere as ``--dump-config`` would write it, with ``include_written``
+    as ``--include-written`` would; ``also`` and ``also_from`` as for ``capture_of``."""
+    return _render(reading, config, config_path, include_written=include_written,
+                   capture=False, also=also or {}, also_from=also_from)
+
+
 def _rendered(config: Config, config_path: Path | None, *, include_written: bool,
               capture: bool = False) -> str | None:
     reading = _read_device(config, config_path)

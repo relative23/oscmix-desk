@@ -92,6 +92,14 @@ export global Desk {
     // The key that keeps the interface as a profile, what its name field
     // holds as it is typed, and Save (true) or Cancel.
     callback capture-asked();
+    // The window of the desk's files: a line of its list by its place, what
+    // its editor holds as it is typed, its keys ("check", "save", "revert",
+    // and "export" to make the interface's config again), and whether that
+    // config holds the writes.
+    callback desk-file-chosen(place: int);
+    callback desk-file-edited(text: string);
+    callback desk-file-asked(what: string);
+    callback desk-export-written(written: bool);
     callback capture-named(text: string);
     callback capture-answered(yes: bool);
 
