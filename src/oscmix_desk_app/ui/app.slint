@@ -290,6 +290,7 @@ export component AppWindow inherits Window {
                     }
                 }
                 side := Sidebar {
+                    cache-rendering-hint: true;
                     snapshots: root.snapshots;
                     storing: root.storing;
                     groups: root.groups;

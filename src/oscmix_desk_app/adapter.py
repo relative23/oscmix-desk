@@ -48,8 +48,12 @@ _PANELS: dict[str, tuple[str, Callable[[Board, str], list[dict[str, object]]]]] 
     "eq": ("%s_equalizers", channelviews.eq_views),
     "dynamics": ("%s_dynamics", channelviews.dynamics_views),
 }
-#: Meters are redrawn sixty times a second.
+#: How often the window takes in what the interface said and sends what a
+#: hand changed.
 FRAME = datetime.timedelta(milliseconds=16)
+#: How often the meters are written: thirty times a second. Each change of
+#: a meter has the whole window drawn again.
+METERS = datetime.timedelta(milliseconds=33)
 
 
 def shaped(view: object) -> Any:
@@ -173,6 +177,8 @@ class MixerWindow:
         self._draw()
         self._timer = slint.Timer()
         self._timer.start(slint.TimerMode.Repeated, FRAME, self._tick)
+        self._meter_timer = slint.Timer()
+        self._meter_timer.start(slint.TimerMode.Repeated, METERS, self._show_meters)
 
     def _bind(self) -> None:
         """Pass every request of a control to the board and draw the answer."""
@@ -315,10 +321,12 @@ class MixerWindow:
             setattr(window, name, value)
 
     def _tick(self) -> None:
-        """One frame: what the interface had to tell is drawn, and every
-        meter whose picture changed is written again."""
+        """One frame: what the interface had to tell is drawn."""
         if self._session is not None and self._session.tick():
             self._draw()
+
+    def _show_meters(self) -> None:
+        """Every meter whose picture changed is written again."""
         for row, views in self._levels.frame().items():
             self._meters[row].show(views)
 

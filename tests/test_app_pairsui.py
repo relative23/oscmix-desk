@@ -12,7 +12,9 @@ from app_window import AVAILABLE, REASON, running
 pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
 #: A key at rest, a key of which one side is on (on that half), and a
-#: key that is on, as measured in the window's picture.
+#: key that is on, as measured in the window's picture. A key is kept as a
+#: picture placed on whole pixels, so its shade at one spot may be a step
+#: or two off: a colour within three steps of one of these is that one.
 REST, HALF, LIT = (64, 71, 79), (95, 145, 200), (106, 170, 240)
 
 
@@ -28,13 +30,22 @@ def opened(window, channel):
     return window.named("%s Settings" % channel)
 
 
+def known(colour):
+    """REST, HALF or LIT, whichever the colour is within three steps of,
+    or the colour itself."""
+    for shade in (REST, HALF, LIT):
+        if max(abs(part - want) for part, want in zip(colour, shade, strict=True)) <= 3:
+            return shade
+    return colour
+
+
 def halves(window, name):
     """The colours of a key's left and right half, above its glyph."""
     key = window.named(name)
     picture = window.picture()
     row = int(key.y + 3)
-    return (picture.pixel(int(key.x + key.width * 0.25), row),
-            picture.pixel(int(key.x + key.width * 0.75), row))
+    return (known(picture.pixel(int(key.x + key.width * 0.25), row)),
+            known(picture.pixel(int(key.x + key.width * 0.75), row)))
 
 
 def keys(window, channel):

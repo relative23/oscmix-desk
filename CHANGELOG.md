@@ -318,6 +318,12 @@
 
 ### Fixed
 
+- The desktop app's window took about three quarters of a processor core while its meters
+  moved (71 % with the example desk on a 3840x2160 screen at scale 1.6): every change of a
+  meter has the whole window drawn again. The meters are written thirty times a second
+  instead of 62.5, the number above a meter no longer stands in its strip's layout, and
+  the parts of a strip that do not move with the signal, the side column and the panels
+  at the rows' ends are kept as pictures and drawn as such. Measured the same way: 12 %.
 - The Nix package builds again. Its source hash still belonged to the oscmix revision
   of 0.8.1, while the patch series moved to `89ed835` with 0.9.0: `nix-build
   packaging/nix` of the releases 0.9.0 to 0.10.2 stops with a hash mismatch. The package

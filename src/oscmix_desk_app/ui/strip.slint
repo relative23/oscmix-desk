@@ -5,7 +5,7 @@ import { Theme } from "tokens.slint";
 import { Knob } from "knob.slint";
 import { Key } from "key.slint";
 import { Fader, ScaleMark } from "fader.slint";
-import { Meter, Level } from "meter.slint";
+import { MeterColumn, Level } from "meter.slint";
 import { SideKey } from "sidekeys.slint";
 import { Desk } from "actions.slint";
 import { TypeIn } from "typein.slint";
@@ -144,6 +144,11 @@ export component Strip inherits Rectangle {
     property <length> parts: 2 * (root.tight ? 5px : 6px) + 20px + 22px + 24px + 3 * 5px + (root.wide ? 0px : 26px) + (root.data.record-shown ? 27px : 0px);
     property <bool> knobbed: self.height - self.parts - (self.knob-size + 18px) >= (root.wide ? 92px : 70px);
 
+    // Every part that does not move with the signal carries
+    // `cache-rendering-hint`: the renderer keeps a picture of it and draws
+    // that, until something the part shows changes. A frame of running
+    // meters draws little more than the meters then.
+
     // A right press anywhere on the strip asks for the channel's menu,
     // at the place of the window where the pointer is. Every control of
     // the strip passes its own right press on to here.
@@ -181,6 +186,7 @@ export component Strip inherits Rectangle {
 
         // The name on its plate.
         plate := Rectangle {
+            cache-rendering-hint: true;
             property <length> badge-room: root.data.badges.character-count * 6px + 12px;
             property <bool> badged: root.data.badges != "" && full.preferred-width * 9px / Theme.text <= self.width - 10px - self.badge-room;
 
@@ -302,6 +308,7 @@ export component Strip inherits Rectangle {
             alignment: space-around;
 
             if root.data.has-gain: Knob {
+                cache-rendering-hint: true;
                 position: root.data.gain-position;
                 text: root.data.gain-text;
                 caption: root.data.gain-caption;
@@ -316,6 +323,7 @@ export component Strip inherits Rectangle {
                 context(x, y) => { root.ask(x, y); }
             }
             Knob {
+                cache-rendering-hint: true;
                 position: root.data.pan-position;
                 text: root.data.pan-text;
                 caption: root.data.pan-caption;
@@ -337,6 +345,7 @@ export component Strip inherits Rectangle {
             spacing: 3px;
 
             Key {
+                cache-rendering-hint: true;
                 text: "M";
                 name: root.data.name + " mute";
                 on: root.data.mute;
@@ -345,6 +354,7 @@ export component Strip inherits Rectangle {
                 context(x, y) => { root.ask(x, y); }
             }
             Key {
+                cache-rendering-hint: true;
                 text: "S";
                 name: root.data.name + " solo";
                 on: root.data.solo;
@@ -353,6 +363,7 @@ export component Strip inherits Rectangle {
                 context(x, y) => { root.ask(x, y); }
             }
             if root.data.has-phase: Key {
+                cache-rendering-hint: true;
                 text: "Ø";
                 name: root.data.name + " phase";
                 on: root.data.phase;
@@ -363,6 +374,7 @@ export component Strip inherits Rectangle {
         }
 
         if root.data.record-shown: Key {
+            cache-rendering-hint: true;
             text: "REC";
             name: root.data.name + " record";
             on: root.data.record;
@@ -372,6 +384,7 @@ export component Strip inherits Rectangle {
         }
 
         if !root.wide: SideKeys {
+            cache-rendering-hint: true;
             height: 21px;
             data: root.data;
             tray: root.tray;
@@ -383,30 +396,15 @@ export component Strip inherits Rectangle {
             spacing: 3px;
             vertical-stretch: 1;
 
-            VerticalLayout {
-                spacing: 2px;
+            MeterColumn {
                 width: root.tight ? 24px : 30px;
-
-                Text {
-                    text: root.level.text;
-                    color: Theme.fg-2;
-                    font-size: 9.5px;
-                    font-weight: Theme.weight-value;
-                    horizontal-alignment: center;
-                }
-                HorizontalLayout {
-                    alignment: center;
-                    vertical-stretch: 1;
-
-                    Meter {
-                        level: root.level;
-                        show-rms: root.show-rms;
-                        width: root.tight ? 16px : 20px;
-                        name: root.data.name + " level";
-                    }
-                }
+                level: root.level;
+                show-rms: root.show-rms;
+                meter-width: root.tight ? 16px : 20px;
+                name: root.data.name + " level";
             }
             fader := Fader {
+                cache-rendering-hint: true;
                 position: root.data.fader-position;
                 marks: root.marks;
                 name: root.data.fader-name;
@@ -423,6 +421,7 @@ export component Strip inherits Rectangle {
                 context(x, y) => { root.ask(x, y); }
             }
             if root.wide: SideKeys {
+                cache-rendering-hint: true;
                 width: 27px;
                 data: root.data;
                 tray: root.tray;
@@ -434,6 +433,7 @@ export component Strip inherits Rectangle {
         // The level, as a number. A press on it opens it for a typed
         // level, as Return, a digit or a sign on the fader does.
         Rectangle {
+            cache-rendering-hint: true;
             height: 24px;
             border-radius: 4px;
             background: Theme.lcd;

@@ -386,7 +386,15 @@ package installs it yet.
   the knob, or by the strip for its fader's level). `panels.py` says what the toolbar and the side column
   show, and `meters.py` what every meter shows frame by frame: a bar for each channel of the strip and the strip's held peak. The window's files (`ui/*.slint`) draw that
   and ask for changes through one global (`ui/actions.slint`); they change nothing
-  themselves. Colours and measures live in `ui/tokens.slint` alone. Room is shared the
+  themselves. The window is drawn again whenever something it shows changes, and with
+  Slint's Skia renderer always as a whole, so a moving meter costs a picture of the whole
+  window: the meters are written thirty times a second (`adapter.METERS`), the parts of a
+  strip that do not move with the signal, the side column and the panels at the rows' ends
+  carry `cache-rendering-hint` (the renderer keeps a picture of each and draws that until
+  something in it changes), and the number above a meter is laid over its room from
+  outside the strip's layout (`MeterColumn` in `ui/meter.slint`), because a text in the
+  layout that changes with every frame made the layout, and with it every kept picture,
+  anew. Colours and measures live in `ui/tokens.slint` alone. Room is shared the
   same way: `mixer.scale_marks` says from which length of a fader's way each number of
   the scale stands (11 px from every number before it in the order unity, the two ends,
   the rest), and the fader only compares that with its own way; what depends on the
