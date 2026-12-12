@@ -1,0 +1,267 @@
+"""A line of the desk against the interface and its two keys, as the board
+gives them: the desk's value into the mixer as one step of the history,
+and the interface's value into the desk's file through the service. No
+window is involved; the window's part is in tests/test_app_desklineui.py."""
+
+from dataclasses import replace
+
+import pytest
+
+from oscmix_desk_app import demo, deskline, deskops, deskstate, deskview, wire
+from oscmix_desk_app.deskops import Done, ServiceDesks
+from oscmix_desk_app.deskstate import (
+    ABSENT,
+    AUTOSET,
+    CHANNELS,
+    LINKS,
+    MATCHES,
+    MIX,
+    NEVER,
+    PINNED,
+    REMEMBER,
+    UNREAD,
+    Judged,
+)
+
+REFLEVEL = "/output/3/reflevel"
+ROUTING = """\
+[device]
+name = Fireface UCX II
+
+[route:main]
+playback = 1/2
+output = 1/2
+level = 0.0
+
+[output:3]
+reflevel = +13dBu
+"""
+
+
+def _board():
+    board = demo.demo_board()
+    board.windows.append("desk")
+    board.watch_desk(0.0)
+    return board
+
+
+def _state(board, path):
+    return next(line.state for line in board.judged if line.path == path)
+
+
+@pytest.mark.parametrize(("path", "args", "paths"), [
+    # A pair is one strip: its reference level goes to both channels.
+    (REFLEVEL, (1,), ("/output/3/reflevel", "/output/4/reflevel")),
+    ("/output/1/volume", (-10.0,), ("/output/1/volume", "/output/2/volume")),
+    # In the order of the channels, not of the letters.
+    ("/output/9/volume", (-10.0,), ("/output/9/volume", "/output/10/volume")),
+    ("/mix/7/input/1", (-6.0, 0), ("/mix/7/input/1",)),
+    # What the mixer holds already writes nothing.
+    (REFLEVEL, (0,), ()),
+    # The app shows the clock and does not set it.
+    ("/clock/source", (1,), None),
+])
+def test_the_desk_s_value_writes_what_its_step_changes_in_a_copy(path, args, paths):
+    board = demo.demo_board()
+    before = wire.render(board.mixer)
+    assert deskline.writes(board.mixer, path, args) == paths
+    assert wire.render(board.mixer) == before
+
+
+def _line(state, group=CHANNELS):
+    return Judged("/input/1/gain", group, "40.0", "30.0", state)
+
+
+@pytest.mark.parametrize(("line", "paths", "why"), [
+    (None, ("/input/1/gain",), "Press a line of the list first"),
+    (_line(UNREAD), ("/input/1/gain",), "The interface has not been read"),
+    (_line(MATCHES), ("/input/1/gain",), "The interface holds the desk's value already"),
+    (_line(PINNED, LINKS), ("/input/1/gain",),
+     "A link changes the strips: the Stereo key of the strip links and parts them"),
+    (_line(AUTOSET), ("/input/1/gain",), "AutoSet owns this gain: switch AutoSet off first"),
+    (_line(REMEMBER), None, "The app does not set /input/1/gain"),
+    (_line(PINNED), (), "The app holds the desk's value already and has nothing to write"),
+    (_line(REMEMBER), ("/input/1/gain",), ""),
+    (_line(PINNED), ("/input/1/gain",), ""),
+    (_line(ABSENT), ("/input/1/gain",), ""),
+    (_line(NEVER, MIX), ("/input/1/gain",), ""),
+])
+def test_why_the_desk_s_value_cannot_be_used(line, paths, why):
+    assert deskline.use_refusal(line, paths) == why
+
+
+@pytest.mark.parametrize(("line", "key", "maker", "why"), [
+    (None, "[input:1] gain", "", "Press a line of the list first"),
+    (_line(UNREAD), "[input:1] gain", "", "The interface has not been read"),
+    (_line(MATCHES), "[input:1] gain", "", "The desk holds the interface's value already"),
+    (_line(NEVER), "[input:1] gain", "",
+     "The interface never reports this value: there is none to save"),
+    (_line(ABSENT), "[input:1] gain", "",
+     "The interface did not report this value: there is none to save"),
+    (_line(PINNED), "", "the route main",
+     "/input/1/gain is made by the route main: change it in the file"),
+    (_line(PINNED), "[input:1] gain", "", ""),
+    (_line(REMEMBER), "[input:1] gain", "", ""),
+    (_line(AUTOSET), "[input:1] gain", "", ""),
+])
+def test_why_the_interface_s_value_cannot_be_saved(line, key, maker, why):
+    assert deskline.save_refusal(line, key, maker) == why
+
+
+@pytest.mark.parametrize(("state", "holds"), [
+    (PINNED, "The interface holds 30.0."),
+    (NEVER, "The interface never reports it."),
+    (ABSENT, "The interface did not report it."),
+])
+def test_the_question_says_what_the_interface_holds(state, holds):
+    assert deskline.use_question(_line(state), ("/input/1/gain",)) == (
+        "Set /input/1/gain to the desk's 40.0? %s The app writes /input/1/gain; Undo takes "
+        "it back." % holds)
+
+
+def test_the_desk_s_value_is_one_step_of_the_history_and_undo_takes_it_back():
+    board = _board()
+    board.choose_line(REFLEVEL)
+    board.ask_desk(deskline.USE)
+    assert board.desk_question == (
+        "Set /output/3/reflevel to the desk's +13dBu? The interface holds +4dBu. The app writes "
+        "/output/3/reflevel and /output/4/reflevel; Undo takes it back.")
+    assert board.desk_view()["answer"] == "Set on the interface"
+    board.answer_desk(True)
+    assert board.desk_done == Done("The app wrote the desk's +13dBu to /output/3/reflevel and "
+                                   "/output/4/reflevel; Undo takes it back", "ok")
+    assert board.message == board.desk_done.words
+    assert board.history.undo_label == "/output/3/reflevel from the desk"
+    assert wire.render(board.mixer)[REFLEVEL].args == (1,)
+    # The list looks again at once, within the second of its last look.
+    board.watch_desk(0.5)
+    assert _state(board, REFLEVEL) == MATCHES
+    board.undo()
+    # A key judges the line on what the interface holds at the press.
+    board.ask_desk(deskline.SAVE)
+    assert board.desk_question.startswith("Write the interface's +4dBu into routing.conf")
+    assert _state(board, REFLEVEL) == PINNED
+    assert wire.render(board.mixer)[REFLEVEL].args == (0,)
+
+
+def test_a_question_cancelled_changes_nothing():
+    board = _board()
+    before = wire.render(board.mixer)
+    board.choose_line(REFLEVEL)
+    board.ask_desk(deskline.USE)
+    board.answer_desk(False)
+    assert (board.desk_asked, board.desk_question, board.desk_done) == (None, "", None)
+    assert wire.render(board.mixer) == before
+    assert board.history.undo_label == ""
+
+
+def test_an_answer_after_the_mixer_took_the_value_writes_nothing():
+    board = _board()
+    board.choose_line(REFLEVEL)
+    board.ask_desk(deskline.USE)
+    board.mixer.channel("output", 1).settings = replace(
+        board.mixer.channel("output", 1).settings, reflevel="+13dBu")
+    board.answer_desk(True)
+    assert board.message == "The app holds the desk's value already and has nothing to write"
+    assert (board.desk_done, board.history.undo_label) == (None, "")
+
+
+@pytest.mark.parametrize(("path", "what", "said"), [
+    ("/input/1/gain", deskline.USE, "AutoSet owns this gain: switch AutoSet off first"),
+    ("/input/1/stereo", deskline.USE,
+     "A link changes the strips: the Stereo key of the strip links and parts them"),
+    ("/input/3/hi-z", deskline.USE, "The interface holds the desk's value already"),
+    ("/output/1/volume", deskline.SAVE,
+     "/output/1/volume is made by the route main-out: change it in the file"),
+    ("/mix/1/playback/1", deskline.SAVE,
+     "The interface never reports this value: there is none to save"),
+    ("/input/3/hi-z", deskline.SAVE, "The desk holds the interface's value already"),
+    ("/nowhere", deskline.USE, "Press a line of the list first"),
+    ("/nowhere", deskline.SAVE, "Press a line of the list first"),
+])
+def test_a_key_that_cannot_act_says_why_and_asks_nothing(path, what, said):
+    board = _board()
+    board.choose_line(path)
+    board.ask_desk(what)
+    assert (board.desk_asked, board.desk_question, board.message) == (None, "", said)
+
+
+@pytest.mark.parametrize(("what", "said"), [
+    (deskline.USE, "A desk is used with no solo and no key of the control room on"),
+    (deskline.SAVE,
+     "The interface's values are saved with no solo and no key of the control room on"),
+])
+def test_neither_key_acts_while_a_solo_stands_in_the_mix_s_place(what, said):
+    board = _board()
+    board.mixer.channel("input", 0).solo = True
+    board.choose_line(REFLEVEL)
+    board.ask_desk(what)
+    assert (board.desk_asked, board.message) == (None, said)
+
+
+def test_the_example_saves_into_its_own_text_and_writes_no_file():
+    board = _board()
+    board.choose_line(REFLEVEL)
+    board.ask_desk(deskline.SAVE)
+    assert board.desk_question == (
+        "Write the interface's +4dBu into routing.conf as [output:3] reflevel? The desk says "
+        "+13dBu now; oscmix.service uses the new value once it reads its desk again.")
+    assert board.desk_view()["answer"] == "Save into routing.conf"
+    board.answer_desk(True)
+    assert board.desk_job is not None
+    assert board.desk_view()["busy"] == "Saving into routing.conf…"
+    board.desk_job.wait(10)
+    board.watch_desk(2.0)
+    assert board.desk_done == Done("Example: routing.conf now says [output:3] reflevel = +4dBu "
+                                   "(it was +13dBu); no file was written", "ok")
+    assert _state(board, REFLEVEL) == MATCHES
+    assert "reflevel = +4dBu\n" in board.desks._texts["routing.conf"]
+    assert board.desks._texts["late"] == deskstate.EXAMPLE_PROFILE
+
+
+def test_a_key_waits_for_the_operation_that_runs():
+    board = _board()
+    board.choose_line(REFLEVEL)
+    board.ask_desk(deskline.SAVE)
+    board.answer_desk(True)
+    board.ask_desk(deskline.USE)
+    assert (board.desk_asked, board.message) == (
+        None, "The service is still at the last operation")
+    board.desk_job.wait(10)
+
+
+def test_the_view_of_the_chosen_line_and_its_keys():
+    board = _board()
+    assert {key: board.desk_view()[key] for key in ("line", "line-use", "line-save")} == {
+        "line": "", "line-use": False, "line-save": False}
+    for path, view in (
+            (REFLEVEL, {"line": REFLEVEL, "line-use": True, "line-save": True,
+                        "line-effect": deskstate.EFFECTS[PINNED]}),
+            ("/input/1/gain", {"line": "/input/1/gain", "line-use": False, "line-save": True,
+                               "line-effect": deskstate.EFFECTS[AUTOSET]}),
+            ("/output/1/volume", {"line": "/output/1/volume", "line-use": True,
+                                  "line-save": False,
+                                  "line-effect": deskstate.EFFECTS[REMEMBER]}),
+            ("/input/3/hi-z", {"line": "/input/3/hi-z", "line-use": False, "line-save": False,
+                               "line-effect": deskstate.EFFECTS[MATCHES]})):
+        board.choose_line(path)
+        assert {key: board.desk_view()[key] for key in view} == view
+
+
+def test_the_service_s_desks_save_into_the_file_and_say_a_refusal(tmp_path):
+    path = tmp_path / "routing.conf"
+    path.write_text(ROUTING)
+    desks = ServiceDesks(lambda: path)
+    assert desks.save("routing.conf", REFLEVEL, (0, "+4dBu")) == Done(
+        "Saved [output:3] reflevel = +4dBu into routing.conf (it was +13dBu); oscmix.service "
+        "uses it once it reads its desk again", "ok")
+    assert path.read_text() == ROUTING.replace("+13dBu", "+4dBu")
+    assert desks.save("routing.conf", "/mix/1/playback/1", (-3.0, 0)) == Done(
+        "/mix/1/playback/1 is made by the route main, not by a key of the file", "bad")
+    assert desks.save("late", "/output/3/reflevel", (0,)).tone == "bad"
+    assert desks.save("routing.conf", REFLEVEL, (1, "+4dBu")) == Done(
+        "The interface's value of /output/3/reflevel cannot be written: enum name disagrees "
+        "with its wire value", "bad")
+    assert deskops.ExampleDesks().save("routing.conf", "/nowhere", (0,)) == Done(
+        "/nowhere is not declared by this desk", "bad")
+    assert deskview.called("late") == "the profile late"

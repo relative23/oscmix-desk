@@ -143,7 +143,7 @@ def channels_from_observed(seen: Mapping[str, Args],
                 args = seen.get(register.path(ch=channel))
                 if args is not None:
                     try:
-                        value = _config_value(register, args)
+                        value = config_value(register, args)
                         found.append(ChannelSetting(family, channel, option, value))
                     except (TypeError, ValueError) as exc:
                         _omitted(warnings, register.path(ch=channel), str(exc))
@@ -169,7 +169,7 @@ def globals_from_observed(seen: Mapping[str, Args],
             args = seen.get(register.template)
             if args is not None:
                 try:
-                    value = _config_value(register, args)
+                    value = config_value(register, args)
                     found.append(GlobalSetting(family, option, value))
                 except (TypeError, ValueError) as exc:
                     _omitted(warnings, register.template, str(exc))
@@ -196,7 +196,7 @@ def _unnameable(register: Register, value: SettingValue) -> bool:
     return register.domain == ENUM and value not in register.choices
 
 
-def _config_value(register: Register, args: Args) -> SettingValue:
+def config_value(register: Register, args: Args) -> SettingValue:
     """One reported register as the value a config would carry.
 
     Enums report ``(index, name)`` and a config writes the name; booleans
@@ -591,7 +591,7 @@ def _setting_line(name: str, value: SettingValue, path: str,
     """One config line, live or commented, with the reason for commenting."""
     register = register_at(device, path)
     try:
-        rendered = _render_value(value, register)
+        rendered = render_value(value, register)
     except (TypeError, ValueError) as exc:
         return "# %s omitted: invalid reported value (%s)" % (name, exc)
     entry = "%s = %s" % (name, rendered)
@@ -603,7 +603,7 @@ def _setting_line(name: str, value: SettingValue, path: str,
     return "# %s   # remembered: the device's value wins" % entry
 
 
-def _render_value(value: SettingValue,
+def render_value(value: SettingValue,
                   register: Register | None = None) -> str:
     """A value as the config file spells it.
 

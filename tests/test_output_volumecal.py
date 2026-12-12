@@ -68,7 +68,7 @@ def test_calibration_bool_is_not_a_quantity_before_io(value):
     assert backend.dumps == 0
     row = register_at(UCX2, "/output/1/volumecal")
     for operation in (numeric.number_value, numeric.raw_value, numeric.expected_report,
-                      numeric.report_value, numeric.render_number, dump._render_value):
+                      numeric.report_value, numeric.render_number, dump.render_value):
         with pytest.raises(TypeError, match="boolean"):
             operation(value, row)
 
@@ -248,7 +248,7 @@ def test_generic_number_rejection_preserves_actual_boolean_settings(value):
     assert backend.sent == [("/output/1/mute", "i", (int(value),))]
     row = register_at(UCX2, "/output/1/mute")
     assert numeric.report_value(value, row) == int(value)
-    assert dump._render_value(value, row) == ("true" if value else "false")
+    assert dump.render_value(value, row) == ("true" if value else "false")
 
 
 def test_calibration_register_declares_only_measured_numeric_contract():

@@ -100,6 +100,7 @@ acyclic graph.
 | `reconcile` | `desired` / `observed` / `plan`: what should be written, in what order, and why |
 | `observation` | latest decoded classification for a fixed expectation set and one observation window; matches are revocable, and no observation performs a write |
 | `dump` | the other direction: what the device reports, recovered as routes and settings and rendered as a `routing.conf` |
+| `deskedit` | set one value of a desk file to what the device reports: the section and key that declare a register, the value spelled as `dump` spells it, the line changed in place (spaces, comment, line end kept), the edited desk loaded and held against the device's value before the file is replaced whole; a route's or a base's value is refused |
 | `backend` | checked ODK1 connections, bounded leases/queues and provenance; shared read-only identity from `diagnostics` before connecting |
 | `guiclient` | a mixer window's kind of checked connection: the GUI role, which writes single values with the free generation, takes BUSY as a refusal that leaves the connection usable and never holds a lease; used by the desktop app, by nothing of the service |
 | `streams` | observe the exact interface's active ALSA/USB playback mode and enforce measured playback limits before write phases; no PCM or clock changes |
@@ -432,6 +433,14 @@ package installs it yet.
   or a control room key of the app stands in the mix's place, since the app would put back
   what stood there over the new desk. `ExampleDesks` gives `--demo` routing.conf and one
   profile and writes nothing.
+- **A line of the desk.** `deskline.py` says what the two keys under the list can do with
+  a chosen line: `writes` tries the desk's value on a copy of the mixer (`reports.absorb`,
+  the way a report is taken in) and names what the app would write, and the refusals are
+  fixed sentences by the line's state. `Use desk` is a step of the board's history like a
+  hand's, so the session writes it at its next flush and Undo takes it back. `Save live` is
+  an operation of the desk (`Job`) that calls the service's `deskedit.save_live` with the
+  value the interface reported; the example's desks keep their texts and edit a copy in a
+  folder of their own, so `--demo` writes no file of the user's.
 - **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
   auto level and settings as values that never change (a change makes a new one, so an
   undo step and a snapshot keep them by holding on to them), and one table with the range,

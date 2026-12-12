@@ -211,6 +211,7 @@ class MixerWindow:
             "desk_put": board.put_desk, "desk_chosen": board.choose_desk,
             "desk_asked": board.ask_desk, "desk_answered": board.answer_desk,
             "desk_paged": board.page_desk, "desk_compared": board.compare_desk,
+            "desk_line_chosen": board.choose_line,
             "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
             "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
             "room_pressed": board.press_room, "room_picked": board.pick_main,

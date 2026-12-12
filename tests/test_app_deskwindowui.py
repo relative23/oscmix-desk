@@ -37,7 +37,8 @@ def test_the_toolbar_key_opens_the_window_with_the_example_desk_and_closes_it():
         assert window.named("/mix/7/input/1").value == (
             "desk -6.0 C, interface -3.0 C, Differs · PIN")
         assert window.named("/mix/1/playback/1").value == "desk 0.0 C, interface -, Not reported"
-        assert window.named(POINTED).value == "Point at a line to see what follows from its state."
+        assert window.named(POINTED).value == (
+            "Point at a line to see what follows from its state; press it to act on it.")
         window.click(window.named("Close " + TITLE))
         assert not window.has(TITLE)
         assert window.named(KEY).checked is False

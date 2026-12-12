@@ -6,14 +6,15 @@
 // have the service read its desk again or read the interface again; the
 // first two ask first, and what the last one came to stays beneath them.
 // Two more pages of the list hold two desks against each other and the
-// check of the desk's files.
+// check of the desk's files. A press on a line of the first page chooses
+// it for the two keys under the list.
 
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
 import { Card, Segments } from "window.slint";
 import { Chooser } from "chooser.slint";
 import { ActionKey } from "key.slint";
-import { Cell, Columns, DeskLine, DeskRow, Fact, Tones } from "desklines.slint";
+import { Cell, Columns, DeskFoot, DeskLine, DeskRow, Fact, Tones } from "desklines.slint";
 import { CheckHead, CompareHead } from "deskpages.slint";
 
 export { DeskLine }
@@ -67,6 +68,12 @@ export struct DeskData {
     check-sum: string,
     check-tone: string,
     empty-tone: string,
+    // The chosen line by its register ("" for none), what follows from its
+    // state, and whether each of its keys may act.
+    line: string,
+    line-effect: string,
+    line-use: bool,
+    line-save: bool,
 }
 
 export component DeskContent inherits Rectangle {
@@ -220,7 +227,7 @@ export component DeskContent inherits Rectangle {
                 text: root.data.question != "" ? root.data.question
                     : root.data.busy != "" ? root.data.busy
                     : root.data.done != "" ? root.data.done
-                    : "Switch to a desk or reload the service: what it came to stands here.";
+                    : "Switch to a desk, reload the service or act on a line: what it came to stands here.";
                 color: root.data.question != "" ? Theme.fg
                     : root.data.busy != "" || root.data.done != "" ? Theme.fg-2 : Theme.fg-3;
                 font-size: 11.5px;
@@ -236,7 +243,7 @@ export component DeskContent inherits Rectangle {
         x: 12px;
         y: 24px + facts.height;
         width: root.wide - 24px;
-        height: 58px + 32px + 18px + root.shown + 6px + 18px;
+        height: 58px + 32px + 18px + root.shown + 2px + Theme.key-height;
         title: root.data.title;
 
         // The page keys stand in the card's title line.
@@ -340,6 +347,11 @@ export component DeskContent inherits Rectangle {
             y: 50px;
             width: Columns.wide;
             height: root.shown;
+            clicked => {
+                if (root.data.page == 0 && self.under >= 0 && self.under < root.lines.length && !root.lines[self.under].head) {
+                    Desk.desk-line-chosen(root.lines[self.under].path);
+                }
+            }
             scroll-event(event) => {
                 // A short list has nothing to move, and keeps the wheel
                 // from what lies under the window.
@@ -360,6 +372,12 @@ export component DeskContent inherits Rectangle {
                 width: parent.width;
                 line: line;
                 pointed: index == wheel.under;
+                chosen: root.data.page == 0 && !line.head && line.path == root.data.line;
+                picked => {
+                    if (root.data.page == 0 && !line.head) {
+                        Desk.desk-line-chosen(line.path);
+                    }
+                }
                 first-word: root.data.page == 0 ? "desk" : root.data.page == 1
                     ? root.data.first-desk : "";
                 second-word: root.data.page == 0 ? "interface" : root.data.second-desk;
@@ -429,19 +447,21 @@ export component DeskContent inherits Rectangle {
                 }
             }
         }
-        // What follows from the state of the line under the pointer.
-        Cell {
+        // What follows from the state of the line under the pointer or of
+        // the chosen one, and the chosen line's keys.
+        DeskFoot {
             x: Columns.path;
-            y: 56px + root.shown;
+            y: 54px + root.shown;
             width: Columns.wide - Columns.path;
-            height: 18px;
-            text: wheel.under >= 0 && wheel.under < root.lines.length && !root.lines[wheel.under].head
-                ? root.lines[wheel.under].effect : "Point at a line to see what follows from its state.";
-            color: Theme.fg-2;
-            font-weight: Theme.weight-label;
-            accessible-role: text;
-            accessible-label: "What follows";
-            accessible-value: self.text;
+            words: wheel.under >= 0 && wheel.under < root.lines.length && !root.lines[wheel.under].head
+                ? root.lines[wheel.under].effect
+                : root.data.page == 0 && root.data.line != "" ? root.data.line-effect
+                : root.data.page == 0 ? "Point at a line to see what follows from its state; press it to act on it."
+                : "Point at a line to see what follows from its state.";
+            keys: root.data.page == 0;
+            use: root.data.line-use;
+            save: root.data.line-save;
+            free: root.data.free;
         }
     }
 }

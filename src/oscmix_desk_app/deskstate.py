@@ -19,7 +19,10 @@ resume or a repair. A register the interface never reports is written by
 every apply, whatever it holds. Two desks are compared as
 ``oscmix-session --diff-profile`` compares them, and the files are
 checked by the check of ``--check`` (``profiles.check_configurations``),
-both without the interface. Nothing here knows the toolkit.
+both without the interface. What a line's keys need of the desk is here
+too: the value it declares for a register, and the key of its file that
+declares it (``deskedit``) or what else makes it. Nothing here knows the
+toolkit.
 """
 
 import math
@@ -31,6 +34,7 @@ from pathlib import Path
 
 from oscmix_desk.autogain import retained_gains
 from oscmix_desk.config import load_config
+from oscmix_desk.deskedit import maker, place_of
 from oscmix_desk.devices import device_for_name
 from oscmix_desk.errors import ConfigError
 from oscmix_desk.marker import active_profile, active_profile_path
@@ -174,6 +178,21 @@ def judge(config: Config, seen: Mapping[str, Args], *, read: bool = True) -> tup
     return tuple(judged)
 
 
+def desk_args(config: Config, path: str) -> Args | None:
+    """The value a desk declares for a register, as an apply writes it."""
+    found = {entry.path: entry.args for entry in desired(config)}
+    return found.get(path)
+
+
+def file_key(config: Config, path: str) -> tuple[str, str]:
+    """The key of the desk's file that declares a register ("[input:1]
+    gain"), or else what makes it ("the route main-out")."""
+    place = place_of(config, path)
+    if place is not None:
+        return "[%s] %s" % (place.section, place.option), ""
+    return "", maker(config, path)
+
+
 def counts(judged: tuple[Judged, ...]) -> dict[str, int]:
     """How many registers stand in each state."""
     found = dict.fromkeys(LABELS, 0)
@@ -308,14 +327,23 @@ level = -12.0
 MAIN = "routing.conf"
 
 
-def example(name: str = MAIN) -> Found:
+#: The example's files by their desk's name.
+EXAMPLE_TEXTS = {MAIN: EXAMPLE, "late": EXAMPLE_PROFILE}
+
+
+def lay_out(folder: Path, texts: Mapping[str, str]) -> Path:
+    """The example's files in a folder, routing.conf and its profiles."""
+    (folder / "profiles").mkdir()
+    for name, text in texts.items():
+        (folder / (name if name == MAIN else "profiles/%s.conf" % name)).write_text(text)
+    return folder / MAIN
+
+
+def example(name: str = MAIN, texts: Mapping[str, str] = EXAMPLE_TEXTS) -> Found:
     """A desk of the example, as the service would read it from a file:
     routing.conf, or its one profile, ``late``."""
     with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
-        path = Path(folder) / "routing.conf"
-        path.write_text(EXAMPLE)
-        (Path(folder) / "profiles").mkdir()
-        (Path(folder) / "profiles" / "late.conf").write_text(EXAMPLE_PROFILE)
+        path = lay_out(Path(folder), texts)
         config = load_config(path) if name == MAIN else load_profile(name, path)
         return Found(config, name, "Example desk (not a file)")
 

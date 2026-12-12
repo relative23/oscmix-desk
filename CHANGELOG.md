@@ -349,6 +349,19 @@
   of the files changed, and lists the files it found valid with a green lamp, or says why
   it refused with a red one. The Desk menu has a line for each of the window's pages.
   Neither page writes anything.
+- The Desk window acts on a line: a press chooses it, and two keys under the list act on
+  it after a question. `Use desk` sets the desk's value on the interface through the app's
+  own line, as a hand at the strip would, both channels of a pair; it is one step that Undo
+  takes back. `Save live` writes the interface's value into the file that declares the
+  register (routing.conf or the profile in effect) as the value of that one line: spaces,
+  comment and line end stay, a link is followed to its file, its mode is kept, and the
+  file is replaced whole or not at all. Before the file changes the edited desk is loaded
+  and must hold the interface's value and nothing else new; a file changed meanwhile is
+  left alone. The running service uses the value once it reads its desk again. A line the
+  key cannot act on says why: the interface holds the value already, it never reported
+  one, AutoSet owns the gain, a link is the Stereo key's, or a route or the desk's base
+  makes the value. Neither key acts while a solo or a control room key of the app is on.
+  `oscmix_desk.deskedit.save_live` is the service's part.
 
 ### Fixed
 

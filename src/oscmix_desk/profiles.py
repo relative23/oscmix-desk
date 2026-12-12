@@ -73,10 +73,10 @@ def load_profile(name: str, config_path: Path | None = None,
     path = profile_path(name, config_path)
     if not regular_file(path):
         raise ConfigError("no profile %r (looked in %s)" % (name, path.parent))
-    return _profile_at(path, name, config_path, overrides, strict=strict)
+    return profile_at(path, name, config_path, overrides, strict=strict)
 
 
-def _profile_at(path: Path, name: str, config_path: Path | None,
+def profile_at(path: Path, name: str, config_path: Path | None,
                 overrides: Overrides | None, *, strict: bool) -> Config:
     """The profile in ``path``, validated as profile ``name`` of ``config_path``."""
     # Read *onto* the machine settings rather than patched with them
@@ -389,7 +389,7 @@ def _store_checked(fd: int, temporary: Path, target: Path, name: str, text: str,
     except OSError as exc:
         raise ConfigError("cannot store profile %r: %s" % (name, exc.strerror or exc)) from None
     try:
-        _profile_at(temporary, name, config_path, None, strict=False)
+        profile_at(temporary, name, config_path, None, strict=False)
     except ConfigError as exc:
         raise ConfigError("the captured desk would not load as profile %r (%s); "
                           "nothing kept" % (name, exc)) from None

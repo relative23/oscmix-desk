@@ -87,6 +87,8 @@ export global Desk {
     // of the comparison (0 or 1) by its place among the desks.
     callback desk-paged(which: int);
     callback desk-compared(side: int, place: int);
+    // A line of the desk against the interface, chosen by its register.
+    callback desk-line-chosen(path: string);
 
     // The effects: a knob of the reverb or of the echo ("reverb.predelay",
     // "echo.delay"), an effect's switch ("reverb", "echo") and one of its

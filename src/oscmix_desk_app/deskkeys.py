@@ -7,16 +7,19 @@ filter from a first line. A hand may use another desk or have the service
 read its desk again: the board asks first, with what the interface holds
 now, and on a yes runs the service's operation off the window's thread
 and keeps what it came to. Two more pages of the window hold two desks
-against each other and the check of the desk's files.
+against each other and the check of the desk's files. A press chooses a
+line of the desk against the interface, and two keys act on it after a
+question (``deskline``): the desk's value goes into the mixer as one step,
+or the interface's value into the desk's file.
 """
 
 from collections.abc import Callable, Mapping
 from typing import Protocol
 
-from . import deskops, deskpages, deskstate, deskview, monitoring
+from . import deskline, deskops, deskpages, deskstate, deskview, monitoring, reports
 from .boardparts import Part
 from .deskops import Done, Job
-from .deskstate import Checked, Compared, Found
+from .deskstate import Checked, Compared, Found, Judged
 from .mixer import Mixer
 from .wire import Args
 
@@ -24,6 +27,7 @@ from .wire import Args
 LOOK_SECONDS = 1.0
 
 STANDS_IN = "A desk is used with no solo and no key of the control room on"
+SAVED_IN = "The interface's values are saved with no solo and no key of the control room on"
 BUSY = "The service is still at the last operation"
 NO_DESK = "No desk is known to this window"
 
@@ -37,6 +41,7 @@ class Desks(Protocol):
     def check(self) -> Checked: ...
     def use(self, name: str) -> Done: ...
     def reload(self) -> Done: ...
+    def save(self, name: str, path: str, args: Args, /) -> Done: ...
 
 
 class NoDesks:
@@ -58,6 +63,9 @@ class NoDesks:
         return Done(self.named(name).note, deskops.BAD)
 
     def reload(self) -> Done:
+        return Done(NO_DESK, deskops.BAD)
+
+    def save(self, _name: str, _path: str, _args: Args, /) -> Done:
         return Done(NO_DESK, deskops.BAD)
 
 
@@ -94,6 +102,10 @@ class DeskRequests(Part):
     compared: tuple[Compared, ...]
     compare_note: str
     checked: Checked
+    #: The chosen line by its register, and the register and the value a
+    #: line's question is about.
+    desk_line: str
+    line_asked: tuple[str, Args]
     heard: Mapping[str, Args]
     example: bool
     unread: bool
@@ -114,6 +126,7 @@ class DeskRequests(Part):
         self.desk_job, self.desk_done = None, None
         self.desk_page, self.desk_compared = "interface", ["", ""]
         self.compared, self.compare_note, self.checked = (), "", Checked(())
+        self.desk_line, self.line_asked = "", ("", ())
 
     def desk_read(self) -> bool:
         """Whether what the interface said is a read of it: the example's
@@ -222,6 +235,14 @@ class DeskRequests(Part):
         """The shown part of the page's list."""
         return self.desk_rows()[self.desk_first:self.desk_first + deskview.ROWS]
 
+    def choose_line(self, path: str) -> None:
+        """A press on a line of the desk against the interface chooses it."""
+        self.desk_line = path
+
+    def chosen_line(self) -> Judged | None:
+        """The chosen line as the desk holds it now."""
+        return next((line for line in self.judged if line.path == self.desk_line), None)
+
     def choose_desk(self, place: int) -> None:
         """The desk the chooser shows, by its place among the desks."""
         if 0 <= place < len(self.desk_names):
@@ -231,14 +252,24 @@ class DeskRequests(Part):
         """The desk a hand would use: the chosen one, or the one in effect."""
         return self.desk_choice or self.found.name
 
+    def _standing(self) -> bool:
+        """Whether a solo or a key of the control room stands in the mix's place."""
+        return any(channel.solo for channel in self.mixer.channels()) or any(
+            monitoring.on(self.mixer, key) for key in monitoring.KEYS)
+
     def ask_desk(self, what: str) -> None:
-        """A hand asks to use the chosen desk ("use") or to have the
-        service read its desk again ("reload"): ask first, or say why not."""
+        """A hand asks to use the chosen desk ("use"), to have the service
+        read its desk again ("reload"), to use the desk's value of the
+        chosen line or to save the interface's: ask first, or say why not."""
         if self.desk_job is not None:
             self.say(BUSY)
             return
-        if any(channel.solo for channel in self.mixer.channels()) or any(
-                monitoring.on(self.mixer, key) for key in monitoring.KEYS):
+        if what in (deskline.USE, deskline.SAVE):
+            # On what the interface holds now, not on a look up to a second old.
+            self.look_at_desk(self.desks.current(), self.desk_said(), self.desk_read())
+            self._ask_line(what)
+            return
+        if self._standing():
             # The app puts back what stood there before, over the desk.
             self.say(STANDS_IN)
             return
@@ -259,17 +290,61 @@ class DeskRequests(Part):
         self.desk_question = deskview.use_question(
             name, deskstate.judge(found.config, said, read=read))
 
+    def _ask_line(self, what: str) -> None:
+        """The question before a line's key acts, or why it cannot."""
+        line, found = self.chosen_line(), self.found
+        if line is None or found.config is None:
+            self.say(deskline.CHOOSE)
+            return
+        if what == deskline.USE:
+            args = deskstate.desk_args(found.config, line.path)
+            paths = None if args is None else deskline.writes(self.mixer, line.path, args)
+            why = deskline.use_refusal(line, paths) or (STANDS_IN if self._standing() else "")
+            question = "" if why or paths is None else deskline.use_question(line, paths)
+        else:
+            key, maker = deskstate.file_key(found.config, line.path)
+            args = self.desk_said().get(line.path)
+            why = deskline.save_refusal(line, key, maker) or (
+                SAVED_IN if self._standing() else "" if args is not None else deskline.NOT_READ)
+            question = deskline.save_question(line, key, deskview.called(found.name))
+        if why or args is None:
+            self.say(why or deskline.CHOOSE)
+            return
+        self.desk_asked, self.line_asked = (what, found.name), (line.path, args)
+        self.desk_question = question
+
     def answer_desk(self, yes: bool) -> None:
         """The answer to the question: on a yes the operation starts."""
         asked, self.desk_asked, self.desk_question = self.desk_asked, None, ""
         if not yes or asked is None or self.desk_job is not None:
             return
-        (what, name), desks = asked, self.desks
-        if what == "reload":
+        (what, name), desks, (path, args) = asked, self.desks, self.line_asked
+        if what == deskline.USE:
+            self._use_line(path, args)
+        elif what == deskline.SAVE:
+            self.desk_job = Job("Saving into %s…" % deskview.called(name),
+                                lambda: desks.save(name, path, args))
+        elif what == "reload":
             self.desk_job = Job("oscmix.service reads its desk again…", desks.reload)
         else:
             self.desk_job = Job("The service writes %s and reads it back…"
                                 % deskview.called(name), lambda: desks.use(name))
+
+    def _use_line(self, path: str, args: Args) -> None:
+        """The desk's value goes into the mixer as one step; the app writes
+        what changed. Asked again, since the mixer may have moved."""
+        line = self.chosen_line()
+        paths = deskline.writes(self.mixer, path, args)
+        why = deskline.use_refusal(line, paths) or (STANDS_IN if self._standing() else "")
+        if line is None or line.path != path or paths is None or why:
+            self.say(why or deskline.CHOOSE)
+            return
+        self._step("%s from the desk" % path, ("desk", path),
+                   lambda: reports.absorb(self.mixer, path, args))
+        self.desk_done = Done(deskline.used(line, paths), deskops.OK)
+        self.say(self.desk_done.words)
+        # The list looks again at the next draw, not a second later.
+        self.desk_looked = None
 
     def desk_view(self) -> dict[str, object]:
         """What the window shows around the lines, and of the operations."""
@@ -280,7 +355,20 @@ class DeskRequests(Part):
                           done.words if done is not None else "",
                           done.tone if done is not None else "")) | {
             # The example has no interface to read.
-            "readable": not self.example} | self._page_view()
+            "readable": not self.example} | self._page_view() | self._line_view() | (
+            {"answer": deskline.answer(*self.desk_asked)} if self.desk_asked is not None
+            and self.desk_asked[0] in (deskline.USE, deskline.SAVE) else {})
+
+    def _line_view(self) -> dict[str, object]:
+        """The chosen line, what follows from its state, and whether each of
+        its keys may act; a dimmed key says why when it is pressed."""
+        line, config = self.chosen_line(), self.found.config
+        if line is None or config is None:
+            return {"line": "", "line-effect": "", "line-use": False, "line-save": False}
+        key, maker = deskstate.file_key(config, line.path)
+        return {"line": line.path, "line-effect": deskstate.EFFECTS[line.state],
+                "line-use": not deskline.line_refusal(line),
+                "line-save": not deskline.save_refusal(line, key, maker)}
 
     def _page_view(self) -> dict[str, object]:
         """What the page shows around its lines; the desk against the

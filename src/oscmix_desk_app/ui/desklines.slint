@@ -1,8 +1,11 @@
 // The parts of the desk's window that its lines are made of: a line of
-// the list with its columns and the colour of its state, and a line of
-// what is known of the desk.
+// the list with its columns and the colour of its state, the foot under
+// the list with the keys of the chosen line, and a line of what is known
+// of the desk.
 
 import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { ActionKey } from "key.slint";
 
 // A line of the list: the head of a part of the apply's order, or a
 // declared register with the desk's value, the interface's and how the
@@ -55,8 +58,9 @@ export global Tones {
 
 export component DeskRow inherits Rectangle {
     in property <DeskLine> line;
-    // Whether the pointer stands on the line.
+    // Whether the pointer stands on the line, and whether it is the chosen one.
     in property <bool> pointed;
+    in property <bool> chosen;
     // What the two value columns are called where the line is read out
     // ("" where the page has none).
     in property <string> first-word: "desk";
@@ -64,13 +68,21 @@ export component DeskRow inherits Rectangle {
 
     height: 20px;
     border-radius: 4px;
-    background: root.pointed && !root.line.head ? Theme.highlight : transparent;
+    background: root.chosen ? Theme.accent-soft
+        : root.pointed && !root.line.head ? Theme.highlight : transparent;
+    border-width: root.chosen ? 1px : 0;
+    border-color: Theme.accent;
     accessible-role: text;
     accessible-label: root.line.head ? root.line.title : root.line.path;
     accessible-value: root.line.head ? "" : root.first-word == "" ? root.line.label
         : root.first-word + " " + root.line.desk + ", " + root.second-word + " "
         + root.line.device + ", " + root.line.label;
     accessible-description: root.line.effect;
+    accessible-item-selected: root.chosen;
+
+    callback picked();
+
+    accessible-action-default => { root.picked(); }
 
     if root.line.head: Cell {
         x: Columns.path;
@@ -115,6 +127,52 @@ export component DeskRow inherits Rectangle {
         width: Columns.state-width - 14px;
         text: root.line.label;
         color: Theme.fg-2;
+    }
+}
+
+// Under the list: what follows from the state of the line the pointer
+// stands on or of the chosen one, and, on the page of the desk against the
+// interface, the two keys that act on the chosen line. A key that cannot
+// act stands dimmed and says why when it is pressed.
+export component DeskFoot inherits Rectangle {
+    in property <string> words;
+    in property <bool> keys;
+    in property <bool> use;
+    in property <bool> save;
+    in property <bool> free;
+
+    height: Theme.key-height;
+
+    Cell {
+        x: 0;
+        width: root.width - (root.keys ? 2 * 86px + 12px : 0);
+        height: parent.height;
+        text: root.words;
+        color: Theme.fg-2;
+        font-weight: Theme.weight-label;
+        accessible-role: text;
+        accessible-label: "What follows";
+        accessible-value: self.text;
+    }
+    if root.keys: ActionKey {
+        x: root.width - 2 * 86px - 6px;
+        y: 0;
+        width: 86px;
+        text: "Use desk";
+        name: "Use the desk's value of the chosen line";
+        dimmed: !root.use;
+        enabled: root.free;
+        pressed => { Desk.desk-asked("use-line"); }
+    }
+    if root.keys: ActionKey {
+        x: root.width - 86px;
+        y: 0;
+        width: 86px;
+        text: "Save live";
+        name: "Save the interface's value of the chosen line into the desk";
+        dimmed: !root.save;
+        enabled: root.free;
+        pressed => { Desk.desk-asked("save-line"); }
     }
 }
 

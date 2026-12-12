@@ -13,7 +13,7 @@ TITLE, KEY = "Desk", "Desk window"
 CHOOSER, SWITCH, RELOAD = ("Desk to switch to", "Switch to the chosen desk",
                            "Have the service read its desk again")
 OPERATION = "Desk operation"
-HINT = "Switch to a desk or reload the service: what it came to stands here."
+HINT = "Switch to a desk, reload the service or act on a line: what it came to stands here."
 #: The colours of the outcome's lamp (Theme.ok, Theme.wait).
 OK, WAIT = (0x57, 0xC9, 0x8F), (0xF2, 0xC1, 0x4E)
 

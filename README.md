@@ -313,7 +313,13 @@ second does with it (writes the second value, writes one the first left alone, l
 first standing, or holds the same value under another policy); `Check` checks
 routing.conf, every profile and the stored selection as `oscmix-session --check` does and
 lists the files it found valid, or says why it refused. The Desk menu opens the window at
-either page. The window saves no desk and edits no file yet.
+either page. A press on a line of the first page chooses it, and two keys under the list act
+on it: `Use desk` sets the desk's value on the interface through the app, as a hand would
+(one step that Undo takes back); `Save live` writes the interface's value into the desk's
+file, in place of the value on that line and nothing else, and the running service uses it
+once it reads its desk again (`Reload service`). Both ask first. A value made by a route or
+by the desk's base is changed in the file by hand, and a link by a strip's `Stereo` key.
+The window saves no whole desk yet.
 
 What to know before using it on a real interface:
 

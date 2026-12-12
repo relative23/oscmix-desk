@@ -31,14 +31,16 @@ TOOLKIT_MODULE = "adapter"
 #: desk's configuration and where it lies, the reading of what the backend
 #: delivers, and the look at why no backend is there, with the name of the
 #: unit that would run one. The desk: which desk is in effect, the plan an
-#: apply writes by, and the rules of who keeps a difference. The operations:
-#: a switch, a switch back to routing.conf and a reload, and their outcome.
+#: apply writes by, the rules of who keeps a difference, and which key of the
+#: desk's file declares a register. The operations: a switch, a switch back
+#: to routing.conf, a reload and a save of one value into the desk's file,
+#: and their outcome.
 SERVICE_PARTS = {
     "link": {"backend", "config", "constants", "diagnostics", "errors", "guiclient", "osc",
              "paths", "process", "protocol"},
-    "deskstate": {"autogain", "config", "devices", "errors", "marker", "model", "osc", "paths",
-                  "profiles", "reconcile", "registers"},
-    "deskops": {"outcome", "paths", "process", "profiles"},
+    "deskstate": {"autogain", "config", "deskedit", "devices", "errors", "marker", "model", "osc",
+                  "paths", "profiles", "reconcile", "registers"},
+    "deskops": {"deskedit", "errors", "outcome", "paths", "process", "profiles"},
 }
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
@@ -76,10 +78,11 @@ ALLOWED = {
     "recorderkeys": {"boardparts", "recorderfiles", "transport"},
     "deskstate": {"values"},
     "deskview": {"deskstate"},
-    "deskops": {"deskstate", "deskview"},
+    "deskops": {"deskstate", "deskview", "wire"},
+    "deskline": {"deskstate", "mixer", "reports", "wire"},
     "deskpages": {"deskstate", "deskview"},
-    "deskkeys": {"boardparts", "deskops", "deskpages", "deskstate", "deskview", "mixer",
-                 "monitoring", "wire"},
+    "deskkeys": {"boardparts", "deskline", "deskops", "deskpages", "deskstate", "deskview",
+                 "mixer", "monitoring", "reports", "wire"},
     "typed": {"boardparts", "controlroom", "effects", "knobs", "matrix", "mixer", "values"},
     "board": {"boardparts", "deskkeys", "handles", "history", "mixer", "pairs", "processing",
               "recorderkeys", "roomeq", "typed", "values"},

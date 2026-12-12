@@ -182,6 +182,12 @@ ALLOWED_IMPORTS = {
     # reports, as a config and as its text. As pure as the reconciler,
     # whose message shapes and policy it reads.
     "dump": {"constants", "model", "numeric", "osc", "reconcile", "registers"},
+    # One value of a desk file set to what the device reports, for the desktop
+    # app's "Save live": the dump's spelling, the file found and a profile
+    # read as a switch reads it, the plan that must hold the value. It reads
+    # files and writes one; it opens no connection.
+    "deskedit": {"config", "devices", "dump", "errors", "model", "osc", "paths", "profiles",
+                 "reconcile", "registers"},
     # The supported surface and nothing else since 0.7.0: what it imports
     # is what it re-exports, and the leaves it used to pull in for the
     # sake of their internals are reached through their own modules.

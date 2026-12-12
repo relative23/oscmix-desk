@@ -112,7 +112,7 @@ def test_export_preserves_reported_units_and_wire_value(tmp_path, path, value, t
     # first export, including remembered comments, then re-encode it.
     register = register_at(UCX2, path)
     value = struct.unpack("!f", struct.pack("!f", value))[0]
-    assert dump._render_value(value, register) == text
+    assert dump.render_value(value, register) == text
     seen = {path: (value,)}
     config = Config(channels=dump.channels_from_observed(seen, UCX2),
                     globals=dump.globals_from_observed(seen, UCX2))
