@@ -56,7 +56,7 @@ jobs:
     # container on 4 CPUs, against 154 for everything else; the last push
     # run on GitHub before them (7bd3722) took 3.2 to 3.7 minutes a test
     # job and 13.2 for the flakiness gate. So they run once, in the job
-    # `window` in six shards of about 390 seconds measured, and every
+    # `window` in six shards of about 530 seconds measured, and every
     # other job runs the suite without them (tests/suite_parts.py). The
     # timeouts of the test, coverage and flakiness jobs grew with the
     # app's other tests: 15, 15 and 40.

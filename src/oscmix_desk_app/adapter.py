@@ -72,15 +72,34 @@ class Rows:
     """A list the window shows, rewritten row by row where it changed.
 
     A row that stays keeps its element in the window, so a control under
-    the hand is not drawn anew while the hand moves it.
+    the hand is not drawn anew while the hand moves it. Where rows come and
+    go in the middle, ``name`` is the value that tells which is which: a new
+    one gets a new element at its place, and the others keep theirs.
     """
 
-    def __init__(self, make: Callable[..., Any], views: Sequence[dict[str, object]]) -> None:
+    def __init__(self, make: Callable[..., Any], views: Sequence[dict[str, object]],
+                 name: str = "") -> None:
         self._make = make
         self._views = list(views)
+        self._name = name
         self.model: Any = slint.ListModel([make(**view) for view in views])
 
+    def _follow(self, views: Sequence[dict[str, object]]) -> None:
+        """Take out the rows that went and put in those that came."""
+        names = [view[self._name] for view in views]
+        for row in reversed(range(len(self._views))):
+            if self._views[row][self._name] not in names:
+                del self._views[row]
+                del self.model[row]
+        held = [view[self._name] for view in self._views]
+        for row, view in enumerate(views):
+            if view[self._name] not in held:
+                self._views.insert(row, view)
+                self.model.insert(row, self._make(**view))
+
     def show(self, views: Sequence[dict[str, object]]) -> None:
+        if self._name:
+            self._follow(views)
         for row, view in enumerate(views[:len(self._views)]):
             if self._views[row] != view:
                 self._views[row] = view
@@ -162,7 +181,7 @@ class MixerWindow:
             for kind, (name, _) in _PANELS.items():
                 if row == "playback" and kind != "settings":
                     continue
-                self._panels[row, kind] = Rows(lambda **view: shaped(view), [])
+                self._panels[row, kind] = Rows(lambda **view: shaped(view), [], "index")
                 setattr(self.window, name % row, self._panels[row, kind].model)
         self._matrix = {part: Rows(lambda **view: shaped(view), [])
                         for part in ("heads", "lines", "cells")}

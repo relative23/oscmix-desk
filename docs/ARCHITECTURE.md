@@ -496,8 +496,10 @@ package installs it yet.
   equalizer's formulas of oscmix-gtk. `handles.py` turns a move of a handle in a plot into
   the values it sets. `channelviews.py` says what each panel shows: a curve is a path in a
   box of fixed shape and a handle's place a part of its plot, so no number depends on the
-  size the window draws at. Phantom power and a channel's name are no part of the mix: no
-  undo step and no snapshot touches them.
+  size the window draws at. A panel that opens is put into the window's list at its place
+  and the open ones keep their elements (`Rows` in `adapter.py`), so only the new one asks
+  its row to bring it into view. Phantom power and a channel's name are no part of the mix:
+  no undo step and no snapshot touches them.
 - **The effects and the control room.** They belong to the whole desk, not to a channel:
   `effects.py` holds the reverb and the echo with a table of their knobs, `controlroom.py`
   the main out, the phones and the switches the interface holds. Both are part of what an

@@ -213,6 +213,34 @@ def test_a_strip_cut_at_the_left_comes_into_view_with_the_panel_it_opens(small):
     assert at(small) == 94
 
 
+@pytest.mark.parametrize(("kind", "width"), [
+    ("settings", 492), ("EQ", 505.5), ("dynamics", 702.3)])
+def test_a_panel_opened_left_of_an_open_one_is_the_one_that_comes_into_view(kind, width):
+    def panel(name):
+        # "EQ" names the key and the panel as it stands, the others begin
+        # with a capital on the panel.
+        return window.named("%s %s" % (name, kind[0].upper() + kind[1:]))
+
+    with running(width=1440, height=900) as window:
+        strip = window.in_row("Outputs", "Monitors")
+        window.click(window.named("Out 3/4 %s panel" % kind))
+        first = panel("Out 3/4")
+        window.click(window.named("Monitors %s panel" % kind))
+        # Both strips and the panel have room beside the control room: the
+        # row stands, and what was opened is seen whole.
+        assert at(window, "Outputs") == 0
+        assert panel("Monitors").x == strip.right + GAP
+        assert panel("Monitors").width == pytest.approx(width, abs=0.1)
+        # The other is the panel it was, moved to the right by the new one,
+        # and it is that again when the new one closes.
+        moved = window.element(first.handle)
+        assert moved.label == first.label
+        assert moved.x == pytest.approx(first.x + width + GAP, abs=0.1)
+        window.click(window.named("Monitors %s panel" % kind))
+        assert window.element(first.handle).x == first.x
+        assert at(window, "Outputs") == 0
+
+
 @pytest.mark.parametrize(("hidden", "title"), [
     ("Playback 5/6", "Outputs"), ("Out 3/4", "Playback")])
 def test_the_panels_at_the_right_leave_the_fuller_row_its_room(hidden, title):
