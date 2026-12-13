@@ -1,17 +1,14 @@
-"""The playback-mute record, taken with the shipped series or carried to it, and its limits."""
+"""The playback-mute record, taken with the shipped series, and its limits."""
 
 import copy
 import json
 
 import pytest
 from playback_mute_wire_evidence import FIXTURE, PAIRS, covered_paths, registers, validate
-from series_carry import manifest_for
-from support import repo_file
+from support import repo_file, shipped_manifest
 
 RECORD = json.loads(repo_file(*FIXTURE).read_text())
-#: The series the record was taken with: the shipped one, or the one tests/series_carry.py
-#: proves it carries to the shipped one.
-MANIFEST = manifest_for(FIXTURE, RECORD["running_backend"]["series_sha256"])
+MANIFEST = shipped_manifest()
 
 
 def test_the_record_passes_with_the_series_it_was_taken_with():
@@ -44,7 +41,7 @@ def mutated(change):
     (lambda v: v["cases"][0]["steps"][1].update(messages=2), "40 words"),
     (lambda v: v["cases"][5]["restore_words"].pop(), "restore words"),
     (lambda v: v["claims"].update(device_mute_readback=True), "claims more"),
-    (lambda v: v["capture"].update(first_message=v["running_backend"]["started"] + 1),
+    (lambda v: v["capture"].update(opened=v["running_backend"]["started"] + 1),
      "from its start"),
     (lambda v: v["acoustic"]["stages"][1].update(verdict="carried"), "silent muted"),
     (lambda v: v["acoustic"]["stages"][0].update(device_rate=[96000, 48000]), "another rate"),

@@ -75,6 +75,19 @@ def snapshot(connection):
     return captured
 
 
+def first_dump(connection):
+    """The dump a probe gives the device back to: the second one it takes.
+
+    The recorder's cache of the backend begins unknown (patch 0021), so the device's first word
+    on a recorder value after the backend's start is passed on once as the device's own, and
+    every later dump says it again as derived. The first dump of a fresh backend held up to
+    three such paths that no later dump has (2026-12-12), and a probe took them for values it
+    had not given back.
+    """
+    snapshot(connection)
+    return snapshot(connection)
+
+
 def compare(before, after):
     return {'missing': sorted(set(before) - set(after)),
             'changed': sorted(p for p in before.keys() & after.keys() if before[p] != after[p]),
@@ -163,7 +176,7 @@ class Probe:
             self.result['running_backend'] = build_evidence(
                 desk._control, self.args.backend_build, Path('/proc'))
             connection = desk._begin()
-            self.first = snapshot(connection)
+            self.first = first_dump(connection)
         self.result['first_dump'] = dict(paths=len(self.first), sha256=digest(self.first))
         interface = resolve_device(self.config.usb_id, self.config.device_name,
                                    self.config.serial, Path('/proc'))

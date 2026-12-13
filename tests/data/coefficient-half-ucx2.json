@@ -26,11 +26,11 @@
      "source": 1,
      "target": 3,
      "samples": 8192,
-     "source_dbfs": -45.96,
-     "target_dbfs": -52.05,
+     "source_dbfs": -74.83,
+     "target_dbfs": -80.92,
      "lag_samples": 5,
-     "lag_ms": 0.101,
-     "peak": 0.9989,
+     "lag_ms": 0.1041,
+     "peak": 0.9984,
      "verdict": "carried",
      "device_rate": [
       48000,
@@ -42,11 +42,11 @@
      "source": 1,
      "target": 3,
      "samples": 8192,
-     "source_dbfs": -44.53,
-     "target_dbfs": -50.54,
+     "source_dbfs": -73.92,
+     "target_dbfs": -79.94,
      "lag_samples": 5,
-     "lag_ms": 0.1039,
-     "peak": 0.9989,
+     "lag_ms": 0.1042,
+     "peak": 0.9993,
      "verdict": "carried",
      "device_rate": [
       48000,
@@ -58,11 +58,11 @@
      "source": 1,
      "target": 3,
      "samples": 8192,
-     "source_dbfs": -40.28,
-     "target_dbfs": -46.3,
+     "source_dbfs": -72.96,
+     "target_dbfs": -78.96,
      "lag_samples": 5,
-     "lag_ms": 0.1038,
-     "peak": 0.9981,
+     "lag_ms": 0.1042,
+     "peak": 0.9995,
      "verdict": "carried",
      "device_rate": [
       48000,
@@ -76,11 +76,11 @@
     "source": 1,
     "target": 3,
     "samples": 8192,
-    "source_dbfs": -44.69,
-    "target_dbfs": -91.55,
-    "lag_samples": -83,
-    "lag_ms": -1.7312,
-    "peak": -0.0421,
+    "source_dbfs": -75.29,
+    "target_dbfs": -91.46,
+    "lag_samples": 1928,
+    "lag_ms": 40.1633,
+    "peak": -0.0704,
     "verdict": "not-carried",
     "device_rate": [
      48000,
@@ -92,11 +92,11 @@
     "source": 1,
     "target": 3,
     "samples": 8192,
-    "source_dbfs": -40.34,
-    "target_dbfs": -40.34,
+    "source_dbfs": -75.5,
+    "target_dbfs": -75.5,
     "lag_samples": 5,
-    "lag_ms": 0.104,
-    "peak": 0.9998,
+    "lag_ms": 0.1042,
+    "peak": 0.9994,
     "verdict": "carried",
     "device_rate": [
      48000,
@@ -115,36 +115,36 @@
  "sources": {
   "1": {
    "gain_db": 60.0,
-   "dbfs": -40.72
+   "dbfs": -76.16
   },
   "2": {
    "gain_db": 60.0,
-   "dbfs": -74.91
+   "dbfs": -74.98
   },
   "3": {
    "gain_db": 24.0,
-   "dbfs": -91.51
+   "dbfs": -91.45
   },
   "4": {
    "gain_db": 24.0,
-   "dbfs": -91.63
+   "dbfs": -91.59
   }
  },
- "started": "2026-11-07T17:03:49.433696+00:00",
+ "started": "2026-12-12T02:41:44.750841+00:00",
  "hardware_used": true,
  "running_backend": {
-  "pid": 1734761,
-  "epoch": "bdac485ae1e955fd63e1aee4408315da",
+  "pid": 943889,
+  "epoch": "df87d2c5ff415e78c580fa8eef24725b",
   "device": "Fireface UCX II (12345678) Port",
-  "sha256": "f9ff4dbcda0e9baa7e08eb2a3f3d1d917a38077b5c6ef9e03a02a4e568c96a34",
+  "sha256": "2ce8ed70ac7b974b17c3df2c4b6c1e49b1a3063effc9b396bd2ce4159bcc3f95",
   "upstream": "89ed835ecf8118a21d1d451be7d71944fa5ec384",
-  "series_sha256": "48a73594cd4980e537e8d7f5a1d8bceeb612ae497122ede4b97a8d18e2094381",
+  "series_sha256": "101fba8d9a4dafa3c7b915710b110574d360f126ada87f177cfce3dd2fafae52",
   "protocol": "ODK1",
   "matches_local_build": true
  },
  "first_dump": {
   "paths": 2231,
-  "sha256": "6dc9db5a8e7110ad0a6fa57fc5d8e9c16b2367459703b116558ac97576812664"
+  "sha256": "fbf4d33ebb07fc79f5eaea12a8a431754361eb021f6e183b3d2f494686b4021a"
  },
  "serial": "12345678",
  "firmware": {
@@ -153,12 +153,13 @@
  },
  "final_dump": {
   "paths": 2231,
-  "sha256": "6dc9db5a8e7110ad0a6fa57fc5d8e9c16b2367459703b116558ac97576812664",
+  "sha256": "fbf4d33ebb07fc79f5eaea12a8a431754361eb021f6e183b3d2f494686b4021a",
   "missing": [],
   "changed": [],
   "new": []
  },
  "restored": true,
- "finished": "2026-11-07T17:04:20.591490+00:00",
- "passed": true
+ "finished": "2026-12-12T02:42:16.021880+00:00",
+ "passed": true,
+ "device_pseudonym": "box-97ad78378201a18e"
 }

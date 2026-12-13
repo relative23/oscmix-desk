@@ -1,15 +1,15 @@
 {
  "schema": 1,
  "kind": "durec-commands-ucx2",
- "started": "2026-12-07T16:29:27.178091+00:00",
- "finished": "2026-12-07T16:31:19.792591+00:00",
- "local_date": "2026-12-07",
+ "started": "2026-12-13T22:47:56.769957+00:00",
+ "finished": "2026-12-13T22:50:02.055535+00:00",
+ "local_date": "2026-12-13",
  "hardware_used": true,
  "running_backend": {
   "device": "Fireface UCX II (12345678) Port",
-  "sha256": "3864e96d8afba05f586937019297e7f180346f8e3d4e295469a2bd2ba4500121",
+  "sha256": "2ce8ed70ac7b974b17c3df2c4b6c1e49b1a3063effc9b396bd2ce4159bcc3f95",
   "upstream": "89ed835ecf8118a21d1d451be7d71944fa5ec384",
-  "series_sha256": "55b54cdf99ece9879014a08ab32a1ad0c2eb51ec20dd62af3b92485a2dda91c2",
+  "series_sha256": "101fba8d9a4dafa3c7b915710b110574d360f126ada87f177cfce3dd2fafae52",
   "protocol": "ODK1",
   "matches_local_build": true
  },
@@ -109,15 +109,15 @@
     "/durec/record",
     []
    ],
-   "local_time": "17:29",
+   "local_time": "23:48",
    "wrote": [
     [
      15880,
-     4381
+     5936
     ],
     [
      15881,
-     13703
+     13709
     ],
     [
      16026,
@@ -133,14 +133,14 @@
      ]
     ]
    ],
-   "first_answer_ms": 177
+   "first_answer_ms": 907
   },
   {
    "asked": [
     "/durec/stop",
     []
    ],
-   "local_time": "17:29",
+   "local_time": "23:48",
    "wrote": [
     [
      16026,
@@ -211,22 +211,22 @@
      ]
     ]
    ],
-   "first_answer_ms": 287
+   "first_answer_ms": 185
   },
   {
    "asked": [
     "/durec/record",
     []
    ],
-   "local_time": "17:30",
+   "local_time": "23:48",
    "wrote": [
     [
      15880,
-     4382
+     5936
     ],
     [
      15881,
-     13703
+     13709
     ],
     [
      16026,
@@ -242,14 +242,14 @@
      ]
     ]
    ],
-   "first_answer_ms": 309
+   "first_answer_ms": 271
   },
   {
    "asked": [
     "/durec/stop",
     []
    ],
-   "local_time": "17:30",
+   "local_time": "23:48",
    "wrote": [
     [
      16026,
@@ -257,13 +257,6 @@
     ]
    ],
    "said": [
-    [
-     "/durec/status",
-     [
-      3,
-      "Reinitializing"
-     ]
-    ],
     [
      "/durec/numfiles",
      [
@@ -333,7 +326,7 @@
      ]
     ]
    ],
-   "first_answer_ms": 316
+   "first_answer_ms": 348
   },
   {
    "asked": [
@@ -342,7 +335,7 @@
      0
     ]
    ],
-   "local_time": "17:30",
+   "local_time": "23:49",
    "wrote": [
     [
      16028,
@@ -357,14 +350,14 @@
      ]
     ]
    ],
-   "first_answer_ms": 379
+   "first_answer_ms": 383
   },
   {
    "asked": [
     "/durec/play",
     []
    ],
-   "local_time": "17:30",
+   "local_time": "23:49",
    "wrote": [
     [
      16026,
@@ -380,14 +373,14 @@
      ]
     ]
    ],
-   "first_answer_ms": 135
+   "first_answer_ms": 191
   },
   {
    "asked": [
     "/durec/stop",
     []
    ],
-   "local_time": "17:30",
+   "local_time": "23:49",
    "wrote": [
     [
      16026,
@@ -403,7 +396,7 @@
      ]
     ]
    ],
-   "first_answer_ms": 234
+   "first_answer_ms": 305
   },
   {
    "asked": [
@@ -412,7 +405,7 @@
      0
     ]
    ],
-   "local_time": "17:30",
+   "local_time": "23:49",
    "wrote": [
     [
      16027,
@@ -420,6 +413,67 @@
     ]
    ],
    "said": [
+    [
+     "/durec/numfiles",
+     [
+      1
+     ]
+    ],
+    [
+     "/durec/numfiles",
+     [
+      2
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      1,
+      "UF"
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      1,
+      "UFX0"
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      1,
+      "UFX02_"
+     ]
+    ],
+    [
+     "/durec/name",
+     [
+      1,
+      "UFX02_00"
+     ]
+    ],
+    [
+     "/durec/samplerate",
+     [
+      1,
+      48000
+     ]
+    ],
+    [
+     "/durec/channels",
+     [
+      1,
+      2
+     ]
+    ],
+    [
+     "/durec/length",
+     [
+      1,
+      6
+     ]
+    ],
     [
      "/durec/name",
      [
@@ -434,7 +488,7 @@
      ]
     ]
    ],
-   "first_answer_ms": 78
+   "first_answer_ms": 36
   },
   {
    "asked": [
@@ -443,7 +497,7 @@
      0
     ]
    ],
-   "local_time": "17:31",
+   "local_time": "23:49",
    "wrote": [
     [
      16027,
@@ -458,7 +512,7 @@
      ]
     ]
    ],
-   "first_answer_ms": 178
+   "first_answer_ms": 206
   }
  ],
  "ticks": {
@@ -486,9 +540,9 @@
   "position": [
    0,
    3,
-   7,
+   10,
    13,
-   18,
+   21,
    24,
    30,
    33,
@@ -496,10 +550,10 @@
   ],
   "usbload": [
    0,
-   0,
+   3,
    2,
    0,
-   2,
+   3,
    0,
    2,
    0

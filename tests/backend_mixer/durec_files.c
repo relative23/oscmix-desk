@@ -4,7 +4,7 @@
  * the backend through fatal(NULL), which printed "Invalid argument" whatever had
  * failed. Each such report is replayed here, and so are reports the backend
  * survived before, which must keep their old effect: built with -DSURVIVING_ONLY
- * against the series before 0020 those pass unchanged (tests/series_carry.py).
+ * against the series before 0020 those pass unchanged.
  * Only the OSC sink and realloc are substituted. */
 #define _XOPEN_SOURCE 700  /* as oscmix.c, which these headers precede */
 #include <errno.h>

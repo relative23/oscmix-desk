@@ -7,9 +7,12 @@ writable home directory.
 
 The procedure was run on Silverblue with the releases up to 0.10.2 and their
 GTK companion `oscmix-desk-gtk`, which stood where the desktop app's package
-`oscmix-desk-app` stands below. The app's package follows the companion's
-package hooks, but it has not been run on Silverblue yet. For a release up to
-0.10.2, read `oscmix-desk-gtk` wherever this guide names `oscmix-desk-app`.
+`oscmix-desk-app` stands below. With the app's package the procedure ran on
+Silverblue 45 in a virtual machine on 2026-12-11, with development packages of the
+sources after 0.10.2: installation, upgrade, rollback and removal, each after a
+reboot, with SELinux enforcing; layering added nothing beyond the two packages. The
+app's window was not opened there. For a release up to 0.10.2, read
+`oscmix-desk-gtk` wherever this guide names `oscmix-desk-app`.
 
 ## Prepare the user and package pair
 

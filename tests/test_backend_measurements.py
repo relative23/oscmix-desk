@@ -9,22 +9,16 @@ import hashlib
 import json
 
 import pytest
-from series_carry import manifest_for
-from support import repo_file
+from support import repo_file, shipped_manifest
 
 #: The series before 0017-0019 (0.9.0's, pin 89ed835).
 BEFORE = "75f8a9673b57891291c9511c2999b8f6a761b41bfd50632fa61efc3998daba3b"
-SHIPPED = hashlib.sha256(repo_file("patches", "backend-series.json").read_bytes()).hexdigest()
+SHIPPED = hashlib.sha256(shipped_manifest()).hexdigest()
 
 
 def record(name, series):
     data = json.loads(repo_file("tests", "data", name).read_text())
-    taken = data["running_backend"]["series_sha256"]
-    if series == SHIPPED:
-        # Taken with the shipped series, or with one the source proof carries to it.
-        manifest_for(("tests", "data", name), taken)
-    else:
-        assert taken == series
+    assert data["running_backend"]["series_sha256"] == series
     assert data["running_backend"]["matches_local_build"] is True
     assert data["hardware_used"] is True
     assert "error" not in data

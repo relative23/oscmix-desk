@@ -64,34 +64,34 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071388.9546115,
-     "end": 1794071389.3554978,
+     "start": 1797043950.4927716,
+     "end": 1797043950.8935814,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071389.3555043,
-     "end": 1794071389.75567,
+     "start": 1797043950.8935885,
+     "end": 1797043951.2938983,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071389.7556763,
-     "end": 1794071390.155828,
+     "start": 1797043951.293904,
+     "end": 1797043951.6949832,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     }
    ],
    "restore_words": [
-    36864,
     0,
     0,
-    36864,
+    0,
+    0,
     0,
     0,
     0,
@@ -181,24 +181,24 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071390.255604,
-     "end": 1794071390.6563673,
+     "start": 1797043951.7540843,
+     "end": 1797043952.1550567,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071390.6563745,
-     "end": 1794071391.0566704,
+     "start": 1797043952.1550643,
+     "end": 1797043952.5560708,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071391.0566802,
-     "end": 1794071391.457837,
+     "start": 1797043952.5560794,
+     "end": 1797043952.9570692,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
@@ -298,46 +298,46 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071391.553249,
-     "end": 1794071391.9541655,
+     "start": 1797043953.017334,
+     "end": 1797043953.418411,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071391.9541721,
-     "end": 1794071392.3546796,
+     "start": 1797043953.4184177,
+     "end": 1797043953.8194947,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071392.3546872,
-     "end": 1794071392.755494,
+     "start": 1797043953.8195014,
+     "end": 1797043954.22003,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     }
    ],
    "restore_words": [
-    36864,
-    0,
-    0,
-    36864,
     0,
     0,
     0,
     0,
-    36864,
     0,
     0,
-    36864,
-    36864,
     0,
     0,
-    36864,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
     0,
     0,
     0,
@@ -415,24 +415,24 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071392.852286,
-     "end": 1794071393.253091,
+     "start": 1797043954.282577,
+     "end": 1797043954.6831672,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071393.253098,
-     "end": 1794071393.6537483,
+     "start": 1797043954.6831737,
+     "end": 1797043955.08427,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071393.6537547,
-     "end": 1794071394.0547273,
+     "start": 1797043955.0842812,
+     "end": 1797043955.4845035,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
@@ -451,10 +451,10 @@
     0,
     0,
     0,
-    36864,
     0,
     0,
-    36864,
+    0,
+    0,
     0,
     0,
     0,
@@ -532,24 +532,24 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071394.1476767,
-     "end": 1794071394.5478165,
+     "start": 1797043955.5494654,
+     "end": 1797043955.9504325,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071394.5478249,
-     "end": 1794071394.9488463,
+     "start": 1797043955.9504395,
+     "end": 1797043956.35078,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071394.948855,
-     "end": 1794071395.3499908,
+     "start": 1797043956.3507862,
+     "end": 1797043956.7510295,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
@@ -649,24 +649,24 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071395.4470978,
-     "end": 1794071395.8479717,
+     "start": 1797043956.810784,
+     "end": 1797043957.2110336,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071395.8479767,
-     "end": 1794071396.2482653,
+     "start": 1797043957.2110393,
+     "end": 1797043957.611177,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071396.2482717,
-     "end": 1794071396.648442,
+     "start": 1797043957.6111836,
+     "end": 1797043958.0117643,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
@@ -766,24 +766,24 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071396.7447865,
-     "end": 1794071397.145907,
+     "start": 1797043958.0704007,
+     "end": 1797043958.4709961,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071397.1459136,
-     "end": 1794071397.5468767,
+     "start": 1797043958.471002,
+     "end": 1797043958.8720295,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071397.5468833,
-     "end": 1794071397.9478984,
+     "start": 1797043958.872037,
+     "end": 1797043959.273043,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
@@ -883,24 +883,24 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071398.0459204,
-     "end": 1794071398.4467518,
+     "start": 1797043959.3336003,
+     "end": 1797043959.7338278,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071398.4467597,
-     "end": 1794071398.8469102,
+     "start": 1797043959.7338347,
+     "end": 1797043960.1342745,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071398.8469172,
-     "end": 1794071399.2471526,
+     "start": 1797043960.1342864,
+     "end": 1797043960.5345366,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
@@ -1000,24 +1000,24 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071399.3413353,
-     "end": 1794071399.7418861,
+     "start": 1797043960.5973985,
+     "end": 1797043960.99793,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071399.741893,
-     "end": 1794071400.1430001,
+     "start": 1797043960.9979353,
+     "end": 1797043961.3987734,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071400.143007,
-     "end": 1794071400.5438833,
+     "start": 1797043961.3987813,
+     "end": 1797043961.7991326,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
@@ -1117,24 +1117,24 @@
    "steps": [
     {
      "name": "on",
-     "start": 1794071400.642264,
-     "end": 1794071401.0429404,
+     "start": 1797043961.8606012,
+     "end": 1797043962.2610004,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-target",
-     "start": 1794071401.0429468,
-     "end": 1794071401.4439316,
+     "start": 1797043962.2610066,
+     "end": 1797043962.6620224,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
     },
     {
      "name": "off-partner",
-     "start": 1794071401.4439397,
-     "end": 1794071401.8442667,
+     "start": 1797043962.6620293,
+     "end": 1797043963.0630538,
      "coefficient_words": 40,
      "messages": 1,
      "complete": true
@@ -1186,7 +1186,7 @@
   }
  ],
  "sources": {},
- "started": "2026-11-07T17:09:34.390411+00:00",
+ "started": "2026-12-12T02:52:20.394865+00:00",
  "hardware_used": true,
  "claims": {
   "device_mute_readback": false,
@@ -1195,19 +1195,19 @@
   "cold_start_qualified": false
  },
  "running_backend": {
-  "pid": 1769658,
-  "epoch": "bfba7081f91bb605536cfd3c670c4ea7",
+  "pid": 959712,
+  "epoch": "f61e6f26b26e9560002eb106b1ebe84b",
   "device": "Fireface UCX II (12345678) Port",
-  "sha256": "f9ff4dbcda0e9baa7e08eb2a3f3d1d917a38077b5c6ef9e03a02a4e568c96a34",
+  "sha256": "2ce8ed70ac7b974b17c3df2c4b6c1e49b1a3063effc9b396bd2ce4159bcc3f95",
   "upstream": "89ed835ecf8118a21d1d451be7d71944fa5ec384",
-  "series_sha256": "48a73594cd4980e537e8d7f5a1d8bceeb612ae497122ede4b97a8d18e2094381",
+  "series_sha256": "101fba8d9a4dafa3c7b915710b110574d360f126ada87f177cfce3dd2fafae52",
   "protocol": "ODK1",
   "matches_local_build": true,
-  "started": 1794071370.2
+  "started": 1797043934.03
  },
  "first_dump": {
   "paths": 2231,
-  "sha256": "6dc9db5a8e7110ad0a6fa57fc5d8e9c16b2367459703b116558ac97576812664"
+  "sha256": "fbf4d33ebb07fc79f5eaea12a8a431754361eb021f6e183b3d2f494686b4021a"
  },
  "serial": "12345678",
  "firmware": {
@@ -1223,8 +1223,8 @@
   "stages": [
    {
     "name": "unmuted",
-    "tone_dbfs": -54.09,
-    "total_dbfs": -57.1,
+    "tone_dbfs": -30.0,
+    "total_dbfs": -33.01,
     "device_rate": [
      48000,
      48000
@@ -1243,8 +1243,8 @@
    },
    {
     "name": "restored",
-    "tone_dbfs": -54.09,
-    "total_dbfs": -57.1,
+    "tone_dbfs": -30.0,
+    "total_dbfs": -33.01,
     "device_rate": [
      48000,
      48000
@@ -1272,21 +1272,23 @@
  "executed": true,
  "final_dump": {
   "paths": 2231,
-  "sha256": "6dc9db5a8e7110ad0a6fa57fc5d8e9c16b2367459703b116558ac97576812664",
+  "sha256": "fbf4d33ebb07fc79f5eaea12a8a431754361eb021f6e183b3d2f494686b4021a",
   "missing": [],
   "changed": [],
   "new": []
  },
  "restored": true,
- "finished": "2026-11-07T17:10:21.015027+00:00",
+ "finished": "2026-12-12T02:53:02.272070+00:00",
+ "device_pseudonym": "box-97ad78378201a18e",
  "capture": {
-  "sha256": "d7da6430f353f5ff409966d09e4757edbc25a8b63aa8126baedbe5deba0dc6b3",
-  "bytes": 281486324,
-  "messages": 1858,
-  "first_message": 1794071367.28937,
-  "bus": 5,
-  "device": 9
+  "sha256": "05300c64ab8529deb5c2e50becbb2e19ab35975ed75fea9b3ed7ddd7d72cc8a6",
+  "bytes": 140821352,
+  "messages": 1263,
+  "opened": 1797043933.012465,
+  "first_message": 1797043934.23295,
+  "bus": 1,
+  "device": 2
  },
- "assessed": "2026-11-07T17:13:43.474089+00:00",
+ "assessed": "2026-12-12T02:56:07.485460+00:00",
  "passed": true
 }

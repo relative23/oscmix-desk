@@ -244,8 +244,11 @@ class MuteProbe(LOOP.Probe):
 def assess(evidence, capture, bus, device):
     """The wire verdict of every step, from the capture alone."""
     started = evidence['running_backend']['started']
+    opened = usb_midi_words.opened(capture)
     bulks = list(usb_midi_words.bulks(capture, bus, device))
-    if not bulks or bulks[0][0] >= started:
+    # The backend writes first: its own first word comes after its start, so only a record of
+    # the capture older than that start shows that nothing it wrote is missing.
+    if not bulks or opened >= started:
         raise ValueError('the capture does not cover the backend from its start')
     for case in evidence['cases']:
         registers = case['registers']
@@ -275,7 +278,8 @@ def assess(evidence, capture, bus, device):
     acoustic['passed'] = tone_passed(acoustic)
     evidence['capture'] = dict(sha256=hashlib.sha256(capture.read_bytes()).hexdigest(),
                                bytes=capture.stat().st_size, messages=len(bulks),
-                               first_message=bulks[0][0], bus=bus, device=device)
+                               opened=opened, first_message=bulks[0][0], bus=bus,
+                               device=device)
     evidence['assessed'] = datetime.now(UTC).isoformat()
     evidence['passed'] = (evidence.get('executed') is True and len(evidence['cases']) == 10
                           and all(case['passed'] for case in evidence['cases'])

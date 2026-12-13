@@ -11,8 +11,7 @@ silent muted. It succeeds the 2026-10-08 projection, whose series this tree no l
 import hashlib
 import json
 
-from series_carry import manifest_for
-from support import repo_file
+from support import repo_file, shipped_manifest
 
 FIXTURE = ("tests", "data", "playback-mute-wire-ucx2.json")
 PAIRS = tuple(range(1, 21, 2))
@@ -84,7 +83,7 @@ def validate(fixture, manifest_bytes):
          and backend["upstream"] == manifest["upstream"] and backend["matches_local_build"],
          "taken with a backend series this tree does not ship")
     capture = fixture["capture"]
-    need(capture["first_message"] < backend["started"] and capture["messages"] > 0,
+    need(capture["opened"] < backend["started"] and capture["messages"] > 0,
          "the capture does not cover the backend from its start")
     need(fixture["restored"] is True
          and not any(fixture["final_dump"][key] for key in ("missing", "changed", "new")),
@@ -105,7 +104,6 @@ def covered_paths(fixture):
 
 
 def recorded():
-    """The record, validated with the series it was taken with: shipped or carried to it."""
+    """The record, validated with the series this tree ships."""
     fixture = json.loads(repo_file(*FIXTURE).read_text())
-    taken = manifest_for(FIXTURE, fixture["running_backend"]["series_sha256"])
-    return fixture, validate(fixture, taken)
+    return fixture, validate(fixture, shipped_manifest())

@@ -28,8 +28,8 @@ class Word(NamedTuple):
     parity: bool
 
 
-def urbs(path: Path, bus: int, device: int) -> Iterator[tuple[float, str, bytes]]:
-    """(time, direction, payload) of the device's bulk URBs that carry data."""
+def records(path: Path) -> Iterator[tuple[float, bytes, int]]:
+    """(time, frame, header length) of every record of the capture, of any device."""
     data = path.read_bytes()
     if len(data) < 24 or struct.unpack_from('<I', data)[0] != 0xA1B2C3D4:
         raise ValueError('not a microsecond little-endian pcap file')
@@ -43,6 +43,23 @@ def urbs(path: Path, bus: int, device: int) -> Iterator[tuple[float, str, bytes]
         offset += 16 + captured
         if len(frame) < header:
             raise ValueError('truncated usbmon record')
+        yield seconds + micros / 1e6, frame, header
+
+
+def opened(path: Path) -> float:
+    """The time of the capture's first record, of whatever device on the bus.
+
+    A capture whose first record is older than a process was running when the process began,
+    so it holds every URB the process caused from its start.
+    """
+    for when, _frame, _header in records(path):
+        return when
+    raise ValueError('a capture without a record')
+
+
+def urbs(path: Path, bus: int, device: int) -> Iterator[tuple[float, str, bytes]]:
+    """(time, direction, payload) of the device's bulk URBs that carry data."""
+    for when, frame, header in records(path):
         (_id, kind, transfer, endpoint, number, busnum, _setup, _flag, _sec, _usec, _status,
          _len, kept) = struct.unpack_from('<QBBBBHBBqiiII', frame)
         payload = frame[header:header + kept]
@@ -50,7 +67,7 @@ def urbs(path: Path, bus: int, device: int) -> Iterator[tuple[float, str, bytes]
             continue
         inward = bool(endpoint & 0x80)
         if kind == (ord('C') if inward else ord('S')):
-            yield seconds + micros / 1e6, 'in' if inward else 'out', payload
+            yield when, 'in' if inward else 'out', payload
 
 
 def messages(path: Path, bus: int, device: int) -> Iterator[tuple[float, str, bytes]]:

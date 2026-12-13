@@ -13,7 +13,7 @@ upstream acceptance is claimed. Its software contract is
 
 The series changes no file of upstream's GTK mixer (`gtk/`), which no
 installation builds any more. What it changed there up to release 0.10.2 is
-kept, unapplied, in [`retired/`](#retired-what-the-series-changed-in-upstreams-gtk-mixer);
+[in Git's history](#retired-what-the-series-changed-in-upstreams-gtk-mixer);
 the numbers 0007 and 0015 are therefore missing from the series.
 
 Changes to [michaelforney/oscmix][oscmix] that this project would like to
@@ -41,20 +41,14 @@ again at the new pin. Patches 0017-0019 (0.10.0) change the path that writes pla
 so playback mute was recorded again with this series
 ([evidence](../tests/data/playback-mute-wire-ucx2.json)), as were phase, output loopback and
 the refresh echo, each before and after the patches
-([evidence](../tests/test_backend_measurements.py)). Patch 0020 (0.10.2) changes only the
-DURec file list handlers and `fatal()`, and only where the backend exited before; those
-measurements carry to the series with it by a source proof instead of being taken again
-([proof](../tests/series_carry.py), [record](../tests/data/series-carry-forward-0020.json)).
-Patch 0021 changes what the backend tells its clients of the recorder and nothing it writes
-to the device; the measurements carry on over it the same way, without a measurement of
-their own ([record](../tests/data/series-carry-forward-0021.json)).
-Patch 0022 lets play, stop, record and delete of the recorder reach the device, which no
-carried measurement asked for, and adds a write to the device in one new function that only
-a record calls. The measurements carry on over it by a third link of the proof
-([record](../tests/data/series-carry-forward-0022.json)); what the commands do on the
-device was measured with the series that adds them
+([evidence](../tests/test_backend_measurements.py)). Patches 0020 to 0022 and the removal of
+the series' GTK parts came after those records. Between them the records were carried from
+one series to the next by source proofs; on 2026-12-12 phase, output loopback, a cell at
+half, playback mute and the refresh echo were taken again with the series this tree ships,
+and on 2026-12-13 so was what the recorder's commands of 0022 do on the device
 ([evidence](../tests/data/durec-commands-ucx2.json),
-[held by](../tests/test_durec_measurement.py)).
+[held by](../tests/test_durec_measurement.py)). Each record names the series it was taken
+with, and the tests hold it to this one.
 The earlier pin `55802a6ab865e551540ee9ad5081b8ae3276f8ca` is the base of
 the historical patches below. Patch 0001 is not in the applied series;
 the output-link barrier is retained. **Patch 0002 was merged upstream as
@@ -358,7 +352,7 @@ already matched what the device reports (18000 Hz in the write sweep). A test in
 `tests/backend_writes.py` checked that every reverb path GTK bound was a node the backend
 declares; it went with the patch.
 
-**Status:** an upstream GTK fix; not offered upstream yet. Its text is kept in `retired/`.
+**Status:** an upstream GTK fix; not offered upstream yet. Its text is in Git's history.
 
 ## 0016 -- let the lease owner's WRITE renew the idle time
 
@@ -482,13 +476,14 @@ Delete sends the place of the file chosen in its list without asking first (read
 `gtk/main.c`, not tried; the backend refuses a place outside the reported list, as when no
 file is chosen). No installation builds that mixer any more.
 
-Measured on a UCX II (DSP version 36) with this series on 2026-12-07, the desktop app's
+Measured on a UCX II (DSP version 36) with this series on 2026-12-13, the desktop app's
 keys pressed before a FAT32 medium with two inputs marked for recording
 ([record](../tests/data/durec-commands-ucx2.json)): the device answers record with
 `Recording` and counts the seconds, the stop word 0x8120 ends the take and the take stands
 in the file list, a chosen file plays on 0x8123 and stops on 0x8121, and a delete takes the
-file off the list. Afterwards the device read as before in each of 2251 values. Not
-measured: whether the clock words set the device's clock right (the takes were deleted
+file off the list. After the delete of the first of two files the second place was reported
+once more: `/durec/numfiles` said 1, 2 and 1 within 0.4 s (whether the device counted two
+files or only described that place again was not kept). Afterwards the device read as before in each of 2251 values. Not measured: whether the clock words set the device's clock right (the takes were deleted
 before their time stamps were read), pause, and whether anything was heard.
 
 **Status:** an upstream change; not offered yet.
@@ -501,8 +496,9 @@ mixer, and since 2026-12-11 the series changes no file under `gtk/`. A prepared 
 that folder as upstream has it; unpatched, the mixer in it does not speak the coordinated
 backend's control socket, and every build of this project says `GTK=n`.
 
-The folder `retired/` keeps what was taken out, under the same licence as the patches
-here. None of it is applied:
+What was taken out lay in the folder `retired/` here until 2026-12-14, under the same
+licence as the patches, and none of it was applied. Git keeps it
+(`git log --diff-filter=D -- patches/retired` names the commit that removed it):
 
 | File in `retired/` | What it is |
 |---|---|
@@ -511,10 +507,10 @@ here. None of it is applied:
 | `0007-notify-gtk-connection-changes-only.patch` | patch 0007 whole |
 | `0015-bind-gtk-high-damp-to-the-backend-node.patch` | patch 0015 whole |
 
-They are kept for two reasons. The measurements taken with the series before stay tied to
-it: put together with these files, the patches of today's series are the patches of that
-series, each by its hash, and `tests/series_carry.py` holds the series to that. And 0007
-and 0015 mend upstream's mixer by themselves and can still be offered there.
+The folder was kept while the measurements taken with the series before were carried to
+this one: put together with these files, the patches of this series were the patches of
+that series, each by its hash. The measurements have been taken again with this series since.
+0007 and 0015 mend upstream's mixer by themselves and can still be offered there.
 
 The backend and the bridge are built from files outside `gtk/`, and both series prepare
 every one of them the same but for the header that holds the series' id. Built from the two

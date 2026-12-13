@@ -94,3 +94,16 @@ def test_a_file_that_is_no_usbmon_capture_is_refused(words, tmp_path):
     path.write_bytes(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
     with pytest.raises(ValueError, match="usbmon"):
         list(words.register_words(path, 5, 4))
+
+
+def test_a_capture_opened_at_its_first_record_of_any_device(words, tmp_path):
+    path = capture(tmp_path,
+                   record(7.25, packets(sysex((0x4020, 1))), device=9, bus=2),
+                   record(8.5, packets(sysex((0x4021, 2)))))
+    assert words.opened(path) == pytest.approx(7.25)
+    assert [when for when, _ in words.bulks(path, 5, 4)] == [pytest.approx(8.5)]
+
+
+def test_a_capture_without_a_record_was_never_opened(words, tmp_path):
+    with pytest.raises(ValueError, match="without a record"):
+        words.opened(capture(tmp_path))

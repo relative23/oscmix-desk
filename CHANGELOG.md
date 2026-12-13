@@ -483,12 +483,14 @@
   ([upgrading](docs/UPGRADING.md#the-gtk-mixer-and-its-launcher-are-gone-everywhere)).
 - The [Silverblue guide](docs/SILVERBLUE.md) and its two lifecycle scripts name the
   desktop app's package where the GTK companion stood, and say how a layered pair of a
-  release up to 0.10.2 is replaced. The procedure was run with the companion; with the
-  app's package it has not been run on Silverblue yet.
+  release up to 0.10.2 is replaced. With the app's package the five phases of
+  `tests/silverblue_lifecycle.py` passed on Silverblue 45 in a virtual machine
+  (2026-12-11, development packages, SELinux enforcing): installation, upgrade, rollback
+  and removal, each after a reboot. The app's window was not opened there.
 - The backend's patch series changes no file of upstream's GTK mixer any more. Patches
   0007 and 0015, which changed nothing but files under `gtk/`, are out of the series;
   0003 and 0005 lost their parts for those files and the words "and gtk" of their names.
-  What was taken out is kept, unapplied, in `patches/retired/`
+  What was taken out is in Git's history
   ([patches](patches/README.md#retired-what-the-series-changed-in-upstreams-gtk-mixer)).
   The backend and the bridge are the programs they were, but for the series' id, which
   is new: an upgrade of a source installation builds them anew, as at every change of
@@ -537,36 +539,36 @@
 
 ### Evidence
 
-- The measurements that reached the backend series with patch 0020 (phase, a cell at 0.5,
-  the refresh echo, playback mute and output loopback) carry on to the series with patch
-  0021 by a second source proof instead of being recorded again, the user's choice: 0021
-  changes what the backend tells its clients of the recorder and nothing it writes to the
-  interface. `tests/series_carry.py` holds the chain of the links. For 0021 it checks that
-  every changed line lies in the DURec report handlers, in the new `senddurec()` or at its
-  call in the refresh handler, or declares the recorder's cache, and that no added line
-  calls anything but the functions that speak to clients.
-  `tests/backend_mixer/durec_refresh.c` holds the bytes a refresh writes to the one word it
-  wrote before, and `tests/backend_app.py` shows, before the built backend with simulated
-  MIDI, that an app which connects later reads the recorder, also with a list of 1050
-  files.
-- Those measurements carry on to the series with patch 0022 by a third source proof, the
-  user's choice again. The patch writes to the interface, so the proof holds more: every
-  changed line lies in the four command handlers, in the two new functions, in the
-  refresh's report or in the tables of controls and addresses; no added line calls
-  anything but the host's clock, a control's register, a message to clients and the two
-  calls that write; and a call that writes stands only in the new clock function and,
-  as before, in the stop handler. No tool that took a carried measurement names an
-  address of the recorder. `tests/backend_mixer/durec_commands.c` holds the words of each
-  command, and `tests/backend_app.py` presses the app's keys before the built backend.
+- The measurements of phase, a cell at 0.5, the refresh echo, playback mute and output
+  loopback were taken again on a UCX II with the backend series this tree ships
+  (2026-12-12): 24 phase cases, 20 loopback cases and all ten playback pairs passed, a
+  refresh wrote four input coefficients back and never the one at 0.5, and every probe gave the
+  interface back as it was. The source proofs that carried them from the series of 0.10.1
+  over patches 0021 and 0022 and over the removal of the series' GTK parts are gone with
+  `tests/series_carry.py`, its records and `patches/retired/`; the tests hold each record
+  to the shipped series. `tests/backend_mixer/durec_refresh.c` holds the bytes a refresh
+  writes to the one word it wrote before, and `tests/backend_mixer/durec_commands.c` the
+  words of each command of the recorder; `tests/backend_app.py` shows, before the built
+  backend with simulated MIDI, that an app which connects later reads the recorder, also
+  with a list of 1050 files, and presses the app's recorder keys.
+- Two faults of the hardware probes showed while the measurements were taken again, and are
+  fixed. A probe gave the interface back to the first dump of a backend it had just started,
+  which since patch 0021 can hold the device's first word on up to three recorder values that
+  no later dump repeats: the phase probe reported a restoration it could not confirm. A probe
+  now gives back to its second dump (`first_dump` in `scripts/probe-loopback.py`). And the
+  playback-mute probe took a capture for one that misses the backend's start unless another
+  program had written to the interface before; it asks when the capture's first record was
+  taken (`usb_midi_words.opened`), and the record keeps that time as `opened`.
 - What the commands do on the interface was measured with exactly this series on a UCX II
-  (2026-12-07, `tests/data/durec-commands-ucx2.json`, held by
+  (2026-12-13, `tests/data/durec-commands-ucx2.json`, held by
   `tests/test_durec_measurement.py`): the app's keys recorded two takes of two marked
   inputs onto a FAT32 medium, chose one in the list, played it and deleted both. The nine
-  commands ended as their words, the interface answered each within half a second with
-  the state the command asks for, and a read afterwards differs from the read before in
-  none of 2251 values. Not measured: whether the clock words set the interface's clock
-  right, pause, and whether anything was heard. The carried measurements are to be taken
-  again with the series of the release.
+  commands ended as their words, the interface answered each with the state the command
+  asks for (the first record after 0.9 s, every other command within half a second), and a
+  read afterwards differs from the read before in none of 2251 values. After the delete of
+  the first of two files the second place was reported once more, so the list showed two
+  files again for a third of a second. Not measured: whether the clock words set the
+  interface's clock right, pause, and whether anything was heard.
 - The package qualification shows the installed desktop app before the installed backend,
   with simulated MIDI in the interface's place (`tests/package_app_backend.py`). The app,
   started by its command, asks the interface for its state and writes nothing else. The
@@ -604,16 +606,13 @@
   mixer, its command line reports schema 3, and the module's unit evaluates without the
   companion's marker among its conditions. The NixOS lifecycle in a virtual machine was
   not run again.
-- The measurements taken with the series before are carried to the series without its
-  GTK parts by a fourth link in `tests/series_carry.py`: put together with what
-  `patches/retired/` keeps, each patch is the patch of the series before by its hash,
-  and nothing but files under `gtk/` left the series. Both series were prepared from the
-  pinned upstream commit and built (2026-12-11): every file outside `gtk/` is prepared
-  the same but for the header that holds the id, and `oscmix` and `alsaseqio` are the
-  same bytes once the id is exchanged (linked without the build-id note). The two checks
-  of the patched GTK mixer in the backend's qualification (`tests/gtk_notifications.c`
-  and the reverb bindings in `tests/backend_writes.py`) went with their patches, and
-  CI's backend job needs no GTK development files.
+- Both series, with and without the GTK parts, were prepared from the pinned upstream
+  commit and built (2026-12-11): every file outside `gtk/` is prepared the same but for
+  the header that holds the id, and `oscmix` and `alsaseqio` are the same bytes once the
+  id is exchanged (linked without the build-id note). The two checks of the patched GTK
+  mixer in the backend's qualification (`tests/gtk_notifications.c` and the reverb
+  bindings in `tests/backend_writes.py`) went with their patches, and CI's backend job
+  needs no GTK development files.
 - CI's backend job installs `libfontconfig1`, which the desktop app's toolkit loads
   before it draws anything: without it the app's tests before the built backend could
   not start their window on a system that holds only the job's packages. A test holds

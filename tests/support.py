@@ -61,6 +61,11 @@ def repo_file(*parts):
             return candidate
     raise FileNotFoundError("/".join(parts))
 
+
+def shipped_manifest():
+    """The backend series this tree ships, as `patches/backend-series.json` holds it."""
+    return repo_file("patches", "backend-series.json").read_bytes()
+
 _recent_ports = collections.deque(maxlen=32)
 
 
