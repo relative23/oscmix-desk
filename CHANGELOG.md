@@ -517,6 +517,16 @@
   package of the repository integration declares `GPL-3.0-or-later`.
 - The window is at least 768 pixels high, so that three rows still hold a panel's knobs
   above the status bar and the side column holds the recorder with its keys.
+- The window opens in a size that fits the screen. The app asks the desktop for the room
+  beside its bars (Wayland and X11) and takes 72 % of the screen's width and 77 % of its
+  height, at least 1700 x 1000 pixels where they fit, so that the faders have a way of 90
+  pixels beside their knobs, and at most 1940 x 1300. Where the screen is too small for that,
+  the window takes nearly all of it and the picture is drawn smaller, down to 60 %. A desktop
+  that gives new windows a size of its own (Hyprland with a window rule, for example) does not
+  shrink it. `--size` asks for another size.
+- At every size the parts of a strip stand inside it: the three panel keys stand beside the
+  fader only where the strip has their width too, and the two plates of a strip with a role
+  (`MAIN`, `SPK B`) stand closer together in a narrow one.
 - The service and the command line are unchanged and still need nothing but the standard
   library. `requirements-dev.txt` now also installs the app's toolkit and its development
   binary, which need Python 3.12 or newer on x86-64 or ARM with glibc 2.35 or musl 1.2.

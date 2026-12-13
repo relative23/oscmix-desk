@@ -11,6 +11,14 @@ import { Typing } from "typein.slint";
 // length of the way, in px, from which its number has room.
 export struct ScaleMark { place: float, label: string, unity: bool, room: float }
 
+// The width of the cap, and the least width of a fader with a scale this wide.
+export global FaderSize {
+    out property <length> cap: 19px;
+    public pure function least(scale: length) -> length {
+        return scale + self.cap + 12px;
+    }
+}
+
 export component Fader inherits Rectangle {
     // 0 at the bottom end (silent), 1 at the top end.
     in property <float> position;
@@ -18,7 +26,7 @@ export component Fader inherits Rectangle {
     in property <string> name;
     in property <string> value-text;
     in property <brush> line: Theme.cap-light;
-    in property <length> cap-width: 19px;
+    in property <length> cap-width: FaderSize.cap;
     in property <length> cap-height: 34px;
     in property <length> scale-width: 24px;
 
@@ -46,7 +54,7 @@ export component Fader inherits Rectangle {
     out property <length> pad: self.cap-height / 2 + 1px;
     out property <length> way: self.height - 2 * self.pad;
 
-    min-width: self.scale-width + self.cap-width + 12px;
+    min-width: FaderSize.least(self.scale-width);
     accessible-role: slider;
     accessible-label: root.name;
     accessible-value: root.value-text;

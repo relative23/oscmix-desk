@@ -20,7 +20,8 @@ export component SideKey inherits Rectangle {
     // A right press, at a place of the window: the strip's menu is asked for.
     callback context(length, length);
 
-    property <bool> drawn: root.curve != "" && root.height >= 26px;
+    property <bool> low: root.height < 26px;
+    property <bool> drawn: root.curve != "" && !root.low;
 
     border-radius: 4px;
     border-width: 1px;
@@ -81,14 +82,15 @@ export component SideKey inherits Rectangle {
             commands: root.curve;
         }
         if root.has-lamp: Rectangle {
-            x: parent.width - 8px;
-            y: 3px;
-            width: 5px;
-            height: 5px;
-            border-radius: 2.5px;
+            // In the corner: on a low key it keeps clear of the letters.
+            x: parent.width - self.width - (root.low ? 2px : 3px);
+            y: root.low ? 2px : 3px;
+            width: root.low ? 4px : 5px;
+            height: self.width;
+            border-radius: self.width / 2;
             background: root.lit ? root.lamp : Theme.lamp-off;
             drop-shadow-color: root.lit ? root.lamp : transparent;
-            drop-shadow-blur: root.lit ? 5px : 0px;
+            drop-shadow-blur: root.lit ? (root.low ? 3px : 5px) : 0px;
         }
 
         touch := TouchArea {

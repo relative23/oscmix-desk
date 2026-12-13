@@ -4,8 +4,9 @@
 import { Theme } from "tokens.slint";
 import { Knob } from "knob.slint";
 import { Key } from "key.slint";
-import { Fader, ScaleMark } from "fader.slint";
+import { Fader, FaderSize, ScaleMark } from "fader.slint";
 import { MeterColumn, Level } from "meter.slint";
+import { Plates } from "plates.slint";
 import { SideKey } from "sidekeys.slint";
 import { Desk } from "actions.slint";
 import { TypeIn } from "typein.slint";
@@ -67,13 +68,14 @@ export struct StripData {
 component SideKeys inherits Rectangle {
     in property <StripData> data;
     in property <string> tray;
-    // Below each other beside the fader, or side by side in a row.
+    // Below each other beside the fader, or side by side in a row, the
+    // first and the last key as wide as those of the row above.
     in property <bool> upright;
+    in property <length> outer;
 
     callback context(length, length);
 
-    property <length> step: root.upright ? 32px : (self.width + 3px) / 3;
-    property <length> key-width: root.upright ? self.width : self.step - 3px;
+    property <length> key-width: root.upright ? self.width : root.outer;
     property <length> key-height: root.upright ? 28px : self.height;
 
     SideKey {
@@ -88,9 +90,9 @@ component SideKeys inherits Rectangle {
         context(x, y) => { root.context(x, y); }
     }
     if root.data.has-eq: SideKey {
-        x: root.upright ? 0px : root.step;
-        y: root.upright ? root.step : 0px;
-        width: root.key-width;
+        x: root.upright ? 0px : root.outer + 3px;
+        y: root.upright ? 32px : 0px;
+        width: root.upright ? root.width : root.width - 2 * root.outer - 6px;
         height: root.key-height;
         text: "EQ";
         name: root.data.name + " EQ panel";
@@ -103,8 +105,8 @@ component SideKeys inherits Rectangle {
         context(x, y) => { root.context(x, y); }
     }
     if root.data.has-eq: SideKey {
-        x: root.upright ? 0px : root.step * 2;
-        y: root.upright ? root.step * 2 : 0px;
+        x: root.upright ? 0px : root.width - root.outer;
+        y: root.upright ? 64px : 0px;
         width: root.key-width;
         height: root.key-height;
         text: "D";
@@ -127,11 +129,28 @@ export component Strip inherits Rectangle {
     in property <string> tray;
     in property <bool> show-rms: true;
     property <int> index: root.data.index;
-    // A narrow strip takes smaller knobs and a slimmer meter and scale.
+    // A narrow strip takes smaller knobs and stands closer to its frame.
     property <bool> tight: self.width < 100px;
-    // A wide strip has room for the panel keys beside its fader; on a
-    // narrower one they stand in a row below the other keys.
-    property <bool> wide: self.width >= 108px;
+    property <length> inset: root.tight ? 5px : 6px;
+    // The panel keys stand beside the fader where the strip has the width
+    // of all that stands there, and in a row below the other keys where it
+    // has not: the width is counted from the parts, so that none of them
+    // can stand outside the strip. A strip with room for more than the
+    // least takes a broader meter and scale.
+    property <length> panel-key: 27px;
+    property <bool> slim: self.width < self.abreast(20px, 24px);
+    property <bool> wide: self.width >= self.abreast(16px, 20px);
+    property <length> meter-width: self.slim ? 16px : 20px;
+    property <length> scale-width: self.slim ? 20px : 24px;
+    // Three keys share a line in whole pixels, so that the gaps between
+    // them are alike: the outer two are as wide as each other, and the one
+    // between them takes what is left. Of two keys the second does.
+    property <length> line: self.width - 2 * root.inset;
+    property <length> outer-key: Math.round((self.line - 6px) / 3px) * 1px;
+    property <length> first-key: root.data.has-phase ? root.outer-key : Math.floor((self.line - 3px) / 2px) * 1px;
+    pure function abreast(meter: length, scale: length) -> length {
+        return 2 * 6px + meter + 3px + FaderSize.least(scale) + 3px + self.panel-key;
+    }
     // The fader comes first: the knobs stand only where they leave it a
     // way at least as long as its cap (34 px between the half caps at its
     // ends, 70 px in all), and on a wide strip the 92 px its three panel
@@ -141,7 +160,7 @@ export component Strip inherits Rectangle {
     // wide; the knobs take their size, their caption and one more gap.
     // In the record view the REC key takes a line of keys more.
     property <length> knob-size: root.tight ? 38px : 44px;
-    property <length> parts: 2 * (root.tight ? 5px : 6px) + 20px + 22px + 24px + 3 * 5px + (root.wide ? 0px : 26px) + (root.data.record-shown ? 27px : 0px);
+    property <length> parts: 2 * root.inset + 20px + 22px + 24px + 3 * 5px + (root.wide ? 0px : 26px) + (root.data.record-shown ? 27px : 0px);
     property <bool> knobbed: self.height - self.parts - (self.knob-size + 18px) >= (root.wide ? 92px : 70px);
 
     // Every part that does not move with the signal carries
@@ -181,7 +200,7 @@ export component Strip inherits Rectangle {
     }
 
     VerticalLayout {
-        padding: root.tight ? 5px : 6px;
+        padding: root.inset;
         spacing: 5px;
 
         // The name on its plate.
@@ -256,52 +275,13 @@ export component Strip inherits Rectangle {
         }
 
         // The kind of the channel; a short strip gives its room to the fader.
-        if root.height >= 300px: HorizontalLayout {
+        if root.height >= 300px: Plates {
             height: 15px;
-            alignment: start;
-            spacing: 3px;
-
-            // The pair that plays wears its role filled, the silent one
-            // only its outline.
-            if root.data.role != "": Rectangle {
-                border-radius: 3px;
-                border-width: 1px;
-                border-color: Theme.accent;
-                background: root.data.role-silent ? transparent : Theme.accent;
-
-                HorizontalLayout {
-                    padding-left: 5px;
-                    padding-right: 5px;
-
-                    Text {
-                        text: root.data.role;
-                        color: root.data.role-silent ? Theme.accent : Theme.on-light;
-                        font-size: 9px;
-                        font-weight: Theme.weight-head;
-                        vertical-alignment: center;
-                        accessible-label: root.data.name + " role";
-                        accessible-value: root.data.role;
-                        accessible-description: root.data.role-silent ? "silent" : "";
-                    }
-                }
-            }
-            Rectangle {
-                border-radius: 3px;
-                background: Theme.plate;
-
-                HorizontalLayout {
-                    padding-left: 5px;
-                    padding-right: 5px;
-
-                    Text {
-                        text: root.data.kind;
-                        color: Theme.fg-2;
-                        font-size: 9.5px;
-                        font-weight: Theme.weight-label;
-                        vertical-alignment: center;
-                    }
-                }
-            }
+            name: root.data.name;
+            kind: root.data.kind;
+            role: root.data.role;
+            silent: root.data.role-silent;
+            tight: root.tight;
         }
 
         if root.knobbed: HorizontalLayout {
@@ -346,6 +326,7 @@ export component Strip inherits Rectangle {
 
             Key {
                 cache-rendering-hint: true;
+                width: root.first-key;
                 text: "M";
                 name: root.data.name + " mute";
                 on: root.data.mute;
@@ -355,6 +336,7 @@ export component Strip inherits Rectangle {
             }
             Key {
                 cache-rendering-hint: true;
+                horizontal-stretch: 1;
                 text: "S";
                 name: root.data.name + " solo";
                 on: root.data.solo;
@@ -364,6 +346,7 @@ export component Strip inherits Rectangle {
             }
             if root.data.has-phase: Key {
                 cache-rendering-hint: true;
+                width: root.outer-key;
                 text: "Ø";
                 name: root.data.name + " phase";
                 on: root.data.phase;
@@ -386,6 +369,7 @@ export component Strip inherits Rectangle {
         if !root.wide: SideKeys {
             cache-rendering-hint: true;
             height: 21px;
+            outer: root.outer-key;
             data: root.data;
             tray: root.tray;
             context(x, y) => { root.ask(x, y); }
@@ -397,10 +381,9 @@ export component Strip inherits Rectangle {
             vertical-stretch: 1;
 
             MeterColumn {
-                width: root.tight ? 24px : 30px;
+                width: root.meter-width;
                 level: root.level;
                 show-rms: root.show-rms;
-                meter-width: root.tight ? 16px : 20px;
                 name: root.data.name + " level";
             }
             fader := Fader {
@@ -410,7 +393,7 @@ export component Strip inherits Rectangle {
                 name: root.data.fader-name;
                 value-text: root.data.fader-text;
                 line: root.fader-line;
-                scale-width: root.tight ? 20px : 24px;
+                scale-width: root.scale-width;
                 horizontal-stretch: 1;
                 moved(place) => { Desk.fader-moved(root.tray, root.index, place); }
                 stepped(steps) => { Desk.fader-stepped(root.tray, root.index, steps); }
@@ -422,7 +405,7 @@ export component Strip inherits Rectangle {
             }
             if root.wide: SideKeys {
                 cache-rendering-hint: true;
-                width: 27px;
+                width: root.panel-key;
                 data: root.data;
                 tray: root.tray;
                 upright: true;

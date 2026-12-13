@@ -143,9 +143,11 @@ export component AppWindow inherits Window {
     property <length> inputs-at;
     property <length> playback-at;
     property <length> outputs-at;
-    // The size the window opens with.
-    in property <length> start-width: 1440px;
-    in property <length> start-height: 900px;
+    // The size the window opens with, and the smallest it can have.
+    in property <length> start-width: 1700px;
+    in property <length> start-height: 1000px;
+    in property <length> least-width: 960px;
+    in property <length> least-height: 768px;
 
     // The room a strip gets, with the gap to its neighbour, where a row
     // of so many strips has this width to share. The panel a row ends in
@@ -163,6 +165,8 @@ export component AppWindow inherits Window {
     // for the window's size before its Skia renderer has a surface, and that
     // renderer forgets what it measured when it gets one: a field that is as
     // wide as its text then kept its first width whatever the text became.
+    // The width does change then: until the surface is there the window is
+    // as small as it can be, which is less than the width it opens with.
     default-font-family: self.width > 0px ? "Archivo" : "Archivo";
     full-screen: self.wants-full-screen;
     forward-focus: keys;
@@ -176,10 +180,10 @@ export component AppWindow inherits Window {
     }
     preferred-width: self.start-width;
     preferred-height: self.start-height;
-    min-width: 960px;
-    // Three rows of this height still hold a panel's grid of knobs,
+    // Three rows of the smallest height still hold a panel's grid of knobs,
     // between the toolbar and the status bar.
-    min-height: 768px;
+    min-width: self.least-width;
+    min-height: self.least-height;
     background: Theme.ground;
 
     // The keys that no control wanted come here: the app's own keys.

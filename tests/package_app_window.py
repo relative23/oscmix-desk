@@ -116,10 +116,11 @@ def opened(pid):
 
 
 def shown(arguments, expected, name):
-    """Start the app, wait for its window, look at it, and ask it to end."""
+    """Start the app, wait for its window, look at it, and ask it to end.
+    Returned are the libraries it had open and its window's line in the list."""
     environment = {key: value for key, value in os.environ.items()
                    if key not in ('WAYLAND_DISPLAY', 'SLINT_BACKEND')}
-    app = subprocess.Popen([APP, '--size', '1440x900', *arguments], env=environment,
+    app = subprocess.Popen([APP, *arguments], env=environment,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
         deadline = time.monotonic() + 90
@@ -129,6 +130,8 @@ def shown(arguments, expected, name):
             assert time.monotonic() < deadline, 'no window of the app within 90 s'
             time.sleep(0.25)
         time.sleep(3)
+        line = window_line(NAME)
+        hints = read('xwininfo', '-size', '-id', line.split()[0])
         width, height, rows = picture()
         colours = len({row[x:x + 3] for row in rows[::7] for x in range(0, width * 3, 21)})
         libraries = opened(app.pid)
@@ -139,21 +142,29 @@ def shown(arguments, expected, name):
             app.kill()
             app.wait(timeout=10)
     data = png(width, height, rows)
-    print(json.dumps({'app_window': name, 'line': line, 'exit': app.returncode,
+    print(json.dumps({'app_window': name, 'line': line, 'hints': hints, 'exit': app.returncode,
                       'stdout': output, 'stderr': errors, 'screen': [width, height],
                       'colours': colours, 'png_sha256': hashlib.sha256(data).hexdigest(),
                       'png_base64': base64.b64encode(data).decode()}), flush=True)
     assert app.returncode == expected, (app.returncode, errors)
     # A screen that was not drawn on is one colour.
     assert colours >= 24, colours
-    return libraries
+    return libraries, line, hints
 
 
 # Without an interface the app shows an empty desk and says so; asked to
 # end, it closes its window and leaves with success.
-libraries = shown([], 0, 'no interface')
+libraries, line, _ = shown(['--size', '1440x900'], 0, 'no interface')
+assert ' 1440x900+0+0 ' in line, line
 # The example runs until its window is closed: the request ends the process.
-shown(['--demo', '--demo-time', '3'], -signal.SIGTERM, 'example')
+# Without a size it takes what the screen of 1440 x 900 has, less the room of
+# a window's title and of the bars, which nobody here could name; the picture
+# is made smaller for it. Once it stands a hand may make it smaller.
+_, line, hints = shown(['--demo', '--demo-time', '3'], -signal.SIGTERM, 'example')
+assert ' 1401x805+0+0 ' in line, line
+smallest = re.search(r'minimum size: (\d+) by (\d+)', hints)
+assert smallest, hints
+assert (int(smallest[1]), int(smallest[2])) == (933, 746), hints
 brought = reached(NAME)
 # FreeType from 2.14 on loads HarfBuzz for its hinting when it finds it
 # installed, and on Debian and Ubuntu no package says so. FreeType draws

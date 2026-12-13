@@ -29,6 +29,7 @@ from .board import Board
 from .commands import Commands, key_lines, mouse_lines
 from .meters import Levels, Meters
 from .mixer import ROWS, scale_marks
+from .screens import SMALLEST
 from .session import Session
 from .startup import APP_ID
 
@@ -54,6 +55,8 @@ FRAME = datetime.timedelta(milliseconds=16)
 #: How often the meters are written: thirty times a second. Each change of
 #: a meter has the whole window drawn again.
 METERS = datetime.timedelta(milliseconds=33)
+#: After this the window stands at its size and a hand may make it smaller.
+STANDS = datetime.timedelta(seconds=1)
 
 
 def shaped(view: object) -> Any:
@@ -355,13 +358,25 @@ class MixerWindow:
         for row, views in self._levels.frame().items():
             self._meters[row].show(views)
 
-    def open_at(self, width: int, height: int) -> None:
-        """Set the size the window opens with; of no effect once it is shown."""
+    def open_at(self, width: int, height: int, held: bool = True) -> None:
+        """Set the size the window opens with; of no effect once it is shown.
+        A held size is the smallest, too, until the window stands: a desktop
+        that gives its windows a size of its own keeps to the smallest. One
+        pixel is left to grow: the toolkit makes the window as small as it can
+        be before it can draw, and ``app.slint`` has the texts measured anew
+        when the width changes after that."""
         self.window.start_width = width
         self.window.start_height = height
+        if held:
+            self.window.least_width = width - 1
+            self.window.least_height = height
 
     def run(self) -> None:
+        slint.Timer.single_shot(STANDS, self._release)
         self.window.run()
+
+    def _release(self) -> None:
+        self.window.least_width, self.window.least_height = SMALLEST
 
     def close(self) -> None:
         """End the run, as the Quit command does."""

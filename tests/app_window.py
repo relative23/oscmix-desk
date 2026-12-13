@@ -21,6 +21,7 @@ import socket
 import struct
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -36,6 +37,8 @@ AVAILABLE = (importlib.util.find_spec("slint") is not None
              and importlib.util.find_spec("slint_dev_native") is not None)
 REASON = "needs the slint and slint-dev packages of requirements-dev.txt"
 _START_SECONDS = 20.0
+_PORTS: set[int] = set()
+_PORTS_LOCK = threading.Lock()
 
 #: Keys without a letter, as Slint names them in a key event.
 UP = "\uf700"
@@ -74,9 +77,16 @@ def headless_environment(port: int | None = None) -> dict[str, str]:
 
 
 def _free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
+    """A port nobody listens on, and none this process was given before: two
+    windows that start at once would read each other's elements by one port."""
+    while True:
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = int(probe.getsockname()[1])
+        with _PORTS_LOCK:
+            if port not in _PORTS:
+                _PORTS.add(port)
+                return port
 
 
 @dataclass(frozen=True)

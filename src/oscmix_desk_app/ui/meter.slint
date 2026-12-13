@@ -125,15 +125,16 @@ export component Meter inherits Rectangle {
     }
 }
 
-// A meter with the level of its held peak as a number above it. The number
-// is laid over its room from outside the layout: a text in a layout that
-// changes with every frame made the strip's layout anew each time, and with
-// it every picture the strip keeps of its parts.
+// A meter with the level of its held peak as a number above it, the two
+// beginning at one edge. The number is wider than the meter and stands out
+// to its right, over the scale's empty head. It is laid over its room from
+// outside the layout: a text in a layout that changes with every frame made
+// the strip's layout anew each time, and with it every picture the strip
+// keeps of its parts.
 export component MeterColumn inherits Rectangle {
     in property <Level> level;
     in property <string> name;
     in property <bool> show-rms: true;
-    in property <length> meter-width: 20px;
 
     VerticalLayout {
         spacing: 2px;
@@ -145,28 +146,24 @@ export component MeterColumn inherits Rectangle {
             font-weight: Theme.weight-value;
             accessible-role: none;
         }
-        HorizontalLayout {
-            alignment: center;
+        Meter {
             vertical-stretch: 1;
-
-            Meter {
-                level: root.level;
-                show-rms: root.show-rms;
-                width: root.meter-width;
-                name: root.name;
-            }
+            level: root.level;
+            show-rms: root.show-rms;
+            width: root.width;
+            name: root.name;
         }
     }
 
     Text {
         x: 0px;
         y: 0px;
-        width: root.width;
+        // Four digits, a sign and a point.
+        width: 36px;
         height: room.height;
         text: root.level.text;
         color: Theme.fg-2;
         font-size: 9.5px;
         font-weight: Theme.weight-value;
-        horizontal-alignment: center;
     }
 }

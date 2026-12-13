@@ -7,10 +7,11 @@ import signal
 import sys
 from typing import TYPE_CHECKING
 
-from . import startup
+from . import opening, startup
 
 if TYPE_CHECKING:
     from .link import Link
+    from .screens import Opening
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -22,7 +23,8 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument("--demo-time", type=float, metavar="SECONDS",
                         help="hold the example signal at this moment, for a still picture")
     parser.add_argument("--size", type=startup.window_size, metavar="WIDTHxHEIGHT",
-                        help="the size the window opens with, such as 1440x900")
+                        help="the size the window opens with, such as 1440x900, in place of "
+                             "the one that fits the screen")
     parser.add_argument("--version", action="store_true",
                         help="print the app's version and its toolkit's; no window is opened")
     options = parser.parse_args(arguments)
@@ -38,16 +40,18 @@ def main(arguments: list[str] | None = None) -> int:
         print("oscmix-desk-app: %s" % refusal, file=sys.stderr)
         return 1
     startup.choose_backend(os.environ)
+    # Before the toolkit is loaded: it reads the scale it draws at then.
+    opened = opening.chosen(os.environ, options.size)
     if options.demo:
-        _example(options.size, options.demo_time)
+        _example(opened, options.demo_time)
     else:
         from .link import Link
 
-        live(Link(), options.size)
+        live(Link(), opened)
     return 0
 
 
-def _example(size: tuple[int, int] | None, still: float | None) -> None:
+def _example(opened: "Opening", still: float | None) -> None:
     """The window with a desk of example data."""
     # The toolkit first: the board reads desks with the service's code.
     from .adapter import MixerWindow  # isort: skip
@@ -59,12 +63,11 @@ def _example(size: tuple[int, int] | None, still: float | None) -> None:
     else:
         window = MixerWindow(demo.demo_board(), demo.demo_levels, clock=lambda: still,
                              version=VERSION)
-    if size:
-        window.open_at(*size)
+    window.open_at(opened.width, opened.height, opened.held)
     window.run()
 
 
-def live(line: "Link", size: tuple[int, int] | None = None) -> None:
+def live(line: "Link", opened: "Opening") -> None:
     """The window with the desk of the interface behind a line. Until
     the interface has been read the desk is one as it leaves the factory,
     and nothing is written. When the window closes, what the app does
@@ -86,8 +89,7 @@ def live(line: "Link", size: tuple[int, int] | None = None) -> None:
     session = Session(board, line, noted=standins.Notes(standins.directory(os.environ)),
                       kept=kept)
     window = MixerWindow(board, session.levels, session=session, version=VERSION)
-    if size:
-        window.open_at(*size)
+    window.open_at(opened.width, opened.height, opened.held)
     for request in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(request, lambda *_: window.close())
     line.start()

@@ -1,0 +1,61 @@
+// What a strip's channel is, on small plates below its name: what the
+// control room uses it for, and its kind.
+
+import { Theme } from "tokens.slint";
+
+export component Plates inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> kind;
+    // MAIN, SPK B, PH or nothing; the one of the two speaker pairs that
+    // plays nothing now is silent.
+    in property <string> role;
+    in property <bool> silent;
+    in property <bool> tight;
+    // So that a role and a kind stand side by side on the narrowest strip.
+    property <length> inset: root.tight ? 3px : 5px;
+
+    alignment: start;
+    spacing: 3px;
+
+    // The pair that plays wears its role filled, the silent one only its
+    // outline.
+    if root.role != "": Rectangle {
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: Theme.accent;
+        background: root.silent ? transparent : Theme.accent;
+
+        HorizontalLayout {
+            padding-left: root.inset;
+            padding-right: root.inset;
+
+            Text {
+                text: root.role;
+                color: root.silent ? Theme.accent : Theme.on-light;
+                font-size: 9px;
+                font-weight: Theme.weight-head;
+                vertical-alignment: center;
+                accessible-label: root.name + " role";
+                accessible-value: root.role;
+                accessible-description: root.silent ? "silent" : "";
+            }
+        }
+    }
+    Rectangle {
+        border-radius: 3px;
+        background: Theme.plate;
+
+        HorizontalLayout {
+            padding-left: root.inset;
+            padding-right: root.inset;
+
+            Text {
+                text: root.kind;
+                color: Theme.fg-2;
+                font-size: 9.5px;
+                font-weight: Theme.weight-label;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

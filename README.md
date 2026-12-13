@@ -243,14 +243,20 @@ interface has none of them), a matrix of every send, windows for the effects, th
 correction, the device, the preferences and the recorder's files, a window that holds
 the desk the service applies against what the interface reports (see below), a menu bar
 with keys for the commands, a
-menu on every strip (right button) and a status bar. In a low window the fader comes
-first: a strip leaves out its knobs before its fader would have less way than its cap is
-long, and the scale beside it keeps only the numbers that have room. Two rows (View menu)
-give every strip more height. A value can be typed: a click on the level below a fader
-opens it as a field, and Return or a digit on a knob or a fader that has the keyboard
-opens one there (`-12,5`, `2.8k`, `L30`, `-inf`; Return sets it, Escape keeps the old
-value). The package `oscmix-desk-app` installs it beside the service's package, and
-`./install.sh` beside a source installation; no release carries it yet. From a checkout:
+menu on every strip (right button) and a status bar. The window opens in a size that
+fits the screen: the app asks the desktop how much room it has beside the bars, on
+Wayland and on X11, and takes about 1700 x 1000 pixels on Full HD, up to 1940 x 1300 on
+a larger screen, and on a small laptop nearly all of it, with the picture drawn a little
+smaller (12 % on 1366 x 768) so that nothing is cut off. `--size 1440x900` asks for a
+size of its own, and by hand the window can be as small as 960 x 768. In a low window
+the fader comes first: a strip leaves out its knobs before its fader would have less way
+than its cap is long, and the scale beside it keeps only the numbers that have room. Two
+rows (View menu) give every strip more height. A value can be typed: a click on the
+level below a fader opens it as a field, and Return or a digit on a knob or a fader that
+has the keyboard opens one there (`-12,5`, `2.8k`, `L30`, `-inf`; Return sets it, Escape
+keeps the old value). The package `oscmix-desk-app` installs it beside the service's
+package, and `./install.sh` beside a source installation; no release carries it yet.
+From a checkout:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt

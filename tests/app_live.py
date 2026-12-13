@@ -21,7 +21,7 @@ def main(arguments: list[str]) -> int:
     endpoint, holder, size = arguments
     from oscmix_desk.guiclient import GuiControl
     from oscmix_desk.protocol import Source
-    from oscmix_desk_app import startup
+    from oscmix_desk_app import opening, startup
     from oscmix_desk_app.__main__ import live
     from oscmix_desk_app.link import Connection, Link, NotRunning
 
@@ -44,7 +44,8 @@ def main(arguments: list[str]) -> int:
             Path(stopped).touch()
         return bool(stopped)
 
-    live(Link(connect, retry=0.1, starter=start), startup.window_size(size))
+    live(Link(connect, retry=0.1, starter=start),
+         opening.chosen(os.environ, startup.window_size(size)))
     return 0
 
 

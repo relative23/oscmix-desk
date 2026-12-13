@@ -73,6 +73,8 @@ register_words                   # noqa: F821
 # in the .slint files, which the toolkit reads when the window opens.
 _.start_width                    # noqa: F821  -- the size the window opens with
 _.start_height                   # noqa: F821  -- likewise
+_.least_width                    # noqa: F821  -- the smallest size it can have
+_.least_height                   # noqa: F821  -- likewise
 _.presets                        # noqa: F821  -- the names in a panel's preset list
 _.reverb_types                   # noqa: F821  -- the choices of the reverb's type list
 _.echo_types                     # noqa: F821  -- the choices of the echo's type list

@@ -52,6 +52,10 @@ ALLOWED = {
     "values": set(),
     "curves": set(),
     "startup": set(),
+    "screens": set(),
+    "waylandscreen": {"screens"},
+    "x11screen": {"screens"},
+    "opening": {"screens", "waylandscreen", "x11screen"},
     "about": {"startup"},
     "knobs": {"values"},
     "processing": {"curves", "knobs", "values"},
@@ -104,9 +108,9 @@ ALLOWED = {
              "roomeq", "values", "wire"},
     "adapter": {"about", "board", "channelviews", "commands", "effects",
                 "matrixviews", "meters", "mixer", "panels", "processing", "quickviews",
-                "roomviews", "session", "startup", "windowviews"},
-    "__main__": {"adapter", "board", "demo", "deskops", "link", "preferences", "reports",
-                 "session", "standins", "startup"},
+                "roomviews", "screens", "session", "startup", "windowviews"},
+    "__main__": {"adapter", "board", "demo", "deskops", "link", "opening", "preferences",
+                 "reports", "screens", "session", "standins", "startup"},
 }
 
 
@@ -235,7 +239,7 @@ def test_the_window_is_made_of_the_expected_files():
         "effects.slint", "effectswindow.slint", "eq.slint", "eqplot.slint", "fader.slint",
         "fileswindow.slint",
         "key.slint", "knob.slint", "matrix.slint", "menubar.slint", "meter.slint",
-        "panel.slint", "plot.slint", "recorder.slint",
+        "panel.slint", "plates.slint", "plot.slint", "recorder.slint",
         "room.slint", "roomwindow.slint", "row.slint", "settings.slint",
         "settingswindows.slint", "sidebar.slint", "sidekeys.slint", "statusbar.slint",
         "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint", "typein.slint",

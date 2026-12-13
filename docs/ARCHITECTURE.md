@@ -406,7 +406,11 @@ package installs it yet.
   the rest), and the fader only compares that with its own way; what depends on the
   window's own measures is decided in the window: a strip (`ui/strip.slint`) shows its
   knobs only where they leave the fader a way as long as its cap, and on a wide strip
-  the height of the three panel keys beside it.
+  the height of the three panel keys beside it. Those keys stand beside the fader where
+  the strip is as wide as the sum of what stands there (`abreast`, with `FaderSize.least`
+  of the fader), and in a row of their own where it is not: a width written down beside
+  the parts instead of counted from them let the keys stand outside the strip.
+  `tests/test_app_sizesui.py` looks at every width a strip can have.
 - **The desk in the window.** `deskstate.py` finds routing.conf as the service's command
   line does from the same session, asks `profiles.effective_config` which desk is in
   effect, and reads the files again only when one of them (routing.conf, the profiles'
@@ -677,6 +681,26 @@ package installs it yet.
   `--status` reads. A request to end the
   process (`SIGINT`, `SIGTERM`, `SIGHUP`) closes the window, so the app leaves the
   interface as it does on Quit.
+- **The size the window opens with.** The toolkit's Python API tells neither the screen's
+  size nor the window's, so `opening.py` asks the desktop itself, before the toolkit is
+  loaded, and `screens.py` makes the size of the answer (rules and numbers only, no
+  desktop). On Wayland, `waylandscreen.py` speaks the protocol over the socket and asks with
+  two surfaces that never get a picture, so nothing of it is seen: one of the layer shell,
+  anchored to all four edges, which Hyprland and sway answer with the room their bars leave,
+  and a window, which GNOME and KDE tell the room in their bounds. KDE answers the first with
+  its whole screen, so the smaller of both answers counts. Where the whole screen is all a
+  desktop names, room is left for a bar: KDE and Xfce show theirs a second after the login,
+  and an app that starts with them would open under it. On X11, `x11screen.py` asks for
+  the monitor under the pointer, the window manager's work area and the scale by the rules
+  the toolkit uses. No answer within half a second (or a fixed `SLINT_SCALE_FACTOR`, a
+  backend that is not a window) leaves 1700 x 1000. Where even the smallest window is too
+  large, the picture is made smaller through `SLINT_SCALE_FACTOR`, which the toolkit reads
+  once at its start. A desktop's own rule for new windows would still shrink the window, so
+  for its first second the size is its smallest one too (`Opening.held`), and then it is
+  let go to 960 x 768 (`adapter.STANDS`). The width is held one pixel short: the toolkit
+  makes the window as small as it can be before it can draw, and the texts are measured
+  anew only when the width changes after that (see the app's font, below). A window that is
+  first shown later than its first second, on a hidden workspace, opens as the desktop says.
 - **The command and the payload.** `bin/oscmix-desk-app` is the app's entry point, as
   `bin/oscmix-session` is the service's: beside `src/` in a checkout it runs with the
   Slint of the Python that starts it, and in an installed tree it finds the app in
