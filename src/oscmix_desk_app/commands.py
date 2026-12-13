@@ -80,7 +80,7 @@ MOUSE_LINES = (
     ("Drag a point of a curve", "Frequency and gain; the wheel sets its width"),
     ("Arrow keys on a point of a curve", "Frequency and gain"),
     ("Double-click a cell of the matrix", "0 dB, or off"),
-    ("Wheel on a row", "Move a row that is wider than the window"),
+    ("Sideways wheel, Shift and wheel", "Move a row that is wider than the window"),
     ("Drag a window's title", "Move the window"),
     ("Right-click a strip", "The channel's menu"),
 )

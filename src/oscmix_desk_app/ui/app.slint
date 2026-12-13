@@ -213,6 +213,17 @@ export component AppWindow inherits Window {
                     // scrolls sideways.
                     property <length> fullest: min(root.share(first.lane, root.inputs-shown, false), min(root.two-rows ? 1000px : root.share(first.lane, root.playback-shown, true), root.share(first.lane, root.outputs-shown, true)));
                     property <length> strip-width: clamp(Math.floor(self.fullest / 1px) * 1px - 6px, 88px, 128px);
+                    // The panels two rows end in stand at the window's right
+                    // and take what the strips leave over, up to a strip's
+                    // width more than their own.
+                    property <length> last-own: LastPanel.width(self.strip-width);
+                    property <length> beside: first.lane - (root.two-rows ? root.outputs-shown : max(root.playback-shown, root.outputs-shown)) * (self.strip-width + 6px);
+                    property <length> last-width: clamp(self.beside - self.spare, self.last-own, self.last-own + self.strip-width);
+                    // A strip is a whole number of pixels wide, so the inputs
+                    // end up to a pixel a strip before the window's right. The
+                    // two panels end there with them, where they have the room.
+                    property <length> rest: first.lane + 6px - root.inputs-shown * (self.strip-width + 6px);
+                    property <length> spare: self.rest >= 0px && self.rest < root.inputs-shown * 1px && self.beside - self.rest >= self.last-own ? self.rest : 0px;
                     // In the record view an input and an output have a line of
                     // keys more than a playback channel: their rows are higher
                     // by it, so the faders of all three rows stay one length.
@@ -257,6 +268,8 @@ export component AppWindow inherits Window {
                         settings: root.playback-settings;
                         open: root.playback-open;
                         last: "effects";
+                        last-width: rows.last-width;
+                        spare: rows.spare;
                         effects: root.effects;
                         reverb-types: root.reverb-types;
                         echo-types: root.echo-types;
@@ -283,6 +296,8 @@ export component AppWindow inherits Window {
                         presets: root.presets;
                         settings-knobs: 4;
                         last: "room";
+                        last-width: rows.last-width;
+                        spare: rows.spare;
                         room: root.room;
                         main-choices: root.main-choices;
                         volume-scale: root.volume-scale;

@@ -250,7 +250,9 @@ a larger screen, and on a small laptop nearly all of it, with the picture drawn 
 smaller (12 % on 1366 x 768) so that nothing is cut off. `--size 1440x900` asks for a
 size of its own, and by hand the window can be as small as 960 x 768. In a low window
 the fader comes first: a strip leaves out its knobs before its fader would have less way
-than its cap is long, and the scale beside it keeps only the numbers that have room. Two
+than its cap is long, and the scale beside it keeps only the numbers that have room. A
+row that is wider than the window moves by a sideways wheel, by Shift and the wheel, and
+by the bar at its foot; the effects and the control room stay in view at the right. Two
 rows (View menu) give every strip more height. A value can be typed: a click on the
 level below a fader opens it as a field, and Return or a digit on a knob or a fader that
 has the keyboard opens one there (`-12,5`, `2.8k`, `L30`, `-inf`; Return sets it, Escape

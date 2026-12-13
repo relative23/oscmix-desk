@@ -6,6 +6,7 @@
 // it in its steps and hands the new position back.
 
 import { Theme } from "tokens.slint";
+import { Wheel } from "wheel.slint";
 import { TypeIn, Typing } from "typein.slint";
 
 export component Knob inherits Rectangle {
@@ -195,6 +196,9 @@ export component Knob inherits Rectangle {
                 root.reset();
             }
             scroll-event(event) => {
+                if (Wheel.sideways(event)) {
+                    return reject;
+                }
                 root.stepped(event.delta-y > 0 ? 1 : -1, event.modifiers.shift);
                 return accept;
             }

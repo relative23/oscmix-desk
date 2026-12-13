@@ -41,25 +41,18 @@ def row(window, title):
     return found[0]
 
 
-def to_the_end(window, title):
-    """Move a row that is wider than its room to its end, by the wheel on
-    its bar."""
-    if window.has("%s row position" % title):
-        for _ in range(8):
-            window.scroll(window.named("%s row position" % title), up=False)
-
-
-def test_each_panel_stands_at_the_end_of_its_row_as_wide_as_two_strips(wide):
+def test_each_panel_stands_at_the_right_of_its_row_beside_its_strips(wide):
     effects, room = wide.named("Effects"), wide.named("Control room")
     last = wide.named("Playback 19/20")
     assert effects.x == last.right + GAP
-    assert effects.width == 2 * last.width + GAP
+    assert effects.right == row(wide, "Playback").right - GAP
+    # As wide as two strips, and the 34 px the strips leave over with it.
+    assert (last.width, effects.width) == (128, 2 * 128 + GAP + 34)
     assert (effects.y, effects.height) == (last.y, last.height)
-    assert effects.right <= row(wide, "Playback").right
     assert (room.x, room.width) == (effects.x, effects.width)
     assert row(wide, "Outputs").y < room.y < room.bottom <= row(wide, "Outputs").bottom
     # Ten strips and a panel are as wide as the twelve inputs: nothing moves.
-    assert effects.right == wide.named("ADAT 1/2").right + 3 * (last.width + GAP)
+    assert effects.x == wide.in_row("Inputs", "ADAT 5/6").x
     for title in ("Inputs", "Playback", "Outputs"):
         assert not wide.has("%s row position" % title)
 
@@ -68,7 +61,8 @@ def test_a_panel_keeps_its_least_width_where_the_strips_are_narrow(window):
     effects, room = window.named("Effects"), window.named("Control room")
     strip = window.named("Playback 19/20")
     assert strip.width < 107
-    assert (effects.width, room.width) == (212, 212)
+    # Its least width is 212 px, and 4 px are left over beside ten strips.
+    assert (effects.width, room.width) == (216, 216)
     assert effects.x == strip.right + GAP
     # The strips give the panel its room: the rows still fit the window.
     assert effects.right <= row(window, "Playback").right
@@ -304,8 +298,6 @@ def test_without_a_main_out_its_knob_and_its_keys_wait(wide):
                                                (2400, 1350)])
 def test_the_panels_hold_their_parts_at_every_size(width, height):
     with running(width=width, height=height) as shown:
-        to_the_end(shown, "Playback")
-        to_the_end(shown, "Outputs")
         for title, kinds in (("Effects", ("EffectKnob", "Switch", "Chooser")),
                              ("Control room", ("Knob", "RoomKey", "Chooser"))):
             frame = shown.named(title)
@@ -328,8 +320,6 @@ def test_a_long_list_stands_in_two_columns_and_opens_away_from_the_lower_edge():
     # An element of an open list tells its place within the list, not in
     # the window: where the list stands is read from the picture.
     with running(width=960, height=768) as small:
-        to_the_end(small, "Playback")
-        to_the_end(small, "Outputs")
         types = small.named("Reverb type")
         small.click(types)
         first, second = small.named("Reverb type Small Room"), small.named("Reverb type Echoistic")
@@ -360,14 +350,15 @@ def test_the_wheel_moves_a_row_from_its_bar():
         assert value(small, "Playback row position") == "0"
 
 
-def test_a_panel_beside_a_strip_moves_the_effects_further_along_the_row(wide):
+def test_a_panel_beside_a_strip_leaves_the_effects_where_they_stand(wide):
+    before = wide.named("Effects")
     wide.click(wide.named("out-34 settings panel"))
-    panel = wide.named("out-34 Settings")
-    to_the_end(wide, "Playback")
-    assert wide.named("Playback 19/20").x > panel.right
+    for _ in range(8):
+        wide.scroll(wide.named("Playback row position"), up=False)
     effects = wide.named("Effects")
-    assert effects.x == wide.named("Playback 19/20").right + GAP
-    assert effects.right == row(wide, "Playback").right - GAP
+    assert (effects.x, effects.width) == (before.x, before.width)
+    assert wide.named("out-34 Settings").right < wide.named("Playback 19/20").x
+    assert wide.named("Playback 19/20").right + GAP == effects.x
 
 
 def test_a_renamed_output_is_renamed_in_the_lists_that_offer_it(wide):

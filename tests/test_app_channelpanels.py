@@ -407,8 +407,9 @@ def test_a_panel_at_the_end_of_a_row_comes_into_view_and_the_row_moves(window):
     bar = window.named("Inputs row position")
     moved = float(bar.value)
     assert moved > 0
-    # The wheel moves the row back, and its bar moves it to the start.
-    window.scroll(row, up=True)
+    # A wheel that turns sideways moves the row back, and its bar moves it
+    # to the start.
+    window.stroke(window.named("ADAT 1/2 mute"), 120)
     assert float(value(window, "Inputs row position")) == moved - 120
     window.drag(bar, bar.x - 400, bar.centre[1])
     assert float(value(window, "Inputs row position")) == 0

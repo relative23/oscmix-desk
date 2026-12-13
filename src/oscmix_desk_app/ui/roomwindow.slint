@@ -3,6 +3,7 @@
 // band. A handle and a column are two ways to the same three values.
 
 import { Theme } from "tokens.slint";
+import { Wheel } from "wheel.slint";
 import { Desk } from "actions.slint";
 import { KnobData, PlotMark, ParamKnob, RowLabel } from "panel.slint";
 import { Handle } from "plot.slint";
@@ -235,6 +236,9 @@ component RoomPlot inherits Rectangle {
                     Desk.handle-reset("output", root.data.index, parent.handle);
                 }
                 scroll-event(event) => {
+                    if (Wheel.sideways(event)) {
+                        return reject;
+                    }
                     Desk.handle-stepped("output", root.data.index, parent.handle, "z", event.delta-y > 0 ? 1 : -1, event.modifiers.shift);
                     return accept;
                 }

@@ -8,6 +8,7 @@
 // finds the cell the first click chose.
 
 import { Theme } from "tokens.slint";
+import { Wheel } from "wheel.slint";
 import { Desk } from "actions.slint";
 import { Level } from "meter.slint";
 import { CellBar, MatrixBar, CellKnob } from "cellbar.slint";
@@ -386,7 +387,7 @@ export component MatrixView inherits Rectangle {
                         }
                     }
                     scroll-event(event) => {
-                        if (self.at-line < 0 || event.delta-y == 0) {
+                        if (self.at-line < 0 || Wheel.sideways(event)) {
                             return reject;
                         }
                         Desk.cell-stepped(self.at-line, self.at-column, event.delta-y > 0 ? 1 : -1);

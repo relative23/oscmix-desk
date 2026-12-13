@@ -1,6 +1,8 @@
 // One row of the mixer: its strips, the panels that stand open beside
 // them, and the panel the row ends in. The playback row ends in the
-// effects panel, the output row in the control room.
+// effects panel, the output row in the control room. That panel stands at
+// the row's right end; the strips move beside it where they need more
+// room than it leaves them.
 
 import { Theme } from "tokens.slint";
 import { Strip, StripData } from "strip.slint";
@@ -23,9 +25,14 @@ export struct PlotMarks {
     dynamics-levels: [PlotMark],
 }
 
-// The panel a row ends in: the least width it takes.
+// The panel a row ends in: the least width it takes, and the width it has
+// beside strips of a width. It is as wide as two of them, so a row of ten
+// strips with it is as wide as twelve.
 export global LastPanel {
     out property <length> least: 212px;
+    pure public function width(strip: length) -> length {
+        return max(2 * strip + 6px, self.least);
+    }
 }
 
 // One row of strips on its tinted tray, with its name down the left edge.
@@ -50,10 +57,11 @@ export component Row inherits Rectangle {
     in property <[string]> presets;
     // How many knobs a settings panel of this row can have.
     in property <int> settings-knobs;
-    // The panel the row ends in: "effects", "room" or none. It is as wide
-    // as two strips, so a row of ten strips with it is as wide as twelve,
-    // and never narrower than its knobs and their captions need.
+    // The panel the row ends in: "effects", "room" or none.
     in property <string> last;
+    in property <length> last-width: LastPanel.width(root.strip-width);
+    // What stays empty at the right of that panel.
+    in property <length> spare;
     in property <EffectsData> effects;
     in property <[string]> reverb-types;
     in property <[string]> echo-types;
@@ -61,8 +69,9 @@ export component Row inherits Rectangle {
     in property <RoomData> room;
     in property <[string]> main-choices;
     in property <KnobScale> volume-scale;
-    // The width the strips of this row have to share.
-    out property <length> lane: flick.width;
+    // The width the strips of this row and the panel at its end share.
+    out property <length> lane: ground.width;
+    property <length> reach: root.lane - root.spare;
     // How far the row is moved to the left. Whoever places the row keeps
     // this, so that a row which is built anew stands where it stood.
     in-out property <length> at;
@@ -73,12 +82,21 @@ export component Row inherits Rectangle {
     // The width of each kind of panel at the row's height, with the gap
     // to its neighbour.
     property <length> pitch: root.strip-width + 6px;
-    property <length> settings-pitch: SettingsSize.width(flick.height, root.settings-knobs) + 6px;
-    property <length> eq-pitch: EqSize.width(flick.height) + 6px;
-    property <length> dynamics-pitch: DynamicsSize.width(flick.height) + 6px;
-    property <length> last-width: root.last == "" ? 0px : max(2 * root.pitch - 6px, LastPanel.least);
+    property <length> settings-pitch: SettingsSize.width(ground.height, root.settings-knobs) + 6px;
+    property <length> eq-pitch: EqSize.width(ground.height) + 6px;
+    property <length> dynamics-pitch: DynamicsSize.width(ground.height) + 6px;
+    property <length> last-pitch: root.last == "" ? 0px : root.last-width + 6px;
+    // The widest panel that stands open beside a strip.
+    property <length> widest: max(root.open.settings > 0 ? root.settings-pitch : 0px, max(root.open.eq > 0 ? root.eq-pitch : 0px, root.open.dynamics > 0 ? root.dynamics-pitch : 0px));
+    // The panel at the row's end keeps its place there while the strips
+    // move. Only in a window so narrow that a panel beside a strip would
+    // not be seen whole next to it does it move with the strips, behind
+    // the last of them.
+    property <bool> fixed-end: root.reach - root.last-pitch >= root.widest - 6px;
     // Where the strips and the panels beside them end.
     property <length> end: root.place(root.shown, root.open.settings, root.open.eq, root.open.dynamics);
+    // Where the panel at the row's end begins.
+    property <length> last-at: root.fixed-end ? root.reach - root.last-width : root.end + flick.content-x;
 
     // Where a strip or a panel begins: after the strips before it and
     // after the panels that stand open to its left.
@@ -103,8 +121,8 @@ export component Row inherits Rectangle {
         if (start + width > flick.width - flick.content-x) {
             root.move-to(start + width - flick.width);
         }
-        if (start - root.pitch < -flick.content-x) {
-            root.move-to(max(0px, start - root.pitch));
+        if (start - (root.pitch + width <= flick.width ? root.pitch : 0px) < -flick.content-x) {
+            root.move-to(start - (root.pitch + width <= flick.width ? root.pitch : 0px));
         }
     }
 
@@ -153,91 +171,91 @@ export component Row inherits Rectangle {
         // parts when it is short, and a layout that sized the row from its
         // strips would then chase its own tail. A hidden strip keeps its
         // place in the model and has none in the row.
-        // The row moves sideways by the wheel and by its bar. It does not
-        // move with a dragged pointer: a drag belongs to the knob, the
-        // fader or the handle under the hand.
-        wheel := TouchArea {
+        // The row moves by its bar, and by a wheel that turns sideways or
+        // is turned with Shift held: the Flickable sees to those two. A
+        // wheel that turns up and down leaves the row where it stands, and
+        // a dragged pointer does too: a drag belongs to the knob, the fader
+        // or the handle under the hand.
+        over := TouchArea {
             horizontal-stretch: 1;
 
-            // A wheel that turns up and down moves the row as well:
-            // few mice have a wheel that turns sideways.
-            scroll-event(event) => {
-                if (event.delta-x != 0 || event.modifiers.shift || root.furthest() <= 0) {
-                    return reject;
-                }
-                root.move-to(-flick.content-x - event.delta-y);
-                return accept;
-            }
+            ground := Rectangle {
+                clip: true;
 
-            flick := Flickable {
-                interactive: false;
-                changed content-width => {
-                    root.move-to(-self.content-x);
-                }
-                changed content-x => {
-                    root.at = -self.content-x;
-                }
-                content-width: max(self.width, root.end + (root.last == "" ? -6px : root.last-width));
-                content-height: self.height;
+                flick := Flickable {
+                    interactive: false;
+                    x: 0;
+                    y: 0;
+                    width: root.fixed-end ? root.reach - root.last-pitch : root.reach;
+                    height: parent.height;
+                    changed content-width => {
+                        root.move-to(-self.content-x);
+                    }
+                    changed content-x => {
+                        root.at = -self.content-x;
+                    }
+                    content-width: max(self.width, root.end - 6px + (root.fixed-end ? 0px : root.last-pitch));
+                    content-height: self.height;
 
-                for strip[index] in root.strips: strip-of-row := Strip {
-                    visible: strip.shown;
-                    x: root.place(strip.slot, strip.settings-before, strip.eq-before, strip.dynamics-before);
-                    y: 0;
-                    width: root.strip-width;
-                    height: flick.height;
-                    data: strip;
-                    tray: root.id;
-                    level: root.levels[index];
-                    marks: root.marks;
-                    show-rms: root.show-rms;
-                    fader-line: root.fader-line;
-                }
-                for panel in root.settings: settings-of-row := SettingsPanel {
-                    x: root.place(panel.slot + 1, panel.settings-before, panel.eq-before, panel.dynamics-before);
-                    y: 0;
-                    init => {
-                        root.reveal(self.x, self.width);
+                    for strip[index] in root.strips: strip-of-row := Strip {
+                        visible: strip.shown;
+                        x: root.place(strip.slot, strip.settings-before, strip.eq-before, strip.dynamics-before);
+                        y: 0;
+                        width: root.strip-width;
+                        height: flick.height;
+                        data: strip;
+                        tray: root.id;
+                        level: root.levels[index];
+                        marks: root.marks;
+                        show-rms: root.show-rms;
+                        fader-line: root.fader-line;
                     }
-                    width: root.settings-pitch - 6px;
-                    height: flick.height;
-                    data: panel;
-                    tray: root.id;
-                    knobs: root.settings-knobs;
-                }
-                for panel in root.equalizers: eq-of-row := EqPanel {
-                    x: root.place(panel.slot + 1, panel.settings-before, panel.eq-before, panel.dynamics-before);
-                    y: 0;
-                    init => {
-                        root.reveal(self.x, self.width);
+                    for panel in root.settings: settings-of-row := SettingsPanel {
+                        x: root.place(panel.slot + 1, panel.settings-before, panel.eq-before, panel.dynamics-before);
+                        y: 0;
+                        init => {
+                            root.reveal(self.x, self.width);
+                        }
+                        width: root.settings-pitch - 6px;
+                        height: flick.height;
+                        data: panel;
+                        tray: root.id;
+                        knobs: root.settings-knobs;
                     }
-                    width: root.eq-pitch - 6px;
-                    height: flick.height;
-                    data: panel;
-                    tray: root.id;
-                    frequencies: root.plot-marks.eq-frequencies;
-                    levels: root.plot-marks.eq-levels;
-                    presets: root.presets;
-                }
-                for panel in root.dynamics: dynamics-of-row := DynamicsPanel {
-                    x: root.place(panel.slot + 1, panel.settings-before, panel.eq-before, panel.dynamics-before);
-                    y: 0;
-                    init => {
-                        root.reveal(self.x, self.width);
+                    for panel in root.equalizers: eq-of-row := EqPanel {
+                        x: root.place(panel.slot + 1, panel.settings-before, panel.eq-before, panel.dynamics-before);
+                        y: 0;
+                        init => {
+                            root.reveal(self.x, self.width);
+                        }
+                        width: root.eq-pitch - 6px;
+                        height: flick.height;
+                        data: panel;
+                        tray: root.id;
+                        frequencies: root.plot-marks.eq-frequencies;
+                        levels: root.plot-marks.eq-levels;
+                        presets: root.presets;
                     }
-                    width: root.dynamics-pitch - 6px;
-                    height: flick.height;
-                    data: panel;
-                    tray: root.id;
-                    marks: root.plot-marks.dynamics-levels;
-                    level: root.levels[panel.index];
+                    for panel in root.dynamics: dynamics-of-row := DynamicsPanel {
+                        x: root.place(panel.slot + 1, panel.settings-before, panel.eq-before, panel.dynamics-before);
+                        y: 0;
+                        init => {
+                            root.reveal(self.x, self.width);
+                        }
+                        width: root.dynamics-pitch - 6px;
+                        height: flick.height;
+                        data: panel;
+                        tray: root.id;
+                        marks: root.plot-marks.dynamics-levels;
+                        level: root.levels[panel.index];
+                    }
                 }
                 if root.last == "effects": effects-of-row := EffectsPanel {
                     cache-rendering-hint: true;
-                    x: root.end;
+                    x: root.last-at;
                     y: 0;
                     width: root.last-width;
-                    height: flick.height;
+                    height: parent.height;
                     data: root.effects;
                     reverb-types: root.reverb-types;
                     echo-types: root.echo-types;
@@ -245,10 +263,10 @@ export component Row inherits Rectangle {
                 }
                 if root.last == "room": room-of-row := RoomPanel {
                     cache-rendering-hint: true;
-                    x: root.end;
+                    x: root.last-at;
                     y: 0;
                     width: root.last-width;
-                    height: flick.height;
+                    height: parent.height;
                     data: root.room;
                     outputs: root.main-choices;
                     scale: root.volume-scale;
@@ -258,9 +276,10 @@ export component Row inherits Rectangle {
     }
 
     // The bar of a row that is wider than its room: where the shown part
-    // lies, and a grip to move it by.
+    // lies, and a grip to move it by. It is faint until the pointer is over
+    // the row.
     if root.furthest() > 0: Rectangle {
-        x: wheel.x;
+        x: over.x;
         y: root.height - 6px;
         width: flick.width;
         height: 6px;
@@ -279,7 +298,7 @@ export component Row inherits Rectangle {
             height: 4px;
             border-radius: 2px;
             background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
-            opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
+            opacity: grip.has-hover || grip.pressed ? 0.9 : over.has-hover ? 0.5 : 0.2;
         }
         grip := TouchArea {
             property <length> from;
@@ -295,7 +314,7 @@ export component Row inherits Rectangle {
                     root.move-to(self.from + (self.mouse-x - self.pressed-x) * flick.content-width / self.width);
                 }
             }
-            // The wheel moves the row from its bar as it does from the row.
+            // Over the bar every wheel moves the row.
             scroll-event(event) => {
                 root.move-to(-flick.content-x - event.delta-y - event.delta-x);
                 return accept;

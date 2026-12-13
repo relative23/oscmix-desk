@@ -65,6 +65,9 @@ def test_every_key_of_the_app_is_listed_once_in_the_window_of_keys(app):
     assert gestures[2] == {"keys": "Click the level below a fader",
                            "text": "Type a level; so does Return or a digit on the fader"}
     assert gestures[6] == {"keys": "Return or a digit on a knob", "text": "Type its value"}
+    # A wheel turned up and down leaves a row where it stands.
+    assert gestures[10] == {"keys": "Sideways wheel, Shift and wheel",
+                            "text": "Move a row that is wider than the window"}
     assert gestures[12] == {"keys": "Right-click a strip", "text": "The channel's menu"}
     assert len(gestures) == 13
 

@@ -243,8 +243,7 @@ def test_the_window_is_made_of_the_expected_files():
         "room.slint", "roomwindow.slint", "row.slint", "settings.slint",
         "settingswindows.slint", "sidebar.slint", "sidekeys.slint", "statusbar.slint",
         "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint", "typein.slint",
-            "window.slint",
-        "windows.slint"]
+        "wheel.slint", "window.slint", "windows.slint"]
     assert (UI / "slint-project.json").is_file()
 
 

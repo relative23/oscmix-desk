@@ -411,6 +411,17 @@ package installs it yet.
   of the fader), and in a row of their own where it is not: a width written down beside
   the parts instead of counted from them let the keys stand outside the strip.
   `tests/test_app_sizesui.py` looks at every width a strip can have.
+  A row (`ui/row.slint`) is wider than its room where strips of 88 px do not fit, or
+  where panels stand open beside them. Its strips then move under a Flickable that takes
+  no drag; the panel at the row's end lies outside it and stands at the right, as wide
+  as two strips and what the strips leave over, up to one strip more (`last-width` in
+  `ui/app.slint`, one width for both rows). A strip is a whole number of pixels wide, so
+  twelve inputs that fill the window end up to 11 px before its right: there the two
+  panels end with them (`spare`), and the three rows have one edge. It moves with the
+  strips only while a panel stands open that has no room beside it. A wheel that turns
+  sideways moves the row whatever lies under it: every control that takes the wheel for
+  its value asks `Wheel.sideways` (`ui/wheel.slint`) and leaves such a turn to the row,
+  as a fader does with Shift held. A knob takes Shift and the wheel as its fine step.
 - **The desk in the window.** `deskstate.py` finds routing.conf as the service's command
   line does from the same session, asks `profiles.effective_config` which desk is in
   effect, and reads the files again only when one of them (routing.conf, the profiles'

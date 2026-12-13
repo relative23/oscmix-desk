@@ -313,6 +313,15 @@ class Window:
         self._tool("scroll_element", elementHandle=element.handle, deltaX=0,
                    deltaY=120 if up else -120, modifiers={"shift": shift})
 
+    def stroke(self, element: Element, x: float, y: float = 0) -> None:
+        """A wheel that turns sideways or a stroke on a touchpad, over the
+        element's centre: a negative x shows what lies further right."""
+        self._tool("scroll_element", elementHandle=element.handle, deltaX=x, deltaY=y)
+
+    def point(self, x: float, y: float) -> None:
+        """Move the pointer to a place in the window, no button held."""
+        self._tool("move_pointer", windowHandle=self._window, position={"x": x, "y": y})
+
     def key(self, text: str, control: bool = False, shift: bool = False) -> None:
         """Press and release a key, with Control or Shift held where asked."""
         held = [name for name, wanted in ((_CONTROL, control), (_SHIFT, shift)) if wanted]

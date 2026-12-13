@@ -2,6 +2,7 @@
 // and the low cut's tab, and the scales beside the screen.
 
 import { Theme } from "tokens.slint";
+import { Wheel } from "wheel.slint";
 import { Desk } from "actions.slint";
 import { KnobData, PlotMark } from "panel.slint";
 import { Handle } from "plot.slint";
@@ -324,7 +325,7 @@ export component EqPlot inherits Rectangle {
                 }
             }
             scroll-event(event) => {
-                if (root.nearest(self.mouse-x, self.mouse-y) < 0) {
+                if (Wheel.sideways(event) || root.nearest(self.mouse-x, self.mouse-y) < 0) {
                     return reject;
                 }
                 Desk.handle-stepped(root.tray, root.data.index, root.handle-name(root.nearest(self.mouse-x, self.mouse-y)), "z", event.delta-y > 0 ? 1 : -1, event.modifiers.shift);

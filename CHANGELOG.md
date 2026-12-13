@@ -36,8 +36,12 @@
   key asks before it switches, and phantom power stays out of undo and out of the
   snapshots. Ranges and names are those of the service's device table. A lamp on each
   key tells whether the equalizer or the dynamics are on.
-- A row that is wider than its room moves by the wheel and by a bar at its lower edge,
-  and a panel that opens out of sight comes into view.
+- A row that is wider than its room moves by a wheel that turns sideways, by Shift and
+  the wheel, and by a bar at its lower edge, which is faint until the pointer is over the
+  row. The effects panel and the control room stand at the right of their rows while the
+  strips move beside them. A panel that opens out of sight comes into view; where the
+  window is too narrow to show it whole beside the control room, the control room moves
+  with the strips.
 - The effects panel at the end of the playback row: the reverb and the echo, each with
   its switch, its type and its knobs. The reverb shows the values its type uses, as both
   upstream interfaces do: five of them and the volume in a high panel, two and the volume

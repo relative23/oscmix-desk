@@ -1,0 +1,10 @@
+// What a turn of the wheel is meant for.
+
+export global Wheel {
+    // A wheel that turns sideways, or a touchpad that is stroked more
+    // sideways than up and down, moves a row and never a value: the control
+    // under the pointer leaves it to the row.
+    pure public function sideways(event: PointerScrollEvent) -> bool {
+        return Math.abs(event.delta-x / 1px) >= Math.abs(event.delta-y / 1px);
+    }
+}
