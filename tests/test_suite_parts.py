@@ -4,6 +4,7 @@ the rest without a window (tests/suite_parts.py)."""
 import re
 import subprocess
 import sys
+import tomllib
 
 import pytest
 import suite_parts
@@ -76,3 +77,14 @@ def test_ci_runs_every_shard_and_every_other_job_without_windows():
         assert all("OSCMIX_NO_WINDOWS=1" in line for line in runs), (target, runs)
     pyproject = repo_file("pyproject.toml").read_text()
     assert 'pytest_add_cli_args = ["-m", "not window"]' in pyproject
+
+
+def test_a_mutation_run_has_every_package_the_tests_import():
+    # mutmut runs the tests in a copy that holds the packages it mutates and
+    # what it is told to copy beside them. Without the app's package the run
+    # ended at the first test of the app.
+    settings = tomllib.loads(repo_file("pyproject.toml").read_text())["tool"]["mutmut"]
+    source = repo_file("packaging").parent / "src"
+    assert settings["source_paths"] == ["src/oscmix_desk/"]
+    assert sorted(settings["source_paths"] + settings["also_copy"]) == sorted(
+        "src/%s/" % module.parent.name for module in source.glob("*/__init__.py"))

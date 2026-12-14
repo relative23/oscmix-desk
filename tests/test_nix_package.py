@@ -5,9 +5,10 @@ import os
 import re
 import subprocess
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from support import repo_file
+
+ROOT = repo_file("packaging").parent
 PACKAGE = (ROOT / "packaging/nix/package.nix").read_text()
 MODULE = (ROOT / "packaging/nix/module.nix").read_text()
 

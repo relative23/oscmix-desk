@@ -10,6 +10,8 @@ from support import PROJECT_ROOT, repo_file
 
 from oscmix_desk_app import about
 
+#: The project's folder, the checkout's also where a mutation run has copied the app.
+CHECKOUT = repo_file('LICENSE').parent
 #: The names one person's commits carry, as the window names that person.
 NAMES = dict.fromkeys(('simon', 'relative23', 'Simon Buttadauro'),
                       'Simon Buttadauro (relative23)')
@@ -37,7 +39,7 @@ def test_the_copyright_line_is_the_notice_s_own():
 
 def test_the_window_says_the_licence_the_warranty_and_every_part(monkeypatch):
     monkeypatch.setattr(about, 'toolkit_version', lambda: '1.19.1b1')
-    shown = about.about_window('0.11.0', repo_file('src/oscmix_desk_app'))
+    shown = about.about_window('0.11.0', CHECKOUT / 'src/oscmix_desk_app')
     assert shown['app'][0] == 'Version 0.11.0'
     assert shown['app'][1] == 'Toolkit: Slint 1.19.1 (Python package 1.19.1b1)'
     assert shown['app'][2] == 'Copyright (C) 2026 oscmix-desk contributors'
@@ -54,7 +56,7 @@ def test_the_window_says_the_licence_the_warranty_and_every_part(monkeypatch):
         'GmbH. Archivo (the font): SIL Open Font License 1.1, Copyright 2020 The Archivo '
         'Project Authors.')
     where = ' '.join(shown['where'])
-    assert str(repo_file('LICENSE').parent) in where
+    assert str(CHECKOUT) in where
     assert 'https://www.gnu.org/licenses/' in where
 
 
@@ -73,7 +75,7 @@ def test_the_licence_texts_are_found_where_a_package_and_a_checkout_put_them(tmp
     assert about.licences(package) == ''
     (folder / 'LICENSE').write_text('GPL')
     assert about.licences(package) == str(folder)
-    assert about.licences(repo_file('src/oscmix_desk_app')) == str(repo_file('LICENSE').parent)
+    assert about.licences(CHECKOUT / 'src/oscmix_desk_app') == str(CHECKOUT)
     assert about.licences(Path('/opt/elsewhere/oscmix_desk_app')) == ''
 
 

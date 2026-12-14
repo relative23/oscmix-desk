@@ -10,7 +10,7 @@ import os
 import subprocess
 import sys
 
-from support import PROJECT_ROOT, repo_file
+from support import repo_file
 
 TOOLS = {
     'dpkg': '#!/bin/sh\necho amd64\n',
@@ -39,9 +39,9 @@ def test_the_package_needs_the_app_of_its_version_and_holds_only_its_notice(tmp_
         (tools / name).chmod(0o755)
     environment = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH'],
                        TOLD=str(told), PYTHONPATH=str(repo_file('scripts')))
-    done = subprocess.run([sys.executable, '-c', DRIVER, str(PROJECT_ROOT), str(stage),
-                           str(output)], env=environment, capture_output=True, text=True,
-                          check=False, timeout=60)
+    done = subprocess.run([sys.executable, '-c', DRIVER, str(repo_file('packaging').parent),
+                           str(stage), str(output)], env=environment, capture_output=True,
+                          text=True, check=False, timeout=60)
     assert done.returncode == 0, done.stderr
     result = json.loads(done.stdout)
     assert (stage / 'DEBIAN/control').read_text() == '''Package: oscmix-desk-gtk

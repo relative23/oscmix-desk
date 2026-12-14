@@ -141,6 +141,8 @@ Public License. Read the [upgrade notes](docs/UPGRADING.md#upgrading-to-0110) fi
   runs these tests once, in eight shards, and every other job runs the suite without them.
 - `requirements-dev.txt` installs the app's toolkit and its development binary too. They need
   Python 3.12 or newer on x86-64 or ARM with glibc 2.35 or musl 1.2.
+- A mutation run copies the app's package beside the service's, which it mutates: the app's
+  tests run service code too, and without the package the run ended at the first of them.
 
 ### Documentation
 

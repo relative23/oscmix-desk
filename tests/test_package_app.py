@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 import pytest
-from support import PROJECT_ROOT, repo_file
+from support import repo_file
 
 LICENCE = ('GPL-3.0-or-later AND GPL-3.0-only AND 0BSD AND Apache-2.0 AND '
            'Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND CC-BY-ND-4.0 '
@@ -78,8 +78,8 @@ def built(tmp_path, kind, development=True):
     environment = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH'],
                        TOLD=str(told), PYTHONPATH=str(repo_file('scripts')))
     done = subprocess.run(
-        [sys.executable, '-c', DRIVER, kind, str(PROJECT_ROOT), str(stage), str(work),
-         str(output), 'development' if development else 'release'],
+        [sys.executable, '-c', DRIVER, kind, str(repo_file('packaging').parent), str(stage),
+         str(work), str(output), 'development' if development else 'release'],
         env=environment, capture_output=True, text=True, check=False, timeout=120)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout), stage, work, output, told

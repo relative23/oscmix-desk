@@ -126,6 +126,9 @@ fail_under = 98
 # as though nothing tested it while the recordings check it harder than
 # a mutant would.
 source_paths = ["src/oscmix_desk/"]
+# The app's tests run service code too, so its package goes into the copy
+# the tests run in. Nothing in it is mutated.
+also_copy = ["src/oscmix_desk_app/"]
 pytest_add_cli_args_test_selection = ["tests/"]
 # The desktop app's window tests reach none of the service's code in their own
 # process and take most of the suite's time (tests/suite_parts.py).
