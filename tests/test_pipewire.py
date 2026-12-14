@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from oscmix_desk import pipewire
+from oscmix_desk import cli, pipewire
 from oscmix_desk.model import Config, Route
 
 
@@ -334,6 +334,52 @@ def test_the_sink_is_found_by_the_desks_name_past_what_is_not_it():
                                                                  None)
     assert pipewire.find_sink(objects, "nobody", "out.babyface") == (
         "out.babyface", None), "past a sink of another name"
+
+
+def _split(connector, held, positions):
+    """A sink of the HiFi profile as pw-dump said it of a UCX II on 2026-12-14."""
+    return {"info": {"props": {
+        "media.class": "Audio/Sink",
+        "node.name": "alsa_output.usb-RME_Fireface_UCX_II.HiFi__%s__sink" % connector,
+        "node.description": "Fireface UCX II " + connector,
+        "api.alsa.split.position": held, "audio.position": positions}}}
+
+
+AES = _split("SPDIF4", "[AUX10,AUX11]", "[ FL, FR ]")
+PHONES = _split("Headphones", "[AUX6,AUX7]", "[ FL, FR ]")
+LINE = _split("Line5", "[AUX0,AUX1,AUX2,AUX3,AUX4,AUX5]", "[ FL, FR, RL, RR, FC, LFE ]")
+
+
+def test_a_sink_of_other_channels_is_not_taken_for_the_first_ones():
+    """The HiFi profile's sink for playback 11/12 came first in pw-dump, and the named
+    sink for playback 1/2 was pointed at it without a word (found 2026-12-14)."""
+    name, positions = pipewire.find_sink([AES, PHONES, LINE], "Fireface UCX II")
+    assert name == "alsa_output.usb-RME_Fireface_UCX_II.HiFi__Line5__sink"
+    assert pipewire.pipewire_positions((5, 6), positions) == ["FC", "LFE"]
+
+
+@pytest.mark.parametrize("target", [
+    None, "alsa_output.usb-RME_Fireface_UCX_II.HiFi__SPDIF4__sink"])
+def test_sinks_of_other_channels_only_are_refused_with_the_way_out(target, session_mod):
+    with pytest.raises(session_mod.ConfigError) as refused:
+        pipewire.find_sink([AES], "Fireface UCX II", target)
+    assert "HiFi__SPDIF4__sink holds only some channels" in str(refused.value)
+    assert "'pro-audio' profile" in str(refused.value)
+
+
+def test_a_channel_past_the_sink_names_the_profile_that_has_it(session_mod):
+    with pytest.raises(session_mod.ConfigError, match=r"channel 7 exceeds the 6 .*pro-audio"):
+        pipewire.pipewire_positions((7, 8), ["FL", "FR", "RL", "RR", "FC", "LFE"])
+
+
+def test_the_command_prints_nothing_for_a_part_of_the_interface(
+        tmp_path, capsys, monkeypatch, caplog, session_mod):
+    path = tmp_path / "routing.conf"
+    path.write_text("[route:monitors]\nplayback = 1/2\noutput = 1/2\n")
+    monkeypatch.setattr(cli, "pw_dump_objects", lambda: [AES])
+    assert cli.main(["--config", str(path), "--pipewire-sinks"]) == session_mod.EXIT_CONFIG
+    assert capsys.readouterr().out == "", "nothing that could be installed"
+    assert "HiFi__SPDIF4__sink holds only some channels" in caplog.text
 
 
 @pytest.mark.parametrize("property_name", [

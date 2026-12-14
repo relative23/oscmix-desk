@@ -233,8 +233,12 @@ def _pipewire_sinks(args: argparse.Namespace, config: Config) -> int:
     """Print one named PipeWire sink per stereo route of the desk in effect."""
     target, positions = args.pipewire_target, None
     objects = pw_dump_objects()
-    info = None if objects is None else find_sink(objects, config.device_name,
-                                                  target)
+    try:
+        info = None if objects is None else find_sink(objects, config.device_name,
+                                                      target)
+    except ConfigError as exc:
+        log.error("%s", exc)
+        return EXIT_CONFIG
     if info:
         target, positions = info
         log.info("target sink %s (%s channel layout)", target,

@@ -475,10 +475,19 @@ device used; WirePlumber's stored choice (`Direct`) no longer existed,
 so it fell back to `off` at the next boot -- no sink node, and the
 loopback sinks' `target.object` named a node that was gone.
 
+`--pipewire-sinks` ending with `channel 7 exceeds the 6 channels of the target
+sink` or `holds only some channels of the interface` means the card is on its
+HiFi profile, which a later `alsa-ucm-conf` brought back (seen 2026-12-14): it
+splits the card into one sink per connector, and no single one has every
+channel. Up to 0.10.2 the generator took the first of them whatever channels it
+held, so a sink for playback 1/2 could end on the AES output. Generate the file
+again after the change below.
+
 The recovery, in this order:
 
 ```sh
-wpctl set-profile <device-id> 1    # pro-audio; persisted by WirePlumber
+pactl list short cards             # the name of the Fireface's card
+pactl set-card-profile <card-name> pro-audio    # kept by WirePlumber
 sleep 5                            # let the sink node publish its layout
 oscmix-session --pipewire-sinks > ~/.config/pipewire/pipewire.conf.d/oscmix-sinks.conf
 systemctl --user restart pipewire wireplumber pipewire-pulse

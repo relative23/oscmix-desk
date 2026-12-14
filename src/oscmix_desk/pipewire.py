@@ -17,6 +17,10 @@ from .model import Config, Route
 SURROUND_POSITIONS = {1: "FL", 2: "FR", 3: "RL", 4: "RR",
                       5: "FC", 6: "LFE", 7: "SL", 8: "SR"}
 
+# What to do about a sink that holds a part of the interface only.
+WHOLE_CARD = ("the card's 'pro-audio' profile has one sink with every channel "
+              "(docs/TROUBLESHOOTING.md, section 9)")
+
 
 def pipewire_positions(channels: Sequence[int],
                        sink_positions: Sequence[str] | None = None
@@ -33,8 +37,8 @@ def pipewire_positions(channels: Sequence[int],
         if sink_positions:
             if not 1 <= channel <= len(sink_positions):
                 raise ConfigError(
-                    "channel %d exceeds the %d channels of the target sink"
-                    % (channel, len(sink_positions))
+                    "channel %d exceeds the %d channels of the target sink; %s"
+                    % (channel, len(sink_positions), WHOLE_CARD)
                 )
             positions.append(sink_positions[channel - 1])
         elif channel in SURROUND_POSITIONS:
@@ -86,6 +90,19 @@ def pw_dump_objects(dump_text: str | None = None
     return [obj for obj in objects if isinstance(obj, dict)]
 
 
+def _from_channel_one(props: dict[str, Any]) -> bool:
+    """Whether channel N of a sink is channel N of the interface.
+
+    On ALSA's HiFi profile PipeWire splits the card into one sink per
+    connector and says in ``api.alsa.split.position`` which channels of
+    the card each holds. The one for playback 11/12 has a first and a
+    second channel too, and a sink for playback 1/2 was pointed at it
+    without a word until 0.11.0.
+    """
+    held = _parse_positions(props.get("api.alsa.split.position")) or []
+    return all(name == "AUX%d" % place for place, name in enumerate(held))
+
+
 def find_sink(objects: list[dict[str, Any]], device_name: str,
               target: str | None = None
               ) -> tuple[str, list[str] | None] | None:
@@ -96,8 +113,12 @@ def find_sink(objects: list[dict[str, Any]], device_name: str,
     already read, so that a caller can tell "pw-dump could not be read"
     from "no such sink" -- which is why the wrapper that did both in one
     call had no caller left, and went in 0.7.0.
+
+    Raises ConfigError where the only sinks that match hold other channels
+    of the interface than the first ones.
     """
     needle = device_name.lower()
+    part = None
     for obj in objects:
         # `info` is null for an object pw-dump saw go away (its monitor
         # mode prints those), and nothing promises `props` is a mapping.
@@ -122,7 +143,13 @@ def find_sink(objects: list[dict[str, Any]], device_name: str,
             ).lower()
             if needle not in haystack and "fireface" not in haystack:
                 continue
+        if not _from_channel_one(props):
+            part = name
+            continue
         return name, _parse_positions(props.get("audio.position"))
+    if part is not None:
+        raise ConfigError("sink %s holds only some channels of the interface; %s"
+                          % (part, WHOLE_CARD))
     return None
 
 

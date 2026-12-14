@@ -917,10 +917,11 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
 
 - **Named PipeWire sinks are generated, not hardcoded.**
   `oscmix-session --pipewire-sinks` derives one loopback sink per stereo
-  output pair from playback routes, named after the first route targeting
-  that pair. Input-only monitoring routes do not create desktop playback
-  sinks. It auto-detects the Fireface sink node via `pw-dump`, so the
-  desktop integration follows the declared desk.
+  output pair, named after the first route targeting that pair, an
+  input-monitoring route included; mirrors and a base's routes get none. It
+  auto-detects the Fireface sink node via `pw-dump` and takes only a sink
+  whose channel N is the interface's channel N: on ALSA's HiFi profile the
+  card is split into one sink per connector, and most of them hold others.
 
 ## Installed files
 

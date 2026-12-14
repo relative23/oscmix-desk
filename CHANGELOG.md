@@ -92,6 +92,12 @@ Public License. Read the [upgrade notes](docs/UPGRADING.md#upgrading-to-0110) fi
 - The Nix package builds again. Its source hash still belonged to the oscmix revision of
   0.8.1, so `nix-build packaging/nix` of the releases 0.9.0 to 0.10.2 stops with a hash
   mismatch. A test now holds the hash to the revision of the patch series.
+- `oscmix-session --pipewire-sinks` no longer points a named output at the wrong connector.
+  On ALSA's HiFi profile PipeWire shows a UCX II as one sink per connector, and the command
+  took the first one whatever channels it holds: a sink for playback 1/2 went to the AES
+  output, without a word. It now takes only a sink that starts at the interface's first
+  channel, and otherwise ends with an error that names the `pro-audio` profile. Generate the
+  file again if the card is on the HiFi profile.
 - A package's file modes followed the umask of whoever built it: under 077 the RPM and the
   Arch package held files only root may open. `scripts/build-package.py` builds under 022
   whatever the shell's is.
@@ -143,7 +149,8 @@ Public License. Read the [upgrade notes](docs/UPGRADING.md#upgrading-to-0110) fi
   switch that was written but read back with other values. Troubleshooting says when
   `enforce = watch` ends after it was removed from the config (at the next report, without a
   reload) and how much the backend queues for a slow client (1024 packets or 256 KiB, since
-  0.8.0; it said 32). The security model says who writes the desk's files.
+  0.8.0; it said 32). The security model says who writes the desk's files. The architecture
+  says that an input-monitoring route gets a named output too; it said the opposite.
 
 ## 0.10.2 -- 2026-11-16
 

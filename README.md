@@ -212,6 +212,11 @@ oscmix-session --pipewire-sinks > ~/.config/pipewire/pipewire.conf.d/oscmix-sink
 systemctl --user restart pipewire wireplumber
 ```
 
+The interface's sound card needs its `pro-audio` profile for this, which shows
+all channels as one device; the HiFi profile splits them by connector, and a
+pair it keeps elsewhere is refused
+([how to change it](docs/TROUBLESHOOTING.md#9-named-sinks-silent-fireface-missing-from-the-sink-list)).
+
 One sink per stereo output pair, named after the first route that targets
 it -- any route with a two-channel `output`, an input-monitoring route
 included. The sink plays into the device's playback channels with that
