@@ -56,10 +56,9 @@ jobs:
     # container on 4 CPUs, against 154 for everything else; the last push
     # run on GitHub before them (7bd3722) took 3.2 to 3.7 minutes a test
     # job and 13.2 for the flakiness gate. So they run once, in the job
-    # `window` in six shards of about 530 seconds measured, and every
-    # other job runs the suite without them (tests/suite_parts.py). The
-    # timeouts of the test, coverage and flakiness jobs grew with the
-    # app's other tests: 15, 15 and 40.
+    # `window` in shards, and every other job runs the suite without them
+    # (tests/suite_parts.py). The timeouts of the test, coverage and
+    # flakiness jobs grew with the app's other tests: 15, 15 and 40.
     #
     # Each timeout is set well above its measured maximum -- these are
     # for a hang, not for a slow day. tests/test_ci_workflow.py asserts
@@ -124,14 +123,16 @@ jobs:
   window:
     # The tests that start the desktop app's window, on one Python version:
     # the app's toolkit is one abi3 wheel for every version the matrix
-    # runs. Shards by file and measured time (tests/data/window-seconds.json).
-    name: Window Tests ${{ matrix.shard }}/6
+    # runs. Shards by file and measured time (tests/data/window-seconds.json):
+    # about 400 seconds each by that table. Six shards of 530 took 532 to 1156
+    # seconds on GitHub (2026-12-14), hence eight under this timeout.
+    name: Window Tests ${{ matrix.shard }}/8
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -142,7 +143,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - env:
           SHARD: ${{ matrix.shard }}
-        run: make test-window SHARD="$SHARD" WINDOW_SHARDS=6
+        run: make test-window SHARD="$SHARD" WINDOW_SHARDS=8
 
   coverage:
     name: Coverage

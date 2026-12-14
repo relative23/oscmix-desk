@@ -32,7 +32,7 @@ test:
 # $(WINDOW_SHARDS) shards, and every other job runs the rest, under which a
 # window refuses to start. `test` runs both here.
 CORE = -m "not window"
-WINDOW_SHARDS ?= 6
+WINDOW_SHARDS ?= 8
 test-core:
 	OSCMIX_NO_WINDOWS=1 $(PYTHON) -m pytest -q $(CORE)
 

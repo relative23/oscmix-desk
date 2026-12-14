@@ -40,13 +40,13 @@ def test_the_measurement_names_every_file_with_window_tests_and_nothing_else():
     assert collected("-m", "window") == set(suite_parts.measured())
 
 
-def test_the_six_shards_of_ci_are_the_window_tests_each_once():
-    shards = suite_parts.assign(suite_parts.measured(), 6)
+def test_the_eight_shards_of_ci_are_the_window_tests_each_once():
+    shards = suite_parts.assign(suite_parts.measured(), 8)
     files = [name for part in shards for name in part]
     assert sorted(files) == sorted(suite_parts.measured())
     assert all(shards)
     # The selection pytest makes for a shard is that shard's files.
-    assert collected("--window-shard", "2/6") == set(shards[1])
+    assert collected("--window-shard", "2/8") == set(shards[1])
 
 
 def test_no_window_starts_in_the_part_without_windows(monkeypatch):
@@ -60,9 +60,9 @@ def test_no_window_starts_in_the_part_without_windows(monkeypatch):
 def test_ci_runs_every_shard_and_every_other_job_without_windows():
     workflow = repo_file(".github", "workflows", "ci.yml").read_text()
     window = workflow[workflow.index("\n  window:"):workflow.index("\n  coverage:")]
-    assert "shard: [1, 2, 3, 4, 5, 6]" in window
-    assert "Window Tests ${{ matrix.shard }}/6" in window
-    assert 'make test-window SHARD="$SHARD" WINDOW_SHARDS=6' in window
+    assert "shard: [1, 2, 3, 4, 5, 6, 7, 8]" in window
+    assert "Window Tests ${{ matrix.shard }}/8" in window
+    assert 'make test-window SHARD="$SHARD" WINDOW_SHARDS=8' in window
     test = workflow[workflow.index("\n  test:"):workflow.index("\n  window:")]
     assert "make test-core" in test
     makefile = repo_file("Makefile").read_text()

@@ -46,7 +46,7 @@ does not name: both are checked by hand for a new version.
 | --- | --- |
 | `make check` | ruff, shellcheck, `mypy --strict`, vulture and the test suite |
 | `make test-core` | the suite without the window tests, as CI's test matrix runs it; a window refuses to start |
-| `make test-window SHARD=k` | the window tests of shard k of `WINDOW_SHARDS` (6), as CI's window job runs them |
+| `make test-window SHARD=k` | the window tests of shard k of `WINDOW_SHARDS` (8), as CI's window job runs them |
 | `make coverage` | the suite without the window tests, with branch coverage; fails below `fail_under` in `pyproject.toml` |
 | `make flake REPEAT=5` | the suite without the window tests, repeatedly, for timing-dependent failures |
 | `make soak SOAK_CYCLES=200` | repeated start/apply/stop cycles |
@@ -63,7 +63,7 @@ should count as a fresh measurement; the score floor is in
 
 A test that starts the desktop app's window skips with `app_window.REASON`
 where Slint is missing, which makes it a window test (`tests/suite_parts.py`);
-CI runs those in six shards cut by file from the seconds in
+CI runs those in eight shards cut by file from the seconds in
 `tests/data/window-seconds.json`, so a new file of window tests needs its
 measured seconds there (a test says which file lacks them).
 
