@@ -56,7 +56,9 @@ sudo apt remove oscmix-desk-gtk
 
 `dpkg -i` with the service's and the app's file alone upgrades the service and refuses the
 app's package beside the companion. Give it the transitional package's file too, or remove
-`oscmix-desk-gtk` first. RPM and pacman need no transitional package.
+`oscmix-desk-gtk` first. RPM and pacman need no transitional package: from the repository,
+`sudo dnf upgrade` and `sudo zypper update` put the app in the companion's place by
+themselves (tried on Fedora 45 and openSUSE Leap 16.0 with the released 0.10.2 packages).
 
 Nothing waits for the companion's marker `/var/lib/oscmix-desk/gtk-package-update` any
 more: no package is left that could clear one which an interrupted change left behind.
