@@ -128,9 +128,11 @@ Public License. Read the [upgrade notes](docs/UPGRADING.md#upgrading-to-0110) fi
   check runs inside GNOME, KDE Plasma and Xfce sessions. The upgrade of an earlier release
   with its GTK companion and a refused upgrade beside a running mixer are part of it.
 - The service's and the app's packages were installed, upgraded, rolled back and removed on
-  Silverblue 45 in a virtual machine (2026-12-11, development packages, SELinux enforcing).
-  The app's window was not opened there. The NixOS lifecycle in a virtual machine, OpenRC and
-  runit were not run again for this release.
+  Silverblue 45 in a virtual machine (2026-12-14, SELinux enforcing). Over six
+  cycles of deep sleep, with a signal receiver in the mixer's place, the resume hook reloaded
+  the service four times, got over a reload that was made to fail and left a stopped service
+  alone. The app opened its window with the example desk in a GNOME session. The NixOS
+  lifecycle in a virtual machine, OpenRC and runit were not run again for this release.
 
 ### Tests
 

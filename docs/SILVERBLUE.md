@@ -5,10 +5,11 @@ service and the matching desktop app. Installation and maintenance take
 place on the Silverblue host. Configuration and profiles remain in the user's
 writable home directory.
 
-The procedure ran on Silverblue 45 in a virtual machine on 2026-12-11, with
-development packages of 0.11.0: installation, upgrade, rollback and removal, each
-after a reboot, with SELinux enforcing. Layering added nothing beyond the two
-packages. The app's window was not opened there. The releases up to 0.10.2 carry the
+The procedure ran on Silverblue 45 in a virtual machine on 2026-12-14, with the
+packages of the tested sources of 0.11.0: installation, upgrade, rollback and removal,
+each after a reboot, and the resume hook over six cycles of deep sleep, with SELinux
+enforcing. Layering added nothing beyond the two packages, and the app opened its
+window (with its example desk) in a GNOME session. The releases up to 0.10.2 carry the
 GTK companion `oscmix-desk-gtk` instead of the app: for one of them, read
 `oscmix-desk-gtk` wherever this guide names `oscmix-desk-app`.
 
