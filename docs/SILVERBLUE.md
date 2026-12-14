@@ -5,13 +5,11 @@ service and the matching desktop app. Installation and maintenance take
 place on the Silverblue host. Configuration and profiles remain in the user's
 writable home directory.
 
-The procedure was run on Silverblue with the releases up to 0.10.2 and their
-GTK companion `oscmix-desk-gtk`, which stood where the desktop app's package
-`oscmix-desk-app` stands below. With the app's package the procedure ran on
-Silverblue 45 in a virtual machine on 2026-12-11, with development packages of the
-sources after 0.10.2: installation, upgrade, rollback and removal, each after a
-reboot, with SELinux enforcing; layering added nothing beyond the two packages. The
-app's window was not opened there. For a release up to 0.10.2, read
+The procedure ran on Silverblue 45 in a virtual machine on 2026-12-11, with
+development packages of 0.11.0: installation, upgrade, rollback and removal, each
+after a reboot, with SELinux enforcing. Layering added nothing beyond the two
+packages. The app's window was not opened there. The releases up to 0.10.2 carry the
+GTK companion `oscmix-desk-gtk` instead of the app: for one of them, read
 `oscmix-desk-gtk` wherever this guide names `oscmix-desk-app`.
 
 ## Prepare the user and package pair
@@ -107,7 +105,7 @@ systemctl reboot
 A pair of a release up to 0.10.2 is replaced the same way, with the companion
 named as what goes: `--uninstall=oscmix-desk --uninstall=oscmix-desk-gtk` and
 the two new files. Close the GTK mixer before it; its own preferences in dconf
-stay ([upgrading](UPGRADING.md#the-gtk-mixer-and-its-launcher-are-gone-everywhere)).
+stay ([upgrading](UPGRADING.md#upgrading-to-0110)).
 
 After boot, check `rpm -q oscmix-desk oscmix-desk-app`, read-only status and
 `oscmix-session --dry-run`. Then explicitly finish maintenance and, if desired,

@@ -87,8 +87,7 @@ system sleep services so user managers have been thawed before it contacts them.
 It neither enables nor starts a user desk. Its journal reports reload failures;
 the helper has a 30-second deadline. NixOS uses its native ordered resume action.
 
-The mixer window is the desktop app
-([README](../README.md#desktop-app-in-development)), and the installer installs
+The mixer window is the [desktop app](DESKTOP-APP.md), and the installer installs
 it last, after the service: the app beside the service's runtime in
 `~/.local/lib/oscmix-desk`, its toolkit in `vendor` there, the command
 `~/.local/bin/oscmix-desk-app`, the menu entry `oscmix-desk-app.desktop` with
@@ -238,9 +237,7 @@ Follow that guide for generation switches, reboot, rollback and removal.
 ## Fedora Silverblue
 
 Use the [host RPM-layering procedure](SILVERBLUE.md) with the matching Fedora
-RPMs. It was run with the releases up to 0.10.2 and their GTK companion; the
-desktop app's package, which stands in the companion's place, has not been run
-on Silverblue yet. It keeps the common systemd user unit, explicit setup opt-in and
+RPMs. It keeps the common systemd user unit, explicit setup opt-in and
 user-owned configuration. The live host's maintenance fence must be managed
 explicitly across deployment, reboot and rollback; RPM hooks in the deployment
 sandbox cannot own it. The guide includes audio-group provisioning and removal.
@@ -249,9 +246,10 @@ sandbox cannot own it. The guide includes audio-group provisioning and removal.
 
 Use a package built for your distribution release and architecture: Debian 13
 and Ubuntu 24.04/26.04 DEBs, Fedora 44/45 and openSUSE Leap 16 RPMs, and Arch, all
-x86_64, the desktop app's package too (Fedora 45 packages start with 0.10.0; releases before 0.8.0 cover Ubuntu
-24.04, Fedora 44, openSUSE Leap 16 and Arch). A Fedora RPM is not an openSUSE binary, and a newer Ubuntu binary is
-not compatible with an older Ubuntu. Verify downloaded packages as described in
+x86_64 (the desktop app's package starts with 0.11.0, Fedora 45 with 0.10.0;
+releases before 0.8.0 cover Ubuntu 24.04, Fedora 44, openSUSE Leap 16 and Arch).
+A Fedora RPM is not an openSUSE binary, and a newer Ubuntu binary is not
+compatible with an older Ubuntu. Verify downloaded packages as described in
 [release artifacts](RELEASE-ARTIFACTS.md), or use the
 [signed package repositories](PACKAGE-REPOSITORIES.md). There is no built-in
 updater.
@@ -284,18 +282,16 @@ icon and the Slint toolkit the app was tested with. It depends on the exact core
 package version/revision and owns none of the core files. Install the two
 matching files with your distribution's package manager; the headless core needs
 no library for a window. Removing the app's package leaves the backend,
-configuration and activation state in place. Nothing is enabled or started. No
-release carries the package yet.
+configuration and activation state in place. Nothing is enabled or started.
 
 The releases up to 0.10.2 had the upstream GTK mixer as the companion package
-`oscmix-desk-gtk`. The packages hold no GTK mixer any more. The app's package
-takes its place and cannot be installed beside it: both hold the application's
-icon. Installing the service's and the app's package in one step with `apt`,
-`dnf`, `zypper` or `pacman` replaces an installed companion. For APT the
-next release brings a transitional `oscmix-desk-gtk` that needs the app and
-holds nothing else, so that `apt upgrade` brings the app by itself; it can be
-removed afterwards;
-[upgrading](UPGRADING.md#the-gtk-companion-package-is-replaced-by-the-desktop-app)
+`oscmix-desk-gtk`. The app's package takes its place and cannot be installed
+beside it: both hold the application's icon. Installing the service's and the
+app's package in one step with `apt`, `dnf`, `zypper` or `pacman` replaces an
+installed companion. For APT, 0.11.0 brings a transitional `oscmix-desk-gtk`
+that needs the app and holds nothing else, so that `apt upgrade` brings the app
+by itself; it can be removed afterwards.
+[Upgrading](UPGRADING.md#native-packages-the-app-in-the-companions-place)
 names the commands.
 
 Use `oscmix-session --status` to inspect installed resources and connection

@@ -77,9 +77,13 @@ connection to its own backend: a reader, checked like every connection, that
 holds no lease and sends no write; the reconciles it asks for take the lock
 and lease like any other.
 
-The routing configuration is read-only to the service. The profile marker and
-`--dump-config` output are written by the CLI, outside the service, to a
-temporary file that is then renamed.
+The routing configuration is read-only to the service. The CLI and the desktop
+app, outside the service, write the profile marker and a captured profile: a
+temporary file takes the name once it is complete, and a captured profile
+never replaces a file. `--dump-config` prints to standard output. The app also
+writes `routing.conf` and the profiles, only when a hand saves them there, in
+one rename, and refuses where the file changed in the meantime. What the app
+keeps for itself is in [its guide](DESKTOP-APP.md#what-the-app-keeps).
 
 ## Who can reach the lock
 

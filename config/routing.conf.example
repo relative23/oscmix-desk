@@ -234,10 +234,11 @@ level = 0.0
 #
 # A switch validates the whole file before sending. Transport failure can
 # still leave a partial write; this wire has no transaction/automatic undo.
-# Four outcomes:
+# Five outcomes:
 #
 #   applied 'tracking' and verified it at the device
 #   applied 'tracking'; 1 register(s) this backend cannot report: ...
+#   applied 'tracking'; read-back mismatched for 1 register(s): ...
 #   refused 'tracking', nothing written: [route:x] output: channel 99 ...
 #   written-in-part: reports written/unwritten paths; active marker unchanged
 #

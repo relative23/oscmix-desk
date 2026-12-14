@@ -1,624 +1,149 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 -- unreleased
+
+The mixer window is oscmix-desk's own now: a desktop app that shows the interface, works on
+its mix and handles the desk. It takes the place of the upstream GTK mixer, which no
+installation brings any more. From this version on the project is under the GNU General
+Public License. Read the [upgrade notes](docs/UPGRADING.md#upgrading-to-0110) first.
 
 ### Added
 
-- The start of a desktop app, a mixer window of oscmix-desk's own, in the new package
-  `oscmix_desk_app`. It is drawn with [Slint](https://slint.dev) 1.19.1 through its
-  Python API (pinned in `requirements-app.txt`; Slint calls the Python API a beta and
-  versions the Python package of the release 1.19.1b1). So far the window shows a desk of example
-  data and talks to no interface: three rows of channel strips with gain and pan knobs,
-  mute, solo and phase keys, level meters with a held peak, and faders whose scale runs
-  from +6 dB to silence over the whole way of the cap. Knobs and faders take a drag, the
-  wheel, arrow keys and a double-click. From a checkout:
-  `PYTHONPATH=src python3 -m oscmix_desk_app --demo`.
-- The window's toolbar and side column. Inputs and playback channels have a send and a pan
-  to every output; the toolbar chooses the output the mix is made for, and a click on an
-  output strip's name does the same. Every change is a step that Undo takes back and Redo
-  does again, and a drag or a run of wheel clicks is one step. The side column holds eight
-  snapshots of the mix, four mute, solo and fader groups each (the faders of an active
-  group move together and keep their distances), six layouts that hide channels, and the
-  view options for the RMS bars and for two rows. Strips grow narrower before a row has
-  to scroll, and a name shrinks before it is cut. In a low window the fader comes first:
-  a strip shows its knobs only where they leave the fader a way as long as its cap (and
-  on a wide strip the height of the three panel keys beside it), and the numbers of the
-  scale stand at least 11 px apart, the unity mark and the two ends before the others.
-- The panels beside a channel strip, opened by three keys at the strip: settings,
-  equalizer and dynamics. The equalizer panel draws the curve of the three bands and the
-  low cut with the formulas of oscmix-gtk; a band is set by its knobs or by its handle on
-  the curve (drag, arrow keys, the wheel for its width, a double-click for 0 dB), the low
-  cut by its tab, and a list holds four presets. The dynamics panel draws the transfer
-  line with a handle per threshold, a point for the signal on it, and the knobs of
-  compressor, expander and auto level. The settings panel holds a channel's switches
-  (AutoSet, Hi-Z, M/S, phase, loopback, Room EQ), its gain, FX send or return, volume
-  calibration, balance and room delay, its reference level, crossfeed and name. The 48V
-  key asks before it switches, and phantom power stays out of undo and out of the
-  snapshots. Ranges and names are those of the service's device table. A lamp on each
-  key tells whether the equalizer or the dynamics are on.
-- A row that is wider than its room moves by a wheel that turns sideways, by Shift and
-  the wheel, and by a bar at its lower edge, which is faint until the pointer is over the
-  row. The effects panel and the control room stand at the right of their rows while the
-  strips move beside them. A panel that opens out of sight comes into view; where the
-  window is too narrow to show it whole beside the control room, the control room moves
-  with the strips.
-- The effects panel at the end of the playback row: the reverb and the echo, each with
-  its switch, its type and its knobs. The reverb shows the values its type uses, as both
-  upstream interfaces do: five of them and the volume in a high panel, two and the volume
-  in a low one; an effect that is off shows its knobs dimmed. The echo's delay and
-  volume, both widths and the reverb's smoothness keep the ranges of the service's device
-  table; the other ranges are those of the controls of oscmix-gtk and the web interface.
-- The control room panel at the end of the output row: the volume of the main out and of
-  the phones as knobs with the marks of a fader's scale, the list that chooses the main
-  out, and the keys Dim, Recall, Mono and Mute enable. A volume knob is the fader of its
-  output, so the faders grouped with it follow, and Recall sets the main out to the
-  recall volume and is lit while it stands there. The strips of the main out and of the
-  phones are marked MAIN and PH. An undo step keeps effects and control room; a snapshot
-  keeps the effects and leaves the control room as it is.
-- Speaker B, Ext. input, Mute FX and Talkback in the control room panel: four things the
-  interface does not have and the app does through the mixer, as TotalMix FX does on its
-  side. Speaker B plays the main mix on a second pair of speakers and silences the main
-  out; the output chosen as that pair is silent while the key is off. Whoever makes a
-  mix for that pair is told that it is not heard. Ext. input lets one input take the
-  place of the main mix, at a gain of its own. Mute FX takes reverb and echo from the
-  main out. Talkback sends one input to the phones, lowers everything else there and
-  takes the effects' return from them meanwhile. The device window gives each its place
-  (an output to Speaker B, an input to the external input and to talkback) and holds the
-  gain and how far talkback lowers. A key that lacks something stands dimmed and says
-  what it needs in the status bar. The strips of the two speaker pairs are marked MAIN
-  and SPK B, the silent one in outline. The mix as it was set stays untouched; with no
-  interface connected the four change what the app would send, and the example's meters
-  do not follow them.
-- The matrix, a second view beside the mixer, chosen in the toolbar: every send of every
-  input and playback channel to every output in a cell of its own. A click chooses a
-  cell, the wheel steps its level by half a decibel, a double-click switches it between
-  0 dB and off, and the arrow keys move the choice. A bar above the matrix holds the
-  chosen cell's level and pan as knobs and three keys: 0 dB, off, and the same level to
-  every output. A click on a column's head makes the mix for that output and shows it in
-  the mixer. A cell and a fader show the same send; a fader group ties faders in the
-  mixer and does not reach into the matrix. A row of the mixer that was moved sideways
-  stands where it stood after a look at the matrix.
-- Windows over the mixer, opened by keys at the right end of the toolbar and moved by
-  their title: a press brings a window to the front, and its key brings it there when it
-  lies under another. The effects window holds every value of the reverb and the echo
-  (the Edit key of the effects panel opens it too); a value the reverb's type does not
-  use keeps its place and waits dimmed, and two lists show which inputs send to the
-  effects and which outputs take them back. The device window holds the control room's
-  settings: the main out, how far Dim reduces and the volume Recall returns to. The
-  preferences hold how long a meter holds its peak (1, 2, 5 or 10 seconds), the RMS bars,
-  and which output carries the phones. Started before an interface, the app keeps them
-  between two runs (`~/.config/oscmix-desk/app/preferences.json`, or under `XDG_CONFIG_HOME`):
-  the meters' look, the hidden playback row and the record view for the app, and for each
-  interface the
-  phones' output and what Speaker B, the external input and talkback are given. The four
-  switches themselves start off. For each interface the file also keeps what its desk has
-  beside the mix (`keptdesk.py`): the names given to channels, the hidden channels and the
-  six layouts, the groups' members and the snapshots, each channel by where its strip
-  begins. A snapshot comes back only to a desk whose channels are linked as they were, and
-  only with the digest of its text; a name comes back without a write, as the interface's
-  own. Whether a group is on starts off.
-- The Room EQ window: the nine bands of an output's room correction, with the output
-  chosen in a row of keys. The curve carries a handle per band (drag, arrow keys, the
-  wheel for its width, a double-click for 0 dB), and a grid holds each band's type, gain,
-  frequency and width as knobs, beside the delay. Ranges and types are those of the
-  service's device table. The window counts the channels in use: the interface corrects
-  sixteen at most, and the switch of a further output waits until one is switched off.
-- A menu bar above the toolbar: File, Edit, View, Desk, Mixer, Device, Window and Help. A line
-  shows its key and whether it is chosen, and waits dimmed while it cannot be done; Undo
-  and Redo say what they would do; the Window menu lists the open windows. An open menu
-  takes the arrow keys, Return and Escape.
-- Keys for the whole window, taken when no control wants them: Ctrl+Z, Ctrl+Shift+Z and
-  Ctrl+Y for undo and redo, X for mixer and matrix, Ctrl+1 to Ctrl+8 for the snapshots,
-  Ctrl+C and Ctrl+V for a channel's settings, F2 to rename the selected channel, Ctrl+, for
-  the preferences, F11 for the full screen, Ctrl+W and Escape to close a window, Ctrl+Q to
-  quit. With a strip selected in the mixer, M and S mute and solo it, the arrow keys left
-  and right select its neighbour, and up and down move its fader. A control that has the
-  keyboard keeps its own keys, and typing in a field stays typing. Help lists them all.
-- New commands for the selected channel: copy and paste its equalizer, low cut, dynamics
-  and auto level, switch those three off at once, and hide the channel.
-- A menu on every strip, asked for with the right button anywhere on the strip: rename,
-  the channel's panels (a check marks an open one), solo and mute, its mute, solo and
-  fader groups as a line of four keys each, hide, copy, paste and reset of its settings,
-  and "Show in matrix", which chooses the channel's send in the matrix. The press selects
-  the strip and changes nothing else: on an output it leaves the mix where it is. The
-  menu stands where the pointer asked for it, takes the arrow keys, Return and Escape,
-  and goes with a press beside it.
-- A status bar at the window's foot: the interface (none is connected so far), the last
-  thing the app did where the window does not show it by itself, and a note that the
-  values are example data. It says what an undo or a redo took back, which snapshot or
-  layout was recalled or stored, what was copied, pasted, reset or hidden, and why a
-  command did nothing ("Select a channel first", "Nothing to undo"). A new message
-  stands out for a moment. Until the app has said something the bar says `Ready`, and
-  only where the app is: before an interface that has been read, and on the example desk.
-- The app's tests run without a display: the window is drawn into memory by Slint's
-  development binary, and the tests read its elements and pixels and send it pointer and
-  key events through that binary's local interface (`tests/app_window.py`).
-- The desktop app talks to the interface. Started without `--demo` it connects to the
-  backend the service runs, as a client of its own kind beside the desk and the GTK mixer
-  (`oscmix_desk.guiclient`: writes single values without a lease, is refused while a desk
-  operation owns the interface, and is told the interface's state after every operation).
-  It builds its desk from what the interface reports (linked channels become one strip,
-  which keeps the input gain of each of its channels: a turn moves both by the same amount),
-  writes what a hand changes, value by value and only the newest of a control that is
-  still moving, takes in what the interface or another program changes, shows the
-  interface's meters, and says in the status bar which interface it stands before or why
-  there is none (the interface is not found, or it is found and `oscmix.service` is not
-  running), with a lamp that is red without an interface, amber while it is read or
-  set by a desk operation, and green when the app is ready. The app writes nothing at the
-  connection: until the interface is read the bar marks the desk in the window `Not read
-  yet`, and it says when the first read took the place of what a hand had set. F5 (Device
-  menu) reads the interface again. Solo and what the app does in
-  the control room reach the interface as
-  levels of the mix and are taken back when the app closes or is asked to end. For an app
-  that is killed, a note on disk holds what stands in the mix's place, and the next start
-  puts the kept mix back where the interface still holds the app's values. Tried on
-  one UCX II: the window showed what the interface reported, and a mute and a volume
-  step on one pair reached the interface within a few hundredths of a second and were
-  taken back by Undo. The playback mix and the names, which the interface never reports,
-  start as the app assumes them.
-- The device window shows what the interface says of itself, in three cards beside the
-  control room's: the clock (source, sample rate, word clock out, termination and single
-  speed), the hardware options (optical out, SPDIF format, class-compliant mode and mix,
-  standalone ARC and MIDI, lock keys, remap keys) and the DSP (version and load). The
-  lines follow the interface; the app sets none of them, and a value the interface has
-  not said reads `Not reported`.
-- The side column has a recorder section: what the interface says of its recorder
-  (DURec). Its state with a lamp (red while it records, green while it plays, amber
-  while it is paused), the time, a bar for the position in the file that plays, the
-  chosen file with its length, sample rate and channels, the medium's free and whole
-  space, and the load of its USB connection or, once there are some, its errors. Without
-  a medium only the state is said. Before the interface has said a state the section
-  reads `Not reported`. Before the backend of 0.10.2, which lacks patch 0021, that is so
-  for an app started after the recorder last changed.
-- Six keys stand under what the recorder says: the file before and the file after, stop,
-  play or pause, record and delete. The keys of play and record are lit while the
-  recorder plays, is paused or records. A key that can do nothing now stands dimmed and
-  says in the status bar what it lacks (no medium, a recording to stop first, no other
-  file). Ending a recording and deleting a file are asked about first, in the room of
-  the state and the keys, and the command goes out only while it is still the one that
-  was asked about. A command is no step of the history: the interface cannot take one
-  back, and what the section shows afterwards is what the interface reports. A command
-  goes out at once or not at all: it does not wait for an interface that is gone, being
-  read or held by a desk operation. The choice of a file is taken by every backend.
-  Play, stop, record and delete need a backend that passes them on to the interface and
-  says so at a refresh (`/durec/commands`). The backend of this tree does (patch 0022);
-  before the backend of 0.10.2 the four stand dimmed and say so. The interface records
-  the channels marked for recording (the record view below): with none marked a record
-  starts nothing on the interface, so the record key stands dimmed then and says so. On
-  the example desk the recorder answers the keys by itself.
-- A window lists the files on the recorder's medium, opened by the key `Files` in the
-  recorder's heading or from the Device menu: a line a file with its number, its name,
-  its length, sample rate and channels, the chosen one marked by a lamp. A press on a
-  line asks the recorder for that file while the recorder stands still; while it plays
-  or records the other lines stand dimmed and the window says why. A list of more than
-  twelve files shows twelve lines around the chosen file and moves by the wheel and by a
-  bar at its right; it follows the chosen file until a hand moves it, and again once the
-  file before or after is asked for. Under the list the window says the play mode and
-  the file that comes next, as the interface reports them. Without a medium the list
-  says so.
-- The record view, switched by the key `Rec view` in the recorder's heading or by a line
-  of the View menu: every input and output has a `REC` key under its mute, solo and phase
-  keys, red while the channel is marked for the interface's recorder
-  (`/input/<n>/record`, `/output/<n>/record`; the key of a pair marks both channels).
-  A mark is no step of the history and no part of a snapshot; a mark the interface
-  reports is shown, and nothing is written at a connection. In the record view the rows
-  of inputs and outputs are a line of keys higher than the playback row, so the faders
-  of all three rows keep one length and their way in the smallest window. The app keeps
-  the view between two runs.
-- The stereo link, from the app: the key `Stereo` at the head of a strip's settings links
-  the channel with the one beside it or parts the pair (`/input/<n>/stereo`,
-  `/playback/<n>/stereo`, `/output/<n>/stereo`). The app writes the link, reads the
-  interface anew and builds its desk from what the interface says then; a link the
-  interface does not take is said in the status bar. A link is no step of the history,
-  and the steps before it and the snapshots end with the desk they were of; groups,
-  layouts, hidden channels, open panels, the selection, the output the mix is made for
-  and the control room's places go with their channels. It is refused, with the reason,
-  while a solo or a control room key of the app is on and for the outputs the control
-  room works on. The example desk answers a link as an interface would.
-- The phase of each side of a pair: the settings of a pair of inputs or outputs have the
-  keys `Phase L` and `Phase R` (`/input/<n>/phase` and `/output/<n>/phase` of that
-  channel alone), and what the interface reports of either channel is shown. The key at
-  the strip turns both sides (off where either is on) and is lit on one half while only
-  that side is turned. A snapshot keeps both.
-- The meter of a pair has a bar for each of its channels in the room of one, each with
-  its channel's peak and RMS level. The line of the held peak and the number above are
-  the strip's: the higher of the two. Until now a pair showed the louder channel in one
-  bar.
-- A value can be typed. A click on the level below a fader opens it as a field, as
-  Return, a digit or a sign does on a fader that has the keyboard, and a knob that has
-  the keyboard opens a field on its disc the same way: gain and pan, the knobs of a
-  channel's panels, of the effects, of the control room, of the device window and of the
-  bar above the matrix. The text is read as the app writes its own values (`-12,5`,
-  `+3 dB`, `2.8k`, `L30`, `-inf`). A level is taken to a tenth of a decibel, finer than
-  the wheel's half, a knob's value is laid on its range and its steps, and each is one
-  step of the history. Return on the value as it stood, Escape and a click elsewhere set
-  nothing; a text that names no value is said in the status bar. The window of keys
-  lists both.
-- The desktop app has its command, `oscmix-desk-app` (`bin/oscmix-desk-app`: from a
-  checkout it runs with the Slint of the Python that starts it), a desktop entry named
-  "oscmix-desk" like the window (described as "Fireface Mixer"), and a payload for a
-  package: `scripts/stage-app.py` assembles the app, the command, the
-  entry and Slint's published wheel for the machine, taken from a local file and
-  accepted only with the hash pinned in `packaging/slint-wheels.json`. The app and its
-  packages are built and tested for x86-64 only; the aarch64 wheel stays pinned, unused.
-- The desktop app has an About window (Help, About oscmix-desk): its version and its
-  toolkit's (Slint's release and its Python package's version), the copyright line, the
-  contributors of oscmix-desk, the GNU General Public License's terms and that the
-  program comes with no warranty, the parts under other licenses (oscmix with its
-  contributors, Slint, Archivo) and where the license texts are. Bots are not named.
-- The desktop app starts no service by itself, as the launcher of earlier releases did.
-  Where the interface is found and `oscmix.service` is enabled and stopped, the status
-  bar offers a key "Start service" (and the Device menu a line "Start oscmix.service")
-  that starts it; the app then finds its backend at once. A service with a command or
-  an environment of its own, one of another desk, and an OpenRC or runit service are
-  never offered.
-- The desktop app brings its own font, Archivo (SIL Open Font License 1.1), and draws
-  every text with it, where it took the system's font before. The system's libraries
-  still draw the letters, so small texts stand a little differently from one
-  distribution to the next. The payload for a package carries the font and its license.
-- The payload for a package of the desktop app carries the notices of its toolkit,
-  `Slint-NOTICES.txt`: Slint's own notice (a package takes Slint under the GPL, version
-  3), the licenses of the files in Slint that are under another one, of the code inside
-  its binary that its list of components does not name, and of every component, each
-  text once. `scripts/slint-notices.py` writes them from inputs that are each taken only
-  with a known hash, and the payload refuses notices that were not written for the
-  components its wheel names.
-- The desktop app has a package, `oscmix-desk-app`, in DEB, RPM and Arch form:
-  `scripts/build-package.py --with-app --slint-wheel FILE` builds it beside the
-  service's. It needs the service's package of exactly its version and revision, asks
-  for the libraries the toolkit's native module opens for a window on Wayland and on X11
-  (those for drawing through the graphics card are recommended, on Arch the small one
-  that finds a driver is needed), and holds the toolkit's files exactly as the pinned
-  wheel does: a package tool that strips or rewrites one stops the build. It takes the
-  place of the GTK companion: it replaces an older `oscmix-desk-gtk` (DEB `Breaks` and
-  `Replaces`, RPM `Obsoletes`, Arch `conflicts` and `replaces`), because both hold the
-  application's icon. Installing it starts nothing. The signed package repositories
-  are made of the service's package, the app's and the repository client; no published
-  repository holds the app's package yet.
-- The app's package has a maintenance marker of its own,
-  `/var/lib/oscmix-desk/app-package-update`, and changes only while no desktop app
-  runs. A running service does not keep it from changing, and its marker does not keep
-  the service from starting. The service's package in turn is not changed while the app
-  runs: `oscmix-desk-app` counts as a mixer process for it. The app does not start while
-  its own marker or the service's stands, and names it: from files half replaced it
-  would write to the interface. The app's package never gets ahead of its service: where
-  the service's package refuses a change of both because a mixer runs, RPM and pacman
-  leave both packages as they were (the app's RPM asks for the service of its build
-  before it goes on, and pacman asks the service's hook first, so that the app's has
-  set no marker), and `dpkg` leaves the app's package unpacked and unconfigured with its
-  marker standing.
-- The window says its application id, `oscmix-desk-app`, the name of its desktop entry:
-  a desktop shows the window and the entry as one application (the window had no class
-  before). The entry names it as `StartupWMClass` for X11.
-- `oscmix-desk-app --version` prints two lines, the app's version (the service's, whose
-  build it is a part of) and its toolkit's as the installed record names it, or
-  `Slint not found`. It answers before anything else: no window, no toolkit loaded, no
-  display needed, also while a package is being replaced.
-- `./install.sh` installs the desktop app with a source installation, after the service:
-  the app and its toolkit beside the service's runtime, the command
-  `~/.local/bin/oscmix-desk-app`, the menu entry with the command's full path, the icon
-  and the licence texts (`scripts/install-app.py`). The toolkit is the Slint wheel that
-  `packaging/slint-wheels.json` pins, taken only with its hash: downloaded from PyPI once
-  and kept in `~/.cache/oscmix-desk`, or given with `--slint-wheel FILE`.
-  `--without-app` leaves the app out. An app that cannot be installed leaves the rest
-  installed, ends the installer with status 1 and takes an earlier installation's app
-  away, as `--without-app` does: it would load the new service's modules.
-  `uninstall.sh` removes the app and the cached wheel. `oscmix-session --status` names
-  the installer beside the package where the app is missing.
-- Every release offers the source of the Slint that the desktop app's packages hold, as
-  the asset `slint-<version>-source.tar`: Slint's source archive from PyPI, the 495
-  crates of crates.io that the wheels' lists of components name, and the source of the
-  code built into Slint's binary beyond its crates (Skia as `skia-bindings` 0.157.0 builds
-  it, rust-skia's fork at the tag `m157.2`, with Wuffs and the Vulkan Memory Allocator at
-  the revisions its `DEPS` pins), each taken only with the hash the project pins, with a
-  README and their `SHA256SUMS`, in a tar whose bytes depend on these inputs alone
-  (`scripts/slint-source.py`, a step of the release workflow).
-  `COPYRIGHT` says where it is.
-- The Nix package holds the desktop app on x86-64, with its menu entry: the Slint wheel
-  the project pins is fetched by its hash and staged as for the other packages, only the
-  toolkit's library is patched (to its libraries and to the window libraries it opens
-  itself), and the session's wrapper names the app for `--status`. The package's argument
-  `withApp = false` leaves the app out.
-- The desktop app shows the desk: a window "Desk" (a key in the toolbar, and the Desk
-  menu) holds the desk the service applies, routing.conf or the remembered profile, with
-  its file, against what the interface has reported. Every register the desk declares
-  stands in a line with the desk's value, the interface's and its state, in the order an
-  apply writes (links, mix matrix, channel and global state), as `oscmix-session --diff`
-  judges it: it matches, it differs and AutoSet, REMEMBER or PIN keeps the difference, it
-  is missing from the reports, or the interface never reports it and every apply writes
-  it again. A filter keeps what differs, what AutoSet keeps, what is never reported or
-  what the desk pins; the line under the pointer says what follows from its state. The
-  window reads the files again when one of them changes and looks at the interface's
-  reports once a second while it is open; a remembered profile that does not load, or a
-  desk that cannot be read, is said there. Looking writes nothing. With `--demo` it holds
-  an example desk against the example interface, with one profile to switch to.
-- The Desk window switches desks and reloads the service: a chooser lists routing.conf and
-  every profile, the one in effect marked; the key `Switch` runs the service's own switch
-  (`--profile NAME`, or `--no-profile` for routing.conf: the interface's lock, every value
-  of the desk written and read back, the choice remembered and handed to the running
-  service), and `Reload service` has the running service read its desk again and write
-  what it pins. Each asks first and says what the interface holds against that desk now;
-  the operation runs beside the window, and what it came to stays under the keys in the
-  command line's words, with a lamp: green as asked, amber with something to know (a value
-  not confirmed, the choice not remembered or not for good, a refused reload), red when
-  nothing or only part was written. No desk is switched while a solo or a control room key
-  of the app stands in the mix's place. `Read again` reads the interface again.
-- The Desk window compares two desks and checks the desk's files: keys in the list's title
-  change its page. `Compare` holds two desks against each other without the device, as
-  `--diff-profile` does (by default the desk in effect against the one chosen to switch
-  to, each side chosen in a list): every register they set differently, under the apply's
-  three parts, with both values and what a switch from the first to the second does with
-  it, a change of policy included. `Check` runs the service's own check of `--check`
-  (routing.conf, every profile and the stored selection, strictly, offline) whenever one
-  of the files changed, and lists the files it found valid with a green lamp, or says why
-  it refused with a red one. The Desk menu has a line for each of the window's pages.
-  Neither page writes anything.
-- The Desk window acts on a line: a press chooses it, and two keys under the list act on
-  it after a question. `Use desk` sets the desk's value on the interface through the app's
-  own line, as a hand at the strip would, both channels of a pair; it is one step that Undo
-  takes back. `Save live` writes the interface's value into the file that declares the
-  register (routing.conf or the profile in effect) as the value of that one line: spaces,
-  comment and line end stay, a link is followed to its file, its mode is kept, and the
-  file is replaced whole or not at all. Before the file changes the edited desk is loaded
-  and must hold the interface's value and nothing else new; a file changed meanwhile is
-  left alone. The running service uses the value once it reads its desk again. A line the
-  key cannot act on says why: the interface holds the value already, it never reported
-  one, AutoSet owns the gain, a link is the Stereo key's, or a route or the desk's base
-  makes the value. Neither key acts while a solo or a control room key of the app is on.
-  `oscmix_desk.deskedit.save_live` is the service's part.
-- The Desk window keeps the interface as a profile: `Save as profile…` (in the window, or a
-  line of the Desk menu) asks for a name, proposes one of the day (`captured-2026-12-12`,
-  then `-2`, `-3`), and saves what the interface holds as the profile `--capture NAME`
-  makes, through the service's own save (no file replaced, the new file loaded as a profile
-  before it is linked). The values are the reports the app heard since its last read, with
-  no second read. The playback sends, which the interface never reports, come from the
-  service's write journal and from what the backend took from the app since it stands at
-  that interface, per register the later write; the backend's playback links count as they
-  stand. A name the service refuses keeps the field, with the reason. The outcome names
-  what the profile leaves out: input cells of the mix no route can say, which a switch to
-  it silences (its base is `clear-inputs`), and the playback when neither wrote a send. No
-  profile is made while a solo or a control room key of the app is on, before the
-  interface was read, or while an operation sets it. `oscmix_desk.reads.capture_of` is the
-  service's part.
-- The desktop app edits the desk's files: a window `Desk files` (from the Desk menu, or by
-  a press on a file of the Desk window's `Check` page) lists routing.conf and every profile
-  and shows a file's text. `Check` asks the service what an edit would do, `Save` (Ctrl+S)
-  asks the same and replaces the file whole, through a link to its file and with its mode
-  and its line ends kept, and `Revert` shows the file on disk and keeps the edit for one
-  press more. Refused is an edit with which a desk loads worse than before, one of the
-  profiles on routing.conf included, and any save over a file that changed since it was
-  opened; a desk that was broken before is named and refuses nothing. Each file keeps its
-  edit while another is shown, a file not edited follows the disk, and `Quit` names an
-  edit that is not saved once before it ends the app (a close by the desktop cannot be
-  asked about). The list's last line shows the interface as the config `--dump-config`
-  writes, of what the app heard since its last read, on request with the writes of the
-  service and the app, to read and copy. `oscmix_desk.deskfiles` and
-  `oscmix_desk.reads.export_of` are the service's parts.
-
-### Fixed
-
-- The desktop app's window took about three quarters of a processor core while its meters
-  moved (71 % with the example desk on a 3840x2160 screen at scale 1.6): every change of a
-  meter has the whole window drawn again. The meters are written thirty times a second
-  instead of 62.5, the number above a meter no longer stands in its strip's layout, and
-  the parts of a strip that do not move with the signal, the side column and the panels
-  at the rows' ends are kept as pictures and drawn as such. Measured the same way: 12 %.
-- The Nix package builds again. Its source hash still belonged to the oscmix revision
-  of 0.8.1, while the patch series moved to `89ed835` with 0.9.0: `nix-build
-  packaging/nix` of the releases 0.9.0 to 0.10.2 stops with a hash mismatch. The package
-  now names the revision its hash belongs to and refuses to evaluate when the series
-  names another, and a test of the ordinary suite holds the two together.
-- In a row too wide for the window, a drag on a knob moved the row instead of turning the
-  knob. A row no longer moves with a dragged pointer.
-- The right button dragged a knob, a fader, a window, a handle of the Room EQ and a row's
-  bar along as the left one does. Only the left button moves them now.
-- The backend tells a program that connects how the interface's recorder (DURec) stands
-  (patch 0021). The interface reports a recorder value when it changes, and the backend
-  passed a report on only where it differed from what it held, beginning at zero: a
-  recorder without a medium was never told at all, and a program that connected after the
-  recorder last changed learned nothing of it until the next change. The first report of
-  each value is now passed on, and a refresh says again what the interface has reported,
-  the file list sixteen files a delivery and 1050 files at most. A refresh writes to the
-  interface what it wrote before. The installer builds the backend with the patch, and
-  native packages of core and GTK are upgraded together.
-- The backend passes the recorder's commands on to the interface (patch 0022). Its
-  addresses `/durec/play`, `/durec/stop`, `/durec/record` and `/durec/delete` named no
-  register, so a message to one of them wrote nothing. They now write the words to the
-  recorder's two command registers: play, record, a stop that ends a recording or a plain
-  stop by the state the interface reports, and a delete only for a file of the reported
-  list. A record first sets the interface's clock to the computer's local time, which
-  the interface stamps a recording with. At a refresh the backend says
-  `/durec/commands 1`, so that a program can tell whether its commands arrive. The GTK
-  mixer's four recorder buttons send these commands and did nothing before. With this
-  backend they act, and its Delete deletes the chosen file without asking.
-- A package's file modes followed the umask of whoever built it. Under 077 `dpkg-deb`
-  refused the build ("control directory has bad permissions"), and the RPM and the Arch
-  package were built with folders and files that only root may open; under 0 `dpkg-deb`
-  refused as well. `scripts/build-package.py` now builds under the umask 022 whatever
-  the shell's is: built under 0, 022 and 077, the packages are the same bytes (Debian
-  13, Fedora 45, Arch).
-- In the desktop app as a package runs it, what is as wide as a text kept the width
-  of the text the window started with. The status bar cut a sentence that came later
-  ("No interface: Fireface UCX II not four" for a missing interface whose answer took
-  more than a moment), and a strip showed a new name in the size and beside the group
-  mark of the old one. The toolkit's Skia renderer forgets what it measured of the
-  texts before the window had a surface, and nothing told the layout of a later
-  text. The window now has every text measured anew once it has its size. The package
-  qualification shows the installed app with texts changed before and after its
-  window is there, and passes only when both screens are the same.
+- The desktop app `oscmix-desk-app`, drawn with [Slint](https://slint.dev) 1.19.1 through
+  its Python API ([guide](docs/DESKTOP-APP.md)). Its window has three rows of channel strips
+  with faders, knobs, meters with a held peak and keys for mute, solo and phase; panels for
+  a channel's settings, its equalizer with the curve drawn, and its dynamics with the
+  transfer line; the effects; the control room; a matrix of every send; a window for the
+  nine bands of the Room EQ; snapshots, groups and layouts. It has menus, a menu on every
+  strip, keys for the whole window, typed values, undo and redo, and it opens in a size that
+  fits the screen. With `--demo` it shows an example desk without an interface.
+- The app works on the interface through the backend, as a client beside the desk
+  (`oscmix_desk.guiclient`). It builds its desk from what the interface reports, writes the
+  values a hand changes, takes in what the interface or another program changes, and waits
+  while a desk operation holds the interface. It writes nothing when it connects, but for
+  one case: solo, Speaker B, the external input, Mute FX and talkback reach the interface as
+  levels of the mix, and after an app was killed the next start puts the kept mix back.
+- The stereo link, the phase of each side of a pair and the gain of each channel of a pair
+  from the app. The interface holds a link: the app writes it, reads the interface anew and
+  builds its desk from the answer.
+- The desk in the app. The Desk window holds the desk in effect against the interface, every
+  declared register in a line, judged as `--diff` judges it. It switches desks, reloads the
+  service, compares two desks, checks the files, and keeps the interface as a profile, each
+  by the service's own functions and with the outcome in the command line's words. `Use desk`
+  sets one value of the desk on the interface; `Save live` writes the interface's value into
+  that one line of the desk's file.
+- The Desk files window edits `routing.conf` and the profiles as text. A save is refused when
+  a desk would load worse than before or when the file changed meanwhile. The window also
+  shows the interface as the config `--dump-config` writes.
+- The interface's recorder (DURec) in the app: its state, the list of the medium's files,
+  keys for play, stop, record, delete and the choice of a file, and a `REC` key on every
+  input and output that marks the channel for recording. Ending a recording and deleting a
+  file are asked about first.
+- The app keeps between two runs, in `~/.config/oscmix-desk/app/preferences.json`, its view
+  options and for each interface the control room's places, the names given to channels, the
+  hidden channels, the layouts, the groups' members and the snapshots.
+- The package `oscmix-desk-app` for DEB, RPM and Arch, x86-64 only. It needs the service's
+  package of exactly its version and revision and replaces `oscmix-desk-gtk`. It brings the
+  pinned Slint wheel, the font Archivo and the notices of Slint's components. It does not
+  change while the app runs, and the app does not start while its package or the service's
+  is being changed.
+- `./install.sh` installs the app with a source installation, after the service. The Slint
+  wheel is downloaded from PyPI once and taken only with the pinned hash; `--slint-wheel FILE`
+  gives it as a file and `--without-app` leaves the app out. The Nix package holds the app
+  too (`withApp = false` leaves it out).
+- Every release offers the source of the Slint that the app's packages hold, as the asset
+  `slint-<version>-source.tar`.
+- Service modules that the app uses and other programs may: `oscmix_desk.deskedit` (one value
+  of a desk file set to what the interface reports), `oscmix_desk.deskfiles` (a desk file
+  checked and saved as text), and `capture_of` and `export_of` in `oscmix_desk.reads`.
 
 ### Changed
 
-- The native packages hold no GTK mixer any more (`scripts/build-package.py` has no
-  `--with-gtk`), and the backend of the packages is built without its GTK part. The
-  desktop app's package takes the companion's place: installing the service's and the
-  app's package in one step replaces an installed companion, whose own scripts still
-  refuse while a mixer runs ([upgrading](docs/UPGRADING.md#the-gtk-companion-package-is-replaced-by-the-desktop-app)).
-  For APT, `oscmix-desk-gtk` is built once more as a transitional package that needs
-  the app and holds only its notice, so that `apt upgrade` brings the app by itself
-  (`scripts/package_transition.py`); RPM and pacman need none.
-  The package guard knows the service's and the app's package; a running `oscmix-gtk`
-  still keeps the service's package from changing, and the unit and
-  `oscmix-setup --enable` no longer look at the companion's marker
-  `/var/lib/oscmix-desk/gtk-package-update`. A signed repository keeps the companion
-  packages it holds; an APT repository takes the transitional package only beside the
-  app of exactly its version.
-- The upstream GTK mixer is gone from every kind of installation, and with it its
-  launcher `oscmix-launch`, the menu entry `oscmix-gtk.desktop` and the module
-  `oscmix_desk.launcher` (`launch_mixer` is no longer part of the package's surface).
-  The mixer window is the desktop app. `install.sh` no longer builds `oscmix-gtk` and
-  needs neither GTK's development files nor `glib-compile-schemas`; an upgrade of a
-  source installation removes the mixer, the launcher, the menu entry with its icon and
-  the settings schema that an earlier release installed; the desktop app takes the
-  mixer's place there. Where the installer or `uninstall.sh` removes that mixer, the
-  compiled schemas, the menu's database and the icon cache are made anew, and what
-  their tools say is not passed on. The service's package no longer holds
-  `/usr/bin/oscmix-launch`.
-  The Nix package holds the service, the backend and the bridge; its argument and the
-  module's option `withGtk` are gone. Unlike the launcher, the app starts no service by
-  itself: its status bar says that `oscmix.service` is not running and offers a key that
-  starts it while it is enabled. Nothing waits for the
-  companion's marker any more, neither the host service of a source installation nor
-  the NixOS unit
-  ([upgrading](docs/UPGRADING.md#the-gtk-mixer-and-its-launcher-are-gone-everywhere)).
-- The [Silverblue guide](docs/SILVERBLUE.md) and its two lifecycle scripts name the
-  desktop app's package where the GTK companion stood, and say how a layered pair of a
-  release up to 0.10.2 is replaced. With the app's package the five phases of
-  `tests/silverblue_lifecycle.py` passed on Silverblue 45 in a virtual machine
-  (2026-12-11, development packages, SELinux enforcing): installation, upgrade, rollback
-  and removal, each after a reboot. The app's window was not opened there.
-- The backend's patch series changes no file of upstream's GTK mixer any more. Patches
-  0007 and 0015, which changed nothing but files under `gtk/`, are out of the series;
-  0003 and 0005 lost their parts for those files and the words "and gtk" of their names.
-  What was taken out is in Git's history
+- The upstream GTK mixer is gone from every kind of installation, with its launcher
+  `oscmix-launch`, its menu entry and the module `oscmix_desk.launcher`. The packages and the
+  installer build the backend without it, and an upgrade removes what an earlier release
+  installed. For APT, `oscmix-desk-gtk` is built once more as an empty transitional package,
+  so that `apt upgrade` brings the app by itself.
+- The license. From this version on oscmix-desk is free software under the GNU General Public
+  License, version 3 or (at your option) any later version. Releases up to 0.10.2 stay under
+  MIT. The changes to oscmix in `patches/` are offered under ISC, oscmix's own license. The
+  packages declare `GPL-3.0-or-later AND ISC AND Unlicense` and carry the notice `COPYRIGHT`
+  beside the texts.
+- `oscmix-session --status --json` reports schema 3: `desktop` describes the desktop app
+  (`command`, `version`, `toolkit`, `problem`) instead of the GTK mixer, and
+  `installation.maintenance` names the markers `service`, `core` and `app`. The text form
+  says `problem: none` where nothing is wrong; it said `unknown`
+  ([status](docs/STATUS.md#json-schema-3)).
+- The backend's patch series changes no file of upstream's GTK mixer any more. Patches 0007
+  and 0015 are out of it, 0003 and 0005 lost their parts for `gtk/`
   ([patches](patches/README.md#retired-what-the-series-changed-in-upstreams-gtk-mixer)).
-  The backend and the bridge are the programs they were, but for the series' id, which
-  is new: an upgrade of a source installation builds them anew, as at every change of
-  the series.
-- What the desk says of other writers names the desktop app where it named the GTK
-  mixer: the notes of the playback state in `--status`, the head of the written part of
-  `--dump-config --include-written`, and the comments of the example configuration.
-  `COPYRIGHT` no longer says that a mixer is built from oscmix.
-- The [feature surface](docs/FEATURE-SURFACE.md) compares the desk with the backend and
-  the desktop app; its third column described upstream's GTK mixer. The README shows
-  the desktop app with its example desk, in the section about the app, instead of the
-  GTK mixer at its head.
-- `docs/img/social-preview.png`, the picture for the repository's social preview, shows
-  the desktop app with a busy example desk instead of the GTK mixer and the project's
-  former name.
-- `oscmix-session --status --json` reports schema 3. `desktop` describes the desktop
-  app as its command tells it (`command`, `version`, `toolkit`, `problem`: not
-  installed, another version than this service, toolkit not found) where schema 2
-  described the GTK mixer (`binary`, `connection`, `problem`), and
-  `installation.maintenance` names the markers `service`, `core` and `app` where it
-  had `service`, `core` and `gtk`. The text form says `problem: none` where nothing is
-  wrong; it said `problem: unknown` ([status](docs/STATUS.md#json-schema-3)).
-- The license. From this version on oscmix-desk is free software under the GNU General
-  Public License, version 3 or (at your option) any later version; until now it was
-  MIT. Releases up to 0.10.2 stay under MIT. The changes to oscmix in `patches/` are
-  offered under ISC, oscmix's own license (`patches/LICENSE`), so that oscmix can take
-  them, and the backend built with them stays under oscmix's license. The packages
-  declare `GPL-3.0-or-later AND ISC AND Unlicense` and carry the notice `COPYRIGHT`
-  beside the three texts (`LICENSE`, `oscmix-LICENSE`, `oscmix-patches-LICENSE`); the
-  package of the repository integration declares `GPL-3.0-or-later`.
-- The window is at least 768 pixels high, so that three rows still hold a panel's knobs
-  above the status bar and the side column holds the recorder with its keys.
-- The window opens in a size that fits the screen. The app asks the desktop for the room
-  beside its bars (Wayland and X11) and takes 72 % of the screen's width and 77 % of its
-  height, at least 1700 x 1000 pixels where they fit, so that the faders have a way of 90
-  pixels beside their knobs, and at most 1940 x 1300. Where the screen is too small for that,
-  the window takes nearly all of it and the picture is drawn smaller, down to 60 %. A desktop
-  that gives new windows a size of its own (Hyprland with a window rule, for example) does not
-  shrink it. `--size` asks for another size.
-- At every size the parts of a strip stand inside it: the three panel keys stand beside the
-  fader only where the strip has their width too, and the two plates of a strip with a role
-  (`MAIN`, `SPK B`) stand closer together in a narrow one.
-- The service and the command line are unchanged and still need nothing but the standard
-  library. `requirements-dev.txt` now also installs the app's toolkit and its development
-  binary, which need Python 3.12 or newer on x86-64 or ARM with glibc 2.35 or musl 1.2.
+- The service and the command line still need nothing but the standard library.
+
+### Fixed
+
+- The backend tells a program that connects how the interface's recorder stands (patch 0021).
+  It passed a report on only where it differed from zero or from the last one, so a recorder
+  without a medium was never told, and a program that connected later learned nothing until
+  the next change. A refresh now says again what the interface has reported.
+- The backend passes the recorder's commands on to the interface (patch 0022). Play, stop,
+  record and delete named no register, so the messages wrote nothing. A record first sets the
+  interface's clock to the computer's local time, and a delete goes out only for a file of
+  the reported list.
+- The Nix package builds again. Its source hash still belonged to the oscmix revision of
+  0.8.1, so `nix-build packaging/nix` of the releases 0.9.0 to 0.10.2 stops with a hash
+  mismatch. A test now holds the hash to the revision of the patch series.
+- A package's file modes followed the umask of whoever built it: under 077 the RPM and the
+  Arch package held files only root may open. `scripts/build-package.py` builds under 022
+  whatever the shell's is.
 
 ### Evidence
 
 - The measurements of phase, a cell at 0.5, the refresh echo, playback mute and output
-  loopback were taken again on a UCX II with the backend series this tree ships
-  (2026-12-12): 24 phase cases, 20 loopback cases and all ten playback pairs passed, a
-  refresh wrote four input coefficients back and never the one at 0.5, and every probe gave the
-  interface back as it was. The source proofs that carried them from the series of 0.10.1
-  over patches 0021 and 0022 and over the removal of the series' GTK parts are gone with
-  `tests/series_carry.py`, its records and `patches/retired/`; the tests hold each record
-  to the shipped series. `tests/backend_mixer/durec_refresh.c` holds the bytes a refresh
-  writes to the one word it wrote before, and `tests/backend_mixer/durec_commands.c` the
-  words of each command of the recorder; `tests/backend_app.py` shows, before the built
-  backend with simulated MIDI, that an app which connects later reads the recorder, also
-  with a list of 1050 files, and presses the app's recorder keys.
-- Two faults of the hardware probes showed while the measurements were taken again, and are
-  fixed. A probe gave the interface back to the first dump of a backend it had just started,
-  which since patch 0021 can hold the device's first word on up to three recorder values that
-  no later dump repeats: the phase probe reported a restoration it could not confirm. A probe
-  now gives back to its second dump (`first_dump` in `scripts/probe-loopback.py`). And the
-  playback-mute probe took a capture for one that misses the backend's start unless another
-  program had written to the interface before; it asks when the capture's first record was
-  taken (`usb_midi_words.opened`), and the record keeps that time as `opened`.
-- What the commands do on the interface was measured with exactly this series on a UCX II
-  (2026-12-13, `tests/data/durec-commands-ucx2.json`, held by
-  `tests/test_durec_measurement.py`): the app's keys recorded two takes of two marked
-  inputs onto a FAT32 medium, chose one in the list, played it and deleted both. The nine
-  commands ended as their words, the interface answered each with the state the command
-  asks for (the first record after 0.9 s, every other command within half a second), and a
-  read afterwards differs from the read before in none of 2251 values. After the delete of
-  the first of two files the second place was reported once more, so the list showed two
-  files again for a third of a second. Not measured: whether the clock words set the
-  interface's clock right, pause, and whether anything was heard.
-- The package qualification shows the installed desktop app before the installed backend,
-  with simulated MIDI in the interface's place (`tests/package_app_backend.py`). The app,
-  started by its command, asks the interface for its state and writes nothing else. The
-  installed command line applies two profiles while the app is connected, and the app
-  adds nothing of its own. When the backend ends in the middle of an operation, the app
-  finds the backend that takes its place by itself. The lamp in the status bar has the
-  colour of waiting exactly while an operation holds the interface.
-- The same check reads the installed app's window as an assistive tool does: the
-  toolkit puts every control and the status bar's texts on the session's accessibility
-  bus. The bar must say what the interface's state is, and a key pressed by that way
-  while an operation holds the interface must be lit at once and reach the interface
-  once, when the operation is over. On Ubuntu 24.04 the check also runs inside a GNOME
-  and a KDE Plasma session on Wayland and an Xfce session on X11: the app takes the
-  session's kind of display, and its lamp is on the screen the desktop draws.
-- The package qualification upgrades an earlier release with its GTK companion to the
-  service and the app, in a container of each package format: afterwards the companion
-  is gone with its files and its marker and the configuration is as it was, and while
-  an `oscmix-gtk` still runs the upgrade is refused and both older packages are whole.
-  It also has the service's package refuse a change of service and app while a service
-  runs, and holds what each format leaves behind. The repository qualification has
-  `apt`, `dnf` and `zypper` install the service alone and then the app from signed
-  repositories of the three packages, upgrade both, repair an upgrade that was killed,
-  go back to the older pair and remove both.
-- The package qualification asks the installed command line about the installed app, in
-  a container of each of the seven targets: `oscmix-session --status --json` names
-  the installed command (`/usr/bin/oscmix-desk-app`; root on Fedora and Arch finds the
-  same file as `/usr/sbin/…`) with the package's version and the pinned toolkit's, says
-  that the app is not installed where it is not, and reports the app's marker while its
-  package stands unpacked beside a service of another version (DEB). CI no longer
-  builds the GTK mixer and no longer runs a check of it (`tests/gtk_control.py` is
-  removed with the launcher's tests); the installed app's check before the installed
-  backend stands in its place since the package qualification runs it.
-- The Nix package was built once in a container of the pinned NixOS 26.05 package set
-  (2026-12-11): it holds the service, the backend and the bridge of the series and no
-  mixer, its command line reports schema 3, and the module's unit evaluates without the
-  companion's marker among its conditions. The NixOS lifecycle in a virtual machine was
-  not run again.
-- Both series, with and without the GTK parts, were prepared from the pinned upstream
-  commit and built (2026-12-11): every file outside `gtk/` is prepared the same but for
-  the header that holds the id, and `oscmix` and `alsaseqio` are the same bytes once the
-  id is exchanged (linked without the build-id note). The two checks of the patched GTK
-  mixer in the backend's qualification (`tests/gtk_notifications.c` and the reverb
-  bindings in `tests/backend_writes.py`) went with their patches, and CI's backend job
-  needs no GTK development files.
-- CI's backend job installs `libfontconfig1`, which the desktop app's toolkit loads
-  before it draws anything: without it the app's tests before the built backend could
-  not start their window on a system that holds only the job's packages. A test holds
-  the job's package list, and the tests the job runs and the C probes beside them to
-  asking `pkg-config` for nothing. The job's commands were run in bare Ubuntu 24.04 and
-  26.04 containers with those packages alone (2026-12-11): 99 tests pass in each.
+  loopback were taken again on a UCX II with the backend series of this release (2026-12-12),
+  and the source proofs that had carried them from the series of 0.10.1 are gone. 24 phase
+  cases, 20 loopback cases and all ten playback pairs passed, and every probe gave the
+  interface back as it was.
+- The recorder's commands were measured with the same series (2026-12-13,
+  `tests/data/durec-commands-ucx2.json`): the app's keys recorded two takes of two marked
+  inputs, chose one, played it and deleted both, the interface answered each command with the
+  state it asks for, and a read afterwards differed from the read before in none of 2251
+  values. Not measured: whether the clock words set the interface's clock right, pause, and
+  whether anything was heard.
+- On the same UCX II the app linked and parted an input pair, turned the phase of one side,
+  marked a pair for recording and set a typed level (2026-12-11), and switched to a profile
+  and back (2026-12-12). The interface confirmed each value at a read.
+- The measurement probes give the interface back to the second dump of a backend they
+  started, because the first can hold values no later dump repeats, and the playback-mute
+  probe asks when its capture began instead of guessing it from the writes before.
+- The package qualification runs the installed app in a container of each native target: its
+  window is drawn, it connects to the installed backend with simulated MIDI, writes nothing
+  of its own while the command line applies two profiles, waits while an operation holds the
+  interface, and finds a backend that takes an ended one's place. On Ubuntu 24.04 the same
+  check runs inside GNOME, KDE Plasma and Xfce sessions. The upgrade of an earlier release
+  with its GTK companion and a refused upgrade beside a running mixer are part of it.
+- The service's and the app's packages were installed, upgraded, rolled back and removed on
+  Silverblue 45 in a virtual machine (2026-12-11, development packages, SELinux enforcing).
+  The app's window was not opened there. The NixOS lifecycle in a virtual machine, OpenRC and
+  runit were not run again for this release.
+
+### Tests
+
+- The app's window is tested without a display: Slint's development binary draws it into
+  memory, and the tests read its elements and pixels and send it pointer and key events. CI
+  runs these tests once, in eight shards, and every other job runs the suite without them.
+- `requirements-dev.txt` installs the app's toolkit and its development binary too. They need
+  Python 3.12 or newer on x86-64 or ARM with glibc 2.35 or musl 1.2.
+
+### Documentation
+
+- A [guide to the desktop app](docs/DESKTOP-APP.md). The
+  [feature surface](docs/FEATURE-SURFACE.md) compares the desk with the backend and the app
+  instead of upstream's GTK mixer.
+- The README and the example config name all five outcomes of a switch; they left out a
+  switch that was written but read back with other values. Troubleshooting says when
+  `enforce = watch` ends after it was removed from the config (at the next report, without a
+  reload) and how much the backend queues for a slow client (1024 packets or 256 KiB, since
+  0.8.0; it said 32). The security model says who writes the desk's files.
 
 ## 0.10.2 -- 2026-11-16
 

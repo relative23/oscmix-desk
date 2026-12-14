@@ -11,11 +11,11 @@ before 0.8.0 are available as [release artifacts](RELEASE-ARTIFACTS.md) only.
 | Fedora 44, 45 (45 from 0.10.0) | RPM (DNF5) |
 | openSUSE Leap 16 | RPM (zypper) |
 
-Each channel carries the core package (`oscmix-desk`), the matching mixer and
-the subscription helper (`oscmix-desk-repository`). The mixer of the releases up
-to 0.10.2 is the upstream GTK mixer (`oscmix-desk-gtk`); later ones bring the
-desktop app (`oscmix-desk-app`) in its place, and a channel keeps the older
-packages it holds. Core and mixer versions must match exactly. Arch uses the release's native
+Each channel carries the core package (`oscmix-desk`), the matching mixer window
+and the subscription helper (`oscmix-desk-repository`). The window is the desktop
+app (`oscmix-desk-app`) from 0.11.0 on and the upstream GTK mixer
+(`oscmix-desk-gtk`) up to 0.10.2; a channel keeps the older packages it holds.
+Core and window versions must match exactly. Arch uses the release's native
 package; Fedora Silverblue uses the release RPMs with
 [host layering](SILVERBLUE.md).
 
@@ -30,8 +30,8 @@ package; Fedora Silverblue uses the release RPMs with
    oscmix-repository status        # read-only JSON
    ```
 
-3. Install `oscmix-desk` (and its mixer: `oscmix-desk-gtk` up to 0.10.2,
-   `oscmix-desk-app` after it) with apt, dnf or zypper as usual.
+3. Install `oscmix-desk` and, for the mixer window, `oscmix-desk-app` (from
+   0.11.0 on) with apt, dnf or zypper as usual.
 
 Installing packages never enables the service or applies a desk; see the
 [installation guide](INSTALLATION.md) for activation.

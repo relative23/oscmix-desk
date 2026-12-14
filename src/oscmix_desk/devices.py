@@ -285,14 +285,14 @@ UCX2 = Device(
         Register("/input/{ch}/hi-z", "i", VERIFIABLE, "hi-z", BOOL,
                  policy=PIN),
         # Gain is one register to the protocol and three to the device.
-        # Upstream's channel table carries the ranges, and `setinputgain`
-        # clamps to them silently: `.gain={0, 750}` on the two mic
-        # preamps and `{0, 240}` on the two instrument channels. Analog
-        # 5-8 had *no range at all* and were clamped to {0, 0} -- found
-        # by the 0.5.0 write sweep, filed as upstream #35, and fixed by
-        # the maintainer in fdc47f7 ("Pre Gain", 0-24 dB in the device
-        # UI). Measured here at f2fdd5e: /input/5/gain takes 12.0 dB
-        # and reads it back.
+        # Upstream's channel table has the ranges in tenths of a dB (0 to
+        # 750 on the mic preamps, 0 to 240 on the instrument channels), but
+        # `setinputgain` holds the value in dB against them: only the lower
+        # bound works there, and `hi` here is the upper one. Analog 5-8 had
+        # *no range at all* and were clamped to {0, 0} -- found by the 0.5.0
+        # write sweep, filed as upstream #35 and fixed by the maintainer in
+        # fdc47f7 ("Pre Gain", 0-24 dB in the device UI). Measured here at
+        # f2fdd5e: /input/5/gain takes 12.0 dB and reads it back.
         Register("/input/{ch}/gain", "f", VERIFIABLE, "input-gain-mic",
                  NUMBER, lo=0.0, hi=75.0, unit="dB", policy=PIN,
                  scale=0.1, truncates=True),

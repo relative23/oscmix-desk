@@ -1,0 +1,249 @@
+# The desktop app
+
+`oscmix-desk-app` is the mixer window of oscmix-desk. It is drawn with
+[Slint](https://slint.dev), talks to the same backend as the service, and can stay
+open while the desk works. Until 0.10.2 the releases shipped the GTK mixer of oscmix
+in its place ([upgrading](UPGRADING.md#upgrading-to-0110)).
+
+![The desktop app with its example desk](img/oscmix-desk-app.png)
+
+## Install and start
+
+The package `oscmix-desk-app` installs it beside the service's package, and
+`./install.sh` beside a source installation ([installation](INSTALLATION.md)). It is
+built and tested for x86-64. Start it from the menu ("oscmix-desk") or in a terminal:
+
+```sh
+oscmix-desk-app                    # the interface of this desk
+oscmix-desk-app --demo             # example data, no interface
+oscmix-desk-app --size 1440x900    # a window size of your own
+oscmix-desk-app --version          # the app's version and its toolkit's
+```
+
+From a checkout, with the toolkit in an environment of its own:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r requirements-app.txt
+.venv/bin/python bin/oscmix-desk-app --demo
+```
+
+The service and the command line do not need the app. They stay on the Python
+standard library.
+
+## The window
+
+- **Mixer.** Three rows of channel strips: inputs, playback channels and outputs, with
+  gain and pan, mute, solo, phase, a meter and a fader. A pair's meter has a bar for
+  each channel. The toolbar chooses the output the mix is made for; a click on an
+  output's name does the same.
+- **Channel panels.** Three keys on a strip open its settings, its equalizer and its
+  dynamics beside it. Curves are set by their handles or by the knobs.
+- **Effects and control room.** They stand at the right end of their rows: reverb and
+  echo, the main and the phones volume, Dim, Recall, Mono and Mute enable.
+- **Matrix.** The second view, with every send of the inputs and the playback channels
+  to every output.
+- **Side column.** Eight snapshots of the mix, four mute, solo and fader groups each,
+  six layouts that hide channels, view options and the interface's recorder.
+- **Windows.** Desk, Effects, Room EQ, Device and Preferences open by keys in the
+  toolbar, the rest by the menus: the desk's files, the recorder's files, the list of
+  keys and the About window.
+
+Knobs and faders take a drag, the wheel, the arrow keys (on a knob with Shift in fine
+steps) and a double-click, which resets them. A value can be typed: a click on the level below a
+fader opens it as a field, and so do Return or a digit on a knob or a fader that has the
+keyboard (`-12,5`, `2.8k`, `L30`, `-inf`). Return sets the value, Escape keeps the old
+one. The right button on a strip opens its menu. Undo takes back a change of the mix, a
+whole drag at a time. Help lists the keys for the whole window.
+
+48 V asks before it switches, and phantom power stays out of undo and out of the
+snapshots.
+
+### Size
+
+The window opens in a size that fits the screen. The app asks the desktop how much room
+there is beside its bars, on Wayland and on X11, and takes about 1700 x 1000 pixels on
+Full HD and up to 1940 x 1300 on a larger screen. On a small laptop it takes nearly the
+whole screen and draws the picture a little smaller (12 % on 1366 x 768), so that
+nothing is cut off. By hand the window can be as small as 960 x 768. In a low window the
+fader comes first: a strip leaves out its knobs before its fader loses its way, and the
+scale keeps only the numbers that have room. A row that is wider than the window moves
+by a sideways wheel, by Shift and the wheel, and by the bar at its foot. Two rows (View
+menu) give every strip more height.
+
+The app brings its own font, Archivo. The system's libraries still draw the letters, so
+small texts look a little different from one distribution to the next.
+
+## The connection to the interface
+
+The app connects to the backend that the service runs for the interface, as a client
+beside the desk. It builds its desk from what the interface reports, writes what a hand
+changes, follows what the interface or another program changes and shows the
+interface's meters. While a desk operation owns the interface (a start, a reload, a
+profile switch), the app's changes wait and go out afterwards.
+
+The status bar says which interface the app stands before, or why there is none. Its
+lamp is red without an interface, amber while the interface is read or set by a desk
+operation, and green when the app is ready. The app looks again by itself. It starts no
+service on its own: where `oscmix.service` is enabled and stopped, the key "Start
+service" in the status bar (or a line of the Device menu) starts it.
+
+- **Nothing is written at the connection**, with one exception: where an app that was
+  killed left a solo or a control room key on the interface, the next start puts the
+  kept mix back (see below). The read itself is the backend's refresh, in which the
+  backend writes back, at the level reported, the mix cells it has not confirmed. F5
+  asks for that read again.
+- **Until the interface has been read** the window shows a desk as the app assumes it,
+  and the status bar says `Not read yet`. What a hand sets there is written nowhere; the
+  first read takes its place, and the bar says so.
+- **The interface never reports its playback mix or a channel's name.** The app starts
+  both as it assumes them (playback sends silent) and writes them only when a hand
+  changes them.
+- **A change made elsewhere ends the steps Undo could take back**, because taking one
+  back would undo what the interface or another program did.
+
+### Pairs
+
+Linked channels are one strip, and what a hand sets on it goes to both. Where the two
+differ on the interface, the strip shows the first, and nothing is evened out until a
+hand touches that value. Two values stay each channel's own:
+
+- The input gain. The knob shows the first channel's and names the second's beneath it
+  where it differs (`R 0 dB`). A turn moves both by the same amount, a double-click
+  brings both to zero.
+- The phase. A pair's settings have a key for each side (`Phase L`, `Phase R`). The key
+  on the strip turns both, and is lit on one half while only that side is turned.
+
+The key `Stereo` in a strip's settings links the channel with the one beside it or parts
+the pair. The interface holds the link: the app writes it, reads the interface anew and
+builds its desk from the answer, so the strips change a moment after the press. Groups,
+layouts, hidden channels and open panels go with their channels. Undo steps and
+snapshots end there, because they belong to the desk before. A link cannot be changed
+while a solo or one of the app's control room keys is on, and the main out, the phones'
+output and the second pair of speakers stay pairs.
+
+### What the app does for the interface
+
+Solo, Speaker B, the external input, Mute FX and talkback are no functions of the
+interface. The app makes them through the mix, and the Device window says which output
+or input each of them uses. The mix as it was set stays untouched, and the app writes it
+back when it closes or is asked to end.
+
+A process that is killed cannot do that. So the app notes on disk what stands in the
+mix's place before the value goes out (`~/.local/state/oscmix-desk/app/`, or under
+`XDG_STATE_HOME`). The next start puts each kept value back where the interface still
+holds the app's value, and where the interface never reports the value (the playback
+mix). A value somebody has set since stays. A second window of the app on the same
+interface keeps no note and puts nothing back.
+
+### Clock and hardware options
+
+The Device window shows what the interface says of itself: the clock, the options of the
+box (optical out, SPDIF format, class-compliant mode, standalone, the keys) and the DSP.
+The app sets none of them. `routing.conf` does, in `[clock]` and `[hardware]`. A value
+the interface has not said reads `Not reported`.
+
+## The desk in the app
+
+The Desk window (the key `Desk`, or the Desk menu) holds the desk in effect,
+`routing.conf` or the remembered profile, against what the interface reports. Every
+register it declares has a line with the desk's value, the interface's, and how they
+stand to each other, judged as `oscmix-session --diff` judges it:
+
+- it matches;
+- it differs, and AutoSet, REMEMBER (until the next start or a switch) or PIN (a reload
+  writes it again) keeps the difference;
+- it is missing from the reports;
+- the interface never reports it, so every apply writes it again.
+
+The window follows the files and the interface while it is open. Looking writes nothing.
+
+| Key | What it does |
+| --- | --- |
+| `Switch` | uses the desk chosen beside it, as `--profile NAME` or `--no-profile` does |
+| `Reload service` | has the running service read its desk again and write what it pins |
+| `Read again` | reads the interface again |
+| `Save as profile…` | keeps what the interface holds as a new profile, as `--capture NAME` does |
+| `Use desk` | sets the desk's value of the chosen line on the interface; Undo takes it back |
+| `Save live` | writes the interface's value of the chosen line into the desk's file, that value and nothing else |
+| `Compare` | holds two desks against each other without the device, as `--diff-profile` does |
+| `Check` | checks `routing.conf`, every profile and the stored selection, as `--check` does |
+
+What writes asks first, and the outcome stays in the window in the command line's words:
+green as asked, amber with something to know, red when nothing or only part was written.
+None of it runs while a solo or a control room key of the app is on. The running service
+uses a changed file once it reads its desk again (`Reload service`).
+
+`Save live` changes a value that stands on a line of its own. A value made by a route or
+by the desk's base is changed in the file by hand, and a link by the strip's `Stereo`
+key. `Save as profile…` names what the profile leaves out: an input cell of the mix that
+no route can say (pan, balance or the pairing of the channels), which a switch to that
+profile silences, and the playback sends when neither the service nor the app wrote one.
+
+The Desk files window shows `routing.conf` and every profile as text to edit. `Check`
+says whether the edited file loads, and whether every profile still loads on an edited
+`routing.conf`. `Save` (Ctrl+S) asks the same and then replaces the file whole. A save is
+refused, and the edit kept, when a desk would load worse than before or when another
+program changed the file meanwhile. `Quit` (Ctrl+Q) stops once to name an edit that is
+not saved. A close by the desktop, such as the title bar's key, does not, and the edit is
+lost. The list's last line, `Interface as config`, is the text `--dump-config` writes, to
+read and copy.
+
+## The recorder
+
+The side column shows the interface's recorder (DURec) as the interface reports it: its
+state, the time, the chosen file, the medium's free space and the load or the errors of
+its USB connection. Six keys stand under it: the file before and after, stop, play or
+pause, record and delete. A key that can do nothing now stands dimmed and says what it
+lacks. Ending a recording and deleting a file are asked about first. A command cannot be
+undone.
+
+The interface records the channels that are marked. The record view (the key `Rec view`,
+or the View menu) gives every input and output a `REC` key that sets the mark, for both
+channels of a pair. With no channel marked a record starts nothing on the interface, so
+the record key stands dimmed. A record first sets the interface's clock to the
+computer's local time.
+
+The key `Files` opens the list of the medium's files. A press on a line chooses that
+file while the recorder stands still.
+
+Play, stop, record and delete need the backend of 0.11.0 or later (patch 0022). Before
+an older one those four stand dimmed, and the section may read `Not reported` until the
+recorder's state changes.
+
+## What the app keeps
+
+In `~/.config/oscmix-desk/app/preferences.json` (or under `XDG_CONFIG_HOME`), written
+when something in it changes:
+
+- for the app: the peak hold, the RMS bars, the hidden playback row and the record view;
+- for each interface: the outputs and inputs given to the phones, Speaker B, the external
+  input and talkback with their levels, the names given to channels, the hidden channels
+  and the layouts, the members of the groups, and the snapshots.
+
+A channel is kept by where its strip begins, so it follows a link made elsewhere. A
+snapshot comes back only to a desk whose channels are linked as they were. The names stay
+in the app: it writes none of them when it connects. The four control room switches, and
+whether a group is on, start off. One thing follows from a kept second pair of speakers:
+it rests again as soon as the interface has been read, so a mix of its own on that pair is
+silenced then and comes back when the app closes. The example desk (`--demo`) keeps
+nothing.
+
+## What was tried
+
+On one UCX II, with the backend of this release: the read of the whole desk, a mute, a
+level, a recording mark, the link of an input pair, the phase of one side, a switch to a
+profile and back, and the recorder's record, play, stop, file choice and delete. The interface confirmed each value at a read, and a read after each session
+differed from the one before in no value.
+
+Not tried on an interface: the link of an output or a playback pair, a reload of the
+running service from the app, the recorder's pause, a second mixer window, long runs, and
+solo and the control room keys by ear. The app is
+tested on x86-64 in GNOME, KDE Plasma and Xfce sessions, and was opened on Hyprland.
+
+## License
+
+The app is under the GNU General Public License, version 3 or later, like the rest of
+oscmix-desk. It takes Slint under the GPL's version 3 and brings Archivo under the SIL
+Open Font License. Its package carries the notices of Slint's components, and every
+release offers that Slint's source beside its packages
+([release artifacts](RELEASE-ARTIFACTS.md)).

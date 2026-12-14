@@ -381,7 +381,7 @@ oscmix-desk-app --version    # two lines: the app's version, its toolkit's
   and stopped, its key "Start service" in the status bar starts it.
 
 The upstream GTK mixer `oscmix-gtk` and its launcher `oscmix-launch` are no
-longer installed ([upgrading](UPGRADING.md#the-gtk-mixer-and-its-launcher-are-gone-everywhere)).
+longer installed ([upgrading](UPGRADING.md#upgrading-to-0110)).
 
 ## 8. Backend and ALSA journal messages
 
@@ -412,8 +412,8 @@ can inspect reportable state, while playback-matrix state remains unknown.
   stored its write journal, so a disk that stalled for some seconds there ended
   the lease (seen once in CI, 2026-11-14).
 - `control: disconnecting slow consumer` -- a client did not read the
-  backend's replies and observations in time: its socket was full and 32
-  more packets were queued for it.
+  backend's replies and observations in time: its socket was full and 1024
+  more packets, or 256 KiB of them, were queued for it.
   The backend closed that connection, and an operation on it failed like the
   case above. A heavily loaded desktop can make the desktop app that client;
   it says in its status bar that the connection was lost and looks for the
@@ -587,8 +587,11 @@ A register the device itself keeps setting back -- a DSP limit, a sample
 rate that switches effects off -- is re-asserted three times within a
 minute and then left to the device until the desk changes or a reload:
 `watch: the device set <path> back 3 times within 60s`. A desk with
-`enforce = apply` (the default) never watches; turning watch on needs a
-restart of the service, turning it off takes effect at the next reload.
+`enforce = apply` (the default) never watches. Turning watch on needs a
+restart of the service. Turning it off needs neither that nor a reload: the
+session reads the config again before it acts on a report, and then ends
+watching (`watch: the desk in effect no longer asks for enforce = watch;
+watching ends`).
 
 ## 13. A change is gone after the interface was switched off
 

@@ -2,8 +2,8 @@
 
 The releases up to 0.10.2 shipped the GTK mixer as ``oscmix-desk-gtk``, which
 needs the service of exactly its own version. With nothing of that name in
-the next release, ``apt upgrade`` keeps the service back, and
-``apt full-upgrade`` removes the companion without bringing the app. This
+0.11.0, ``apt upgrade`` would keep the service back, and
+``apt full-upgrade`` would remove the companion without bringing the app. This
 package of the same name, at the version of the app, holds nothing but its
 copyright notice and needs the app: ``apt upgrade`` and ``apt full-upgrade``
 then upgrade the service, put this package in the companion's place and

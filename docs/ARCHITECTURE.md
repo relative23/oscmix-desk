@@ -305,9 +305,9 @@ monitoring check report healthy silence while the backend is down.
 
 ## The desktop app
 
-A second package, `src/oscmix_desk_app/`, holds a mixer window. It is in development: it
-shows the interface behind the service's backend, or a desk of example data, and no
-package installs it yet.
+A second package, `src/oscmix_desk_app/`, holds the mixer window. It shows the interface
+behind the service's backend, or a desk of example data. What it does for a user is in
+the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
 
 - **The boundary.** Nothing in `oscmix_desk` imports the app or its toolkit, so the service
   and the command line keep running on the standard library alone. Inside the app only
