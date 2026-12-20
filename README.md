@@ -239,7 +239,8 @@ See [troubleshooting](docs/TROUBLESHOOTING.md) and
 `oscmix-desk-app` is the mixer window, drawn with [Slint](https://slint.dev): three rows
 of channel strips, panels for each channel's settings, equalizer and dynamics, the
 effects, the control room, a matrix of every send, snapshots, groups, layouts and the
-interface's recorder.
+interface's recorder. On X11 the app checks that the reported monitor fits
+inside the X screen before choosing the window size.
 
 ```sh
 oscmix-desk-app          # the interface of this desk

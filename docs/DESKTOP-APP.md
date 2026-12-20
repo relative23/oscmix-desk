@@ -70,6 +70,10 @@ scale keeps only the numbers that have room. A row that is wider than the window
 by a sideways wheel, by Shift and the wheel, and by the bar at its foot. Two rows (View
 menu) give every strip more height.
 
+On X11, monitor dimensions can lag behind a screen resize. The app ignores
+monitors that extend beyond the root window and uses the X screen size if
+none of the reported monitors fit.
+
 The app brings its own font, Archivo. The system's libraries still draw the letters, so
 small texts look a little different from one distribution to the next.
 

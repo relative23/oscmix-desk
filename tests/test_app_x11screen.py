@@ -143,6 +143,12 @@ def test_the_window_manager_says_what_its_bars_leave(ask):
     assert ask(server) == Room(1366, 741)
 
 
+def test_a_monitor_taller_than_the_x_screen_cannot_size_the_window(ask):
+    # Xvfb 26.1 on Arch retained the default monitor after -screen 0 1440x900x24.
+    server = Server((1440, 900), monitors=(Monitor((0, 0, 1280, 1024)),))
+    assert ask(server) == Room(1440, 900, bars=True)
+
+
 def test_the_screen_under_the_pointer_counts_and_not_the_room_of_all(ask):
     monitors = (Monitor((0, 0, 2560, 1440), outputs=2), Monitor((2560, 100, 1366, 768)))
     server = Server((3926, 1440), monitors=monitors, pointer=(2600, 200),

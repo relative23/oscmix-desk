@@ -85,6 +85,8 @@ Public License. Read the [upgrade notes](docs/UPGRADING.md#upgrading-to-0110) fi
 
 ### Fixed
 
+- On X11, the app ignores outdated monitor dimensions that extend beyond the
+  screen. This keeps the bottom of the mixer visible after a screen resize.
 - If the MIDI connection ends just before Linux removes the USB device, the service
   checks again after 100 ms. This avoids a needless restart on unplug while still
   reporting a backend failure if the interface stays connected.

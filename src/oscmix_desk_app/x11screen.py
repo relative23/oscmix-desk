@@ -132,7 +132,8 @@ def cookie(environment: Mapping[str, str], number: str) -> bytes:
 
 def _monitors(server: Server) -> list[tuple[Area, tuple[int, int]]]:
     """Every screen with its place and its size in millimetres."""
-    whole = [(Area(0, 0, *server.size), server.millimetres)]
+    root = Area(0, 0, *server.size)
+    whole = [(root, server.millimetres)]
     randr = server.named(QUERY_EXTENSION, 0, b"RANDR")
     if not randr or not randr[8]:
         return whole
@@ -145,7 +146,11 @@ def _monitors(server: Server) -> list[tuple[Area, tuple[int, int]]]:
     found, at = [], 32
     for _ in range(struct.unpack_from("=I", answer, 12)[0]):
         outputs, x, y, width, height, across, down = struct.unpack_from("=HhhHHII", answer, at + 6)
-        found.append((Area(x, y, width, height), (across, down)))
+        # RandR can retain a previous mode after the X screen was resized.
+        # A window fitted to that monitor could extend past the root window.
+        area = Area(x, y, width, height)
+        if width and height and area.shared(root) == area:
+            found.append((area, (across, down)))
         at += 24 + 4 * outputs
     return found or whole
 
