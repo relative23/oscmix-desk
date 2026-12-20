@@ -272,6 +272,31 @@ def test_a_site_serves_the_service_only_with_the_package_built_beside_it(
         site.package_records(directory, snapshot, 'debian13', False)
 
 
+@pytest.mark.parametrize(('app', 'commit', 'error'), [
+    (True, 'a', None),
+    (False, 'a', 'site contains an incomplete version pair of the service'),
+    (True, 'b', 'core/gtk build identities differ: source_commit'),
+])
+def test_apt_transition_requires_the_app_and_the_same_build(site, channels, app, commit, error):
+    directory = channels.channels / 'debian13'
+    components = [('core', '0.11.0-1'), ('gtk', '0.11.0-1'), ('repository', '0.11.0-1')]
+    if app:
+        components.append(('app', '0.11.0-1'))
+    snapshot = held(site, directory, json.loads((directory / 'repository.json').read_text()),
+                    components)
+    path = directory / snapshot['packages'][1]['build_manifest']
+    record = json.loads(path.read_text())
+    record['payload'] = {'usr/share/doc/oscmix-desk-gtk/copyright': 'c' * 64}
+    record['source_commit'] = commit * 40
+    path.write_text(json.dumps(record))
+    if error:
+        with pytest.raises(ValueError, match='^' + error + '$'):
+            site.package_records(directory, snapshot, 'debian13', False)
+    else:
+        packages, _ = site.package_records(directory, snapshot, 'debian13', False)
+        assert [p['component'] for _, p, _ in packages] == ['core', 'gtk', 'repository', 'app']
+
+
 def test_existing_immutable_archive_is_never_replaced(site, channels):
     channels.output.write_bytes(b'previous archive')
     with pytest.raises(ValueError, match='replace an existing'):

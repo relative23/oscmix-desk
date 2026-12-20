@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Repository verification now accepts the transitional APT package for
+  0.11.0 alongside the service and desktop app. All three must come from
+  the same build.
+
 ## 0.11.0 -- 2026-12-20
 
 The mixer window is oscmix-desk's own now: a desktop app that shows the interface, works on

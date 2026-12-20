@@ -30,6 +30,7 @@ MAX_FILES = 50000
 PUBLICATION = 'publication.json'
 ROOT_FILES = {PUBLICATION, 'index.html', 'archive-key.asc'}
 PROJECT = BUILDER.PROJECT
+GTK_NOTICE = 'usr/share/doc/oscmix-desk-gtk/copyright'
 
 
 class IndexTreeBuilder(ET.TreeBuilder):
@@ -210,6 +211,11 @@ def package_records(directory, snapshot, target, development):
             raise ValueError('retained signature has no matching indexed RPM build')
         paths.add(row['path'])
         if active and component in ('core', 'gtk', 'app'):
+            # APT upgrades the old GTK mixer through a copyright-only package
+            # that depends on the new app. It cannot replace either half of the pair.
+            if (kind == 'deb' and component == 'gtk'
+                    and set(record.get('payload', {})) == {GTK_NOTICE}):
+                component = 'transition'
             pairs.setdefault(row['version'], {})[component] = record
         allowed.update((row['path'], row['build_manifest']))
         packages.append((row, record, active))
@@ -217,11 +223,10 @@ def package_records(directory, snapshot, target, development):
                                       if active}:
         raise ValueError('site is missing a required package component')
     for pair in pairs.values():
-        # A release brings the service with the app, or, up to 0.10, with
-        # the GTK companion.
-        if set(pair) not in ({'core', 'app'}, {'core', 'gtk'}):
+        if set(pair) not in ({'core', 'app'}, {'core', 'gtk'}, {'core', 'app', 'transition'}):
             raise ValueError('site contains an incomplete version pair of the service')
-        BUILDER.validate_pair(pair['core'], pair.get('app') or pair['gtk'])
+        for component in sorted(pair.keys() - {'core'}):
+            BUILDER.validate_pair(pair['core'], pair[component])
     if kind == 'deb' and any(row['sha256'] != row['unsigned_sha256'] for row, _, _ in packages):
         raise ValueError('DEB changed after its authenticated build')
     return packages, allowed

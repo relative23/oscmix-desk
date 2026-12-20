@@ -14,7 +14,14 @@ before 0.8.0 are available as [release artifacts](RELEASE-ARTIFACTS.md) only.
 Each channel carries the core package (`oscmix-desk`), the matching mixer window
 and the subscription helper (`oscmix-desk-repository`). The window is the desktop
 app (`oscmix-desk-app`) from 0.11.0 on and the upstream GTK mixer
-(`oscmix-desk-gtk`) up to 0.10.2; a channel keeps the older packages it holds.
+(`oscmix-desk-gtk`) up to 0.10.2. A channel keeps its older packages.
+
+For 0.11.0, Debian and Ubuntu also carry a transitional `oscmix-desk-gtk`.
+Its only file is the copyright notice. It requires the exact version of
+`oscmix-desk-app`, so APT installs the app when it upgrades the old mixer.
+The repository verifier checks that the service, app and transitional
+package come from the same build.
+
 Core and window versions must match exactly. Arch uses the release's native
 package; Fedora Silverblue uses the release RPMs with
 [host layering](SILVERBLUE.md).

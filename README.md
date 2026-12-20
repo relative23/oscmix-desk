@@ -62,6 +62,8 @@ From 0.9.0, `./install.sh --disable` stops automatic operation and blocks
 hotplug starts while keeping the installed desk.
 Native packages, signed package repositories, OpenRC/runit, NixOS and
 Silverblue are covered in the [installation guide](docs/INSTALLATION.md).
+On Debian and Ubuntu, upgrading the former GTK mixer installs the desktop app
+through a [transitional package](docs/PACKAGE-REPOSITORIES.md).
 Read the [upgrade notes](docs/UPGRADING.md) before upgrading an existing desk.
 
 The installer also installs the [desktop app](#desktop-app) with its menu entry. The
