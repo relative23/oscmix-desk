@@ -121,6 +121,27 @@ snapshots end there, because they belong to the desk before. A link cannot be ch
 while a solo or one of the app's control room keys is on, and the main out, the phones'
 output and the second pair of speakers stay pairs.
 
+### Direct monitoring
+
+Right-click a single input strip and choose **Monitor on Phones 7/8**. A check
+mark means this send is already on. The command toggles the send and selects
+the front headphone jack as the mix to edit. The microphone goes straight
+through the interface, centered at -12 dB. The input fader now sets how much
+of that microphone you hear. If you turn the send off and back on in this
+desk, the app remembers a quieter level. Undo restores the previous level and pan.
+
+Use **Stereo** to separate a linked input first or to link the headphone pair.
+End solo and control room overrides first. The command leaves the speaker mix,
+input gain, phantom power and output levels alone. Check existing sends to
+speakers separately before opening a microphone.
+
+The change is live. A restart or reload can restore pinned routes. To keep it,
+edit the active desk in **Desk files** (see the [route example](../README.md#desktop-app))
+or use **Save as profile…** to capture the whole interface and switch to the new
+profile. After a headphone send changes, the app requests a fresh reading.
+Capture waits for that report. If the interface does not answer, use **Read again**.
+Review the playback routes before switching.
+
 ### What the app does for the interface
 
 Solo, Speaker B, the external input, Mute FX and talkback are no functions of the

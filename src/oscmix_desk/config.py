@@ -171,9 +171,6 @@ def _parse_route(parser: configparser.ConfigParser, section: str) -> Route:
     if not parser.has_option(section, "output"):
         raise ConfigError("[%s]: missing required option 'output'" % section)
 
-    # Exactly one source. Both would be two routes wearing one name, and
-    # neither leaves nothing to route -- either is a config the author
-    # did not mean, so neither is guessed at.
     has_playback = parser.has_option(section, "playback")
     has_input = parser.has_option(section, "input")
     if has_playback and has_input:
@@ -188,9 +185,10 @@ def _parse_route(parser: configparser.ConfigParser, section: str) -> Route:
     kind = "input" if has_input else "playback"
     source = _parse_channels(parser.get(section, kind), section, kind)
     output = _parse_channels(parser.get(section, "output"), section, "output")
-    if len(source) != len(output):
+    if len(source) != len(output) and not (has_input and len(source) == 1):
         raise ConfigError(
             "[%s]: %s (%s) and output (%s) must both be mono or both be a pair"
+            " unless a single input feeds a linked output pair"
             % (section, kind, parser.get(section, kind),
                parser.get(section, "output"))
         )
@@ -220,7 +218,8 @@ def _parse_route(parser: configparser.ConfigParser, section: str) -> Route:
         return Route(name=name, playback=playback, input=inputs, output=output,
                      level=level, volume=volume, stereo=stereo, pan=pan)
     except ValueError as exc:
-        raise ConfigError("[%s] pan: %s" % (section, exc)) from None
+        option = "pan" if pan else "output"
+        raise ConfigError("[%s] %s: %s" % (section, option, exc)) from None
 
 
 def _parse_osc(parser: configparser.ConfigParser, section: str,

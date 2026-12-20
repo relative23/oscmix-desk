@@ -33,6 +33,7 @@ class Part:
     """What a part finds on the board."""
 
     mixer: Mixer
+    monitor_levels: dict[int, float]
 
     def _step(self, label: str, control: object, change: Callable[[], object]) -> None:
         raise NotImplementedError
@@ -299,6 +300,34 @@ class SelectedRequests(Part):
         so it becomes the selected one. Unlike a click, this leaves the
         output alone that the mix is made for."""
         self.mixer.select(row, index)
+
+    def monitored(self, mic: Channel) -> bool:
+        return monitoring.direct_level(self.mixer, mic) is not None
+
+    def monitor_input(self) -> None:
+        """Toggle just this send. Moving the input fader now adjusts its headphone level."""
+        mic, phones = self.selected(), monitoring.headphone_pair(self.mixer)
+        if mic is None or mic.row != "input":
+            return
+        if mic.width != 1:
+            self.say("Separate the input pair with Stereo before monitoring one input")
+            return
+        if phones is None:
+            self.say("Link Phones 7/8 with Stereo before monitoring")
+            return
+        if phones.index in (self.mixer.room.mainout, self.mixer.room.speakerbout):
+            self.say("Phones 7/8 is assigned to the speakers")
+            return
+        if any(c.solo for c in self.mixer.channels()) or any(
+                monitoring.on(self.mixer, key) for key in monitoring.KEYS):
+            self.say("End solo and control room overrides before monitoring")
+            return
+        self._step("Monitor on Phones 7/8", None, lambda: monitoring.toggle_direct(
+            self.mixer, mic, phones, self.monitor_levels))
+        self.mixer.mix_for(phones.index)
+        send = monitoring.direct_level(self.mixer, mic)
+        self.say(f"{mic.name} to Phones 7/8 " + (
+            "off" if send is None else f"at {send:g} dB, centered. Adjust the input fader."))
 
     def _needs_settings(self) -> Channel | None:
         """The selected channel, if it has settings to copy or to take;

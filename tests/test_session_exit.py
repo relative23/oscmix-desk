@@ -39,6 +39,17 @@ def test_a_backend_that_ended_with_its_device_is_a_clean_exit(empty_sysfs, notif
     assert (code, notified) == (session_module.EXIT_OK, ["READY=1"])
 
 
+def test_usb_removal_just_after_the_bridge_exits_is_clean(fake_sysfs, notified, monkeypatch):
+    """The ALSA bridge can die while the USB attributes still exist."""
+    def finish_removal(seconds):
+        assert 0 < seconds <= 0.25
+        (fake_sysfs / "5-2").rename(fake_sysfs.parent / "removed")
+
+    monkeypatch.setattr(session_module.time, "sleep", finish_removal)
+    code = session_module._exit_code_for(1, load_config(None), fake_sysfs, {"stop": False})
+    assert (code, notified) == (0, ["READY=1"])
+
+
 def test_a_clean_backend_exit_with_the_device_present_is_clean(fake_sysfs, notified):
     code = session_module._exit_code_for(0, load_config(None), fake_sysfs, {"stop": False})
     assert (code, notified) == (session_module.EXIT_OK, ["READY=1"])

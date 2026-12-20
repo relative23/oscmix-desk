@@ -47,10 +47,12 @@ def test_the_menu_of_an_input_has_its_lines_in_their_places(app):
     assert words(menu) == [
         "Rename\u2026", "separator", "Settings", "EQ", "Dynamics", "separator", "Solo", "Mute",
         "separator", "Mute group", "Solo group", "Fader group", "Hide channel", "separator",
-        "Copy settings", "Paste settings", "Reset channel", "separator", "Show in matrix"]
+        "Copy settings", "Paste settings", "Reset channel", "separator", "Show in matrix",
+        "Monitor on Phones 7/8"]
     assert [item["top"] for item in menu["items"]] == [
-        5, 31, 40, 66, 92, 118, 127, 153, 179, 188, 214, 240, 266, 292, 301, 327, 353, 379, 388]
-    assert menu["height"] == 419
+        5, 31, 40, 66, 92, 118, 127, 153, 179, 188, 214, 240, 266, 292, 301, 327, 353, 379, 388,
+        414]
+    assert menu["height"] == 445
     assert [(item["label"], item["key"]) for item in menu["items"] if item["key"]] == [
         ("Rename\u2026", "F2"), ("Solo", "S"), ("Mute", "M"), ("Copy settings", "Ctrl+C"),
         ("Paste settings", "Ctrl+V")]
@@ -75,18 +77,18 @@ def test_the_arrow_keys_pass_through_the_group_lines_and_over_what_waits(app):
     menu = ask(app, "input", 2)
     chosen = [place for place, item in enumerate(menu["items"])
               if item["kind"] != "separator"]
-    assert chosen == [0, 2, 3, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 18]
+    assert chosen == [0, 2, 3, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 18, 19]
     # Down from Copy settings passes over Paste settings, which waits.
     assert (line(menu, "Copy settings")["next"], line(menu, "Reset channel")["previous"]) == (
         16, 14)
-    assert (menu["first"], menu["last"], line(menu, "Show in matrix")["next"]) == (0, 18, 0)
+    assert (menu["first"], menu["last"], line(menu, "Monitor on Phones 7/8")["next"]) == (0, 19, 0)
     # Once round by the arrow key down: every line that can be chosen,
     # the three group lines (9, 10, 11) among them.
     walk, at = [], menu["first"]
-    for _ in range(13):
+    for _ in range(14):
         walk.append(at)
         at = menu["items"][at]["next"]
-    assert walk == [0, 2, 3, 4, 6, 7, 9, 10, 11, 12, 14, 16, 18]
+    assert walk == [0, 2, 3, 4, 6, 7, 9, 10, 11, 12, 14, 16, 18, 19]
     assert at == 0
 
 
@@ -179,3 +181,58 @@ def test_the_lines_shared_with_the_edit_menu_do_the_same(app):
     assert ("input", 1) in board.hidden
     app.run("rename")
     assert board.naming == ("input", 1)
+
+
+def test_monitoring_is_undoable_and_keeps_other_sends_and_hardware_settings(app):
+    board = app.board
+    mixer = board.mixer
+    mixer.set_send("input", 1, 3, -18.0, 25)
+    before = mixer.state()
+    assert line(ask(app, "input", 1), "Monitor on Phones 7/8")["checked"]
+    app.run("monitor-input")
+    assert mixer.submix == 3
+    assert mixer.send("input", 1, 3) == (float("-inf"), 0)
+    assert not line(app.strip_menu(), "Monitor on Phones 7/8")["checked"]
+    app.run("undo")
+    mixer.mix_for(0)  # Undo restores sends and leaves the selected output alone.
+    assert mixer.state() == before
+
+
+@pytest.mark.parametrize(("level", "expected"), [(-21.0, -21.0), (-3.0, -12.0)])
+def test_monitoring_remembers_a_quieter_send_for_this_input(app, level, expected):
+    mixer = app.board.mixer
+    mixer.set_send("input", 1, 3, level, -10)
+    ask(app, "input", 1)
+    app.run("monitor-input")
+    app.run("monitor-input")
+    assert mixer.send("input", 1, 3) == (expected, 0)
+
+
+def test_monitoring_requires_a_single_source_and_stereo_phones(app):
+    board = app.board
+    ask(app, "input", 4)
+    before = board.mixer.state()
+    app.run("monitor-input")
+    assert "Separate" in board.message
+    assert board.mixer.state() == before
+    ask(app, "input", 0)
+    board.mixer.channel("output", 3).width = 1
+    app.run("monitor-input")
+    assert "Link Phones" in board.message
+
+
+def test_monitoring_waits_for_live_links_and_respects_solo_and_speaker_assignment(app):
+    board = app.board
+    ask(app, "input", 0)
+    board.example = False
+    board.presence = "waiting"
+    app.run("monitor-input")
+    assert "Wait" in board.message
+    board.presence = "ready"
+    board.press("input", 0, "solo")
+    app.run("monitor-input")
+    assert "solo" in board.message
+    board.clear_solo()
+    board.pick_main(3)
+    app.run("monitor-input")
+    assert "speakers" in board.message

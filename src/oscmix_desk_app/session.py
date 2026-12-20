@@ -1,11 +1,7 @@
 """The desk and the interface, kept the same.
 
-A session stands between the board and the line to the interface, in the
-window's thread. ``tick`` takes what the line has to tell: it builds the
-desk once the interface has been read, takes later reports into the
-mixer and says in the status bar how things stand. ``flush`` follows
-every request of a hand: what the mixer holds now and the interface does
-not is written, value by value. ``levels`` reads the meters.
+On the window thread, ``tick`` reads reports and updates the board,
+``flush`` writes changes and ``levels`` reads the meters.
 
 What a report is worth is decided by four rules.
 
@@ -31,13 +27,8 @@ starts from what the interface holds. What the interface never reports
 assumes it and is written when a hand changes it. A value that had not
 gone out when the line was lost goes out when it stands again.
 
-The one thing written at a first read is what an app that was killed
-left undone. While a solo or a key of the control room stands in the
-mix's place on the interface, the kept values are noted on disk
-(``standins.py``). The next app to read the interface finds the note and
-puts back each kept value where the interface still holds what the app
-had put there, and where it never says the value; a value somebody has
-set since stays. Nothing here knows the toolkit.
+On first read the app can restore a mix interrupted by a crash during
+solo or a control room override. See ``_put_back`` and ``standins.py``.
 """
 
 import time
@@ -125,6 +116,7 @@ class Session:
         #: The values that are settling, and until when; and every path
         #: the app wrote since its desk was built.
         self._held: dict[str, float] = {}
+        self._monitor_read = NEVER
         self._wrote: set[str] = set()
         #: The link asked of the interface, with what was known of the
         #: cells it gives another meaning, until the interface has said
@@ -166,12 +158,17 @@ class Session:
                     self._reread(self._link[0], now)
             elif event.kind == "refused":
                 self._held.pop(event.path, None)
+                self.board.monitor_pending.discard(event.path)
                 if self._link is not None and event.path == self._link[0].path:
                     self._link = None
                 self.board.say("The interface did not take %s" % event.path)
                 told = True
             elif event.kind == "report":
                 self._seen[recorder.place(event.path, event.args)] = event.args
+                if (event.path in self.board.monitor_pending
+                        and now >= self._held.get(event.path, NEVER)):
+                    self.board.monitor_pending.remove(event.path)
+                    told = True
                 self._awaited.discard(event.path)
                 if self.state == "reading":
                     self._last = now
@@ -179,6 +176,10 @@ class Session:
                     reshaped = True
                 elif self._worth(event.path, event.args, now):
                     fresh.append((event.path, event.args))
+        if now >= self._monitor_read and not self.busy:
+            self._monitor_read = NEVER
+            if self.board.monitor_pending and self.state == "ready":
+                self._line.read()
         read = self.state == "reading" and self._read(now)
         if read:
             self._take_desk(now)
@@ -200,11 +201,12 @@ class Session:
         known = self._sent.get(event.path)
         if event.path in self._held and known is not None and known.args == event.args:
             self._held[event.path] = now + HOLD
+            if event.path in self.board.monitor_pending:
+                self._monitor_read = now + HOLD
 
     def _lost(self) -> None:
-        """The line is gone, and with it what had not gone out. Of those
-        values the app knows nothing any more: no report is weighed
-        against them, and they are written when the line stands again."""
+        """Unsent values will be written again on reconnect."""
+        self.board.monitor_pending.clear()
         for path, until in self._held.items():
             if until == NEVER:
                 self._sent.pop(path, None)
@@ -479,6 +481,8 @@ class Session:
             if self._sent.get(path) != value:
                 self._sent[path] = value
                 self._held[path] = NEVER
+                if path.startswith("/mix/7/input/") and path not in self._instead:
+                    self.board.monitor_pending.add(path)
                 self._wrote.add(path)
                 self._heard.pop(path, None)
                 self._line.write(path, value.tags, value.args)

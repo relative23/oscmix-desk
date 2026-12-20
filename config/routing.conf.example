@@ -46,10 +46,10 @@ usb-id = 2a39:3fd9
 #   playback  software playback channel(s):  a pair "1/2" or a single "3"
 #   input     hardware input channel(s) instead of playback -- direct
 #             monitoring, latency-free, straight from the converter
-#   output    hardware output channel(s), same shape as the source
+#   output    same width as the source, or a linked pair for one input
 #   level     mix gain in dB   (0 = unity, -65 = mute; default 0)
-#   pan       stereo route balance: integer -100..100 (default 0); requires
-#             linked source/output pairs and level above -65 dB
+#   pan       position of one input or balance of a linked pair, -100..100
+#             (default 0). Requires linked outputs and level above -65 dB.
 #   volume    optional: pins the hardware output fader, in dB
 #   stereo    stereo-link the output pair (default true for pairs)
 #             With stereo=false a pair supports level -65..0 dB;
@@ -102,6 +102,14 @@ level = 0.0
 # output = 5/6
 # level = 0.0
 
+# Choose one of these two monitoring routes. They need different input links.
+# One microphone centered in the front headphones. Its preamp stays
+# independent of input 2. Add separate routes at -65 dB to mute other sends.
+# [route:voice]
+# input = 1
+# output = 7/8
+# level = -12.0
+#
 # Example: direct monitoring while tracking. Inputs 1/2 (the mic pres on
 # a UCX II) straight to the headphones, with no computer in the path.
 # 'level' is the monitoring level; the performer's mix, not yours.

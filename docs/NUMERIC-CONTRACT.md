@@ -27,6 +27,10 @@ NaN, infinity and overflow are config errors before a write. The `-inf`
 mute report is accepted only for a mix-level argument at the mute floor,
 never for a delay, ratio, threshold or scalar output fader.
 
+A single hardware input feeding a linked stereo output uses one matrix cell
+at the output pair's odd channel. Its pan is an integer from -100 to 100,
+centered at 0. No level compensation applies. A muted send requires pan 0.
+
 For an unlinked stereo pair, -65 dB bypasses compensation and writes
 digital zero. A silent input pair reports balance zero; that balance is
 irrelevant once digital mute is established. Nonzero signals still need

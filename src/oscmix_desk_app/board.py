@@ -122,6 +122,8 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, FileRequests, LinkRe
         with it: the steps of the history, the groups, the snapshots, the
         layouts and what stood open or was chosen."""
         self.mixer = mixer
+        self.monitor_levels = {}
+        self.monitor_pending.clear()
         self.history.clear()
         self.groups = Groups()
         self.snapshots: list[State | None] = [None] * len(SNAPSHOT_NAMES)

@@ -52,6 +52,7 @@ class CaptureRequests(DeskRequests):
     def start_desk(self) -> None:
         super().start_desk()
         self.desk_took, self.heard_from = dict, ""
+        self.monitor_pending: set[str] = set()
         self.capture_name, self.capture_note = None, ""
 
     def capture_refusal(self) -> str:
@@ -65,6 +66,8 @@ class CaptureRequests(DeskRequests):
         if self._standing():
             # The interface holds stand-ins in the mix's place.
             return CAPTURED_IN
+        if self.monitor_pending:
+            return "Waiting for Phones 7/8 sends. Use Read again if needed."
         return ""
 
     def ask_capture(self) -> None:

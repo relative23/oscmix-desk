@@ -258,15 +258,8 @@ def routes_from_observed(seen: Mapping[str, Args],
                          kind: str = "input") -> tuple[Route, ...]:
     """Reconstruct the routes a device's reported state implies.
 
-    Deterministic in name and order, because the round trip has to be a
-    fixed point: dumping, applying and dumping again must produce the
-    same file, and a name derived from anything but the channels would
-    not survive that.
-
-    Only what the dump carries; see ``unrecoverable`` for the rest. With
-    ``kind="playback"`` the same inverse reads the playback matrix out of
-    the write journal (``written_routes``), since ``mix_messages`` writes
-    both kinds alike.
+    Names depend only on channel numbers so a round trip is stable.
+    Playback cells come from the write journal, input cells from the device.
     """
     entries = _mix_entries(seen, device, warnings, kind)
     _canonicalize_balanced_cells(entries, seen, warnings, kind)
@@ -298,6 +291,12 @@ def routes_from_observed(seen: Mapping[str, Args],
             routes.append(_route(kind, "%s%d-%d-out%d-%d" % (short, src, src + 1, out, out + 1),
                                  (src, src + 1), (out, out + 1), round(level, 1), pan=pan))
             claimed.add((out, src))
+        elif (kind == "input" and not in_linked and out_linked and out % 2
+              and device is not None and out + 1 in device.channels["output"]
+              and seen.get("/input/%d/stereo" % (src + src % 2)) == (0,)
+              and level <= LEVEL_MAX):
+            routes.append(_route(kind, f"in{src}-out{out}-{out + 1}", (src,), (out, out + 1),
+                                 round(level, 1), pan=pan))
         elif (pair and not out_linked and in_linked and pan == -100
               and (out + 1, src) in entries
               and integer(entries[(out + 1, src)][1]) == 100

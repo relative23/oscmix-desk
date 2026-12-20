@@ -287,12 +287,11 @@ def _log_verifier_failure(exc: OSError, verified: bool) -> None:
 
 def _exit_code_for(returncode: int, config: Config, sysfs_usb: Path,
                    stop_requested: dict[str, bool]) -> int:
-    """Translate the backend's exit into the service's exit contract.
-
-    Every clean exit must have signalled READY under Type=notify --
-    exiting 0 without it counts as a protocol failure and would put the
-    unit into a restart loop. Re-sending READY is harmless.
-    """
+    """Every clean exit under Type=notify needs READY, even during startup."""
+    # ALSA can lose its MIDI bridge before sysfs drops the USB device.
+    # Give removal one chance to finish before reporting a backend failure.
+    if returncode and not stop_requested["stop"] and usb_device_present(config.usb_id, sysfs_usb):
+        time.sleep(0.1)
     if stop_requested["stop"]:
         log.info("backend stopped (shutdown requested)")
     elif not usb_device_present(config.usb_id, sysfs_usb):

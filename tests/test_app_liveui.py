@@ -486,3 +486,14 @@ def test_a_side_of_a_pairs_phase_is_written_for_its_channel_alone(desk, window):
     wait_for(lambda: desk.written()[1:] == [("/input/6/phase", "i", (0,))])
     window.click(window.named("Analog 5/6 settings phase left"))
     wait_for(lambda: desk.written()[2:] == [("/input/5/phase", "i", (1,))])
+
+
+def test_direct_monitor_only_writes_a_centered_headphone_send(desk, window):
+    for count, db in enumerate((-12., -65.), 1):
+        window.click(window.named("Mic 1 select"), right=True)
+        key = window.named("Channel menu: Monitor on Phones 7/8")
+        assert key.checked == (count == 2)
+        window.click(key)
+        wait_for(lambda count=count: len(desk.written()) == count)
+        assert desk.written()[-1] == ("/mix/7/input/1", "fi", (db, 0))
+    assert window.named("Mix for").value == "Phones 7/8"

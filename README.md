@@ -246,6 +246,24 @@ oscmix-desk-app          # the interface of this desk
 oscmix-desk-app --demo   # example data, no interface
 ```
 
+To hear one microphone in both ears, right-click its input strip and choose
+**Monitor on Phones 7/8**. The app selects the headphone mix. Adjust the mic's
+input fader there to set the listening level. Choose the same command to turn
+it off. Other sends, input gain and output volumes stay where they were.
+
+To start with the microphone centered in the headphones, add this route to
+the active desk. It separates inputs 1 and 2 and links outputs 7 and 8.
+
+```ini
+[route:voice]
+input = 1
+output = 7/8
+level = -12
+```
+
+Existing sends to speakers remain active unless you mute them separately.
+See [direct monitoring](docs/DESKTOP-APP.md#direct-monitoring) for details.
+
 It connects to the backend the service runs and builds its desk from what the interface
 reports. It writes what a hand changes, and nothing at the connection but the mix an app
 that was killed could not put back. While the service applies a desk, the app's changes

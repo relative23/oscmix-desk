@@ -20,6 +20,29 @@ KEYS = ("speakerb", "extinput", "mutefx", "talkback")
 SENDING = ("input", "playback")
 
 
+def headphone_pair(mixer: Mixer) -> Channel | None:
+    """Find the UCX II headphone jack by channel, even after a link change."""
+    return next((out for out in mixer.row("output") if out.first == 7 and out.width == 2), None)
+
+
+def direct_level(mixer: Mixer, mic: Channel) -> float | None:
+    """The independent input's active headphone send, if any."""
+    phones = headphone_pair(mixer)
+    if phones is None or mic.row != "input" or mic.width != 1:
+        return None
+    level, _ = mixer.send("input", mic.index, phones.index)
+    return None if level == SILENT else level
+
+
+def toggle_direct(mixer: Mixer, mic: Channel, phones: Channel, levels: dict[int, float]) -> None:
+    """Center one send, remembering quieter levels by physical input."""
+    level = direct_level(mixer, mic)
+    if level is not None:
+        levels[mic.first] = min(level, -12.0)
+    send = SILENT if level is not None else levels.get(mic.first, -12.0)
+    mixer.set_send("input", mic.index, phones.index, send, 0)
+
+
 class Source(NamedTuple):
     """A channel that reaches an output: its row, its place there, its
     level and its pan."""

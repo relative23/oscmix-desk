@@ -201,6 +201,7 @@ class Commands:
             "panel": lambda which: board.toggle_selected_panel(PANELS[which]),
             "group": lambda which: board.toggle_selected_group(
                 GROUP_KINDS[which // GROUPS_PER_KIND], which % GROUPS_PER_KIND),
+            "monitor-input": lambda _: self._monitor(),
             "show-in-matrix": lambda _: board.show_in_matrix(),
             "mute": lambda _: self._strip_key("mute"),
             "solo": lambda _: self._strip_key("solo"),
@@ -238,6 +239,12 @@ class Commands:
         selected = self.board.selected_place()
         if selected is not None:
             self.board.press(*selected, key)
+
+    def _monitor(self) -> None:
+        if self.board.example or self.board.presence == "ready":
+            self.board.monitor_input()
+        else:
+            self.board.say("Wait for the interface before monitoring")
 
     def _strip_fader(self, steps: int) -> None:
         selected = self.board.selected_place()
@@ -385,6 +392,10 @@ class Commands:
         channel = board.mixer.channel(*place)
         shown = board.open.get(place, set())
         has = board.can_copy()
+        monitor = []
+        if channel.row == "input":
+            monitor.append(_item("Monitor on Phones 7/8", "monitor-input",
+                                 checked=board.monitored(channel)))
         return _laid_out("Channel", [
             _item("Rename\u2026", "rename"),
             _plain("separator"),
@@ -405,6 +416,7 @@ class Commands:
             _item("Reset channel", "reset-channel", enabled=has),
             _plain("separator"),
             _item("Show in matrix", "show-in-matrix"),
+            *monitor,
         ])
 
 

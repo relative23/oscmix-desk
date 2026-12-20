@@ -208,12 +208,12 @@ def demo_board() -> Board:
 
 def demo_said(board: Board) -> dict[str, tuple[float | int | str, ...]]:
     """What an interface with the example mixer would report: its values,
-    which of its odd input and output channels are linked to the next,
+    the link flags of each input and output strip,
     and what it says of itself."""
     said: dict[str, tuple[float | int | str, ...]] = {
         path: value.args for path, value in wire.render(board.mixer, plain=True).items()}
     for strip in board.mixer.channels():
-        if strip.row != "playback" and strip.first % 2:
+        if strip.row != "playback":
             said["/%s/%d/stereo" % (strip.row, strip.first)] = (int(strip.width == 2),)
     said.update(board.device)
     return said

@@ -58,14 +58,15 @@ def test_the_example_keeps_the_profile_and_the_chooser_shows_it():
     board.answer_capture(True)
     assert board.capture_name is None
     assert board.desk_done == Done(
-        "Example: captured profile evening; no file was written" + UNKNOWN + ". 7 input cells "
-        "of the mix are left out, as no route says them: a switch to it silences them", "wait")
+        "Example: captured profile evening; no file was written" + UNKNOWN, "wait")
     assert board.message == board.desk_done.words
     assert board.desk_choice == "evening"
     board.watch_desk(5.0)
     assert board.desk_names == ["routing.conf", "late", "evening"]
     text = board.desks._texts["evening"]
     assert text.startswith("# Captured by oscmix-session --capture.\n")
+    assert "[route:in1-out7-8]" in text
+    assert text.count("[route:") == 10
     monitors = text[text.index("\n[output:1]\n"):]
     assert "\nvolume = -12.0\n" in monitors[:monitors.index("\n\n")], (
         "the example's interface holds -12 dB on its monitors")
@@ -186,6 +187,18 @@ def test_the_service_s_desks_keep_what_the_app_heard_and_wrote(tmp_path, capsys)
         "Captured profiles/other.conf: a switch to it makes it the desk in effect" + UNKNOWN,
         "wait")
     assert capsys.readouterr().err == "", "the service's warnings stay out of stderr"
+
+
+def test_captured_mic_is_one_centred_send_with_independent_inputs(tmp_path):
+    path = tmp_path / "routing.conf"
+    path.write_text(ROUTING)
+    said = {**SAID, "/input/1/stereo": (0,), "/input/2/stereo": (0,),
+            "/output/7/stereo": (1,), "/output/8/stereo": (1,),
+            "/mix/7/input/1": (-12., 0), "/mix/7/input/2": (float("-inf"), 0)}
+    done = ServiceDesks(lambda: path).capture("voice", Heard(said, NAME, TOOK))
+    assert done.tone == "ok"
+    mic, = [route for route in load_profile("voice", path).routes if route.input]
+    assert (mic.input, mic.output, mic.level, mic.pan) == ((1,), (7, 8), -12., 0)
 
 
 def test_the_backend_s_links_stand_over_an_older_journal_s(tmp_path, monkeypatch):

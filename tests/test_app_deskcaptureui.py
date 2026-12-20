@@ -25,8 +25,6 @@ CAPTURE, FIELD = "Save the interface as a profile", "Profile name"
 SAVE, CANCEL, CHOOSER = "Save the profile", "Leave the interface unsaved", "Desk to switch to"
 TODAY = "captured-%s" % date.today().isoformat()
 UNKNOWN = ". No playback send is in it: none was written that the app knows of"
-LEFT = (". 7 input cells of the mix are left out, as no route says them: a switch to it "
-        "silences them")
 
 
 def typed(window, text):
@@ -54,7 +52,7 @@ def test_the_key_asks_a_name_and_keeps_the_example_s_interface_as_a_profile():
             "replaced."))
         window.key("\n")
         reads(window, OPERATION, "Example: captured profile evening; no file was written"
-              + UNKNOWN + LEFT)
+              + UNKNOWN)
         assert window.has(FIELD) is False
         assert window.named(CHOOSER).value == "evening"
         assert window.named(STATUS).value.startswith("Example: captured profile evening")
@@ -142,12 +140,11 @@ def test_before_a_scripted_backend_the_profile_holds_the_journal_s_and_the_app_s
             window.click(window.named(CAPTURE))
             typed(window, "evening")
             window.key("\n")
-            # Mic 1 into the linked main out: a mono input on a pair, which no route says.
             reads(window, OPERATION,
-                  "Captured profiles/evening.conf: a switch to it makes it the desk in effect. "
-                  "1 input cell of the mix is left out, as no route says it: a switch to it "
-                  "silences it")
+                  "Captured profiles/evening.conf: a switch to it makes it the desk in effect")
             profile = load_profile("evening", conf)
+            assert [(r.input, r.output, r.level, r.pan) for r in profile.routes if r.input] == [
+                ((1,), (1, 2), -6.0, 0)]
             assert sorted((route.source, route.output, route.level) for route in profile.routes
                           if route.playback) == [(("playback", (1, 2)), (1, 2), -64.0),
                                                  (("playback", (3, 4)), (3, 4), -9.0)]

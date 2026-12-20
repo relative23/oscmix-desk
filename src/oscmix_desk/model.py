@@ -51,7 +51,7 @@ class Route:
     stereo: bool = True
     #: Hardware input channels, as an alternative to ``playback``.
     input: tuple[int, ...] = ()
-    #: Balance of a linked stereo source and output pair, as OSC Int32.
+    #: Pan of one input or balance of a linked pair, as OSC Int32.
     #: Level and balance belong to one compound matrix register.
     pan: int = 0
     #: The outputs this route copies, when a `mirror =` declared it rather than the file.
@@ -60,6 +60,13 @@ class Route:
     base: bool = False
 
     def __post_init__(self) -> None:
+        if len(self.input) == 1 and len(self.output) == 2:
+            left, right = self.output
+            if (self.playback or self.stereo is not True
+                    or any(type(ch) is not int or not CHANNEL_MIN <= ch <= CHANNEL_MAX
+                           for ch in (*self.input, left, right))
+                    or left % 2 != 1 or right != left + 1):
+                raise ValueError("one input needs a linked odd/even stereo output pair")
         _ = self.checked_pan
 
     @property
@@ -72,14 +79,16 @@ class Route:
         if self.pan:
             if bool(self.input) == bool(self.playback):
                 raise ValueError("nonzero pan requires exactly one input or playback source")
-            _kind, source = self.source
-            if (self.stereo is not True or len(source) != 2 or len(self.output) != 2
+            kind, source = self.source
+            mono = kind == "input" and len(source) == 1
+            if (self.stereo is not True or (not mono and len(source) != 2) or len(self.output) != 2
                     or any(type(ch) is not int for ch in (*source, *self.output))
                     or any(not CHANNEL_MIN <= ch <= CHANNEL_MAX
                            for ch in (*source, *self.output))
                     or any(pair[0] % 2 != 1 or pair[1] != pair[0] + 1
-                           for pair in (source, self.output))):
-                raise ValueError("nonzero pan requires linked source and output stereo pairs")
+                           for pair in (source, self.output) if len(pair) == 2)):
+                raise ValueError("nonzero pan requires linked stereo pairs or one input"
+                                 " to a linked output pair")
             if (isinstance(self.level, bool) or not isinstance(self.level, (int, float))
                     or not LEVEL_MIN < self.level <= LEVEL_MAX):
                 raise ValueError("nonzero pan is neither preserved nor reported for a silent "
@@ -101,8 +110,8 @@ class Route:
         """The pair flags required to address exactly this route's channels.
 
         Even channel addresses fold onto the odd partner while linked.
-        A mono route therefore requires both its source and destination
-        pairs unlinked. Parsing checks agreement across routes; planning
+        A mono source needs an unlinked input pair even when feeding a
+        linked stereo destination. Parsing checks agreement across routes. Planning
         writes these same requirements before the mix.
         """
         kind, source = self.source

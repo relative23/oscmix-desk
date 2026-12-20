@@ -9,6 +9,10 @@ Public License. Read the [upgrade notes](docs/UPGRADING.md#upgrading-to-0110) fi
 
 ### Added
 
+- **Monitor on Phones 7/8** on an input strip routes a single microphone to both
+  ears. The desk and captured profiles can now send an independent input to a
+  linked output pair with its own level and pan. After a headphone send changes,
+  the app reads it back before saving a profile.
 - The desktop app `oscmix-desk-app`, drawn with [Slint](https://slint.dev) 1.19.1 through
   its Python API ([guide](docs/DESKTOP-APP.md)). Its window has three rows of channel strips
   with faders, knobs, meters with a held peak and keys for mute, solo and phase; panels for
@@ -81,6 +85,9 @@ Public License. Read the [upgrade notes](docs/UPGRADING.md#upgrading-to-0110) fi
 
 ### Fixed
 
+- If the MIDI connection ends just before Linux removes the USB device, the service
+  checks again after 100 ms. This avoids a needless restart on unplug while still
+  reporting a backend failure if the interface stays connected.
 - The backend tells a program that connects how the interface's recorder stands (patch 0021).
   It passed a report on only where it differed from zero or from the last one, so a recorder
   without a medium was never told, and a program that connected later learned nothing until

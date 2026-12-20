@@ -26,6 +26,34 @@ def ready(scene):
     return scene
 
 
+def test_capture_waits_for_the_last_headphone_send_to_come_back(ready):
+    board, session, line = ready.board, ready.session, ready.line
+    board.ask_menu("input", 0)
+    board.monitor_input()
+    session.flush()
+    assert line.written == [("/mix/7/input/1", "fi", (-65.0, 0))]
+    assert "Phones 7/8" in board.capture_refusal()
+    line.went()
+    session.tick()
+    ready.pass_time(0.2)
+    board.monitor_input()
+    session.flush()
+    line.went()
+    line.say({"/mix/7/input/1": (SILENT, 0)})
+    session.tick()
+    ready.pass_time(0.4)
+    assert line.reads == 0
+    ready.pass_time(0.2)
+    assert line.reads == 1
+    assert "Phones 7/8" in board.capture_refusal()
+    line.say({"/mix/7/input/1": (-12., 0)})
+    assert session.tick()
+    assert board.capture_refusal() == ""
+    assert board.desk_said()["/mix/7/input/1"] == (-12., 0)
+    ready.pass_time(1.0)
+    assert line.reads == 1
+
+
 def test_a_line_that_stands_again_before_channels_linked_another_way_gives_another_desk(ready):
     board, session, line = ready.board, ready.session, ready.line
     board.rename("output", 3, "Cans")
