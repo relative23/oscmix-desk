@@ -64,7 +64,7 @@ def test_a_switch_s_outcome_is_the_command_line_s_line_and_how_it_stands(outcome
 
 def test_a_reload_s_three_answers():
     assert deskops.reload_done(RELOAD_DONE) == Done(
-        "oscmix.service read its desk again and wrote what the desk pins", "ok")
+        "Reload requested. Check oscmix.service for the result.", "ok")
     assert deskops.reload_done(RELOAD_NOT_RUNNING) == Done(
         "oscmix.service is not running: there was nothing to reload", "wait")
     assert deskops.reload_done(RELOAD_FAILED) == Done(

@@ -185,7 +185,7 @@ The window follows the files and the interface while it is open. Looking writes 
 | Key | What it does |
 | --- | --- |
 | `Switch` | uses the desk chosen beside it, as `--profile NAME` or `--no-profile` does |
-| `Reload service` | has the running service read its desk again and write what it pins |
+| `Reload service` | asks the running service to read its desk again and write what it pins |
 | `Read again` | reads the interface again |
 | `Save as profile…` | keeps what the interface holds as a new profile, as `--capture NAME` does |
 | `Use desk` | sets the desk's value of the chosen line on the interface; Undo takes it back |
@@ -196,7 +196,10 @@ The window follows the files and the interface while it is open. Looking writes 
 What writes asks first, and the outcome stays in the window in the command line's words:
 green as asked, amber with something to know, red when nothing or only part was written.
 None of it runs while a solo or a control room key of the app is on. The running service
-uses a changed file once it reads its desk again (`Reload service`).
+uses a changed file once it reads its desk again (`Reload service`). The green
+“Reload requested” message confirms that the request went through. Applying the desk
+can take several more seconds. On systemd, check `systemctl --user status oscmix.service`
+for a new “reconciled at” time, then choose `Read again` to compare the values.
 
 `Save live` changes a value that stands on a line of its own. A value made by a route or
 by the desk's base is changed in the file by hand, and a link by the strip's `Stereo`
@@ -260,9 +263,14 @@ level, a recording mark, the link of an input pair, the phase of one side, a swi
 profile and back, and the recorder's record, play, stop, file choice and delete. The interface confirmed each value at a read, and a read after each session
 differed from the one before in no value.
 
-Not tried on an interface: the link of an output or a playback pair, a reload of the
-running service from the app, the recorder's pause, a second mixer window, long runs, and
-solo and the control room keys by ear. The app is
+On 2026-12-20 the input menu muted and restored a single mic on Phones 7/8.
+With one mixer window open on Hyprland, a second window running headless requested
+a reload of the active service. The service reconciled in the same process.
+All 2241 comparable device settings and 20 playback link declarations matched
+the readings before the reload.
+
+As of 2026-12-20 the link of an output or a playback pair, the recorder's pause,
+and solo and the control room keys by ear remain untested on the interface. The app is
 tested on x86-64 in GNOME, KDE Plasma and Xfce sessions, and was opened on Hyprland.
 
 ## License

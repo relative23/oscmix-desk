@@ -271,7 +271,7 @@ that was killed could not put back. While the service applies a desk, the app's 
 wait.
 
 The Desk window holds the desk in effect against the interface, line by line. It
-switches profiles, reloads the service, compares two desks, saves the interface as a
+switches profiles, requests a service reload, compares two desks, saves the interface as a
 profile, and writes a value set by hand into the desk's file. A second window edits
 `routing.conf` and the profiles as text and refuses an edit that would not load.
 

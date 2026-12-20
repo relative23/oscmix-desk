@@ -87,7 +87,7 @@ def outcome_done(outcome: Outcome) -> Done:
 def reload_done(answer: str) -> Done:
     """A reload's answer: done, no service to ask, or refused."""
     if answer == RELOAD_DONE:
-        return Done("oscmix.service read its desk again and wrote what the desk pins", OK)
+        return Done("Reload requested. Check oscmix.service for the result.", OK)
     if answer == RELOAD_NOT_RUNNING:
         return Done("oscmix.service is not running: there was nothing to reload", WAIT)
     return Done("The running service refused the reload and may still use its previous desk",
