@@ -14,7 +14,7 @@ the Linux integration and a [mixer window](#desktop-app) of its own.
 
 ![The desktop app with its example desk](docs/img/oscmix-desk-app.png)
 
-The latest release is **0.10.2**.
+The latest release is **0.11.0**.
 
 ## Features
 

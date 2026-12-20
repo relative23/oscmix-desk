@@ -6,16 +6,16 @@
     "the measured score rounded down to the hundredth, never lowered.",
     "The register declaration table in devices.py is not mutated."
   ],
-  "min_score": 0.88,
+  "min_score": 0.89,
   "tolerance": 0.01,
   "measured": {
-    "recorded": "2026-11-16",
-    "total": 17177,
-    "killed": 15234,
-    "survived": 1908,
-    "timeout": 35,
+    "recorded": "2026-12-20",
+    "total": 17876,
+    "killed": 15899,
+    "survived": 1943,
+    "timeout": 34,
     "not_covered": 0,
-    "score": 0.888694434721736,
-    "commit": "13b92462c5d75fac480ce787b35d939723e5ecfe"
+    "score": 0.8910996525053245,
+    "commit": "cd9e96103b35cfd2cbd6e4ed45509f95fc7e6e35"
   }
 }

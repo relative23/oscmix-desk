@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0 -- unreleased
+## 0.11.0 -- 2026-12-20
 
 The mixer window is oscmix-desk's own now: a desktop app that shows the interface, works on
 its mix and handles the desk. It takes the place of the upstream GTK mixer, which no
