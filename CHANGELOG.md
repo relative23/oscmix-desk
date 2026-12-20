@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- The README now opens with a 48-second desktop tour, a hardware-free demo
+  guide, screenshots of the routing matrix and channel DSP, and the results
+  of a UCX II reconnect test.
+
 ### Fixed
 
 - Repository verification now accepts the transitional APT package for

@@ -3,16 +3,66 @@
 [![CI](https://github.com/relative23/oscmix-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/relative23/oscmix-desk/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-**Your RME Fireface UCX II, described in a text file.** Write down what the
-desk should look like -- routing, faders, EQ, dynamics, reverb, the clock --
-and oscmix-desk applies it whenever the interface is plugged in or the
-machine boots, then reads the state back from the device.
+**A native Linux mixer for the RME Fireface UCX II.** Build separate monitor
+and headphone mixes, adjust the hardware DSP and have the service recall your
+saved mix at boot or whenever you reconnect the interface.
 
-It builds on [oscmix] by Michael Forney, which speaks the Fireface's MIDI
-SysEx protocol. oscmix-desk adds the declarative desk, profiles, verification,
-the Linux integration and a [mixer window](#desktop-app) of its own.
+**[Watch the 48-second tour](docs/img/oscmix-desk-tour.mp4)** ·
+**[Try it without hardware](#try-it-without-hardware)** ·
+[Install for the UCX II](#install)
 
-![The desktop app with its example desk](docs/img/oscmix-desk-app.png)
+![The demo mixer with input, playback and output strips, effects and the control room](docs/img/oscmix-desk-app.png)
+
+## Try it without hardware
+
+If you have the desktop app installed, start the demo with one command.
+
+```sh
+oscmix-desk-app --demo
+```
+
+The demo opens an example desk with simulated meters. It needs no service
+and leaves any connected interface untouched.
+
+<details>
+<summary>Run the demo from source on x86-64 Linux with Python 3.12 or newer</summary>
+
+On a Linux desktop with Git, Python and `venv`, install the app's toolkit in
+a local virtual environment. No backend build or system installation is needed.
+
+```sh
+git clone --depth 1 https://github.com/relative23/oscmix-desk.git
+cd oscmix-desk
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-app.txt
+.venv/bin/python bin/oscmix-desk-app --demo
+```
+
+</details>
+
+**Routing matrix.** Click **Phones** in the output row and lower the **Vocal Mic**
+fader. **Guitar DI** moves with it because both belong to group **F1**.
+Open **Matrix** and read across the first row. The headphone send changes
+while the monitor send stays at −6 dB.
+
+![Vocal Mic in the routing matrix, with Phones at −12.5 dB and Monitors at −6 dB](docs/img/oscmix-desk-matrix.png)
+
+**Channel DSP.** Back in **Mixer**, click **EQ** and **D** on **Vocal Mic**.
+Drag the green point to move the middle EQ band, then lower the compressor
+threshold and watch the curve change.
+
+![Vocal Mic equalizer and dynamics panels with the middle band at 1.41 kHz and compressor threshold at −28 dB](docs/img/oscmix-desk-dsp.png)
+
+## Automatic recall on reconnect
+
+With a real UCX II and the [service enabled](#install), reconnecting the
+interface starts the service and reapplies `routing.conf` or the
+[active profile](#profiles). The mixer window can stay closed. Save changes
+you want to keep in the [desk or a profile](docs/DESKTOP-APP.md#the-desk-in-the-app).
+
+In the UCX II power-cycle test summarized in the tour, the service
+started automatically and all 2,241 comparable device values matched their
+pre-disconnect readings.
 
 The latest release is **0.11.0**.
 
@@ -33,6 +83,8 @@ The latest release is **0.11.0**.
 | desktop app | a mixer window with every send, EQ, dynamics, effects, meters and the recorder; compares, switches and edits desks; can stay open while the service works |
 
 ## Requirements
+
+These requirements apply to the service and its hardware backend.
 
 - Linux with ALSA; a Fireface UCX II in class-compliant mode
 - Python 3.12 or newer (standard library only)
@@ -244,10 +296,8 @@ effects, the control room, a matrix of every send, snapshots, groups, layouts an
 interface's recorder. On X11 the app checks that the reported monitor fits
 inside the X screen before choosing the window size.
 
-```sh
-oscmix-desk-app          # the interface of this desk
-oscmix-desk-app --demo   # example data, no interface
-```
+Run `oscmix-desk-app` for the connected interface or
+[try the example desk](#try-it-without-hardware).
 
 To hear one microphone in both ears, right-click its input strip and choose
 **Monitor on Phones 7/8**. The app selects the headphone mix. Adjust the mic's
@@ -308,7 +358,8 @@ Only the UCX II is supported. The pinned backend cannot operate a Fireface
 
 ## Credits and license
 
-The protocol work is done by [oscmix] (ISC license). oscmix-desk is free
+The [oscmix] backend by Michael Forney (ISC license) speaks the Fireface's
+MIDI SysEx protocol. oscmix-desk is free
 software under the GNU General Public License, version 3 or (at your option)
 any later version, and comes without any warranty: the notice is in
 [COPYRIGHT](COPYRIGHT), the license in [LICENSE](LICENSE). Releases up to
