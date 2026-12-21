@@ -13,6 +13,8 @@
 - Repository verification now accepts the transitional APT package for
   0.11.0 alongside the service and desktop app. All three must come from
   the same build.
+- The README and desktop guide now show the compact mixer with active
+  meters and a green connection indicator for a simulated UCX II.
 
 ## 0.11.0 -- 2026-12-20
 
