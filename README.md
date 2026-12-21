@@ -11,7 +11,7 @@ saved mix at boot or whenever you reconnect the interface.
 **[Try it without hardware](#try-it-without-hardware)** ·
 [Install for the UCX II](#install)
 
-![The demo mixer with input, playback and output strips, effects and the control room](docs/img/oscmix-desk-app.png)
+![Monitor mix at 48 kHz with 32 compact channel strips, active meters and a green Fireface UCX II connection indicator](docs/img/oscmix-desk-app.png)
 
 ## Mixer tour
 
