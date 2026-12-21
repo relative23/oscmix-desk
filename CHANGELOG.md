@@ -23,7 +23,8 @@
 - The openSUSE Leap 16 test images now switch to a second package source
   if a dependency download stalls or fails.
 - Each mutation shard now fetches the full Git history needed to check
-  the contributor list before testing mutants.
+  the contributor list before testing mutants. CI allows each shard
+  180 minutes after two runs stopped just short of completion at 150.
 
 ## 0.11.0 -- 2026-12-20
 

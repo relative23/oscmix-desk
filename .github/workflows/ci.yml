@@ -272,6 +272,11 @@ jobs:
     # about 60 minutes of mutants plus the clean and stats runs every shard
     # repeats; 150 is about twice that.
     #
+    # With 17876 mutants, shard 2 reached 3745 and 3744 of its 3769
+    # cases in 150 minutes on two runners (run 50853733016). Both were
+    # still advancing at cancellation. Allow 30 more minutes per shard
+    # for runner variability. Individual mutant timeouts stay the same.
+    #
     # The tools are pinned together in requirements-mutation.txt: the join
     # reads mutmut 3.7's result files and every shard must name mutants
     # alike, and mutmut 3.7.0 does not run under pytest 9.2, which removed
@@ -283,7 +288,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     continue-on-error: true
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:

@@ -59,11 +59,19 @@ Use a full Git checkout for the test suite and mutation shards. The
 contributor check reads the entire Git log, and upgrade tests install
 earlier commits. In a shallow clone, run `git fetch --unshallow` first.
 
+### Mutation tests
+
+Nightly and manually started CI runs split the work across five jobs.
+Each has up to 180 minutes, including the clean tests before and after
+the fork. The score requires complete results from all five jobs.
+
 The mutation targets need the tools pinned in `requirements-mutation.txt`
 (`.venv/bin/pip install -r requirements-mutation.txt`) and refuse other
 versions before they start. Remove `mutants/` before a mutation run that
 should count as a fresh measurement; the score floor is in
 `quality/mutation-baseline.json`.
+
+### Writing tests
 
 A test that starts the desktop app's window skips with `app_window.REASON`
 where Slint is missing, which makes it a window test (`tests/suite_parts.py`);
@@ -76,6 +84,8 @@ A test that replaces a function of this project uses `signed(real, value)` (or
 exactly the real function's arguments; `tests/test_doubles_signed.py` refuses a
 `lambda *args` in its place. Source files stay within 500 lines
 (`tests/test_file_size.py`).
+
+### Distribution builds
 
 Distribution builds run in Docker from a clean commit, as in CI:
 
