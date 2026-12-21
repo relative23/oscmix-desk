@@ -4,9 +4,14 @@
 
 ### Added
 
-- The README now opens with a 48-second desktop tour, a hardware-free demo
-  guide, screenshots of the routing matrix and channel DSP, and the results
-  of a UCX II reconnect test.
+- The README plays a 48-second mixer tour on GitHub and includes a direct
+  MP4 download, a hardware-free demo guide, screenshots of the routing matrix
+  and channel DSP, and the results of a UCX II reconnect test.
+
+### Changed
+
+- The app launcher and README now share the Phase icon, a waveform cut
+  through a circle.
 
 ### Fixed
 

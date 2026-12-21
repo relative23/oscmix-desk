@@ -7,7 +7,7 @@ in its place ([upgrading](UPGRADING.md#upgrading-to-0110)).
 
 ![The desktop app with its example desk](img/oscmix-desk-app.png)
 
-[Watch the 48-second tour](img/oscmix-desk-tour.mp4) or
+[Watch the 48-second tour](../README.md#mixer-tour) or
 [follow the steps in the demo](../README.md#try-it-without-hardware).
 The screen recording uses example data. The final section reports a
 separate power-cycle test on a Fireface UCX II.

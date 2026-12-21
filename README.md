@@ -1,4 +1,4 @@
-# oscmix-desk
+# <img src="desktop/oscmix.svg" alt="" width="40" height="40" align="absmiddle"> oscmix-desk
 
 [![CI](https://github.com/relative23/oscmix-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/relative23/oscmix-desk/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
@@ -7,11 +7,17 @@
 and headphone mixes, adjust the hardware DSP and have the service recall your
 saved mix at boot or whenever you reconnect the interface.
 
-**[Watch the 48-second tour](docs/img/oscmix-desk-tour.mp4)** ·
+**[Watch the 48-second tour](#mixer-tour)** ·
 **[Try it without hardware](#try-it-without-hardware)** ·
 [Install for the UCX II](#install)
 
 ![The demo mixer with input, playback and output strips, effects and the control room](docs/img/oscmix-desk-app.png)
+
+## Mixer tour
+
+https://github.com/user-attachments/assets/dfecea9a-47d2-4fea-9c90-4eb36fd2f215
+
+[Download the 48-second tour (MP4, 4.2 MB)](https://raw.githubusercontent.com/relative23/oscmix-desk/main/docs/img/oscmix-desk-tour.mp4)
 
 ## Try it without hardware
 
