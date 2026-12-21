@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 
+import pytest
 from support import repo_file
 
 
@@ -91,3 +92,57 @@ def test_the_source_image_holds_the_pinned_wheel_for_the_installer():
         assert " --with-app" not in recipe, target
     script = repo_file("scripts/test-distribution.sh").read_text()
     assert "\n./install.sh --manual --no-udev --slint-wheel /tmp/slint-wheel/*.whl\n" in script
+
+
+@pytest.mark.parametrize(("failure", "hosts", "installs", "success"), [
+    ("none", ["download"], 1, True),
+    ("first", ["download", "cdn"], 1, True),
+    ("both", ["download", "cdn"], 0, False),
+    ("install", ["download"], 1, False),
+])
+def test_leap_bounds_each_download_and_never_retries_an_install(
+        tmp_path, failure, hosts, installs, success):
+    # Run the image's dependency step with a simulated timeout. No network
+    # access and no package manager on the host.
+    native = failure in ("first", "install")
+    recipe = qualification().dockerfile("opensuse16", "a", "b", native, True, "c")
+    command = next(line for line in recipe.splitlines() if line.startswith("RUN "))
+    assert command.startswith("RUN bash /tmp/qualify-leap.sh ")
+    packages = command.split()[3:]
+    assert "alsa-devel" in packages
+    assert ("rpm-build" in packages) == native
+
+    timeout = tmp_path / "timeout"
+    timeout.write_text("""#!/bin/sh
+echo "timed $*"
+case "$FAILURE:$*" in
+    first:*download.opensuse.org*|both:*) exit 124 ;;
+esac
+shift 2
+exec "$@"
+""")
+    zypper = tmp_path / "zypper"
+    zypper.write_text("""#!/bin/sh
+echo "zypp $*"
+case "$FAILURE:$*" in
+    install:*--no-refresh*) exit 4 ;;
+esac
+""")
+    for tool in (timeout, zypper):
+        tool.chmod(0o755)
+    env = dict(os.environ, PATH=str(tmp_path) + os.pathsep + os.environ["PATH"],
+               TMPDIR=str(tmp_path), FAILURE=failure)
+    run = subprocess.run(["bash", repo_file("scripts/qualify-leap.sh"), *packages],
+                         text=True, capture_output=True, env=env, check=False, timeout=10)
+    assert (run.returncode == 0) == success, run.stderr
+    lines = run.stdout.splitlines()
+    repos = [line.split()[-2] for line in lines if " addrepo " in line]
+    assert repos == [f"https://{host}.opensuse.org/distribution/leap/16.0/repo/oss/x86_64"
+                     for host in hosts]
+    assert all("--gpgcheck-strict" in line for line in lines if " addrepo " in line)
+    timed = [line for line in lines if line.startswith("timed ")]
+    assert len(timed) == len(hosts)
+    for line in timed:
+        assert line.startswith("timed --kill-after=15s 360s zypper ")
+        assert " install --download-only " in line
+    assert sum(" --no-refresh install " in line for line in lines) == installs

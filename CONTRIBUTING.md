@@ -55,6 +55,10 @@ does not name: both are checked by hand for a new version.
 | `make mutation-join` | joins the recorded shards into `mutants/`, refusing a gap, an overlap, another commit or another mutmut |
 | `make mutation-merge` | `mutation-join`, then the same policy |
 
+Use a full Git checkout for the test suite and mutation shards. The
+contributor check reads the entire Git log, and upgrade tests install
+earlier commits. In a shallow clone, run `git fetch --unshallow` first.
+
 The mutation targets need the tools pinned in `requirements-mutation.txt`
 (`.venv/bin/pip install -r requirements-mutation.txt`) and refuse other
 versions before they start. Remove `mutants/` before a mutation run that
@@ -80,6 +84,12 @@ python3 scripts/qualify-distribution.py --target alpine322 --output build/alpine
 python3 scripts/qualify-distribution.py --target ubuntu2404 --native --development \
   --output build/ubuntu-packages
 ```
+
+The openSUSE Leap 16 images fetch build dependencies from
+`download.opensuse.org` over HTTPS. If that download fails or runs for
+six minutes, the build tries `cdn.opensuse.org` with a fresh cache.
+Zypper checks both repository and package signatures. Only downloads
+are retried. The RPM installation runs once from the completed cache.
 
 A `--native` run builds the service's package and the desktop app's package, for
 which it fetches the pinned Slint wheel while the image is built, and the

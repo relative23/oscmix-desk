@@ -20,6 +20,10 @@
   the same build.
 - The README and desktop guide now show the compact mixer with active
   meters and a green connection indicator for a simulated UCX II.
+- The openSUSE Leap 16 test images now switch to a second package source
+  if a dependency download stalls or fails.
+- Each mutation shard now fetches the full Git history needed to check
+  the contributor list before testing mutants.
 
 ## 0.11.0 -- 2026-12-20
 

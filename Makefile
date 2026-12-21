@@ -4,6 +4,7 @@ PACKAGE = src/oscmix_desk
 # The desktop app: a second package, which may use a toolkit.
 APP = src/oscmix_desk_app
 SHELL_SCRIPTS = install.sh uninstall.sh scripts/verify-unit.sh scripts/install-payload.sh scripts/stage-install.sh packaging/oscmix-desk.install systemd/system-sleep/oscmix service/openrc/oscmix-desk service/runit/run service/runit/finish service/runit/log-run service/runit/hup service/resume
+SHELL_SCRIPTS += scripts/qualify-leap.sh
 # Repeats for the flakiness gate. The suite binds real Unix sockets and
 # runs background threads, so a single green run proves little.
 REPEAT ?= 5

@@ -2,14 +2,16 @@
 """Qualify a committed source tree or native package in a disposable container.
 
 Requires Docker, Git and a clean checkout. Never mounts the host home,
-sound devices or service bus. Only a Git bundle enters the build context;
-local Git credentials, ignored files and uncommitted reviews stay outside.
+sound devices or service bus. The build context contains the recipe, a Git
+bundle and, on Leap, the dependency installer. Local Git credentials,
+ignored files and uncommitted reviews stay outside.
 """
 
 import argparse
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -62,9 +64,9 @@ TARGETS = {
                          'python3-gobject at-spi2-core gnupg2 gcc-c++ libdnf5-devel'
                          + DNF_APP)),
     'opensuse16': ('opensuse/leap:16.0',
-                   ('zypper --non-interactive install python3 python3-pip git gcc make pkg-config '
+                   ('python3 python3-pip git gcc make pkg-config '
                     'alsa-devel util-linux diffutils ca-certificates bash shadow procps'),
-                   'rpm', ('zypper --non-interactive install rpm-build systemd gtk3-devel '
+                   'rpm', ('rpm-build systemd gtk3-devel '
                            'xorg-x11-server-Xvfb xvfb-run xauth dbus-1-x11 python3-gobject '
                            'typelib-1_0-Atspi-2_0 gnupg fontconfig libfreetype6 libstdc++6 '
                            'libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 '
@@ -90,8 +92,14 @@ def read(*args):
 
 def dockerfile(target, pin, commit, native, development, previous):
     base, dependencies, kind, packaging = TARGETS[target]
-    text = ('FROM ' + base + '\nRUN ' + dependencies + '\n'
-            + ('RUN ' + packaging + '\n' if native else '')
+    if target == 'opensuse16':
+        # One download budget covers the whole image, including RPM build tools.
+        packages = dependencies + (' ' + packaging if native else '')
+        setup = ('COPY qualify-leap.sh /tmp/qualify-leap.sh\n'
+                 'RUN bash /tmp/qualify-leap.sh ' + packages + '\n')
+    else:
+        setup = 'RUN ' + dependencies + '\n' + ('RUN ' + packaging + '\n' if native else '')
+    text = ('FROM ' + base + '\n' + setup
             + 'RUN useradd -m -u 12510 tester && '
             '(getent group audio || groupadd --system audio) && usermod -aG audio tester && '
             'install -d -o root -g audio -m 3770 /run/oscmix-desk\n'
@@ -165,6 +173,8 @@ def qualify(args, root):
                     str(context / 'source.bundle'), 'HEAD', 'refs/tags/' + args.previous_tag)
                 recipe = dockerfile(args.target, pin[1], commit, args.native, args.development,
                                     previous)
+                if args.target == 'opensuse16':
+                    shutil.copyfile(root / 'scripts/qualify-leap.sh', context / 'qualify-leap.sh')
                 (context / 'Dockerfile').write_text(recipe)
                 (args.output / 'Dockerfile').write_text(recipe)
                 run('docker', 'pull', '--platform=linux/amd64', base)

@@ -353,7 +353,8 @@ Only the UCX II is supported. The pinned backend cannot operate a Fireface
   [backend control protocol](docs/BACKEND-CONTROL.md),
   [numeric values](docs/NUMERIC-CONTRACT.md), [register addresses](docs/register-addresses.md),
   [feature layers](docs/FEATURE-SURFACE.md)
-- [Contributing](CONTRIBUTING.md) and the [changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md), [distribution and mutation checks](CONTRIBUTING.md#checks),
+  [changelog](CHANGELOG.md)
 
 ## Uninstall
 

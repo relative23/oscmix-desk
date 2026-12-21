@@ -165,6 +165,15 @@ def _steps(job):
     return re.split(r"\n\s{6}- ", _jobs()[job])[1:]
 
 
+def test_jobs_running_the_core_suite_check_out_full_history():
+    # The contributor check reads the whole log, including in the clean
+    # suite each mutation shard runs before testing any mutants.
+    for job in ("test", "coverage", "flake", "mutation"):
+        checkout = [step for step in _steps(job) if "uses: actions/checkout@" in step]
+        assert len(checkout) == 1, job
+        assert re.search(r"^          fetch-depth: 0 *(?:#.*)?$", checkout[0], re.MULTILINE), job
+
+
 def test_a_night_without_a_joined_result_fails_while_the_score_only_reports():
     """November 8 to 12, 2026: every shard stopped after nine minutes and
     the nights stayed green, because both jobs had continue-on-error. A
