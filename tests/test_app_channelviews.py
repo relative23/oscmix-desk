@@ -116,7 +116,7 @@ def test_the_equalizer_panel_shows_each_band_and_the_low_cut(board):
     # 90 Hz: log(90 / 20) of three decades.
     assert view["cut_x"] == pytest.approx(0.2177, abs=0.0001)
     assert view["cut_value"] == "90 Hz"
-    assert (view["cut_freq"]["text"], view["cut_slope"]["text"]) == ("90", "18?")
+    assert (view["cut_freq"]["text"], view["cut_slope"]["text"]) == ("90", "18")
 
 
 def test_a_handle_sits_on_the_curve_at_its_bands_frequency(board):

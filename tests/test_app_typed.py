@@ -160,10 +160,10 @@ def test_a_knob_that_can_be_off_takes_silence_and_a_knob_of_words_its_number():
     assert vocal.settings.fx == SILENT
     board.type_knob("input", 0, "fx", "\u221212")
     assert vocal.settings.fx == -12.0
-    assert knobs.text(vocal, processing.PARAMETERS["lowcut.slope"]) == "18?"
+    assert knobs.text(vocal, processing.PARAMETERS["lowcut.slope"]) == "18"
     board.type_knob("input", 0, "lowcut.slope", "6")
     assert vocal.lowcut.slope == 0
-    assert knobs.text(vocal, processing.PARAMETERS["lowcut.slope"]) == "6?"
+    assert knobs.text(vocal, processing.PARAMETERS["lowcut.slope"]) == "6"
 
 
 def test_the_effects_and_the_control_room_take_typed_values():

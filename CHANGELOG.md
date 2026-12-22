@@ -13,6 +13,10 @@
 
 - The app launcher and README now share the Phase icon, a waveform cut
   through a circle.
+- The equalizer panel shows a low cut's steepness as 6, 12, 18 or
+  24 dB/oct without a question mark. The four settings were measured on
+  outputs of a UCX II, and the example configuration and
+  `docs/FEATURE-SURFACE.md` now say which `slope` stands for which.
 
 ### Fixed
 

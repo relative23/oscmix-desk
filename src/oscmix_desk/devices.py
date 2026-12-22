@@ -183,13 +183,13 @@ _DYNAMICS_OPTIONS = (
 #: pair here that came from the device rather than from the node table.
 #: Written and read back on `/output/5/lowcut/slope`: 0, 1, 2 and 3 come
 #: back as written, and 4, 7 and -1 all come back as **3** -- the device
-#: clamps. Four positions, which is the count RME's low cut has
-#: (6/12/18/24 dB/oct).
+#: clamps. 0, 1, 2 and 3 are 6, 12, 18 and 24 dB per octave: measured on
+#: 2026-12-22 on outputs 19 and 20 at 48 kHz with a corner of 500 Hz, by
+#: loopback of an input's own noise (6.0, 11.7, 17.5 and 22.8 dB/oct
+#: fitted, the mean of both outputs). The inputs' low cut was not measured.
 #:
-#: The unit is "index", which is what the value is. The device holds 0
-#: and 1 where a dB/oct reading would hold 6 and 12, and which index
-#: means which steepness was not measured -- declaring "dB/oct" would
-#: make `slope = 1` read as one decibel per octave. Not an ENUM either:
+#: The unit is "index", which is what the value is: declaring "dB/oct"
+#: would make `slope = 1` read as one decibel per octave. Not an ENUM either:
 #: upstream takes it with `setint` and declares no names, so a config
 #: writing a name would send a string `oscgetint` drops.
 _LOWCUT_OPTIONS = (
@@ -341,9 +341,9 @@ UCX2 = Device(
         # as written and 6, 10, 99 and -1 all return 5. Six positions,
         # which is Off plus the five TotalMix offers.
         #
-        # `index` for the same reason as `lowcut/slope`: 0 is off and the
-        # rest are increasing amounts, but what each step does was not
-        # measured, so nothing here claims a scale.
+        # `index`, as for `lowcut/slope`: 0 is off and the rest are
+        # increasing amounts, but what each step does was not measured, so
+        # nothing here claims a scale.
         Register("/output/{ch}/crossfeed", "i", VERIFIABLE, "output", NUMBER,
                  lo=0.0, hi=5.0, unit="index"),
 

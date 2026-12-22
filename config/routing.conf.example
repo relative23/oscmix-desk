@@ -205,6 +205,7 @@ level = 0.0
 #   [lowcut:input:1]          # also: [autolevel:...], [roomeq:output:N]
 #   enabled = true
 #   freq = 80
+#   slope = 1                 # 0, 1, 2, 3: 6, 12, 18, 24 dB per octave
 #
 #   [clock]                   # channel-less families: clock, hardware,
 #   source = Internal         # controlroom, reverb, echo

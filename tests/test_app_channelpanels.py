@@ -102,7 +102,7 @@ def test_the_equalizer_panel_reads_as_the_example_desk_sets_it(window):
     assert value(window, "Vocal Mic EQ band 2 frequency") == "2800 Hz"
     assert value(window, "Vocal Mic EQ band 3 Q") == "0.7"
     assert value(window, "Vocal Mic low cut frequency") == "90 Hz"
-    assert value(window, "Vocal Mic low cut slope") == "18? dB/oct"
+    assert value(window, "Vocal Mic low cut slope") == "18 dB/oct"
     assert value(window, "Vocal Mic low cut in the plot") == "90 Hz"
     assert window.named("Vocal Mic EQ on").checked is True
     assert window.named("Vocal Mic low cut on").checked is True
@@ -246,7 +246,7 @@ def test_the_curve_is_drawn_where_the_low_cut_puts_it(window):
     window.click(window.named("Mic 2 EQ on"))
     window.click(window.named("Mic 2 low cut on"))
     assert value(window, "Mic 2 low cut frequency") == "80 Hz"
-    assert value(window, "Mic 2 low cut slope") == "12? dB/oct"
+    assert value(window, "Mic 2 low cut slope") == "12 dB/oct"
     screen = window.named("Mic 2 EQ response")
     picture = window.picture()
 

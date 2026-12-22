@@ -42,9 +42,8 @@ def test_slope_carries_bounds_the_device_gave_not_upstream():
 
 
 def test_slope_is_an_index_and_says_so():
-    """Not "dB/oct". The device holds 0 and 1 where a dB/oct reading
-    would hold 6 and 12, and which index means which steepness was never
-    measured -- so `slope = 1` must not read as one decibel per octave.
+    """Not "dB/oct". The device holds 0 to 3 for 6, 12, 18 and 24 dB per
+    octave, so `slope = 1` must not read as one decibel per octave.
 
     Not an ENUM either: upstream takes it with `setint` and declares no
     names, so a config writing "12 dB/oct" would send a string that

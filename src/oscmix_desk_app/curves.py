@@ -59,8 +59,8 @@ def band_gain(kind: str, freq: float, gain: float, q: float, at: float) -> float
 def low_cut_gain(freq: float, slope: int, at: float) -> float:
     """What a low cut does to the level at a frequency, in dB.
 
-    ``slope`` is the device's index from 0 to 3, drawn as 6, 12, 18 and
-    24 dB per octave as oscmix-gtk draws it.
+    ``slope`` is the device's index from 0 to 3: 6, 12, 18 and 24 dB per
+    octave.
     """
     order = slope + 1
     corner = _CUT_CORNERS[slope] * freq

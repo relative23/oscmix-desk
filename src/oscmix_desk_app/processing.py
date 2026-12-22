@@ -35,7 +35,8 @@ PRESETS = {
     "Guitar DI": ((1.5, 90), (-3.5, 650), (1.0, 6000)),
     "Warmth": ((2.0, 150), (-1.0, 500), (-1.5, 7000)),
 }
-#: The steepness a low cut's index is drawn with, in dB per octave.
+#: The steepness of a low cut by the device's index, in dB per octave,
+#: as measured on the UCX II (``_LOWCUT_OPTIONS`` in ``oscmix_desk/devices.py``).
 SLOPES = (6, 12, 18, 24)
 CROSSFEEDS = ("off", "1", "2", "3", "4", "5")
 #: The FX send and return end at -65 dB; at that end they are off.
@@ -121,10 +122,8 @@ def _table() -> dict[str, Parameter]:
                                signed=True),
         "roomdelay": Parameter("settings", "roomdelay", 0.0, 42.0, 0.05, "ms", 2, 0.0),
         "lowcut.freq": Parameter("lowcut", "freq", 20, 500, 1, "Hz"),
-        # The device takes an index; which steepness each index means was not
-        # measured on the hardware, so the number carries a question mark.
         "lowcut.slope": Parameter("lowcut", "slope", 0, 3, 1, "dB/oct",
-                                  words=tuple("%d?" % slope for slope in SLOPES)),
+                                  words=tuple(str(slope) for slope in SLOPES)),
         "dynamics.gain": Parameter("dynamics", "gain", -30.0, 30.0, 0.5, "dB", 1, 0.0,
                                    signed=True),
         "dynamics.attack": Parameter("dynamics", "attack", 0, 200, 1, "ms"),

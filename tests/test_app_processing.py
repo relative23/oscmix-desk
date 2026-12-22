@@ -35,7 +35,7 @@ def test_a_channel_starts_flat_and_with_everything_off(channel):
 @pytest.mark.parametrize(("path", "lowest", "highest"), [
     ("fx", "\u2212\u221e", "0.0"), ("volumecal", "\u221224.00", "+3.00"),
     ("roomdelay", "0.00", "42.00"), ("lowcut.freq", "20", "500"),
-    ("lowcut.slope", "6?", "24?"), ("dynamics.gain", "\u221230.0", "+30.0"),
+    ("lowcut.slope", "6", "24"), ("dynamics.gain", "\u221230.0", "+30.0"),
     ("dynamics.attack", "0", "200"), ("dynamics.release", "100", "999"),
     ("dynamics.compthres", "\u221260.0", "0.0"), ("dynamics.compratio", "1.0:1", "10.0:1"),
     ("dynamics.expthres", "\u221299.0", "+20.0"), ("dynamics.expratio", "1.0:1", "10.0:1"),
@@ -137,7 +137,7 @@ def test_a_double_click_returns_a_knob_to_its_neutral_value_where_it_has_one(cha
 @pytest.mark.parametrize(("path", "value", "text", "spoken"), [
     ("eq.band1gain", -2.5, "\u22122.5", "\u22122.5 dB"), ("eq.band2freq", 2800, "2.8k", "2800 Hz"),
     ("eq.band3q", 0.7, "0.7", "0.7"), ("lowcut.freq", 90, "90", "90 Hz"),
-    ("lowcut.slope", 2, "18?", "18? dB/oct"), ("dynamics.compratio", 3.0, "3.0:1", "3.0:1"),
+    ("lowcut.slope", 2, "18", "18 dB/oct"), ("dynamics.compratio", 3.0, "3.0:1", "3.0:1"),
     ("dynamics.attack", 8, "8", "8 ms"), ("dynamics.gain", 4.0, "+4.0", "+4.0 dB"),
     ("autolevel.risetime", 1.0, "1.0", "1.0 s"), ("roomdelay", 0.6, "0.60", "0.60 ms"),
     ("volumecal", -1.5, "\u22121.50", "\u22121.50 dB"),
