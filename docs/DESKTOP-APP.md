@@ -9,7 +9,8 @@ in its place ([upgrading](UPGRADING.md#upgrading-to-0110)).
 
 [Watch the tour (1:43)](../README.md#mixer-tour) or
 [follow the steps in the demo](../README.md#try-it-without-hardware).
-The tour shows the app on a simulated interface with example signals. The
+The tour shows the app on a simulated interface with example signals. Its music
+was produced for the film and is not a recording of the interface. The
 result it cites at the end comes from a separate power-cycle test on a
 Fireface UCX II.
 

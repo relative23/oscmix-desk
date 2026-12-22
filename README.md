@@ -15,12 +15,13 @@ saved mix at boot or whenever you reconnect the interface.
 
 ## Mixer tour
 
-https://github.com/user-attachments/assets/5d84ecbf-edba-4e0e-8fc8-b3a294bc8389
+https://github.com/user-attachments/assets/3c3709d4-09f7-4c9c-8ce1-6b3e4a2c9581
 
 The tour runs the real app on a simulated UCX II with example signals. It covers
 separate headphone and monitor mixes, fader groups, the routing matrix, channel
 DSP, effects, Room EQ, the control room keys, snapshots, the USB recorder,
-desk files and reconnecting the interface.
+desk files and reconnecting the interface. The music follows what the desk does on
+screen. It was produced for the film and is not a recording of the interface.
 
 [Download the tour (MP4, 9.9 MB)](https://raw.githubusercontent.com/relative23/oscmix-desk/main/docs/img/oscmix-desk-tour.mp4)
 
