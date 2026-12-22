@@ -7,7 +7,7 @@
 and headphone mixes, adjust the hardware DSP and have the service recall your
 saved mix at boot or whenever you reconnect the interface.
 
-**[Watch the 48-second tour](#mixer-tour)** ·
+**[Watch the tour (1:43)](#mixer-tour)** ·
 **[Try it without hardware](#try-it-without-hardware)** ·
 [Install for the UCX II](#install)
 
@@ -15,9 +15,14 @@ saved mix at boot or whenever you reconnect the interface.
 
 ## Mixer tour
 
-https://github.com/user-attachments/assets/dfecea9a-47d2-4fea-9c90-4eb36fd2f215
+https://github.com/user-attachments/assets/5d84ecbf-edba-4e0e-8fc8-b3a294bc8389
 
-[Download the 48-second tour (MP4, 4.2 MB)](https://raw.githubusercontent.com/relative23/oscmix-desk/main/docs/img/oscmix-desk-tour.mp4)
+The tour runs the real app on a simulated UCX II with example signals. It covers
+separate headphone and monitor mixes, fader groups, the routing matrix, channel
+DSP, effects, Room EQ, the control room keys, snapshots, the USB recorder,
+desk files and reconnecting the interface.
+
+[Download the tour (MP4, 9.9 MB)](https://raw.githubusercontent.com/relative23/oscmix-desk/main/docs/img/oscmix-desk-tour.mp4)
 
 ## Try it without hardware
 
@@ -66,7 +71,7 @@ interface starts the service and reapplies `routing.conf` or the
 [active profile](#profiles). The mixer window can stay closed. Save changes
 you want to keep in the [desk or a profile](docs/DESKTOP-APP.md#the-desk-in-the-app).
 
-In the UCX II power-cycle test summarized in the tour, the service
+In the UCX II power-cycle test cited at the end of the tour, the service
 started automatically and all 2,241 comparable device values matched their
 pre-disconnect readings.
 

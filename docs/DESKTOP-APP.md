@@ -7,10 +7,11 @@ in its place ([upgrading](UPGRADING.md#upgrading-to-0110)).
 
 ![The mixer connected to a simulated Fireface UCX II at 48 kHz with all 32 channel strips visible](img/oscmix-desk-app.png)
 
-[Watch the 48-second tour](../README.md#mixer-tour) or
+[Watch the tour (1:43)](../README.md#mixer-tour) or
 [follow the steps in the demo](../README.md#try-it-without-hardware).
-The screen recording uses example data. The final section reports a
-separate power-cycle test on a Fireface UCX II.
+The tour shows the app on a simulated interface with example signals. The
+result it cites at the end comes from a separate power-cycle test on a
+Fireface UCX II.
 
 ## Install and start
 

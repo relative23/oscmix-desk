@@ -4,9 +4,10 @@
 
 ### Added
 
-- The README plays a 48-second mixer tour on GitHub and includes a direct
-  MP4 download, a hardware-free demo guide, screenshots of the routing matrix
-  and channel DSP, and the results of a UCX II reconnect test.
+- The README plays a captioned mixer tour of 1:43 on GitHub, from the first
+  headphone mix to desk files and reconnecting the interface. It also has a
+  direct MP4 download, a hardware-free demo guide, screenshots of the routing
+  matrix and channel DSP, and the results of a UCX II reconnect test.
 
 ### Changed
 
