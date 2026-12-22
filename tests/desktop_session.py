@@ -27,6 +27,32 @@ def stop(child):
             child.wait(timeout=5)
 
 
+def leave_overview(env):
+    """A GNOME session begins in its overview, which shows every window small:
+    leave it, as a user does by choosing a window. While the shell starts it
+    calls the overview closed until it opens it, so that answer counts only
+    once the overview was open, and only if it still stands a second later."""
+    shell = ['gdbus', 'call', '--session', '--dest', 'org.gnome.Shell',
+             '--object-path', '/org/gnome/Shell', '--method']
+    deadline = time.monotonic() + 40
+    opened, closed = False, 0
+    while closed < 5:
+        said = subprocess.run([*shell, 'org.freedesktop.DBus.Properties.Get',
+                               'org.gnome.Shell', 'OverviewActive'], env=env,
+                              capture_output=True, text=True, timeout=20)
+        if '<true>' in said.stdout:
+            opened, closed = True, 0
+            subprocess.run([*shell, 'org.freedesktop.DBus.Properties.Set',
+                            'org.gnome.Shell', 'OverviewActive', '<false>'],
+                           env=env, capture_output=True, text=True, timeout=20)
+        elif opened and '<false>' in said.stdout:
+            closed += 1
+        assert time.monotonic() < deadline, (
+            ('the overview stayed: ' if opened else 'the overview never opened: ')
+            + said.stdout + said.stderr)
+        time.sleep(0.2)
+
+
 def session(args):
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=False)
@@ -89,23 +115,7 @@ def session(args):
                 keys.append('WAYLAND_DISPLAY')
             run(['dbus-update-activation-environment', *keys], env)
             if args.desktop == 'gnome':
-                # A GNOME session begins in its overview, which shows every
-                # window small: leave it, as a user does by choosing a window.
-                shell = ['gdbus', 'call', '--session', '--dest', 'org.gnome.Shell',
-                         '--object-path', '/org/gnome/Shell', '--method']
-                deadline = time.monotonic() + 40
-                while True:
-                    time.sleep(1)
-                    subprocess.run([*shell, 'org.freedesktop.DBus.Properties.Set',
-                                    'org.gnome.Shell', 'OverviewActive', '<false>'],
-                                   env=env, capture_output=True, text=True, timeout=20)
-                    said = subprocess.run([*shell, 'org.freedesktop.DBus.Properties.Get',
-                                           'org.gnome.Shell', 'OverviewActive'], env=env,
-                                          capture_output=True, text=True, timeout=20)
-                    if '<false>' in said.stdout:
-                        break
-                    assert time.monotonic() < deadline, (
-                        'the overview stayed: ' + said.stdout + said.stderr)
+                leave_overview(env)
             if args.desktop == 'kde':
                 children.append(subprocess.Popen(['plasmashell', '--no-respawn'],
                     env=dict(env, QT_QPA_PLATFORM='wayland'), stdout=log, stderr=log))
