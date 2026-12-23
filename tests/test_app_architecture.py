@@ -46,9 +46,9 @@ SERVICE_PARTS = {
                   "model", "osc", "paths", "profiles", "reconcile", "registers"},
     "deskfacts": {"base", "conftext", "constants", "devices", "model", "registers", "remoteconf"},
     "deskextras": {"deskadd", "devices", "model", "reconcile", "registers"},
-    "deskexample": {"deskadd", "deskedit", "deskfiles", "errors"},
-    "deskops": {"deskadd", "deskedit", "deskfiles", "discovery", "errors", "journal", "log",
-                "outcome", "paths", "process", "profiles", "reads"},
+    "deskexample": {"deskadd", "deskedit", "deskfiles", "deskfolder", "errors", "marker", "paths"},
+    "deskops": {"deskadd", "deskedit", "deskfiles", "deskfolder", "discovery", "errors",
+                "journal", "log", "outcome", "paths", "process", "profiles", "reads"},
 }
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
@@ -101,9 +101,11 @@ ALLOWED = {
     "deskextras": {"deskcapture", "deskkeys", "deskops", "deskview", "wire"},
     "deskexample": {"deskops", "deskstate", "deskview", "wire"},
     "deskeditor": {"deskextras", "deskkeys", "deskops", "deskstate"},
+    "deskfolderkeys": {"deskeditor", "deskkeys", "deskops", "deskstate"},
     "deskfacts": set(),
     "settingsform": {"deskfacts", "device"},
-    "desksettings": {"deskeditor", "deskfacts", "deskops", "deskstate", "settingsform"},
+    "desksettings": {"deskeditor", "deskfacts", "deskfolderkeys", "deskops", "deskstate",
+                     "settingsform"},
     "typed": {"boardparts", "controlroom", "effects", "knobs", "matrix", "mixer", "values"},
     "board": {"boardparts", "desksettings", "handles", "history", "mixer", "optionkeys", "pairs",
               "processing", "roomeq", "typed", "values"},
@@ -251,6 +253,7 @@ def test_the_window_is_made_of_the_expected_files():
         "effects.slint", "effectswindow.slint", "eq.slint", "eqplot.slint", "fader.slint",
         "fileswindow.slint",
         "key.slint", "knob.slint", "matrix.slint", "menubar.slint", "meter.slint",
+        "namefield.slint",
         "panel.slint", "plates.slint", "plot.slint", "recorder.slint",
         "room.slint", "roomwindow.slint", "row.slint", "settings.slint",
         "settingswindows.slint", "sidebar.slint", "sidekeys.slint", "statusbar.slint",

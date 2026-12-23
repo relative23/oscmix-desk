@@ -17,6 +17,7 @@ from oscmix_desk_app.deskkeys import NoDesks
 from oscmix_desk_app.deskops import Done, ServiceDesks
 
 MAIN = "[device]\nname = Fireface UCX II\nusb-id = 2a39:3fd9\n\n[output:3]\nvolume = -10.0\n"
+NO_FILE = "There is no routing.conf yet: Create routing.conf in the window Desk files makes one"
 LATE = "[output:3]\nvolume = -30.0\n"
 
 
@@ -312,11 +313,11 @@ def test_without_a_routing_conf_the_window_says_so():
     board.desks = ServiceDesks(lambda: None)
     board.open_files()
     assert [line["name"] for line in board.file_lines()] == ["Interface as config"]
-    assert _state(board) == ("No routing.conf: there is no desk file to show", "bad")
-    assert board.desks.check_text("routing.conf", "") == Done(deskops.NO_FILES, "bad")
-    assert board.desks.save_text("routing.conf", None, "") == Done(deskops.NO_FILES, "bad")
+    assert _state(board) == (NO_FILE, "bad")
+    assert board.desks.check_text("routing.conf", "") == Done(deskops.NO_FILE, "bad")
+    assert board.desks.save_text("routing.conf", None, "") == Done(deskops.NO_FILE, "bad")
     board.choose_file_line(0)
-    assert _state(board) == ("No routing.conf: there is no desk to compare", "bad")
+    assert _state(board) == (NO_FILE, "bad")
 
 
 def test_a_desk_that_names_parts_and_desks_the_service_leaves_out_is_told(disk):

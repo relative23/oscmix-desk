@@ -101,6 +101,11 @@ export global Desk {
     callback desk-file-chosen(place: int);
     callback desk-file-edited(text: string);
     callback desk-file-asked(what: string);
+    // The keys under that list ("create", "rename", "remove"), what the
+    // field of a profile's new name holds as it is typed, and the answer.
+    callback desk-folder-asked(what: string);
+    callback desk-folder-named(text: string);
+    callback desk-folder-answered(yes: bool);
     // The desk's settings as a form: its page and its file, a setting by its
     // key, and the answer to the question about 48V.
     callback settings-paged(which: int);

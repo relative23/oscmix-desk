@@ -170,7 +170,9 @@ def test_a_desk_that_cannot_be_read_says_why(tmp_path):
 
 def test_with_no_routing_conf_there_is_no_desk():
     found = DeskFiles(lambda: None).current()
-    assert (found.config, found.note) == (None, "No routing.conf: there is no desk to compare")
+    assert found.config is None
+    assert found.note == (
+        "There is no routing.conf yet: Create routing.conf in the window Desk files makes one")
 
 
 def test_the_example_desk_is_no_file():
@@ -197,7 +199,7 @@ def test_the_desks_are_routing_conf_and_its_profiles_each_read_as_a_switch_reads
     assert broken.note.startswith("The desk cannot be read: [input:3] hi-z")
     assert DeskFiles(lambda: None).names() == []
     assert DeskFiles(lambda: None).named("tracking").note == (
-        "No routing.conf: there is no desk to compare")
+        "There is no routing.conf yet: Create routing.conf in the window Desk files makes one")
 
 
 def test_the_example_has_a_profile_too():

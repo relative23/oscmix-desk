@@ -10,6 +10,7 @@ import { Desk } from "actions.slint";
 import { Chooser } from "chooser.slint";
 import { ActionKey } from "key.slint";
 import { Cell, Tones } from "desklines.slint";
+import { NameField } from "namefield.slint";
 
 export struct DeskData {
     // The desk in effect ("routing.conf", "Profile NAME"), its file, what
@@ -76,47 +77,6 @@ export struct DeskData {
     capture-note: string,
     capture-bad: bool,
     capture-ok: bool,
-}
-
-// The field of a profile's name. It opens with the proposed name chosen
-// and the keyboard in it; Return saves, Escape leaves the interface
-// unsaved, and what it holds goes to the board as it is typed.
-component NameField inherits Rectangle {
-    in property <string> initial;
-
-    height: Theme.key-height;
-    border-radius: Theme.key-radius;
-    border-width: 1px;
-    border-color: input.has-focus ? Theme.accent : Theme.edge;
-    background: Theme.lcd;
-    clip: true;
-
-    input := TextInput {
-        x: 8px;
-        width: parent.width - 16px;
-        vertical-alignment: center;
-        color: Theme.fg;
-        font-size: 12px;
-        font-weight: Theme.weight-value;
-        accessible-role: text-input;
-        accessible-label: "Profile name";
-        accessible-value: self.text;
-
-        init => {
-            self.text = root.initial;
-            self.focus();
-            self.select-all();
-        }
-        edited => { Desk.capture-named(self.text); }
-        accepted => { Desk.capture-answered(true); }
-        key-pressed(event) => {
-            if (event.text == Key.Escape) {
-                Desk.capture-answered(false);
-                return accept;
-            }
-            return reject;
-        }
-    }
 }
 
 export component DeskActs inherits Rectangle {
@@ -211,6 +171,8 @@ export component DeskActs inherits Rectangle {
             NameField {
                 width: 190px;
                 initial: root.data.profile-name;
+                typed(text) => { Desk.capture-named(text); }
+                answered(yes) => { Desk.capture-answered(yes); }
             }
             ActionKey {
                 text: "Save";

@@ -49,6 +49,30 @@ def regular_file(path: Path) -> bool:
         raise ConfigError("cannot read %s: %s" % (path, exc)) from None
 
 
+def _own_config(env: Mapping[str, str]) -> Path | None:
+    """The user's own routing.conf, there or not; None without a home."""
+    # A relative XDG_CONFIG_HOME is invalid and ignored (the spec's
+    # words), which also keeps the answer independent of who asks.
+    xdg: str | None = env.get("XDG_CONFIG_HOME", "")
+    if not xdg or not os.path.isabs(xdg):
+        home = _home(env)
+        xdg = home and os.path.join(home, ".config")
+    return Path(xdg) / "oscmix" / "routing.conf" if xdg else None
+
+
+def desk_to_create(environ: Mapping[str, str] | None = None) -> Path:
+    """Where a first routing.conf goes: the file OSCMIX_CONFIG names, or the
+    user's own. Refused where the search finds one already."""
+    env = os.environ if environ is None else environ
+    found = discover_config_path(env)
+    if found is not None and os.path.lexists(found):
+        raise ConfigError("there is a routing.conf already: %s" % found)
+    target = found or _own_config(env)
+    if target is None:
+        raise ConfigError("no home directory to create a routing.conf in")
+    return target
+
+
 def discover_config_path(
         environ: Mapping[str, str] | None = None) -> Path | None:
     """Return the first existing config file in the search order.
@@ -62,15 +86,8 @@ def discover_config_path(
     named = env.get("OSCMIX_CONFIG")
     if named:
         return Path(named)
-    # A relative XDG_CONFIG_HOME is invalid and ignored (the spec's
-    # words), which also keeps the answer independent of who asks.
-    xdg: str | None = env.get("XDG_CONFIG_HOME", "")
-    if not xdg or not os.path.isabs(xdg):
-        home = _home(env)
-        xdg = home and os.path.join(home, ".config")
-    candidates = [system_config(env)]
-    if xdg:
-        candidates.insert(0, Path(xdg) / "oscmix" / "routing.conf")
+    own = _own_config(env)
+    candidates = [system_config(env)] if own is None else [own, system_config(env)]
     for candidate in candidates:
         try:
             if regular_file(candidate):

@@ -256,7 +256,8 @@ def test_without_a_desk_file_the_form_is_empty_and_says_why(tmp_path):
     view = board.settings_view()
     assert board.setting_lines() == []
     assert (view["editable"], view["tone"]) == (False, "bad")
-    assert view["state"] == "No routing.conf: there is no desk file to show"
+    assert view["state"] == (
+        "There is no routing.conf yet: Create routing.conf in the window Desk files makes one")
     board.pick_setting("desk/base", 1)
     board.switch_setting("remote/enabled")
     board.type_setting("remote/clients", "x")

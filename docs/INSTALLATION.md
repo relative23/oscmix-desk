@@ -265,7 +265,9 @@ oscmix-setup --init-config
 oscmix-session --dry-run --timeout 0
 ```
 
-`--init-config` refuses to overwrite an existing config. Review the desk,
+`--init-config` refuses to overwrite an existing config. It copies the example, which
+routes the computer to the main outputs; the desktop app's Desk files window can create a
+`routing.conf` that sets nothing instead. Review the desk,
 device permissions and group membership before `oscmix-setup --enable`.
 That command creates a per-user opt-in and enables/starts the vendor unit.
 `oscmix-setup --disable` removes the opt-in, stops and disables the unit,

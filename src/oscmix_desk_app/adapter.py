@@ -247,6 +247,8 @@ class MixerWindow:
             "capture_answered": board.answer_capture,
             "desk_file_chosen": board.choose_file_line, "desk_file_edited": board.edit_file,
             "desk_file_asked": board.ask_file, "desk_export_written": board.choose_written,
+            "desk_folder_asked": board.ask_folder, "desk_folder_named": board.name_folder,
+            "desk_folder_answered": board.answer_folder,
             "settings_paged": board.page_settings, "settings_filed": board.file_settings,
             "setting_switched": board.switch_setting, "setting_picked": board.pick_setting,
             "option_picked": board.pick_option, "option_answered": board.answer_option,

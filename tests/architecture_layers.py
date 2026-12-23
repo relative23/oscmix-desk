@@ -207,6 +207,9 @@ ALLOWED_IMPORTS = {
     # loaders a switch and ``--check`` use, and ``deskedit``'s write beside
     # the file and rename. It reads files and writes one; no connection.
     "deskfiles": {"config", "deskedit", "errors", "model", "paths", "profiles"},
+    # The files of the desk's folder for the desktop app: a first routing.conf,
+    # a profile renamed or put away, and the remembered name with it.
+    "deskfolder": {"errors", "marker", "paths"},
     # The supported surface and nothing else since 0.7.0: what it imports
     # is what it re-exports, and the leaves it used to pull in for the
     # sake of their internals are reached through their own modules.

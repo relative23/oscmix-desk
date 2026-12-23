@@ -103,6 +103,7 @@ acyclic graph.
 | `conftext` | options of a desk file set, added or taken out in its text, every other byte kept; reads lines as the config parser does and loads nothing |
 | `deskedit` | set one value of a desk file to what the device reports: the section and key that declare a register, the value spelled as `dump` spells it, the line changed in place (spaces, comment, line end kept), the edited desk loaded and held against the device's value before the file is replaced whole; a route's or a base's value is refused |
 | `deskadd` | the other half of `deskedit`: list what the device holds (and what was written where it reports nothing) that no key or route of a desk says, spelled as `dump` spells it; write some of it into the file, each key into its section; give a route the level, pan or volume its sends were moved to. The edited desk must set what was added and be the same desk otherwise, but for outputs that mirror a changed one |
+| `deskfolder` | the files of the desk's folder: a first routing.conf that sets nothing, written where the search looks first and only where it finds none; a profile given another name, which the remembered selection takes over between the new name's appearance and the old one's end; a profile put away as `NAME.conf.removed`, which no list takes for one. No file is replaced and none is deleted |
 | `deskfiles` | a desk file opened, checked and saved as text: an edit is held against the files as they stand (the edited desk must load, and no desk may load worse than before; an edit of routing.conf is held against every profile), and a save puts the checked text in the file's place in one rename, unless it changed since it was opened |
 | `backend` | checked ODK1 connections, bounded leases/queues and provenance; shared read-only identity from `diagnostics` before connecting |
 | `guiclient` | a mixer window's kind of checked connection: the GUI role, which writes single values with the free generation, takes BUSY as a refusal that leaves the connection usable and never holds a lease; used by the desktop app and by the service's `remote` |
@@ -507,6 +508,12 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   over by a draw. It keeps every key from the app's shortcuts but those that close or end
   something, since a text that is only read passes letters on, and they would act on the
   mixer.
+- **The files of the desk's folder.** `deskfolderkeys.py` is the board's part for the keys
+  under that list: it asks for a profile's new name or before a profile is put away, holds
+  a file with an unsaved edit back, and takes the kept text, the choices of the Desk window
+  and the list along. The service does it (`deskfolder.rename_profile`, `remove_profile`,
+  `create_main`); what it refuses stays under the list with the question open. The example
+  lays its texts out in a folder of the moment for the same calls.
 - **The desk's settings as a form.** `settingsform.py` names the lines of the window `Desk
   settings` by the option each stands for, reads them out of a file's text and says what a
   choice changes there; `deskfacts.py` is its view of the service's tables (the options of

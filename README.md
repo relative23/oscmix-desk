@@ -272,6 +272,7 @@ applied but read back with other values (with the paths), refused (nothing
 written), or written in part (with the paths). The active
 profile is remembered and applied again after a restart, replug or resume.
 Leave `[osc]` and `[device]` out of profiles; they come from `routing.conf`.
+The desktop app switches, saves, edits, renames and removes profiles too.
 
 ## Named outputs (PipeWire)
 

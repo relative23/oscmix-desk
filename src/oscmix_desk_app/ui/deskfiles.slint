@@ -2,12 +2,14 @@
 // and last the interface as a config. A press on a line shows its text at
 // the right, where a file is edited; keys check the edit, put it in the
 // file's place or show the disk's text again. The interface as a config is
-// read and copied only.
+// read and copied only. Under the list stand the keys that rename a profile
+// and put one away, or the one that creates a first routing.conf.
 
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
 import { Card, Segments } from "window.slint";
 import { ActionKey } from "key.slint";
+import { NameField } from "namefield.slint";
 import { TextPane } from "editor.slint";
 
 // A line of the list: a file, whether its desk is in effect and whether it
@@ -36,6 +38,18 @@ export struct DeskFilesData {
     revert: string,
     state: string,
     tone: string,
+    // Under the list: whether there is no routing.conf to show, whether the
+    // chosen file can be renamed and removed, what is asked ("rename",
+    // "remove" or nothing) in which words and with which answer, whether
+    // those words refuse the last one, and the name the field opens with.
+    can-create: bool,
+    can-rename: bool,
+    can-remove: bool,
+    asking: string,
+    question: string,
+    answer: string,
+    refused: bool,
+    new-name: string,
 }
 
 component FileLine inherits Rectangle {
@@ -106,6 +120,10 @@ export component DeskFilesContent inherits Rectangle {
     list := Card {
         // The first line the list shows.
         property <length> from-y: 0px;
+        // The room of the keys under it, or of a question with its answers.
+        property <length> foot: root.data.asking == "" ? Theme.key-height
+            : 96px + (root.data.asking == "rename" ? 2 : 1) * (6px + Theme.key-height);
+        property <length> high: root.room - self.foot - 8px;
 
         x: 12px;
         y: 12px;
@@ -117,10 +135,10 @@ export component DeskFilesContent inherits Rectangle {
             x: -6px;
             y: 0;
             width: list.inner + 12px;
-            height: root.room;
+            height: list.high;
 
             scroll-event(event) => {
-                list.from-y = min(0px, max(root.room - root.lines.length * 24px, list.from-y + event.delta-y));
+                list.from-y = min(0px, max(list.high - root.lines.length * 24px, list.from-y + event.delta-y));
                 return accept;
             }
 
@@ -134,6 +152,78 @@ export component DeskFilesContent inherits Rectangle {
                     line: line;
                     place: index;
                 }
+            }
+        }
+        if root.data.asking == "" && !root.data.can-create: HorizontalLayout {
+            x: 0;
+            y: root.room - list.foot;
+            width: list.inner;
+            height: Theme.key-height;
+            spacing: 6px;
+            alignment: start;
+
+            ActionKey {
+                text: "Rename\u{2026}";
+                name: "Rename the profile";
+                dimmed: !root.data.can-rename;
+                pressed => { Desk.desk-folder-asked("rename"); }
+            }
+            ActionKey {
+                text: "Remove\u{2026}";
+                name: "Remove the profile";
+                dimmed: !root.data.can-remove;
+                pressed => { Desk.desk-folder-asked("remove"); }
+            }
+        }
+        if root.data.asking == "" && root.data.can-create: ActionKey {
+            x: 0;
+            y: root.room - list.foot;
+            text: "Create routing.conf";
+            name: "Create a first routing.conf";
+            pressed => { Desk.desk-folder-asked("create"); }
+        }
+        if root.data.asking != "": Text {
+            x: 0;
+            y: root.room - list.foot;
+            width: list.inner;
+            height: 96px;
+            text: root.data.question;
+            color: root.data.refused ? Theme.bad : Theme.fg;
+            font-size: 11.5px;
+            font-weight: Theme.weight-value;
+            wrap: word-wrap;
+            vertical-alignment: bottom;
+            overflow: elide;
+            accessible-role: text;
+            accessible-label: "Question about the profile";
+            accessible-value: self.text;
+        }
+        if root.data.asking == "rename": NameField {
+            x: 0;
+            y: root.room - 2 * Theme.key-height - 6px;
+            width: list.inner;
+            initial: root.data.new-name;
+            typed(text) => { Desk.desk-folder-named(text); }
+            answered(yes) => { Desk.desk-folder-answered(yes); }
+        }
+        if root.data.asking != "": HorizontalLayout {
+            x: 0;
+            y: root.room - Theme.key-height;
+            width: list.inner;
+            height: Theme.key-height;
+            spacing: 6px;
+            alignment: start;
+
+            ActionKey {
+                text: root.data.answer;
+                name: root.data.answer + " it";
+                tint: Theme.bad;
+                pressed => { Desk.desk-folder-answered(true); }
+            }
+            ActionKey {
+                text: "Cancel";
+                name: "Leave the file as it is";
+                pressed => { Desk.desk-folder-answered(false); }
             }
         }
     }

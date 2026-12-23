@@ -26,6 +26,10 @@
   writes the level, pan and volume of a route too, which it refused before. Comments and
   everything else in the file stay as they are
   ([guide](docs/DESKTOP-APP.md#the-desk-in-the-app)).
+- The Desk files window renames a profile, removes one from the lists and creates a first
+  `routing.conf` that sets nothing. A renamed profile stays the desk in effect if it was,
+  and the file of a removed one is kept beside the others as `NAME.conf.removed`
+  ([guide](docs/DESKTOP-APP.md#the-desks-files)).
 - The README plays a captioned mixer tour of 1:47 on GitHub, from the first
   headphone mix to desk files and reconnecting the interface, with music that
   follows the faders, keys and clicks on screen. It also has a

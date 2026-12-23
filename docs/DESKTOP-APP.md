@@ -272,6 +272,17 @@ not saved. A close by the desktop, such as the title bar's key, does not, and th
 lost. The list's last line, `Interface as config`, is the text `--dump-config` writes, to
 read and copy.
 
+`Rename…` and `Remove…` under the list are for the profiles. A renamed profile that is the
+desk in effect stays it. No file is replaced. A removed profile leaves every list, and its
+file stays beside the others as `NAME.conf.removed`: give it its old name back to use it
+again, or delete it yourself. The desk in effect cannot be removed, and a file with an edit
+that is not saved is neither renamed nor removed.
+
+Where there is no `routing.conf` yet, `Create routing.conf` makes one in
+`~/.config/oscmix/` (or under `XDG_CONFIG_HOME`). It names the interface and sets nothing, so
+the `Add` page can fill it with what the interface holds. A service that ran without a file
+uses the new one once it is started again.
+
 ## The recorder
 
 The side column shows the interface's recorder (DURec) as the interface reports it: its

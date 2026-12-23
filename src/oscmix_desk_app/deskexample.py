@@ -13,7 +13,10 @@ from pathlib import Path
 from oscmix_desk.deskadd import Extra, add_live, save_route
 from oscmix_desk.deskedit import save_live
 from oscmix_desk.deskfiles import open_file
+from oscmix_desk.deskfolder import remove_profile, rename_profile
 from oscmix_desk.errors import ConfigError
+from oscmix_desk.marker import active_profile, remember_active_profile
+from oscmix_desk.paths import list_profiles, profile_path
 
 from . import deskstate
 from .deskops import (
@@ -32,6 +35,8 @@ from .deskops import (
     moved_done,
     profile_of,
     refused,
+    removed_done,
+    renamed_done,
     store_text,
 )
 from .deskstate import MAIN, Checked, Found
@@ -123,6 +128,37 @@ class ExampleDesks:
             self._texts[name] = stored.read_text()
         self._found = {name: deskstate.example(name, self._texts) for name in self._texts}
         return captured_done(name, told, example=True)
+
+    def missing(self) -> bool:
+        return False
+
+    def create(self) -> Done:
+        return Done("Example: it has its routing.conf", BAD)
+
+    def rename(self, name: str, new: str, /) -> Done:
+        return self._refile(lambda path: renamed_done(name, new, rename_profile(name, new, path)))
+
+    def remove(self, name: str, /) -> Done:
+        return self._refile(lambda path: removed_done(name, remove_profile(name, path)))
+
+    def _refile(self, change: Callable[[Path], Done]) -> Done:
+        """A change of the profiles by the service, on the example's files
+        laid out for it with the desk in effect remembered; the example
+        keeps what that folder holds then."""
+        with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
+            path = deskstate.lay_out(Path(folder), self._texts)
+            if self._in_effect != MAIN:
+                remember_active_profile(self._in_effect, path)
+            try:
+                done = change(path)
+            except ConfigError as problem:
+                return refused(problem)
+            self._texts = {MAIN: path.read_text()} | {
+                name: profile_path(name, path).read_text() for name in list_profiles(path)}
+            self._in_effect = active_profile(path) or MAIN
+        self._found = {name: deskstate.example(name, self._texts) for name in self._texts}
+        # Of a removed profile no file stays in the example.
+        return Done("Example: %s; no file was written" % done.words.partition(";")[0], done.tone)
 
     def text(self, name: str, /) -> tuple[Opened | None, str]:
         """A file of the example as text."""

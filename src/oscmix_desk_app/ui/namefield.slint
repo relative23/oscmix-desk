@@ -1,0 +1,46 @@
+// The field of a profile's name, for a new profile and for a new name. It
+// opens with a name chosen and the keyboard in it; Return answers yes,
+// Escape no, and what it holds is told as it is typed.
+
+import { Theme } from "tokens.slint";
+
+export component NameField inherits Rectangle {
+    in property <string> initial;
+
+    callback typed(text: string);
+    callback answered(yes: bool);
+
+    height: Theme.key-height;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.edge;
+    background: Theme.lcd;
+    clip: true;
+
+    input := TextInput {
+        x: 8px;
+        width: parent.width - 16px;
+        vertical-alignment: center;
+        color: Theme.fg;
+        font-size: 12px;
+        font-weight: Theme.weight-value;
+        accessible-role: text-input;
+        accessible-label: "Profile name";
+        accessible-value: self.text;
+
+        init => {
+            self.text = root.initial;
+            self.focus();
+            self.select-all();
+        }
+        edited => { root.typed(self.text); }
+        accepted => { root.answered(true); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.answered(false);
+                return accept;
+            }
+            return reject;
+        }
+    }
+}

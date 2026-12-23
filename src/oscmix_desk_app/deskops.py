@@ -40,6 +40,7 @@ from oscmix_desk.deskadd import Extra as Extra
 from oscmix_desk.deskedit import Saved, save_live
 from oscmix_desk.deskfiles import Opened as Opened
 from oscmix_desk.deskfiles import Verdict, changed, check_edit, open_file, save_edit
+from oscmix_desk.deskfolder import create_main, remove_profile, rename_profile
 from oscmix_desk.discovery import serial_in
 from oscmix_desk.errors import ConfigError
 from oscmix_desk.journal import stamp
@@ -50,14 +51,12 @@ from oscmix_desk.process import RELOAD_DONE, RELOAD_NOT_RUNNING, reload_service
 from oscmix_desk.profiles import restore_main, save_capture, switch_profile
 from oscmix_desk.reads import DeviceRead, capture_of, export_of
 
-from .deskstate import MAIN, Checked, DeskFiles, Found
+from .deskstate import MAIN, NO_FILE, Checked, DeskFiles, Found
 from .deskview import called
 from .wire import Args
 
 #: How an outcome stands: as asked, with something to know, or not done.
 OK, WAIT, BAD = "ok", "wait", "bad"
-
-NO_FILES = "No routing.conf: there is no desk file to show"
 
 
 @dataclass(frozen=True)
@@ -318,6 +317,17 @@ def file_saved_done(verdict: Verdict, name: str, example: bool = False) -> Done:
     return Done(". ".join([first, *notes]), WAIT if notes else OK)
 
 
+def renamed_done(name: str, new: str, in_effect: bool) -> Done:
+    """What a profile's new name came to."""
+    return Done("Renamed %s to %s%s" % (called(name), called(new), "; it stays the desk in effect"
+                                        if in_effect else ""), OK)
+
+
+def removed_done(name: str, kept: Path) -> Done:
+    """What became of a removed profile."""
+    return Done("Removed %s; its file stays as profiles/%s" % (called(name), kept.name), OK)
+
+
 class Job:
     """One operation on a thread of its own; ``result`` is None until it ended."""
 
@@ -398,11 +408,39 @@ class ServiceDesks:
             return refused(problem)
         return captured_done(name, told)
 
+    def missing(self) -> bool:
+        """Whether there is no routing.conf at all."""
+        path = self._find()
+        return path is None or not os.path.lexists(path)
+
+    def create(self) -> Done:
+        """Make a first routing.conf, which sets nothing."""
+        try:
+            made = create_main()
+        except ConfigError as problem:
+            return refused(problem)
+        return Done("Created %s: it sets nothing yet. A running oscmix.service uses it once it "
+                    "is started again" % made, OK)
+
+    def rename(self, name: str, new: str, /) -> Done:
+        """Give a profile another name."""
+        try:
+            return renamed_done(name, new, rename_profile(name, new, self._find()))
+        except ConfigError as problem:
+            return refused(problem)
+
+    def remove(self, name: str, /) -> Done:
+        """Put a profile away; its file is kept."""
+        try:
+            return removed_done(name, remove_profile(name, self._find()))
+        except ConfigError as problem:
+            return refused(problem)
+
     def text(self, name: str, /) -> tuple[Opened | None, str]:
         """A desk's file as text, or why it cannot be read."""
         path = self._find()
         if path is None:
-            return None, NO_FILES
+            return None, NO_FILE
         try:
             return open_file(profile_of(name), path), ""
         except ConfigError as problem:
@@ -415,12 +453,12 @@ class ServiceDesks:
     def check_text(self, name: str, text: str, /) -> Done:
         """Whether an edited text of a desk's file would stand."""
         path = self._find()
-        return Done(NO_FILES, BAD) if path is None else judge_text(name, text, path)
+        return Done(NO_FILE, BAD) if path is None else judge_text(name, text, path)
 
     def save_text(self, name: str, opened: Opened, text: str, /) -> Done:
         """Put an edited text in a desk's file's place, once it was checked."""
         path = self._find()
-        return Done(NO_FILES, BAD) if path is None else store_text(
+        return Done(NO_FILE, BAD) if path is None else store_text(
             name, opened, text, path, example=False)
 
     def export(self, heard: Heard, written: bool, /) -> tuple[str, str]:

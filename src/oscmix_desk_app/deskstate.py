@@ -391,7 +391,7 @@ def _signature(paths: list[Path]) -> tuple[tuple[str, int, int], ...]:
     return tuple(found)
 
 
-NO_FILE = "No routing.conf: there is no desk to compare"
+NO_FILE = "There is no routing.conf yet: Create routing.conf in the window Desk files makes one"
 UNREADABLE = "The desk cannot be read: %s"
 
 

@@ -14,7 +14,8 @@ service does, once it reads its desk again.
 from dataclasses import replace
 
 from . import deskfacts, deskops, settingsform
-from .deskeditor import EXPORT, FileRequests, label
+from .deskeditor import EXPORT, label
+from .deskfolderkeys import FolderRequests
 from .deskstate import MAIN
 
 #: The window's name among the windows.
@@ -26,7 +27,7 @@ PHANTOM_QUESTION = ("Let a client switch 48V? It acts at once and without a ques
                     "damage a ribbon microphone or a line source")
 
 
-class SettingRequests(FileRequests):
+class SettingRequests(FolderRequests):
     """The form of a desk file's settings."""
 
     #: The page the form shows, whether the question about 48V waits, and
