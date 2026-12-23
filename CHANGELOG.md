@@ -60,6 +60,10 @@
 
 ### Fixed
 
+- Stopping the service while it wrote a log line left the backend running until it was
+  killed five seconds later, with a traceback in the journal. The service now ends the
+  backend at once. A stop in the first moments of a start is no longer reported as a
+  failed start.
 - Repository verification now accepts the transitional APT package for
   0.11.0 alongside the service and desktop app. All three must come from
   the same build.

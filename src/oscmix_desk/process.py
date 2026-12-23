@@ -344,10 +344,16 @@ def supervise(child: subprocess.Popen[bytes],
     """
     kill_deadline: float | None = None
     while True:
+        returncode: int | None = None
         try:
-            return child.wait(timeout=0.5)
+            returncode = child.wait(timeout=0.5)
         except subprocess.TimeoutExpired:
             pass
+        for name in ("SIGTERM", "SIGINT"):  # said here, as their handler must not log
+            if stop_requested.pop(name, False):
+                log.info("received %s; stopping backend", name)
+        if returncode is not None:
+            return returncode
         if (reload_requested is not None and reload_requested["reload"]
                 and on_reload is not None and not stop_requested["stop"]):
             reload_requested["reload"] = False

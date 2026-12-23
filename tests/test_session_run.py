@@ -8,11 +8,14 @@ step hands to the next is under test.
 """
 
 import argparse
+import io
+import logging
 import os
 import signal
 import socket
 import stat
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -26,6 +29,7 @@ from oscmix_desk import watch as watch_module
 from oscmix_desk.config import load_config
 from oscmix_desk.errors import BackendControlError
 from oscmix_desk.journal import journal_path
+from oscmix_desk.log import log
 from oscmix_desk.model import Remote
 
 SERIAL = "12345678"
@@ -370,6 +374,67 @@ def test_the_session_ends_after_its_verifier(run, monkeypatch):
     assert run(stop) == 0
     order.append("session done")
     assert order == ["verifier done", "session done"]
+
+
+class InterruptedErr(io.RawIOBase):
+    """A standard error that SIGTERM interrupts in the middle of one line."""
+
+    def __init__(self, line):
+        super().__init__()
+        self.line, self.written, self.interrupted = line, b"", False
+
+    def writable(self):
+        return True
+
+    def write(self, data):
+        if self.line in bytes(data) and not self.interrupted:
+            self.interrupted = True
+            signal.raise_signal(signal.SIGTERM)
+        self.written += bytes(data)
+        return len(data)
+
+
+def interrupted_log(monkeypatch, caplog, level="INFO"):
+    """The log and what Python says of a line that failed go to one stream, as in the service.
+
+    To be called in the test itself: pytest sets sys.stderr anew after the fixtures.
+    """
+    raw = InterruptedErr(b"half way")
+    stream = io.TextIOWrapper(io.BufferedWriter(raw), line_buffering=True)
+    monkeypatch.setattr(sys, "stderr", stream)
+    monkeypatch.setattr(log, "handlers", [logging.StreamHandler(stream)])
+    caplog.set_level(level, logger=log.name)
+    return raw
+
+
+def test_a_stop_in_the_middle_of_a_log_line_ends_the_backend(run, monkeypatch, caplog):
+    """Python refuses a write inside a write, so a stop handler that logs breaks off there."""
+    err = interrupted_log(monkeypatch, caplog)
+    assert run(lambda: log.info("half way")) == 0
+    assert (err.interrupted, run.child.terminated) == (True, True)
+    written = err.written.decode()
+    said = [line for line in written.splitlines() if line.startswith(("half", "received", "back"))]
+    assert said == ["half way", "received SIGTERM; stopping backend",
+                    "backend stopped (shutdown requested)"]
+    assert "Traceback" not in written
+
+
+def test_a_stop_nobody_can_be_told_of_ends_the_backend_too(run, monkeypatch, caplog, tmp_path):
+    """--verbose logs that the notice to systemd failed, which is refused there as well."""
+    monkeypatch.setenv("NOTIFY_SOCKET", str(tmp_path / "nobody"))
+    err = interrupted_log(monkeypatch, caplog, "DEBUG")
+    assert run(lambda: log.info("half way")) == 0
+    assert (err.interrupted, run.child.terminated) == (True, True)
+
+
+@pytest.mark.parametrize("stop", [signal.SIGTERM, signal.SIGINT])
+def test_a_stop_before_the_backend_listens_is_no_failed_start(run, monkeypatch, caplog, stop):
+    monkeypatch.setattr(session_module, "control_socket_owner", signed(
+        session_module.control_socket_owner, body=lambda: signal.raise_signal(stop)))
+    with caplog.at_level("INFO"):
+        assert run(listens=False) == 0
+    assert "received %s; stopping backend" % stop.name in caplog.messages
+    assert [record.message for record in caplog.records if record.levelname == "ERROR"] == []
 
 
 @pytest.mark.parametrize(("connected", "code"), [(True, 1), (False, 0)])

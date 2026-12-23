@@ -104,13 +104,17 @@ def _start_backend(client: int, config: Config, config_path: Path | None = None
 
 def _install_stop_handlers(child: subprocess.Popen[bytes],
                            stop_requested: dict[str, bool]) -> None:
-    """Turn SIGTERM/SIGINT into an orderly backend shutdown."""
+    """Turn SIGTERM/SIGINT into an orderly backend shutdown.
+
+    The handler logs nothing: it may interrupt a log line, and Python refuses a
+    write inside a write. supervise() says which signal it was. The notice to
+    systemd logs its own failure under --verbose, so the backend comes first.
+    """
     def handle_stop(signum: int, _frame: object) -> None:
-        stop_requested["stop"] = True
-        log.info("received %s; stopping backend", signal.Signals(signum).name)
-        sd_notify("STOPPING=1")
+        stop_requested["stop"] = stop_requested[signal.Signals(signum).name] = True
         if child.poll() is None:
             child.terminate()
+        sd_notify("STOPPING=1")
 
     signal.signal(signal.SIGTERM, handle_stop)
     signal.signal(signal.SIGINT, handle_stop)
@@ -493,7 +497,7 @@ def run_session(args: argparse.Namespace, config: Config) -> int:
     stop_requested = {"stop": False}
     _install_stop_handlers(child, stop_requested)
     if not _await_backend_port(child, endpoint, proc_root) \
-            and usb_device_present(config.usb_id, sysfs_usb):
+            and not stop_requested["stop"] and usb_device_present(config.usb_id, sysfs_usb):
         # The control endpoint never became ready while the device is
         # still present. Refuse startup instead of mapping an early clean
         # backend exit to a ready desk. Device removal remains a clean
