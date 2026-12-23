@@ -2,6 +2,7 @@
 
 import errno
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from control_peer import BEGIN, END, HELLO, REFRESH
@@ -364,3 +365,96 @@ def test_cleanup_failure_cannot_turn_a_partial_profile_into_nothing_written(
     assert not result.persisted
     assert marker.read_text() == "previous\n"
     assert unlocked(path)
+
+
+def test_a_refused_lease_ends_the_operation(monkeypatch, connected):
+    """Another client holds the interface: nothing after it may ask again as if it were ours."""
+    def busy():
+        connected.operations.append("begin")
+        raise OSError(errno.EBUSY, "another client holds the lease")
+
+    monkeypatch.setattr(connected, "begin", busy)
+    with open_desk(declared()) as operation:
+        with pytest.raises(OSError, match="another client"):
+            operation.apply()
+        with pytest.raises(ReceivePortError, match="no longer usable"):
+            operation.verify()
+    assert connected.operations == ["begin", "close"]
+
+
+def test_an_operation_that_was_finished_takes_no_further_step(connected):
+    with open_desk(declared()) as operation:
+        operation.apply()
+        operation._finish()
+        sent = list(connected.sent)
+        with pytest.raises(ReceivePortError, match="no longer usable"):
+            operation.apply()
+    assert connected.sent == sent
+    assert connected.operations == ["begin", "finish", "close"]
+
+
+def test_a_wait_inside_the_operation_keeps_its_lease_alive(monkeypatch, connected):
+    """The connection sends its heartbeat while it waits; a plain sleep would lose the lease."""
+    waited = []
+    monkeypatch.setattr(connected, "wait", waited.append)
+    monkeypatch.setattr("oscmix_desk.routing.time", SimpleNamespace(
+        monotonic=lambda: sum(waited), sleep=lambda _seconds: pytest.fail("slept")))
+    with open_desk(declared()) as operation:
+        operation._begin()
+        assert operation._wait(0.25) is False
+    assert sum(waited) == pytest.approx(0.25)
+
+
+def test_a_verification_hears_a_stop_while_it_reads(monkeypatch, connected):
+    stop = {"stop": False}
+
+    def messages(_timeout):
+        assert not stop["stop"], "the read goes on after the stop"
+        stop["stop"] = True
+        return iter(())
+
+    monkeypatch.setattr(connected, "messages", messages)
+    with desk_mod._operation(declared(), backend=connected, resolved=True,
+                             should_stop=lambda: stop["stop"]) as operation:
+        assert operation.verify().unobserved == [VOLUME]
+
+
+def test_a_verification_reports_what_a_declared_gain_depends_on(monkeypatch, connected):
+    """AutoSet turns a microphone's gain by itself: a repair has to know whether it is on."""
+    config = Config(serial=B[1], channels=(ChannelSetting("input", 1, "gain", 40.0),))
+    reports = [("/input/1/gain", "f", (40.0,)), ("/input/1/autoset", "i", (1,)),
+               ("/input/2/autoset", "i", (0,)), ("/input/1/stereo", "i", (0,))]
+    monkeypatch.setattr(connected, "messages", lambda _timeout: iter(reports))
+    with open_desk(config) as operation:
+        result = operation.verify()
+    assert result.confirmed == ["/input/1/gain"]
+    assert result.latest["/input/1/autoset"] == ("i", (1,))
+
+
+def test_a_start_that_read_its_dependencies_first_still_hears_a_stop(monkeypatch, connected):
+    observed = {"/input/1/autoset": ("i", (0,)), "/input/2/autoset": ("i", (0,)),
+                "/input/1/stereo": ("i", (0,))}
+    stop, asked = {"stop": False}, []
+
+    def apply(_config, _backend, *, intent, observed, should_stop):
+        stop["stop"] = True
+        asked.append((intent, observed, should_stop()))
+
+    monkeypatch.setattr(desk_mod, "check_at_connect",
+                        signed(desk_mod.check_at_connect, (None, observed)))
+    monkeypatch.setattr(desk_mod, "apply_routing", apply)
+    with desk_mod._operation(declared(), backend=connected, resolved=True,
+                             should_stop=lambda: stop["stop"]) as operation:
+        assert operation.apply(ApplyIntent.INITIAL) is False
+    assert asked == [(ApplyIntent.INITIAL, observed, True)]
+
+
+def test_without_a_runtime_directory_the_journal_stands_beside_no_config(tmp_path, monkeypatch,
+                                                                         connected):
+    """Its place is the interface's lock; beside a config the lock is a switch's, not a key's."""
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    monkeypatch.setenv("OSCMIX_LOCK_DIR", str(tmp_path / "none"))
+    with desk_mod._operation(declared(), tmp_path / "routing.conf", backend=connected,
+                             resolved=True) as operation:
+        operation.apply()
+    assert [entry.name for entry in tmp_path.iterdir() if entry.suffix == ".json"] == []

@@ -3,6 +3,7 @@ value changes, every other byte stays, and nothing reaches the file that
 does not load as the same desk holding that value."""
 
 import os
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -231,3 +232,59 @@ def test_a_continued_value_is_not_taken_for_a_key() -> None:
 def test_without_routing_conf_nothing_is_written(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="cannot read"):
         save_live("/input/1/gain", (30.0,), None, tmp_path / "routing.conf")
+
+
+@pytest.mark.parametrize(("text", "after"), [
+    # Indented throughout, the first line and a key right under its section included.
+    ("  [input:1]\n  gain = 40.0\n", "  [input:1]\n  gain = 30.0\n"),
+    ("[input:1]\n    gain = 40.0\n", "[input:1]\n    gain = 30.0\n"),
+    # A comment at the start of a line is no key that the line under it could continue.
+    ("[input:1]\n#the = vocal\n  gain = 40.0\n", "[input:1]\n#the = vocal\n  gain = 30.0\n"),
+    # A comment needs a space before its mark, not after it.
+    ("[input:1]\ngain = 40.0 ;vocal\n", "[input:1]\ngain = 30.0 ;vocal\n"),
+])
+def test_a_desk_written_another_way_keeps_its_way(tmp_path: Path, text: str, after: str) -> None:
+    path = tmp_path / "routing.conf"
+    path.write_text(text)
+    assert save_live("/input/1/gain", (30.0,), None, path).before == "40.0"
+    assert path.read_text() == after
+
+
+def test_a_profile_with_a_section_of_a_later_version_can_still_be_edited(desk: Path) -> None:
+    profile = desk.parent / "profiles" / "late.conf"
+    profile.write_text(LATE + "\n[someday]\nvalue = 1\n")
+    save_live("/input/1/gain", (25.0,), "late", desk)
+    assert "gain = 25.0" in profile.read_text()
+
+
+def test_an_edit_that_would_change_a_setting_without_a_channel_is_not_written(
+        desk: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def too_much(text: str, _place: Place, _value: str) -> tuple[str, str]:
+        head, tail = text.rsplit("enabled = true", 1)
+        return head.replace("40.0", "30.0") + "enabled = false" + tail, "40.0"
+
+    monkeypatch.setattr(deskedit, "edited", too_much)
+    with pytest.raises(ConfigError, match="nothing written"):
+        save_live("/input/1/gain", (30.0,), None, desk)
+    assert desk.read_text() == ROUTING
+
+
+def test_the_unfinished_file_stands_beside_the_desk(desk: Path,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    """A rename cannot cross to another file system, so the temporary folder is no place."""
+    monkeypatch.setattr(tempfile, "tempdir", str(desk.parent / "nowhere"))
+    save_live("/input/1/gain", (30.0,), None, desk)
+    assert "Gain = 30.0   ; the vocal" in desk.read_text()
+
+
+@pytest.mark.parametrize(("path", "args", "spelled"), [
+    ("/input/1/gain", (30.100000381469727,), "gain = 30.1"),
+    ("/output/3/volume", (-12.300000190734863,), "volume = -12.3"),
+])
+def test_a_reported_value_is_saved_in_the_step_the_register_has(
+        tmp_path: Path, path: str, args: tuple, spelled: str) -> None:
+    """The interface reports a Float32; the file spells it, and still holds what was reported."""
+    desk = tmp_path / "routing.conf"
+    desk.write_text("[input:1]\ngain = 40.0\n[output:3]\nvolume = -20.0\n")
+    save_live(path, args, None, desk)
+    assert spelled in desk.read_text().splitlines()
