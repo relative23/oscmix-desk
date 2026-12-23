@@ -35,6 +35,14 @@
   its overview before it leaves it. On a slow runner the check looked at the
   app's window while the overview still showed it small, and failed.
 
+### Tests
+
+- A full mutation run must now score at least 90 % (88 % before). New tests
+  run a session from the device search to its end inside the test process and
+  hold the rules between a desk, the interface's reports and what is written
+  back, the refusals of a faulty configuration, the waits at their deadlines
+  and what each command line action is given.
+
 ## 0.11.0 -- 2026-12-20
 
 The mixer window is oscmix-desk's own now: a desktop app that shows the interface, works on
