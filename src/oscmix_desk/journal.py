@@ -70,14 +70,16 @@ def journal_paths(config_path: Path | None, key: str,
                   kind: str = DESK) -> tuple[Path, ...]:
     """Every user's journal of this interface."""
     own = journal_path(config_path, key, kind=kind)
-    if own is None:
-        return ()
+    return () if own is None else _in_folder(own.parent, key, kind)
+
+
+def _in_folder(folder: Path, key: str, kind: str) -> tuple[Path, ...]:
     try:
-        names = os.listdir(own.parent)
+        names = os.listdir(folder)
     except OSError:
         return ()
     pattern = re.compile(r"%s\.%s\.\d+\.json" % (re.escape(key), re.escape(kind)))
-    return tuple(own.parent / name for name in sorted(names) if pattern.fullmatch(name))
+    return tuple(folder / name for name in sorted(names) if pattern.fullmatch(name))
 
 
 def stamp(seconds: float) -> str:
@@ -107,6 +109,13 @@ def latest(journals: Iterable[Mapping[str, tuple[str, Args, str]]]) -> Journal:
 def read_journals(config_path: Path | None, key: str, kind: str = DESK) -> Journal:
     """Every user's recorded writes of a kind, merged: per register the latest one."""
     return latest(map(read_journal, journal_paths(config_path, key, kind=kind)))
+
+
+def noted_beside(path: Path) -> Journal:
+    """Everything noted of the interface that ``path`` is a journal of, whoever wrote it."""
+    key = path.name.rsplit(".", 3)[0]
+    return latest(read_journal(each) for kind in KINDS
+                  for each in _in_folder(path.parent, key, kind))
 
 
 def _encode(tags: str, args: Args) -> list[object]:

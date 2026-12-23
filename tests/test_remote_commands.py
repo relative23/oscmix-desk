@@ -214,6 +214,13 @@ def test_a_report_longer_than_a_packet_is_split_between_its_messages():
     assert all(packet[:16] == b"#bundle\0" + b"\0" * 7 + b"\1" for packet in told)
 
 
+def test_a_packet_is_filled_to_its_last_byte():
+    # Sixteen bytes of the bundle, four before each message.
+    messages = [b"a" * 684, b"b" * 692]
+    assert [len(packet) for packet in packets(messages)] == [1400]
+    assert [len(packet) for packet in packets([b"a" * 684, b"b" * 696])] == [704, 716]
+
+
 def test_a_message_too_long_for_a_packet_goes_alone():
     long = encode_osc("/input/1/name", "s", "x" * 2000)
     assert [list(iter_osc_messages(packet)) for packet in packets([VOLUME, long, VOLUME])] == [

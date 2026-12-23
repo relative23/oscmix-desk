@@ -27,6 +27,7 @@ from oscmix_desk.guiclient import GuiControl
 from oscmix_desk.journal import read_journal
 from oscmix_desk.model import Remote
 from oscmix_desk.osc import decode_osc, encode_osc, iter_osc_messages
+from oscmix_desk.remotecommands import joined
 
 #: Registers: the first output's volume in tenths of a dB, the first input's mute and 48V.
 VOLUME, MUTE, PHANTOM = 0x500, 0x0, 0x9
@@ -123,6 +124,27 @@ def remote(midi, tablet, monkeypatch):
 
 def words(midi, register):
     return [value for address, value in midi.registers() if address == register]
+
+
+@pytest.mark.parametrize('silent', [False, True])
+def test_a_send_that_comes_without_a_pan_keeps_the_one_the_notes_say(midi, tablet, remote, silent):
+    """What the backend makes of a level alone is what `joined` writes into the notes."""
+    port, send = remote(), '/mix/3/playback/5'
+
+    def sent(tags, *args):
+        before = len(midi.registers())
+        tablet.send(port, send, tags, *args)
+        wait_for(lambda: len(midi.registers()) > before)
+        tablet.listen(0.1)
+        return midi.registers()[before:]
+
+    earlier = 'fi', (-65.0 if silent else -12.0, -30), ''
+    later = joined(send, earlier, ('f', (-6.0,), ''))
+    assert later[1] == (-6.0, 0 if silent else -30)
+    sent(*earlier[:1], *earlier[1])
+    alone = sent('f', -6.0)
+    sent(*earlier[:1], *earlier[1])
+    assert sent(later[0], *later[1]) == alone
 
 
 def test_a_clients_values_reach_the_interface_and_nothing_else_does(midi, tablet, remote):

@@ -10,6 +10,7 @@ import signal
 import socket
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from support import free_udp_port, repo_file, signed
@@ -99,8 +100,9 @@ def test_the_line_to_the_backend_is_a_windows_to_the_child_the_session_started(m
 
     monkeypatch.setattr(remote_module, "connect_gui", connect)
     desk, stop = Config(), signed(lambda: None, False)
-    remote_module.gui_line(desk, None, 4242)(3, stop)
-    assert calls == [(desk, None, 3, stop, 4242)]
+    path = Path("/desks/routing.conf")
+    remote_module.gui_line(desk, path, 4242)(3, stop)
+    assert calls == [(desk, path, 3, stop, 4242)]
 
 
 def test_the_journal_lies_beside_the_interfaces_lock(tmp_path):

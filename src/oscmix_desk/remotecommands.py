@@ -51,8 +51,16 @@ DESK_ALONE = ("clock", "hardware")
 REVERB_VOLUME = "/reverb/volume"
 
 
+#: A send nobody has noted: the backend begins with silence, and that has no side.
+SILENT = "fi", (LEVEL_MIN, 0), ""
+
+
 class Refused(ValueError):
     """Why a command is not passed on, in words for the log."""
+
+
+#: What a client asked for one path: tags, values, and who asked or when it was written.
+Asked = tuple[str, Args, str]
 
 
 class Commands(NamedTuple):
@@ -85,6 +93,21 @@ def read_commands(datagram: bytes, device: Device, *, phantom: bool) -> Commands
             if command is not None:
                 accepted.append(command)
     return Commands(tuple(accepted), tuple(refused))
+
+
+def joined(path: str, earlier: Asked | None, later: Asked) -> Asked:
+    """The later of two writes of one register, with what it leaves as it stands.
+
+    A client may send the level of a send alone. The backend keeps the pan then, and forgets
+    it where the send was silent.
+    """
+    tags, args, about = later
+    if tags != "f" or not path.startswith("/mix/") or earlier is None:
+        return later
+    level, *pan = earlier[1]
+    if isinstance(level, (int, float)) and level <= LEVEL_MIN:
+        pan = [0]
+    return ("fi", (*args, *pan), about) if pan else later
 
 
 def _command(path: str, args: Args, device: Device, *, phantom: bool) -> Message | None:

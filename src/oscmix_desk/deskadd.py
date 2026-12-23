@@ -195,22 +195,20 @@ def follow(route: Route, path: str, held: Mapping[str, Args]) -> Route | None:
     value = held.get(path)
     if not value or not isinstance(value[0], (int, float)):
         return None
-    level, pan = float(value[0]), value[1] if len(value) > 1 else 0
+    level, pan = float(_silent(value)[0]), _silent(value)[1:]
     if path.endswith("/volume"):
         tries = [replace(route, volume=round(level, 1))]
         made = "/volume"
-    elif level <= LEVEL_MIN:
-        tries, made = [replace(route, level=float(LEVEL_MIN), pan=0)], "/mix/"
     else:
         tries, made = [], "/mix/"
         for dbs in (level, level - UNLINKED_GAIN_OFFSET):
-            for balance in (pan, 0):
+            for balance in (*pan, 0):
                 try:
                     tries.append(replace(route, level=round(dbs, 1), pan=int(balance)))
                 except (TypeError, ValueError):
                     continue
     for candidate in tries:
-        if all(_same(args, _silent(held.get(each, ())))
+        if all(_same(_silent(args), _silent(held.get(each, ())))
                for each, _tags, args in mix_messages(candidate) if made in each):
             return candidate
     return None

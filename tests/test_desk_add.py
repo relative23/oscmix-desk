@@ -225,8 +225,12 @@ def test_an_output_that_mirrors_another_follows_it(desk):
      "volume = -12.0\npan = -30\n", [("pan", "", "-30")]),
     ("/output/2/volume", {"/output/1/volume": (-20.0,), "/output/2/volume": (-20.0,)},
      "volume = -12.0", "volume = -20.0", [("volume", "-12.0", "-20.0")]),
+    ("/output/1/volume", {"/output/1/volume": (-20.32,), "/output/2/volume": (-20.32,)},
+     "volume = -12.0", "volume = -20.3", [("volume", "-12.0", "-20.3")]),
     ("/mix/7/input/7", {"/mix/7/input/7": (6.0, 0)}, "level = -3.0", "level = 6.0",
      [("level", "-3.0", "6.0")]),
+    ("/mix/7/input/7", {"/mix/7/input/7": (-65.0, 0)}, "level = -3.0", "level = -65.0",
+     [("level", "-3.0", "-65.0")]),
 ])
 def test_a_route_takes_what_its_sends_were_moved_to(desk, path, held, line, now, saved):
     assert save_route(path, held, None, desk) == tuple(
@@ -245,6 +249,36 @@ def test_the_two_sides_of_an_unlinked_pair_move_a_route_together(desk):
     assert desk.read_text() == split.replace("-10.0", "-4.0")
     with pytest.raises(ConfigError, match="say no one level and pan"):
         save_route("/mix/3/playback/3", held | {"/mix/4/playback/3": (-1.0, 100)}, None, desk)
+    silent = {"/mix/3/playback/3": (float("-inf"), -100), "/mix/4/playback/3": (-65.0, 0)}
+    save_route("/mix/3/playback/3", silent, None, desk)
+    assert desk.read_text() == split.replace("-10.0", "-65.0")
+
+
+def test_a_route_moved_by_less_than_the_file_can_say_stays(desk):
+    """A level and a volume stand in a file to a tenth of a decibel."""
+    for path, held in (("/mix/7/input/7", (-3.04, 0)), ("/output/1/volume", (-12.04,))):
+        everywhere = {path: held, "/output/2/volume": held}
+        with pytest.raises(ConfigError, match="says it already"):
+            save_route(path, everywhere, None, desk)
+    assert desk.read_text() == ROUTING
+
+
+@pytest.mark.parametrize("silence", [float("-inf"), -65.0])
+def test_a_route_that_was_silenced_has_no_side(desk, silence):
+    panned = "[route:side]\ninput = 7\noutput = 7/8\nlevel = -3.0\npan = -30\n"
+    desk.write_text(panned)
+    save_route("/mix/7/input/7", {"/mix/7/input/7": (silence, -30)}, None, desk)
+    assert desk.read_text() == panned.replace("-3.0", "-65.0").replace("-30", "0")
+
+
+def test_a_route_of_a_profile_is_changed_in_the_profile(desk):
+    profile = desk.parent / "profiles/late.conf"
+    profile.parent.mkdir()
+    profile.write_text("[route:main]\nplayback = 1/2\noutput = 1/2\nlevel = -20.0\n")
+    held = {"/mix/1/playback/1": (-25.0, 0)}
+    assert save_route("/mix/1/playback/1", held, "late", desk) == (
+        Saved(profile, Place("route:main", "level"), "-20.0", "-25.0"),)
+    assert desk.read_text() == ROUTING
 
 
 @pytest.mark.parametrize(("path", "held", "words"), [
@@ -256,12 +290,23 @@ def test_the_two_sides_of_an_unlinked_pair_move_a_route_together(desk):
     ("/output/1/volume", {"/output/1/volume": (-20.0,), "/output/2/volume": (-20.2,)},
      "say no one level and pan"),
     ("/mix/7/input/7", {"/mix/7/input/7": (0.0, 30)}, "say no one level and pan"),
+    # A send whose pan nobody knows.
+    ("/mix/7/input/7", {"/mix/7/input/7": (-8.0,)}, "say no one level and pan"),
 ])
 def test_a_route_that_cannot_say_it_stays(desk, path, held, words):
     with pytest.raises(ConfigError) as refusal:
         save_route(path, held, None, desk)
     assert words in str(refusal.value)
     assert desk.read_text() == ROUTING
+
+
+@pytest.mark.parametrize("level", [-4.0, float("-inf")])
+def test_one_side_of_an_unlinked_pair_says_nothing_of_the_other(desk, level):
+    split = "[route:split]\nplayback = 3/4\noutput = 3/4\nlevel = -10.0\nstereo = false\n"
+    desk.write_text(split)
+    with pytest.raises(ConfigError, match="say no one level and pan"):
+        save_route("/mix/3/playback/3", {"/mix/3/playback/3": (level, -100)}, None, desk)
+    assert desk.read_text() == split
 
 
 def test_a_mirror_and_the_base_are_no_route_of_the_file(desk):

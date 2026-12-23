@@ -33,7 +33,6 @@ from support import free_udp_port
 from oscmix_desk import remote as remote_module
 from oscmix_desk.errors import BackendControlError
 from oscmix_desk.guiclient import GuiControl
-from oscmix_desk.journal import read_journal, record_entries, stamp
 from oscmix_desk.model import Config, Remote
 from oscmix_desk.osc import decode_osc, encode_osc, iter_osc_messages
 from oscmix_desk.remote import RemoteControl
@@ -263,6 +262,8 @@ def test_a_stranger_moves_nothing_and_is_named_once(world, caplog):
     wait_for(lambda: backend.writes)
     assert world.written() == [("/output/1/mute", "i", (1,))]
     assert len([line for line in lines(caplog) if "127.0.0.9" in line]) == 1
+    world.client("127.0.0.10").send(server, "/output/1/volume", "f", 6.0)
+    wait_for(lambda: any("127.0.0.10" in line for line in lines(caplog)))
 
 
 def test_a_refusal_and_a_broken_packet_are_said_once_and_hold_nothing_up(world, caplog):
@@ -454,47 +455,3 @@ def test_it_ends_with_the_session(world):
     world.over = True
     assert world.connections[0][1]() is True
     wait_for(lambda: not running(world))
-
-
-def kept(path):
-    """What the journal holds, without the times."""
-    return {name: (tags, args) for name, (tags, args, _at) in read_journal(path).items()}
-
-
-def test_what_no_read_brings_back_is_kept_for_the_app_and_a_capture(world, monkeypatch, tmp_path):
-    monkeypatch.setattr(remote_module, "PAUSE", 0.4)
-    monkeypatch.setattr(os, "fsync", lambda _fd: None)  # the journal's folder is in memory
-    added = []
-    monkeypatch.setattr(remote_module, "record_entries", lambda path, entries: (
-        added.append(sorted(entries)) or record_entries(path, entries)))
-    world.journal = tmp_path / "remote.json"
-    backend, tablet = world.backend(), world.client()
-    server = world.start(tablet)
-    began = stamp(time.time())
-    tablet.send(server, "/output/1/volume", "f", -9.0)
-    tablet.send(server, "/input/3/name", "s", "Bass")
-    wait_for(lambda: kept(world.journal) == {"/input/3/name": ("s", ("Bass",))})
-    assert began < read_journal(world.journal)["/input/3/name"][2] < stamp(time.time())
-    # Once in a while, not for every step of a fader; the rest at the latest at the end.
-    for count, message in enumerate((("/mix/1/playback/1", "fi", -9.0, 0),
-                                     ("/mix/1/playback/1", "fi", -6.0, 0),
-                                     ("/output/2/loopback", "i", 1)), 3):
-        tablet.send(server, *message)
-        wait_for(lambda count=count: len(backend.writes) == count)
-    assert set(kept(world.journal)) == {"/input/3/name"}
-    world.control.follow(None)
-    assert kept(world.journal) == {"/input/3/name": ("s", ("Bass",)),
-                                   "/mix/1/playback/1": ("fi", (-6.0, 0)),
-                                   "/output/2/loopback": ("i", (1,))}
-    assert added == [["/input/3/name"], ["/mix/1/playback/1", "/output/2/loopback"]]
-
-
-def test_a_value_an_operation_kept_out_is_not_noted(world, tmp_path):
-    world.journal = tmp_path / "remote.json"
-    backend, tablet = world.backend(after_hello=((EVENT, BUSY, 1, b""),)), world.client()
-    server = world.start(tablet)
-    wait_for(lambda: backend.requests)
-    tablet.send(server, "/input/3/name", "s", "Bass")
-    time.sleep(0.1)
-    world.control.follow(None)
-    assert not world.journal.exists()

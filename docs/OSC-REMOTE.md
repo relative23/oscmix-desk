@@ -91,7 +91,7 @@ arrive as floats, as most control surfaces send them, and `T` and `F` count as 1
 | `/input/N/reflevel` | `+13dBu`, `+19dBu`, or 0 and 1 |
 | `/input/N/48v` | switch, with `phantom = true` |
 | `/input/N/name`, `/output/N/name` | text of 1 to 11 plain ASCII characters |
-| `/mix/N/input/N`, `/mix/N/playback/N` | the send to the first output from the second channel: level, −65 to 6 dB, and optionally pan, −100 to 100 |
+| `/mix/N/input/N`, `/mix/N/playback/N` | the send to the first output from the second channel: level, −65 to 6 dB, and optionally pan, −100 to 100. Without it a send keeps its pan, and a silent one starts in the middle |
 | `/input/N/eq`, `/input/N/lowcut`, `/input/N/dynamics`, `/input/N/autolevel` | switch; below each its values, such as `/input/N/eq/band1gain` |
 | `/output/N/eq`, `/output/N/lowcut`, `/output/N/dynamics`, `/output/N/autolevel` | as for an input |
 | `/output/N/roomeq` | switch; below it nine bands and `delay` |

@@ -113,7 +113,12 @@ def test_a_new_option_does_not_become_part_of_a_long_value():
     ("base =", "base = daw"),
     ("base =   # none", "base =   daw   # none"),
     ("  base = keep", "  base = daw"),
-], ids=["case", "colon", "empty", "empty-with-comment", "indented"])
+    ("base:", "base: daw"),
+    ("base = ", "base = daw "),
+    ("base = keep \t", "base = daw \t"),
+    ("base = keep  # why  ", "base = daw  # why  "),
+], ids=["case", "colon", "empty", "empty-with-comment", "indented", "empty-colon",
+        "empty-with-a-blank", "blanks-behind", "blanks-behind-a-comment"])
 def test_a_line_keeps_how_it_was_written(line, changed):
     assert with_options("[desk]\n%s\n" % line, "desk", {"base": "daw"}) == (
         "[desk]\n%s\n" % changed)

@@ -1,5 +1,6 @@
 """The desk's folder: a first routing.conf, a profile renamed, a profile put away."""
 
+import errno
 import os
 from pathlib import Path
 
@@ -174,6 +175,32 @@ def test_a_first_routing_conf_sets_nothing(tmp_path):
     desk = load_config(made, strict=True)
     assert (desk.device_name, desk.usb_id) == ("Fireface UCX II", "2a39:3fd9")
     assert (desk.routes, desk.channels, desk.globals) == ((), (), ())
+
+
+def test_a_first_routing_conf_is_written_beside_its_place_and_only_then_named(
+        tmp_path, monkeypatch):
+    folder = tmp_path / "config/oscmix"
+    folder.mkdir(parents=True)
+    seen = []
+
+    def look(source: str, target: Path) -> None:
+        seen.append((Path(source).parent, Path(source).name.startswith(".routing.conf-"),
+                     Path(source).read_text(), target.exists()))
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(os, "link", look)
+    with pytest.raises(ConfigError, match="No space left on device"):
+        create_main({"XDG_CONFIG_HOME": str(tmp_path / "config"),
+                     "OSCMIX_SYSTEM_CONFIG": "/nowhere"})
+    assert seen == [(folder, True, deskfolder.FIRST, False)]
+    assert list(folder.iterdir()) == []
+
+
+def test_a_folder_that_takes_no_file_says_so(tmp_path):
+    (tmp_path / "config").write_text("no folder")
+    with pytest.raises(ConfigError, match=r"^cannot create .*routing\.conf: "):
+        create_main({"XDG_CONFIG_HOME": str(tmp_path / "config"),
+                     "OSCMIX_SYSTEM_CONFIG": "/nowhere"})
 
 
 def test_a_first_routing_conf_goes_where_the_service_is_told_to_look(tmp_path):
