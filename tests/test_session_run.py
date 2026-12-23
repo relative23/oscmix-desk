@@ -351,9 +351,10 @@ def test_an_apply_the_backend_refuses_never_acknowledges_its_operation(
 
 def test_the_session_ends_after_its_verifier(run, monkeypatch):
     """The process does not leave a verifier behind that may still be writing."""
-    stopping, order = threading.Event(), []
+    verifying, stopping, order = threading.Event(), threading.Event(), []
 
     def verify():
+        verifying.set()
         stopping.wait(5)
         threading.Event().wait(0.2)
         order.append("verifier done")
@@ -362,6 +363,7 @@ def test_the_session_ends_after_its_verifier(run, monkeypatch):
                         signed(desk_mod.verify_and_repair, body=verify))
 
     def stop():
+        assert verifying.wait(5), "a stop before it begins leaves nothing to wait for"
         signal.raise_signal(signal.SIGTERM)
         stopping.set()
 
