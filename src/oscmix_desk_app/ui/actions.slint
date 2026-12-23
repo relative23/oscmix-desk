@@ -136,6 +136,10 @@ export global Desk {
     callback window-toggled(name: string);
     callback window-raised(name: string);
     callback window-closed(name: string);
+    // An option of the interface in the device window: the value a hand
+    // chose, by its place, and the answer to what is asked before it.
+    callback option-picked(path: string, place: int);
+    callback option-answered(yes: bool);
     // The control room's settings in the device window ("dimreduction",
     // "recallvolume", "extgain", "talkdim"), and the lists of the
     // preferences: the output of

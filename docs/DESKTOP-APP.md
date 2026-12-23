@@ -173,8 +173,20 @@ interface keeps no note and puts nothing back.
 
 The Device window shows what the interface says of itself: the clock, the options of the
 box (optical out, SPDIF format, class-compliant mode, standalone, the keys) and the DSP.
-The app sets none of them. `routing.conf` does, in `[clock]` and `[hardware]`. A value
-the interface has not said reads `Not reported`.
+The clock source, the word clock switches and the options have a list or a switch each.
+The sample rate, the class-compliant mode and the DSP are only shown: the rate follows
+the clock and the stream, and the mode is chosen at the interface. A value the interface
+has not said reads `Not reported` and cannot be set.
+
+A change acts at once and Undo does not take it back. Another clock source, SPDIF at the
+optical output and a class-compliant mix other than `TotalMix App` can stop or change the
+sound, so the app asks first. After a change it reads the interface again and shows what
+the interface says.
+
+What `routing.conf` or a profile sets in `[clock]` and `[hardware]` comes back when the
+service applies the desk again. The [Desk settings window](#the-desks-settings) changes
+it there, and `Save live` in the Desk window writes the interface's value over a value
+the desk declares already.
 
 ## The desk in the app
 

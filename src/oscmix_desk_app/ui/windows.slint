@@ -7,7 +7,7 @@
 import { Desk } from "actions.slint";
 import { InnerWindow } from "window.slint";
 import { EffectsContent, EffectsWindowData, FxLevel } from "effectswindow.slint";
-import { DeviceContent, DeviceData, DeviceFacts, PreferencesContent, PreferencesData } from "settingswindows.slint";
+import { DeviceContent, DeviceData, FactLine, PreferencesContent, PreferencesData } from "settingswindows.slint";
 import { KeysContent, KeyLine } from "settingswindows.slint";
 import { RoomEqContent, RoomEqData, RoomOutput, RoomMarks } from "roomwindow.slint";
 import { BandData } from "eqplot.slint";
@@ -17,7 +17,7 @@ import { DeskContent, DeskData, DeskLine } from "deskwindow.slint";
 import { DeskFileLine, DeskFilesContent, DeskFilesData } from "deskfiles.slint";
 import { SettingLine, SettingsContent, DeskSettingsData } from "desksettings.slint";
 
-export { EffectsWindowData, FxLevel, DeviceData, DeviceFacts, PreferencesData, RoomEqData, RoomOutput, RoomMarks }
+export { EffectsWindowData, FxLevel, DeviceData, FactLine, PreferencesData, RoomEqData, RoomOutput, RoomMarks }
 export { KeyLine, FilesData, FileLine, AboutData, DeskData, DeskLine, DeskFilesData, DeskFileLine }
 export { DeskSettingsData, SettingLine }
 
@@ -35,7 +35,9 @@ export component WindowLayer inherits Rectangle {
     in property <[FxLevel]> returns;
     in property <DeviceData> device;
     // What the interface says of itself.
-    in property <DeviceFacts> device-facts;
+    in property <[FactLine]> clock-lines;
+    in property <[FactLine]> hardware-lines;
+    in property <[FactLine]> dsp-lines;
     in property <PreferencesData> preferences;
     // The outputs a list of the control room offers, and none as the last.
     in property <[string]> outputs;
@@ -115,7 +117,9 @@ export component WindowLayer inherits Rectangle {
 
         device-content := DeviceContent {
             data: root.device;
-            facts: root.device-facts;
+            clock-lines: root.clock-lines;
+            hardware-lines: root.hardware-lines;
+            dsp-lines: root.dsp-lines;
             outputs: root.outputs;
             inputs: root.inputs;
         }

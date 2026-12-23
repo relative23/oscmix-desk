@@ -58,8 +58,9 @@ def _state(board, path):
     ("/mix/7/input/1", (-6.0, 0), ("/mix/7/input/1",)),
     # What the mixer holds already writes nothing.
     (REFLEVEL, (0,), ()),
-    # The app shows the clock and does not set it.
-    ("/clock/source", (1,), None),
+    # An option of the interface is no part of the mixer and goes out by itself.
+    ("/clock/source", (1,), ("/clock/source",)),
+    ("/clock/samplerate", (48000,), None),
 ])
 def test_the_desk_s_value_writes_what_its_step_changes_in_a_copy(path, args, paths):
     board = demo.demo_board()

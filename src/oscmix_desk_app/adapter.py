@@ -17,6 +17,7 @@ import slint
 from . import (
     about,
     channelviews,
+    device,
     effects,
     matrixviews,
     panels,
@@ -201,6 +202,10 @@ class MixerWindow:
         self.window.deskfile_lines = self._desk_files.model
         self._settings = Rows(lambda **view: shaped(view), [], "key")
         self.window.setting_lines = self._settings.model
+        self._facts = {card: Rows(lambda **view: shaped(view), [], "path")
+                       for card in device.CARDS}
+        for card, rows in self._facts.items():
+            setattr(self.window, "%s_lines" % card, rows.model)
         self._bind()
         self._draw()
         self._timer = slint.Timer()
@@ -244,6 +249,7 @@ class MixerWindow:
             "desk_file_asked": board.ask_file, "desk_export_written": board.choose_written,
             "settings_paged": board.page_settings, "settings_filed": board.file_settings,
             "setting_switched": board.switch_setting, "setting_picked": board.pick_setting,
+            "option_picked": board.pick_option, "option_answered": board.answer_option,
             "setting_typed": board.type_setting, "setting_answered": board.answer_setting,
             "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
             "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
@@ -350,7 +356,8 @@ class MixerWindow:
             self._values.show("settings_files", board.settings_files())
             self._values.show("settings_window", board.settings_view())
         self._values.show("device_window", windowviews.device_window(board))
-        self._values.show("device_facts", windowviews.device_facts(board))
+        for card, lines in windowviews.device_facts(board).items():
+            self._facts[card].show(lines)
         self._values.show("preferences_window", windowviews.preferences_window(board))
         self._values.show("window_order", windowviews.order(board))
         self._values.show("menus", self._commands.menus())

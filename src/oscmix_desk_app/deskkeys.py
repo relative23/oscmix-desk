@@ -16,7 +16,7 @@ or the interface's value into the desk's file.
 from collections.abc import Callable, Mapping
 from typing import Protocol
 
-from . import deskline, deskops, deskpages, deskstate, deskview, monitoring, reports
+from . import deskline, deskops, deskpages, deskstate, deskview, device, monitoring, reports
 from .boardparts import Part
 from .deskops import Done, Heard, Job, Opened
 from .deskstate import Checked, Compared, Found, Judged
@@ -281,6 +281,15 @@ class DeskRequests(Part):
         return any(channel.solo for channel in self.mixer.channels()) or any(
             monitoring.on(self.mixer, key) for key in monitoring.KEYS)
 
+    def _in_the_way(self, path: str) -> str:
+        """What stands on the interface in the place of a value of the mix,
+        so the desk's cannot go there; an option of the interface is none."""
+        return STANDS_IN if path not in device.SETTABLE and self._standing() else ""
+
+    def use_option(self, path: str, args: Args, desk: str) -> None:
+        """Set an option of the interface (``optionkeys``)."""
+        raise NotImplementedError
+
     def ask_desk(self, what: str) -> None:
         """A hand asks to use the chosen desk ("use"), to have the service
         read its desk again ("reload"), to use the desk's value of the
@@ -323,8 +332,9 @@ class DeskRequests(Part):
         if what == deskline.USE:
             args = deskstate.desk_args(found.config, line.path)
             paths = None if args is None else deskline.writes(self.mixer, line.path, args)
-            why = deskline.use_refusal(line, paths) or (STANDS_IN if self._standing() else "")
-            question = "" if why or paths is None else deskline.use_question(line, paths)
+            why = deskline.use_refusal(line, paths) or self._in_the_way(line.path)
+            caution = device.caution(line.path, int(args[0])) if args else ""
+            question = "" if why or paths is None else deskline.use_question(line, paths, caution)
         else:
             key, maker = deskstate.file_key(found.config, line.path)
             args = self.desk_said().get(line.path)
@@ -359,9 +369,13 @@ class DeskRequests(Part):
         what changed. Asked again, since the mixer may have moved."""
         line = self.chosen_line()
         paths = deskline.writes(self.mixer, path, args)
-        why = deskline.use_refusal(line, paths) or (STANDS_IN if self._standing() else "")
+        why = deskline.use_refusal(line, paths) or self._in_the_way(path)
         if line is None or line.path != path or paths is None or why:
             self.say(why or deskline.CHOOSE)
+            return
+        if path in device.SETTABLE:
+            self.use_option(path, args, line.desk)
+            self.desk_looked = None
             return
         self._step("%s from the desk" % path, ("desk", path),
                    lambda: reports.absorb(self.mixer, path, args))

@@ -4,7 +4,8 @@ MIDI side, a register the interface reports moves the control, a desk
 operation makes the window wait, an app that connects later reads the
 recorder the interface reported before, a strip's REC key ends as the mark
 of its channels, the recorder's keys end as its command words, a strip's
-Stereo key ends as the link of its two channels, and the desk window's
+Stereo key ends as the link of its two channels, an option of the device
+window ends as its register and is asked for again, and the desk window's
 switch to a profile is the service's own operation, read back and
 remembered.
 
@@ -48,6 +49,8 @@ MARK_IN_19, MARK_IN_20, MARK_OUT_3, MARK_OUT_4 = 0x0483, 0x04C3, 0x0585, 0x05C5
 RECORD_VIEW = "Record view: a REC key on every input and output"
 #: The link and the phase of the inputs 5 and 6.
 LINK_IN_5, LINK_IN_6, PHASE_IN_5, PHASE_IN_6 = 0x0102, 0x0142, 0x0107, 0x0147
+#: The clock source and the lock of the keys at the interface's front.
+CLOCK_SOURCE, LOCK_KEYS = 0x3064, 0x307E
 #: The fifth output's volume, -30 dB as a profile of the desk sets it.
 VOLUME_5, MINUS_30 = 0x600, 0xFED4
 
@@ -335,6 +338,26 @@ def machine(root, binary):
         "OSCMIX_PROC_ROOT": str(proc), "PATH": str(guard) + ":/usr/bin:/bin",
         "HOME": str(root / "home"), "XDG_CONFIG_HOME": str(root / "config"),
         "XDG_STATE_HOME": str(root / "state")}
+
+
+def test_an_option_of_the_device_window_ends_as_its_register_and_is_asked_for_again(spoken):
+    with live(spoken.path, spoken.child.pid) as window:
+        wait_for(lambda: window.named("Interface").value == "Fireface UCX II", timeout=10)
+        window.click(window.named("Device window"))
+        spoken.inject((CLOCK_SOURCE, 0), (LOCK_KEYS, 0))
+        assert reads(window, "Lock keys", "Off")
+        window.click(window.named("Lock keys"))
+        window.click(window.named("Lock keys All"))
+        assert reads(window, "Lock keys", "All")
+        wait_for(lambda: spoken.registers() == [*REFRESH, (LOCK_KEYS, 2), *REFRESH], timeout=15)
+        # What the interface says then is what the window shows.
+        spoken.inject((LOCK_KEYS, 1))
+        assert reads(window, "Lock keys", "Keys")
+        window.click(window.named("Clock source"))
+        window.click(window.named("Clock source Optical"))
+        window.click(window.named("Set the option"))
+        wait_for(lambda: words(spoken, CLOCK_SOURCE) == [4])
+        assert reads(window, "Clock source", "Optical")
 
 
 def test_the_desk_window_s_switch_is_the_service_s_operation():

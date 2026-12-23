@@ -15,6 +15,11 @@
   the remote control, watching, quiet switches and which interface the service looks
   for. It changes single lines of `routing.conf` or a profile and keeps the comments
   ([guide](docs/DESKTOP-APP.md#the-desks-settings)).
+- The Device window sets the clock source, the word clock switches and the hardware
+  options, which it only showed before. It asks first where the sound can stop, and
+  reads the interface again after a change. In the Desk window, `Use desk` works for
+  these options too. Tried before the built backend with simulated MIDI, not on a
+  UCX II yet.
 - The README plays a captioned mixer tour of 1:47 on GitHub, from the first
   headphone mix to desk files and reconnecting the interface, with music that
   follows the faders, keys and clicks on screen. It also has a

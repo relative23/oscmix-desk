@@ -1,24 +1,34 @@
 // What the interface says of itself, in the device window: its clock,
-// the options of the box and its DSP, a line each. The app shows them
-// and sets none of them, so a line is words and no control.
+// the options of the box and its DSP, a line each. A line that a hand can
+// set has a list or a switch, the others are words. Beside them stands
+// the question before a value goes out that can stop the sound.
 
 import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Chooser } from "chooser.slint";
+import { Switch } from "panel.slint";
+import { ActionKey } from "key.slint";
 import { Card } from "window.slint";
 
-// A line: what it is called, the word before it and how its value reads.
-export struct FactLine { name: string, label: string, text: string }
-
-export struct DeviceFacts { clock: [FactLine], hardware: [FactLine], dsp: [FactLine] }
+// A line: its path, what it is called, the word before it, how its value
+// reads, and its control: "choice", "switch" or "word". A list has its
+// words and the place of the one that holds.
+export struct FactLine {
+    path: string,
+    name: string,
+    label: string,
+    text: string,
+    kind: string,
+    at: int,
+    choices: [string],
+}
 
 component FactRow inherits Rectangle {
     in property <FactLine> line;
     // Where the value begins, after the word.
     in property <length> lead;
 
-    height: 18px;
-    accessible-role: text;
-    accessible-label: root.line.name;
-    accessible-value: root.line.text;
+    height: 22px;
 
     Text {
         x: 0;
@@ -32,7 +42,7 @@ component FactRow inherits Rectangle {
         overflow: elide;
         accessible-role: none;
     }
-    Text {
+    if root.line.kind == "word": Text {
         x: root.lead;
         width: parent.width - root.lead;
         height: parent.height;
@@ -42,7 +52,29 @@ component FactRow inherits Rectangle {
         font-weight: Theme.weight-value;
         vertical-alignment: center;
         overflow: elide;
-        accessible-role: none;
+        accessible-role: text;
+        accessible-label: root.line.name;
+        accessible-value: root.line.text;
+    }
+    if root.line.kind == "choice": Chooser {
+        x: root.lead - 8px;
+        y: 1px;
+        width: parent.width - root.lead + 8px;
+        height: 20px;
+        text-size: 11.5px;
+        ground: Theme.lcd;
+        name: root.line.name;
+        text: root.line.text;
+        choices: root.line.choices;
+        selected: root.line.at;
+        chosen(place) => { Desk.option-picked(root.line.path, place); }
+    }
+    if root.line.kind == "switch": Switch {
+        x: root.lead;
+        y: (parent.height - self.height) / 2;
+        name: root.line.name;
+        on: root.line.at == 1;
+        pressed => { Desk.option-picked(root.line.path, 1 - root.line.at); }
     }
 }
 
@@ -50,10 +82,10 @@ component FactRow inherits Rectangle {
 component FactCard inherits Card {
     in property <[FactLine]> lines;
 
-    height: 58px + root.lines.length * 18px;
+    height: 58px + root.lines.length * 22px;
 
     for line[index] in root.lines: FactRow {
-        y: index * 18px;
+        y: index * 22px;
         width: root.inner;
         line: line;
         lead: 164px;
@@ -61,7 +93,9 @@ component FactCard inherits Card {
 }
 
 export component DeviceFactsColumn inherits Rectangle {
-    in property <DeviceFacts> facts;
+    in property <[FactLine]> clock-lines;
+    in property <[FactLine]> hardware-lines;
+    in property <[FactLine]> dsp-lines;
 
     out property <length> high: clock.height + hardware.height + dsp.height + 20px;
 
@@ -72,20 +106,79 @@ export component DeviceFactsColumn inherits Rectangle {
         y: 0;
         width: root.width;
         title: "Clock";
-        lines: root.facts.clock;
+        lines: root.clock-lines;
     }
     hardware := FactCard {
         x: 0;
         y: clock.height + 10px;
         width: root.width;
         title: "Hardware options";
-        lines: root.facts.hardware;
+        lines: root.hardware-lines;
     }
     dsp := FactCard {
         x: 0;
         y: clock.height + hardware.height + 20px;
         width: root.width;
         title: "DSP";
-        lines: root.facts.dsp;
+        lines: root.dsp-lines;
+    }
+}
+
+// What to know of these options, or the question that waits for its answer.
+export component OptionNote inherits Rectangle {
+    in property <string> question;
+
+    height: 110px;
+
+    if root.question == "": Text {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        text: "The clock and the hardware options act at once, and Undo does not take them back. What the desk's file sets in [clock] and [hardware] comes back when the service applies the desk again: the window Desk settings changes it there.";
+        color: Theme.fg-3;
+        font-size: 11px;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+    if root.question != "": Rectangle {
+        height: 100px;
+        border-radius: 7px;
+        border-width: 1px;
+        border-color: Theme.bad;
+        background: Theme.well;
+        accessible-role: groupbox;
+        accessible-label: root.question;
+
+        Text {
+            x: 12px;
+            y: 10px;
+            width: parent.width - 24px;
+            text: root.question;
+            color: Theme.fg;
+            font-size: 11.5px;
+            font-weight: Theme.weight-value;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+        HorizontalLayout {
+            x: 12px;
+            y: parent.height - self.height - 10px;
+            width: parent.width - 24px;
+            height: Theme.key-height;
+            spacing: 6px;
+            alignment: start;
+
+            ActionKey {
+                text: "Set";
+                name: "Set the option";
+                tint: Theme.bad;
+                pressed => { Desk.option-answered(true); }
+            }
+            ActionKey {
+                text: "Cancel";
+                name: "Leave the option as it is";
+                pressed => { Desk.option-answered(false); }
+            }
+        }
     }
 }

@@ -1,6 +1,7 @@
 """What the interface says of itself: its clock, the options of the box
 and its DSP, as the device window reads them and as the session hands
-them on. The app shows them and writes none. No window is involved.
+them on. What a hand sets of them is in tests/test_app_optionkeys.py.
+No window is involved.
 """
 
 import pytest
@@ -24,8 +25,19 @@ SAID = {
 }
 
 
-def line(name, text, label=None):
-    return {"name": name, "label": name if label is None else label, "text": text}
+def word(path, name, text, label=None):
+    return {"path": path, "name": name, "label": label or name, "text": text, "kind": "word",
+            "at": -1, "choices": []}
+
+
+def switch(path, name, on):
+    return {"path": path, "name": name, "label": name, "text": "On" if on else "Off",
+            "kind": "switch", "at": int(on), "choices": ["Off", "On"]}
+
+
+def choice(path, name, at, choices, label=None):
+    return {"path": path, "name": name, "label": label or name, "text": choices[at],
+            "kind": "choice", "at": at, "choices": choices}
 
 
 def texts(board):
@@ -37,25 +49,27 @@ def test_the_device_window_reads_what_the_interface_says_of_itself():
     board.device = dict(SAID)
     assert windowviews.device_facts(board) == {
         "clock": [
-            line("Clock source", "SPDIF", "Source"),
-            line("Sample rate", "44.1 kHz"),
-            line("Word clock out", "On"),
-            line("Word clock termination", "Off"),
-            line("Word clock single speed", "On"),
+            choice("/clock/source", "Clock source", 2,
+                   ["Internal", "Word Clock", "SPDIF", "AES", "Optical"], "Source"),
+            word("/clock/samplerate", "Sample rate", "44.1 kHz"),
+            switch("/clock/wckout", "Word clock out", True),
+            switch("/clock/wckterm", "Word clock termination", False),
+            switch("/clock/wcksingle", "Word clock single speed", True),
         ],
         "hardware": [
-            line("Optical out", "SPDIF"),
-            line("SPDIF format", "Professional"),
-            line("Class-compliant mode", "On"),
-            line("Class-compliant mix", "20ch"),
-            line("Standalone ARC", "1s Op"),
-            line("Standalone MIDI", "Off"),
-            line("Lock keys", "All"),
-            line("Remap keys", "On"),
+            choice("/hardware/opticalout", "Optical out", 1, ["ADAT", "SPDIF"]),
+            choice("/hardware/spdifout", "SPDIF format", 1, ["Consumer", "Professional"]),
+            word("/hardware/ccmode", "Class-compliant mode", "On"),
+            choice("/hardware/ccmix", "Class-compliant mix", 3,
+                   ["TotalMix App", "6ch + phones", "8ch", "20ch"]),
+            choice("/hardware/standalonearc", "Standalone ARC", 1, ["Volume", "1s Op", "Normal"]),
+            switch("/hardware/standalonemidi", "Standalone MIDI", False),
+            choice("/hardware/lockkeys", "Lock keys", 2, ["Off", "Keys", "All"]),
+            switch("/hardware/remapkeys", "Remap keys", True),
         ],
         "dsp": [
-            line("DSP version", "36", "Version"),
-            line("DSP load", "27 %", "Load"),
+            word("/hardware/dspvers", "DSP version", "36", "Version"),
+            word("/hardware/dspload", "DSP load", "27 %", "Load"),
         ],
     }
 
@@ -68,7 +82,11 @@ def test_the_example_desk_says_of_itself_what_an_interface_would():
 
 
 def test_what_the_interface_has_not_said_is_not_reported():
-    assert texts(Board(desk({}))) == ["Not reported"] * 15
+    board = Board(desk({}))
+    assert texts(board) == ["Not reported"] * 15
+    # What is not known has no control: a press could only guess what it leaves.
+    assert {said["kind"] for card in windowviews.device_facts(board).values()
+            for said in card} == {"word"}
 
 
 @pytest.mark.parametrize(("path", "args"), [

@@ -11,9 +11,9 @@ import { Knob } from "knob.slint";
 import { Chooser } from "chooser.slint";
 import { EffectKnobData } from "effects.slint";
 import { Card, FieldLabel, Segments, SwitchRow } from "window.slint";
-import { DeviceFacts, DeviceFactsColumn } from "devicefacts.slint";
+import { DeviceFactsColumn, FactLine, OptionNote } from "devicefacts.slint";
 
-export { DeviceFacts }
+export { FactLine }
 
 export struct DeviceData {
     has-main: bool,
@@ -35,6 +35,8 @@ export struct DeviceData {
     talk-at: int,
     extgain: EffectKnobData,
     talkdim: EffectKnobData,
+    // What is asked before an option of the interface is set.
+    question: string,
 }
 
 export struct PreferencesData {
@@ -63,7 +65,9 @@ component RoomSetting inherits Knob {
 
 export component DeviceContent inherits Rectangle {
     in property <DeviceData> data;
-    in property <DeviceFacts> facts;
+    in property <[FactLine]> clock-lines;
+    in property <[FactLine]> hardware-lines;
+    in property <[FactLine]> dsp-lines;
     in property <[string]> outputs;
     in property <[string]> inputs;
 
@@ -224,21 +228,19 @@ export component DeviceContent inherits Rectangle {
         }
     }
 
-    Text {
+    OptionNote {
         x: 12px;
         y: 422px;
         width: 400px;
-        text: "The clock and the hardware options describe the installation. This app shows what the interface reports and sets none of them: the desk's file does, in its sections [clock] and [hardware].";
-        color: Theme.fg-3;
-        font-size: 11px;
-        wrap: word-wrap;
-        accessible-role: none;
+        question: root.data.question;
     }
     said := DeviceFactsColumn {
         x: 424px;
         y: 12px;
         width: 300px;
-        facts: root.facts;
+        clock-lines: root.clock-lines;
+        hardware-lines: root.hardware-lines;
+        dsp-lines: root.dsp-lines;
     }
 }
 

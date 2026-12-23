@@ -20,7 +20,7 @@ import { RoomData, VolumeData, KnobScale } from "room.slint";
 import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
 import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
-import { RoomEqData, RoomOutput, RoomMarks, KeyLine, DeviceFacts } from "windows.slint";
+import { RoomEqData, RoomOutput, RoomMarks, KeyLine, FactLine } from "windows.slint";
 import { FilesData, FileLine, AboutData, DeskData, DeskLine } from "windows.slint";
 import { DeskFilesData, DeskFileLine, DeskSettingsData, SettingLine } from "windows.slint";
 import { MenuBar, MenuList, MenuData, MenuLine } from "menubar.slint";
@@ -32,7 +32,7 @@ export { EffectsData, EffectKnobData, RoomData, VolumeData, KnobScale, PanelCoun
 export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
 export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine, StatusData }
-export { DeviceFacts, RecorderData, TransportData, FilesData, FileLine, DeskData, DeskLine }
+export { FactLine, RecorderData, TransportData, FilesData, FileLine, DeskData, DeskLine }
 export { DeskFilesData, DeskFileLine, DeskSettingsData, SettingLine }
 
 export component AppWindow inherits Window {
@@ -97,7 +97,9 @@ export component AppWindow inherits Window {
     in property <[FxLevel]> fx-returns;
     in property <DeviceData> device-window;
     // What the interface says of itself: its clock, its options, its DSP.
-    in property <DeviceFacts> device-facts;
+    in property <[FactLine]> clock-lines;
+    in property <[FactLine]> hardware-lines;
+    in property <[FactLine]> dsp-lines;
     // What the interface says of its recorder, for the side column.
     in property <RecorderData> recorder;
     // Which of the recorder's keys can act, and the question that waits.
@@ -357,7 +359,9 @@ export component AppWindow inherits Window {
             sends: root.fx-sends;
             returns: root.fx-returns;
             device: root.device-window;
-            device-facts: root.device-facts;
+            clock-lines: root.clock-lines;
+            hardware-lines: root.hardware-lines;
+            dsp-lines: root.dsp-lines;
             preferences: root.preferences-window;
             outputs: root.main-choices;
             inputs: root.input-choices;

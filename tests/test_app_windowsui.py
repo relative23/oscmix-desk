@@ -315,16 +315,18 @@ def test_the_device_window_fits_the_smallest_window():
 
 def test_the_device_window_says_what_an_interface_says_of_itself(window):
     frame = opened(window, "Device", "Device")
-    assert [(part.label, part.value) for part in window.of_kind("FactRow")] == [
-        ("Clock source", "Internal"), ("Sample rate", "48 kHz"), ("Word clock out", "Off"),
-        ("Word clock termination", "Off"), ("Word clock single speed", "Off"),
-        ("Optical out", "ADAT"), ("SPDIF format", "Consumer"),
-        ("Class-compliant mode", "On"), ("Class-compliant mix", "TotalMix App"),
-        ("Standalone ARC", "Normal"), ("Standalone MIDI", "On"), ("Lock keys", "Off"),
-        ("Remap keys", "Off"), ("DSP version", "36"), ("DSP load", "27 %")]
-    # They are words: a press on one changes nothing.
-    window.click(window.inside(frame, "Word clock out"))
-    assert window.inside(frame, "Word clock out").value == "Off"
+    lists = {"Clock source": "Internal", "Optical out": "ADAT", "SPDIF format": "Consumer",
+             "Class-compliant mix": "TotalMix App", "Standalone ARC": "Normal", "Lock keys": "Off"}
+    words = {"Sample rate": "48 kHz", "Class-compliant mode": "On", "DSP version": "36",
+             "DSP load": "27 %"}
+    switches = {"Word clock out": False, "Word clock termination": False,
+                "Word clock single speed": False, "Standalone MIDI": True, "Remap keys": False}
+    said = {name: window.inside(frame, name) for name in (*lists, *words, *switches)}
+    assert {name: said[name].value for name in (*lists, *words)} == {**lists, **words}
+    assert {name: said[name].checked for name in switches} == switches
+    # What the interface only says is a word: a press on it changes nothing.
+    window.click(said["Class-compliant mode"])
+    assert window.inside(frame, "Class-compliant mode").value == "On"
 
 
 def test_the_preferences_put_the_phones_on_an_output(wide):

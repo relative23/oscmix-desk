@@ -27,7 +27,7 @@ from .boardparts import (
 from .desksettings import SettingRequests
 from .history import History
 from .mixer import KEYS, SIDES, Channel, Mixer, State
-from .recorderkeys import RecorderRequests
+from .optionkeys import OptionRequests
 from .typed import TypedRequests
 from .values import SILENT
 
@@ -69,7 +69,7 @@ class Groups:
         return found
 
 
-class Board(EffectRequests, RoomRequests, RecorderRequests, SettingRequests, LinkRequests,
+class Board(EffectRequests, RoomRequests, OptionRequests, SettingRequests, LinkRequests,
             MatrixRequests, TypedRequests, SelectedRequests, WindowRequests):
     """The mixer with its history, groups, snapshots, layouts and options.
 
@@ -109,7 +109,7 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, SettingRequests, Lin
         self.recorder: dict[str, tuple[float | int | str, ...]] = {}
         #: The recorder's key that waits for an answer, and its commands
         #: that wait to go out (``recorderkeys``).
-        self.asking = None
+        self.asking = self.option_asked = None
         self.orders = []
         self.files_first = None
         self.relink = None
@@ -123,7 +123,7 @@ class Board(EffectRequests, RoomRequests, RecorderRequests, SettingRequests, Lin
         layouts and what stood open or was chosen."""
         self.mixer = mixer
         self.monitor_levels = {}
-        self.monitor_pending.clear()
+        self.unconfirmed.clear()
         self.history.clear()
         self.groups = Groups()
         self.snapshots: list[State | None] = [None] * len(SNAPSHOT_NAMES)

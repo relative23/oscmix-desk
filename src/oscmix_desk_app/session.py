@@ -27,8 +27,7 @@ starts from what the interface holds. What the interface never reports
 assumes it and is written when a hand changes it. A value that had not
 gone out when the line was lost goes out when it stands again.
 
-On first read the app can restore a mix interrupted by a crash during
-solo or a control room override. See ``_put_back`` and ``standins.py``.
+On first read the app can restore a mix a crash cut off (``_put_back``).
 """
 
 import time
@@ -99,29 +98,26 @@ class Session:
         self._notes = noted
         self._noted: dict[str, notes.Standin] = {}
         self._instead: dict[str, notes.Standin] = {}
-        #: "absent", "reading" or "ready"; and whether a desk operation
-        #: owns the interface.
+        #: "absent", "reading" or "ready"; whether a desk operation owns it.
         self.state = "absent"
         self.busy = False
         self._name = self._device = ""
         self._why = "looking for the backend"
         #: Whether the line found the interface with its service enabled and stopped.
         self._startable = False
-        #: Everything the interface said since the line stands, and the
-        #: last word of every path the app has not written since.
+        #: Everything the interface said since the line stands, the last word of
+        #: every path not written since, and what it holds as far as the app knows.
         self._seen: dict[str, Args] = {}
         self._heard: dict[str, Args] = {}
-        #: What the interface holds as far as the app knows: written or reported.
         self._sent: dict[str, Value] = {}
-        #: The values that are settling, and until when; and every path
-        #: the app wrote since its desk was built.
+        #: The values that are settling, and until when; when the interface is
+        #: asked to confirm some; every path written since the desk was built.
         self._held: dict[str, float] = {}
-        self._monitor_read = NEVER
+        self._confirm_at = NEVER
         self._wrote: set[str] = set()
-        #: The link asked of the interface, with what was known of the
-        #: cells it gives another meaning, until the interface has said
-        #: whether it took the link; and the links the interface is to
-        #: say before it counts as read.
+        #: The link asked of the interface, with what was known of the cells
+        #: it changes, until the interface has said whether it took it; and
+        #: the links the interface is to say before it counts as read.
         self._link: tuple[pairs.Change, dict[str, Args]] | None = None
         self._awaited = set(FLAGS)
         self._loaded = False
@@ -158,16 +154,16 @@ class Session:
                     self._reread(self._link[0], now)
             elif event.kind == "refused":
                 self._held.pop(event.path, None)
-                self.board.monitor_pending.discard(event.path)
+                self.board.unconfirmed.discard(event.path)
                 if self._link is not None and event.path == self._link[0].path:
                     self._link = None
                 self.board.say("The interface did not take %s" % event.path)
                 told = True
             elif event.kind == "report":
                 self._seen[recorder.place(event.path, event.args)] = event.args
-                if (event.path in self.board.monitor_pending
+                if (event.path in self.board.unconfirmed
                         and now >= self._held.get(event.path, NEVER)):
-                    self.board.monitor_pending.remove(event.path)
+                    self.board.unconfirmed.remove(event.path)
                     told = True
                 self._awaited.discard(event.path)
                 if self.state == "reading":
@@ -176,9 +172,9 @@ class Session:
                     reshaped = True
                 elif self._worth(event.path, event.args, now):
                     fresh.append((event.path, event.args))
-        if now >= self._monitor_read and not self.busy:
-            self._monitor_read = NEVER
-            if self.board.monitor_pending and self.state == "ready":
+        if now >= self._confirm_at and not self.busy:
+            self._confirm_at = NEVER
+            if self.board.unconfirmed and self.state == "ready":
                 self._line.read()
         read = self.state == "reading" and self._read(now)
         if read:
@@ -197,16 +193,20 @@ class Session:
 
     def _went(self, event: Event, now: float) -> None:
         """A value went out. Of a control that still moves only its last
-        value settles."""
-        known = self._sent.get(event.path)
-        if event.path in self._held and known is not None and known.args == event.args:
+        value settles. The interface is asked for an option it took."""
+        known, option = self._sent.get(event.path), event.path in device.SETTABLE
+        if option:
+            self._seen[event.path] = device.reported(event.path, int(event.args[0]))
+            self.board.unconfirmed.add(event.path)
+        if option or (event.path in self._held and known is not None
+                      and known.args == event.args):
             self._held[event.path] = now + HOLD
-            if event.path in self.board.monitor_pending:
-                self._monitor_read = now + HOLD
+            if event.path in self.board.unconfirmed:
+                self._confirm_at = now + HOLD
 
     def _lost(self) -> None:
         """Unsent values will be written again on reconnect."""
-        self.board.monitor_pending.clear()
+        self.board.unconfirmed.clear()
         for path, until in self._held.items():
             if until == NEVER:
                 self._sent.pop(path, None)
@@ -364,8 +364,8 @@ class Session:
             except OSError as exc:
                 self._kept = None
                 self.board.say(UNKEPT % (exc.strerror or exc))
-        # A command of the recorder and a link go out now or never: they do
-        # not wait for an interface that is gone, being read or held by the desk.
+        # A command, an option and a link go out now or never: they do not
+        # wait for an interface that is gone, being read or held by the desk.
         orders, self.board.orders = self.board.orders, []
         asked, self.board.relink = self.board.relink, None
         if self.state != "ready" or self._link is not None:
@@ -482,7 +482,7 @@ class Session:
                 self._sent[path] = value
                 self._held[path] = NEVER
                 if path.startswith("/mix/7/input/") and path not in self._instead:
-                    self.board.monitor_pending.add(path)
+                    self.board.unconfirmed.add(path)
                 self._wrote.add(path)
                 self._heard.pop(path, None)
                 self._line.write(path, value.tags, value.args)

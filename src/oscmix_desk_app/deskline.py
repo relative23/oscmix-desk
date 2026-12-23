@@ -13,7 +13,7 @@ why it cannot where it cannot. Nothing here knows the toolkit.
 
 import copy
 
-from . import reports, wire
+from . import device, reports, wire
 from .deskstate import ABSENT, AUTOSET, LINKS, MATCHES, NEVER, UNREAD, Judged
 from .mixer import Mixer
 from .wire import Args
@@ -32,7 +32,9 @@ def _natural(path: str) -> tuple[int | str, ...]:
 def writes(mixer: Mixer, path: str, args: Args) -> tuple[str, ...] | None:
     """The paths the app writes once the desk's value of a register is in
     its mixer, tried on a copy; None for a register the app keeps no
-    value of."""
+    value of. An option of the interface is no part of the mixer."""
+    if path in device.SETTABLE:
+        return (path,)
     trial = copy.deepcopy(mixer)
     before = wire.render(trial)
     if not reports.absorb(trial, path, args):
@@ -90,10 +92,13 @@ def _listed(paths: tuple[str, ...]) -> str:
     return paths[0] if len(paths) == 1 else "%s and %s" % (", ".join(paths[:-1]), paths[-1])
 
 
-def use_question(line: Judged, paths: tuple[str, ...]) -> str:
+def use_question(line: Judged, paths: tuple[str, ...], caution: str = "") -> str:
     """What to know before the desk's value is used."""
     holds = ("never reports it" if line.state == NEVER else "did not report it"
              if line.state == ABSENT else "holds %s" % line.device)
+    if line.path in device.SETTABLE:
+        return ("Set %s to the desk's %s? The interface %s. It acts at once, and Undo does not "
+                "take it back. %s" % (line.path, line.desk, holds, caution)).rstrip()
     return ("Set %s to the desk's %s? The interface %s. The app writes %s; Undo takes it back."
             % (line.path, line.desk, holds, _listed(paths)))
 
@@ -101,6 +106,11 @@ def use_question(line: Judged, paths: tuple[str, ...]) -> str:
 def used(line: Judged, paths: tuple[str, ...]) -> str:
     """What the use of the desk's value came to."""
     return "The app wrote the desk's %s to %s; Undo takes it back" % (line.desk, _listed(paths))
+
+
+def used_option(path: str, desk: str) -> str:
+    """The same of an option of the interface, which is no step of the history."""
+    return "The app wrote the desk's %s to %s" % (desk, path)
 
 
 def save_question(line: Judged, key: str, called: str) -> str:

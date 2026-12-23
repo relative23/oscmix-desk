@@ -567,9 +567,15 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   are no part of the mixer: `device.py` names them (path, word, how the value reads), the
   session hands the board what the interface reported of them at every look
   (`Board.device`), and the device window shows a line for each (`ui/devicefacts.slint`).
-  The app writes none of them; the service's table pins them for the desk's file. A value
-  that was not reported, or is none of its path's, reads `Not reported`: unknown is not
-  off. A test holds the lists of words against the service's table.
+  A value that was not reported, or is none of its path's, reads `Not reported`: unknown
+  is not off, and it has no control. A test holds the lists of words, and which of them
+  can be set, against the service's table. `optionkeys.py` is the board's part for a
+  hand: it asks first where the sound can stop (`device.question`) and puts the value
+  among `Board.orders`, so it goes out at once or never, as a command of the recorder
+  does, and is no step of the history. The backend does not say a written register
+  again. The session therefore shows the value it wrote, asks for the interface's state
+  half a second later, and shows what that says; until then the board names it
+  unconfirmed and keeps no profile.
 - **The recorder.** `recorder.py` reads what the interface says of its recorder
   (`/durec/...`). The four reports that describe a file of the medium's list share their
   path and carry the file's place as their first argument, so the session keeps them by

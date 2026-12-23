@@ -6,6 +6,8 @@ Each function returns plain values for one window; the window draws
 them. Nothing here knows the toolkit.
 """
 
+from collections.abc import Mapping
+
 from . import controlroom, device, effects, knobs, recorderfiles, transport, values
 from .board import Board
 from .boardparts import HOLD_CHOICES, WINDOWS
@@ -92,6 +94,7 @@ def device_window(board: Board) -> dict[str, object]:
         "ext_at": external.index if external is not None else len(inputs),
         "talk_name": mic.name if mic is not None else "None",
         "talk_at": mic.index if mic is not None else len(inputs),
+        "question": board.option_question(),
     }
     for path, spec in controlroom.PARAMETERS.items():
         view[path] = _knob(mixer, spec, path, controlroom.NAMES[path],
@@ -99,11 +102,21 @@ def device_window(board: Board) -> dict[str, object]:
     return view
 
 
-def device_facts(board: Board) -> dict[str, object]:
-    """What the interface says of itself, card by card: every line with
-    what it is called, the word before it and how its value reads."""
-    return {card: [{"name": fact.name or fact.label, "label": fact.label,
-                    "text": device.text(fact, board.device)} for fact in facts]
+def _fact(fact: device.Fact, known: Mapping[str, device.Args]) -> dict[str, object]:
+    """A line: what it is called, the word before it, how its value reads
+    and, where a hand can set it, the control for it."""
+    reads = device.text(fact, known)
+    settable = fact.path in device.SETTABLE and reads != device.UNKNOWN
+    words = list(device.words(fact.path)) if settable else []
+    return {"path": fact.path, "name": fact.name or fact.label, "label": fact.label,
+            "text": reads, "at": words.index(reads) if settable else -1,
+            "kind": "word" if not settable else "switch" if fact.reads == "switch" else "choice",
+            "choices": words}
+
+
+def device_facts(board: Board) -> dict[str, list[dict[str, object]]]:
+    """What the interface says of itself, card by card, a line each."""
+    return {card: [_fact(fact, board.device) for fact in facts]
             for card, facts in device.CARDS.items()}
 
 

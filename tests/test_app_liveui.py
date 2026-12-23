@@ -254,11 +254,12 @@ def test_the_device_window_follows_what_the_interface_says_of_itself():
             reads(window, "Interface", "Fireface UCX II \u00b7 48 kHz")
             window.click(window.named("Device window"))
             said = {name: window.named(name).value for name in (
-                "Clock source", "Sample rate", "Word clock out", "Class-compliant mix",
+                "Clock source", "Sample rate", "Class-compliant mix",
                 "DSP version", "DSP load", "Word clock termination", "Lock keys")}
+            assert window.named("Word clock out").checked is True
             # What the interface has not said is not taken for off.
             assert said == {
-                "Clock source": "SPDIF", "Sample rate": "48 kHz", "Word clock out": "On",
+                "Clock source": "SPDIF", "Sample rate": "48 kHz",
                 "Class-compliant mix": "TotalMix App", "DSP version": "36", "DSP load": "27 %",
                 "Word clock termination": "Not reported", "Lock keys": "Not reported"}
             backend.say("/hardware/dspload", "i", 31)
