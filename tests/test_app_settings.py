@@ -5,6 +5,7 @@ No window is involved; the window's part is in tests/test_app_settingsui.py."""
 
 import pytest
 
+from oscmix_desk.marker import remember_active_profile
 from oscmix_desk_app import demo, deskops
 from oscmix_desk_app.commands import Commands
 from oscmix_desk_app.deskops import Done, ServiceDesks
@@ -137,6 +138,16 @@ def test_a_profile_has_its_own_desk_and_the_model_of_routing_conf(disk):
     assert main.read_text() == MAIN
     board.file_settings(2)
     assert board.settings_view()["file"] == "profiles/late.conf", "there is no third file"
+    board.file_settings(0)
+    assert board.settings_view()["file"] == "routing.conf"
+
+
+def test_the_window_opens_on_the_profile_in_effect(disk):
+    board, main = disk
+    remember_active_profile("late", main)
+    board.file_chosen = ""
+    board.open_settings()
+    assert board.settings_view()["file"] == "profiles/late.conf"
 
 
 def test_the_pages_of_routing_conf_show_routing_conf(disk):
@@ -156,11 +167,23 @@ def test_the_pages_of_routing_conf_show_routing_conf(disk):
 
 
 def test_a_model_without_registers_offers_the_base_alone(disk):
-    board, _main = disk
+    board, main = disk
     board.page_settings(PAGES["service"])
     board.type_setting("device/name", "Another Box")
     board.page_settings(PAGES["desk"])
     assert [one["label"] for one in board.setting_lines()] == ["Base"]
+    # A profile is for the model its routing.conf names, once that is saved.
+    main.write_text(MAIN.replace("Fireface UCX II", "Another Box"))
+    board.file_settings(1)
+    assert [one["label"] for one in board.setting_lines()] == ["Base"]
+
+
+def test_a_press_on_what_is_no_longer_there_sets_nothing(disk):
+    board, _main = disk
+    board.pick_setting("desk/base", len(line(board, "Base")["choices"]))
+    board.type_setting("remote/clients", "192.168.1.20")
+    board.switch_setting("remote/enabled")
+    assert board.settings_view()["edited"] is False
 
 
 def test_48v_by_a_client_is_asked_first(board):

@@ -85,6 +85,16 @@ def test_a_section_has_a_head_and_a_line_for_each_key():
         "Once it is in the desk, a reload writes it again.")
 
 
+def test_a_line_says_what_the_desk_s_own_pins_make_of_it(tmp_path):
+    path = tmp_path / "routing.conf"
+    path.write_text("[device]\nname = Fireface UCX II\n\n[pin]\ninput.gain = remember\n")
+    board = _board(INPUTS)
+    assert _line(board, "/input/3/gain")["label"].endswith("PIN")
+    board.desks = ServiceDesks(lambda: path)
+    board.watch_desk(3.0)
+    assert _line(board, "/input/3/gain")["label"].endswith("REMEMBER")
+
+
 def test_a_route_is_one_line_with_its_level_and_pan():
     board = _board(ROUTES)
     line = _line(board, "[route:in3-out1-2]")
@@ -108,11 +118,14 @@ def test_the_first_filter_keeps_what_this_app_set():
     assert [row["path"] for row in board.desk_rows()] == ["[input:3]", "/input/3/gain"]
     board.mixer.channel("playback", 1).mute = True
     board.watch_desk(6.0)
-    assert [(row["path"], row["title"], row["label"]) for row in board.desk_rows()] == [
-        (EVERY, "All that this app has set \u00b7 2", ""),
-        ("[playback:3]", "", "Playback pair muted"),
-        ("[input:3]", "[input:3] \u00b7 1", ""),
-        ("/input/3/gain", "", "Not in the desk \u00b7 PIN")]
+    assert board.desk_rows()[0] == {
+        "head": True, "title": "All that this app has set \u00b7 2", "path": EVERY,
+        "desk": "", "device": "", "state": "", "label": "", "effect": ""}
+    assert [(row["path"], row["title"], row["desk"], row["device"], row["label"])
+            for row in board.desk_rows()[1:]] == [
+        ("[playback:3]", "", "mute", "on", "Playback pair muted"),
+        ("[input:3]", "[input:3] \u00b7 1", "", "", ""),
+        ("/input/3/gain", "", "gain", "20.0", "Not in the desk \u00b7 PIN")]
     assert board.desk_view()["empty"] == ""
 
 
@@ -145,7 +158,9 @@ def test_a_chosen_line_is_asked_about_and_added(which, line, count, question, do
     board.ask_desk(ADD)
     assert board.desk_question.startswith(question + " ")
     assert board.desk_question.endswith("once it reads its desk again.")
-    assert board.desk_view()["answer"] == "Add to routing.conf"
+    view = board.desk_view()
+    assert (view["answer"], view["question"], view["free"]) == (
+        "Add to routing.conf", board.desk_question, False)
     assert _add(board, 9.0) == Done("Example: %s; no file was written" % done, "ok")
     assert len(board.extras) == before - count
     view = board.desk_view()
@@ -231,6 +246,25 @@ def test_what_no_route_can_say_is_counted_under_the_list():
     board.choose_line("[autolevel:input:1]")
     assert board.desk_view()["line-effect"] == (
         "4 entries chosen. Add writes them into the desk's file.")
+    board.choose_line(HEADROOM)
+    assert board.desk_view()["line-effect"] == (
+        "One entry chosen. Add writes it into the desk's file.")
+    board.filter_extras(APP)
+    board.unsaid = 1
+    assert board.desk_view()["line-effect"] == (
+        "1 send of the mix fits no route of this desk: Save as profile keeps or names it.")
+
+
+def test_an_empty_page_says_why():
+    board = _board()
+    board.extras, board.unsaid = (), 0
+    for which in (APP, ROUTES, INPUTS, OUTPUTS, OTHERS):
+        board.filter_extras(which)
+        assert board.desk_view()["empty"], which
+    board.desks = ServiceDesks(lambda: None)
+    board.watch_desk(3.0)
+    assert board.found.config is None
+    assert board.desk_view()["empty"] == board.found.note != ""
 
 
 def test_only_a_change_of_what_a_desk_can_say_is_read_again(monkeypatch):

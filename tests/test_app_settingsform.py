@@ -182,6 +182,7 @@ def test_an_address_of_ones_own_is_shown_as_it_stands():
 def test_a_first_word_of_the_remote_control_leaves_it_off(tmp_path):
     # The service refuses the section without `enabled`.
     text = put("remote", "remote/meters", "off")
+    assert text == "[remote]\nenabled = off\nmeters = off\n"
     assert deskfacts.stated(text, "remote") == {"enabled": "off", "meters": "off"}
     assert loaded(tmp_path, text).remote is None
     # One that says how it stands keeps its word.
@@ -191,14 +192,18 @@ def test_a_first_word_of_the_remote_control_leaves_it_off(tmp_path):
 
 def test_the_service_s_page_sets_how_every_desk_is_kept_and_for_which_interface(tmp_path):
     found = lines("service")
-    assert [(one["label"], one["on"], one["text"], one["usual"]) for one in found.values()] == [
-        ("Watch the interface", False, "", ""), ("Quiet switches", False, "", ""),
-        ("Interface", False, "", "Fireface UCX II"), ("USB ID", False, "", "2a39:3fd9"),
-        ("Serial number", False, "", "Any")]
+    assert [(one["label"], one["kind"], one["on"], one["text"], one["usual"])
+            for one in found.values()] == [
+        ("Watch the interface", "switch", False, "", ""),
+        ("Quiet switches", "switch", False, "", ""),
+        ("Interface", "text", False, "", "Fireface UCX II"),
+        ("USB ID", "text", False, "", "2a39:3fd9"), ("Serial number", "text", False, "", "Any")]
     text = put("service", "desk/enforce", "on", put("service", "desk/peak-safe", "on"))
     text = put("service", "device/serial", "12345678", text)
+    text = put("service", "device/usb-id", "2a39:3fda", text)
     desk = loaded(tmp_path, text)
-    assert (desk.enforce, desk.peak_safe, desk.serial) == ("watch", True, "12345678")
+    assert (desk.enforce, desk.peak_safe, desk.serial, desk.usb_id) == (
+        "watch", True, "12345678", "2a39:3fda")
     assert lines("service", text)["desk/enforce"]["on"] is True
     text = put("service", "desk/enforce", "off", put("service", "device/serial", None, text))
     desk = loaded(tmp_path, text)
@@ -217,6 +222,12 @@ def test_a_switch_is_read_in_every_word_the_service_takes(tmp_path, word, on):
     assert line(setting, {"peak-safe": word})["on"] is on
     assert switched(setting, {"peak-safe": word}) == ("off" if on else "on")
     assert lines("desk", text)["clock/wckout"]["text"] == ("On" if on else "Off")
+
+
+def test_every_setting_of_routing_conf_alone_has_a_hint():
+    """A press on one of these changes how the service runs, not what is heard."""
+    for page in ("remote", "service"):
+        assert all(one["hint"] for one in lines(page).values())
 
 
 def test_a_switch_that_is_on_until_the_file_says_otherwise_goes_off_first():
