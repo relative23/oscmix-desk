@@ -481,20 +481,20 @@ def render_config(config: Config, device: Device | None = None,
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _route_lines(route: Route) -> list[str]:
+def route_options(route: Route) -> list[tuple[str, str]]:
+    """A route's keys as the file states them."""
     kind, source = route.source
-    lines = [
-        "[route:%s]" % route.name,
-        "%s = %s" % (kind, "/".join(map(str, source))),
-        "output = %s" % "/".join(map(str, route.output)),
-        "level = %.1f" % route.level,
-    ]
+    options = [(kind, "/".join(map(str, source))), ("output", "/".join(map(str, route.output))),
+               ("level", "%.1f" % route.level)]
     if not route.stereo:
-        lines.append("stereo = false")
+        options.append(("stereo", "false"))
     if route.pan:
-        lines.append("pan = %d" % route.checked_pan)
-    lines.append("")
-    return lines
+        options.append(("pan", "%d" % route.checked_pan))
+    return options
+
+
+def _route_lines(route: Route) -> list[str]:
+    return ["[route:%s]" % route.name, *("%s = %s" % each for each in route_options(route)), ""]
 
 
 def _written_sections(written: WrittenState) -> list[str]:

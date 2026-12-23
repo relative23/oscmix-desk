@@ -7,7 +7,8 @@ import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
 import { ActionKey } from "key.slint";
 
-// A line of the list: the head of a part of the apply's order, or a
+// A line of the list: the head of a part of the apply's order (or of a
+// section of the file, with a path a press chooses it by), or a
 // declared register with the desk's value, the interface's and how the
 // interface holds it.
 export struct DeskLine {
@@ -69,7 +70,7 @@ export component DeskRow inherits Rectangle {
     height: 20px;
     border-radius: 4px;
     background: root.chosen ? Theme.accent-soft
-        : root.pointed && !root.line.head ? Theme.highlight : transparent;
+        : root.pointed && root.line.path != "" ? Theme.highlight : transparent;
     border-width: root.chosen ? 1px : 0;
     border-color: Theme.accent;
     accessible-role: text;
@@ -140,12 +141,14 @@ export component DeskFoot inherits Rectangle {
     in property <bool> use;
     in property <bool> save;
     in property <bool> free;
+    // The one key of the page of what the desk does not say.
+    in property <bool> adds;
 
     height: Theme.key-height;
 
     Cell {
         x: 0;
-        width: root.width - (root.keys ? 2 * 86px + 12px : 0);
+        width: root.width - (root.keys ? 2 * 86px + 12px : root.adds ? 86px + 6px : 0);
         height: parent.height;
         text: root.words;
         color: Theme.fg-2;
@@ -173,6 +176,16 @@ export component DeskFoot inherits Rectangle {
         dimmed: !root.save;
         enabled: root.free;
         pressed => { Desk.desk-asked("save-line"); }
+    }
+    if root.adds: ActionKey {
+        x: root.width - 86px;
+        y: 0;
+        width: 86px;
+        text: "Add";
+        name: "Add the chosen line to the desk";
+        dimmed: !root.save;
+        enabled: root.free;
+        pressed => { Desk.desk-asked("add-line"); }
     }
 }
 

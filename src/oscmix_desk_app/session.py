@@ -40,11 +40,10 @@ from .board import Board
 from .link import SERVICE, Event
 from .mixer import Channel
 from .preferences import Preferences
+from .readback import HOLD, ReadBack
 from .values import SILENT
 from .wire import Args, Value
 
-#: Seconds after a value went out in which a report of it is an echo.
-HOLD = 0.5
 #: Until when a value that was asked for and has not gone out is settling.
 NEVER = float("inf")
 #: An interface has been read when it has said how every channel is
@@ -110,10 +109,10 @@ class Session:
         self._seen: dict[str, Args] = {}
         self._heard: dict[str, Args] = {}
         self._sent: dict[str, Value] = {}
-        #: The values that are settling, and until when; when the interface is
-        #: asked to confirm some; every path written since the desk was built.
+        #: The values that are settling, and until when; those the interface has
+        #: not said since; every path written since the desk was built.
         self._held: dict[str, float] = {}
-        self._confirm_at = NEVER
+        self._back = ReadBack()
         self._wrote: set[str] = set()
         #: The link asked of the interface, with what was known of the cells
         #: it changes, until the interface has said whether it took it; and
@@ -144,7 +143,8 @@ class Session:
                 self.state, self.busy = "reading", False
                 self._device = event.path
                 self._name = event.path.split(" (")[0]
-                self._seen, self._link, self._awaited = {}, None, set(FLAGS)
+                self._seen, self._back = {}, ReadBack()
+                self._link, self._awaited = None, set(FLAGS)
                 self._since = self._last = now
             elif event.kind in ("busy", "free"):
                 self.busy = event.kind == "busy"
@@ -161,6 +161,7 @@ class Session:
                 told = True
             elif event.kind == "report":
                 self._seen[recorder.place(event.path, event.args)] = event.args
+                self._back.said(event.path, now)
                 if (event.path in self.board.unconfirmed
                         and now >= self._held.get(event.path, NEVER)):
                     self.board.unconfirmed.remove(event.path)
@@ -172,10 +173,10 @@ class Session:
                     reshaped = True
                 elif self._worth(event.path, event.args, now):
                     fresh.append((event.path, event.args))
-        if now >= self._confirm_at and not self.busy:
-            self._confirm_at = NEVER
-            if self.board.unconfirmed and self.state == "ready":
-                self._line.read()
+        looked = self.board.unconfirmed or self.board.looks_at_desk()
+        if looked and self.state == "ready" and not self.busy and self._back.due(now):
+            self._line.read()
+        self.board.unheard = bool(self._back.waits)
         read = self.state == "reading" and self._read(now)
         if read:
             self._take_desk(now)
@@ -195,14 +196,13 @@ class Session:
         """A value went out. Of a control that still moves only its last
         value settles. The interface is asked for an option it took."""
         known, option = self._sent.get(event.path), event.path in device.SETTABLE
+        self._back.wrote(event.path, now)
         if option:
             self._seen[event.path] = device.reported(event.path, int(event.args[0]))
             self.board.unconfirmed.add(event.path)
         if option or (event.path in self._held and known is not None
                       and known.args == event.args):
             self._held[event.path] = now + HOLD
-            if event.path in self.board.unconfirmed:
-                self._confirm_at = now + HOLD
 
     def _lost(self) -> None:
         """Unsent values will be written again on reconnect."""

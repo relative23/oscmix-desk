@@ -20,6 +20,12 @@
   reads the interface again after a change. In the Desk window, `Use desk` works for
   these options too. Tried before the built backend with simulated MIDI, not on a
   UCX II yet.
+- The Desk window adds to the desk's file what the interface holds and the file does not
+  say yet: its page `Add` lists what you set in the app first, then every other route and
+  value, and puts the chosen ones into `routing.conf` or the profile in effect. `Save live`
+  writes the level, pan and volume of a route too, which it refused before. Comments and
+  everything else in the file stay as they are
+  ([guide](docs/DESKTOP-APP.md#the-desk-in-the-app)).
 - The README plays a captioned mixer tour of 1:47 on GitHub, from the first
   headphone mix to desk files and reconnecting the interface, with music that
   follows the faders, keys and clicks on screen. It also has a

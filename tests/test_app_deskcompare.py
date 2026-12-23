@@ -8,7 +8,7 @@ import pytest
 from support import short_directory
 
 from oscmix_desk import profiles
-from oscmix_desk_app import demo, deskkeys, deskops, deskpages, deskstate
+from oscmix_desk_app import demo, deskexample, deskkeys, deskops, deskpages, deskstate
 from oscmix_desk_app.commands import Commands
 from oscmix_desk_app.deskstate import (
     ADDS,
@@ -230,7 +230,7 @@ def test_the_check_runs_again_only_when_a_file_changed(monkeypatch):
 
 
 def test_the_example_and_no_desk_have_a_check_too():
-    assert deskops.ExampleDesks().check() == Checked(("routing.conf", "profiles/late.conf"))
+    assert deskexample.ExampleDesks().check() == Checked(("routing.conf", "profiles/late.conf"))
     assert deskops.ServiceDesks(lambda: None).check() == Checked((), deskstate.NO_FILE)
     assert deskkeys.NoDesks().check() == Checked((), deskkeys.NO_DESK)
 
@@ -321,7 +321,7 @@ def test_the_list_of_a_page_stops_at_its_own_end():
     assert board.desk_first == 0
 
 
-@pytest.mark.parametrize("which", [0, 1, 2])
+@pytest.mark.parametrize("which", [0, 1, 2, 3])
 def test_the_desk_menu_opens_the_window_at_a_page(which):
     board = demo.demo_board()
     commands = Commands(board)
@@ -329,8 +329,8 @@ def test_the_desk_menu_opens_the_window_at_a_page(which):
     lines = [item for item in desk["items"] if item["command"] == "desk-page"]
     assert [(item["label"], item["argument"]) for item in lines] == [
         ("Desk against the interface\u2026", 0), ("Compare two desks\u2026", 1),
-        ("Check the desk's files\u2026", 2)]
-    board.page_desk(2 - which)
+        ("Check the desk's files\u2026", 2), ("Add to the desk\u2026", 3)]
+    board.page_desk(3 - which)
     commands.run("desk-page", which)
     assert board.windows[-1] == "desk"
-    assert board.desk_page == ["interface", "compare", "check"][which]
+    assert board.desk_page == ["interface", "compare", "check", "add"][which]

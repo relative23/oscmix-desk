@@ -18,8 +18,8 @@ from typing import Protocol
 
 from . import deskline, deskops, deskpages, deskstate, deskview, device, monitoring, reports
 from .boardparts import Part
-from .deskops import Done, Heard, Job, Opened
-from .deskstate import Checked, Compared, Found, Judged
+from .deskops import Done, Extra, Heard, Job, Opened
+from .deskstate import Checked, Compared, Found, Judged, Move
 from .mixer import Mixer
 from .wire import Args
 
@@ -29,6 +29,8 @@ LOOK_SECONDS = 1.0
 STANDS_IN = "A desk is used with no solo and no key of the control room on"
 SAVED_IN = "The interface's values are saved with no solo and no key of the control room on"
 BUSY = "The service is still at the last operation"
+UNHEARD = "Set in this app and not read back yet: the interface is being asked, try again"
+READING_BACK = "Reading back what this app has set\u2026"
 NO_DESK = "No desk is known to this window"
 
 
@@ -42,6 +44,8 @@ class Desks(Protocol):
     def use(self, name: str) -> Done: ...
     def reload(self) -> Done: ...
     def save(self, name: str, path: str, args: Args, /) -> Done: ...
+    def move(self, name: str, path: str, sends: Mapping[str, Args], /) -> Done: ...
+    def add(self, name: str, extras: tuple[Extra, ...], /) -> Done: ...
     def capture(self, name: str, heard: Heard, /) -> Done: ...
     def text(self, name: str, /) -> tuple[Opened | None, str]: ...
     def stale(self, opened: Opened, /) -> bool: ...
@@ -72,6 +76,12 @@ class NoDesks:
         return Done(NO_DESK, deskops.BAD)
 
     def save(self, _name: str, _path: str, _args: Args, /) -> Done:
+        return Done(NO_DESK, deskops.BAD)
+
+    def move(self, _name: str, _path: str, _sends: Mapping[str, Args], /) -> Done:
+        return Done(NO_DESK, deskops.BAD)
+
+    def add(self, _name: str, _extras: tuple[Extra, ...], /) -> Done:
         return Done(NO_DESK, deskops.BAD)
 
     def capture(self, _name: str, _heard: Heard, /) -> Done:
@@ -105,6 +115,8 @@ class DeskRequests(Part):
     found: Found
     judged: tuple[deskstate.Judged, ...]
     desk_looked: float | None
+    #: What that look found, as far as the window shows it.
+    desk_seen: tuple[object, ...]
     #: The filter's key and the first line the list shows.
     desk_filter: str
     desk_first: int
@@ -126,13 +138,16 @@ class DeskRequests(Part):
     compared: tuple[Compared, ...]
     compare_note: str
     checked: Checked
-    #: The chosen line by its register, and the register and the value a
-    #: line's question is about.
+    #: The chosen line by its register, the register and the value a
+    #: line's question is about, and the sends its route is to follow.
     desk_line: str
     line_asked: tuple[str, Args]
+    line_sends: Mapping[str, Args] | None
     heard: Mapping[str, Args]
     example: bool
     unread: bool
+    #: Whether this app wrote values the interface has not said since.
+    unheard: bool
     presence: str
     windows: list[str]
     mixer: Mixer
@@ -140,22 +155,28 @@ class DeskRequests(Part):
     def start_desk(self) -> None:
         """Nothing known of a desk yet; the interface's word is what the
         session says it is."""
-        self.heard = {}
+        self.heard, self.unheard = {}, False
         self.desks = NoDesks()
         self.desk_said = lambda: self.heard
         self.found, self.judged, self.desk_looked = Found(None, "", ""), (), None
         self.desk_filter, self.desk_first = "all", 0
+        self.desk_seen = ()
         self.desk_names, self.desk_choice = [], ""
         self.desk_asked, self.desk_question = None, ""
         self.desk_job, self.desk_done = None, None
         self.desk_page, self.desk_compared = "interface", ["", ""]
         self.compared, self.compare_note, self.checked = (), "", Checked(())
-        self.desk_line, self.line_asked = "", ("", ())
+        self.desk_line, self.line_asked, self.line_sends = "", ("", ()), None
 
     def desk_read(self) -> bool:
         """Whether what the interface said is a read of it: the example's
         always, a real one's once it was read and while it is there."""
         return self.example or (not self.unread and self.presence != "absent")
+
+    def looks_at_desk(self) -> bool:
+        """Whether a window that holds the desk's file against the interface
+        is open: what this app wrote is read back then."""
+        return "desk" in self.windows or "deskfiles" in self.windows
 
     def watch_desk(self, now: float) -> bool:
         """Take what an operation came to; look at the desk again while its
@@ -167,16 +188,16 @@ class DeskRequests(Part):
             return ended
         if not ended and self.desk_looked is not None and now - self.desk_looked < LOOK_SECONDS:
             return False
-        self.desk_looked = now
-        before = self._looked()
+        self.desk_looked, before = now, self.desk_seen
         self.desk_names = self.desks.names()
         self.look_at_desk(self.desks.current(), self.desk_said(), self.desk_read())
         self.look_at_page()
-        return ended or self._looked() != before
+        self.desk_seen = self._looked()
+        return ended or self.desk_seen != before
 
     def _looked(self) -> tuple[object, ...]:
         return (self.found, self.judged, self.desk_first, self.desk_names, self.compared,
-                self.compare_note, self.checked)
+                self.compare_note, self.checked, self.unheard)
 
     def _ended(self) -> bool:
         """Whether an operation ended since the last look; what it came to
@@ -264,8 +285,9 @@ class DeskRequests(Part):
         self.desk_line = path
 
     def chosen_line(self) -> Judged | None:
-        """The chosen line as the desk holds it now."""
-        return next((line for line in self.judged if line.path == self.desk_line), None)
+        """The chosen line as the desk holds it now: of a volume that a route
+        and a key declare, the key's, which an apply writes last."""
+        return next((line for line in reversed(self.judged) if line.path == self.desk_line), None)
 
     def choose_desk(self, place: int) -> None:
         """The desk the chooser shows, by its place among the desks."""
@@ -323,9 +345,19 @@ class DeskRequests(Part):
         self.desk_question = deskview.use_question(
             name, deskstate.judge(found.config, said, read=read))
 
+    def held(self) -> Mapping[str, Args]:
+        """What the interface holds, as far as this app knows it."""
+        return self.desk_said()
+
+    def _move(self, line: Judged, key: str) -> Move | None:
+        """How a route would follow the send of a line no key declares."""
+        config = self.found.config
+        return None if key or config is None else deskstate.route_move(
+            config, line.path, self.held())
+
     def _ask_line(self, what: str) -> None:
         """The question before a line's key acts, or why it cannot."""
-        line, found = self.chosen_line(), self.found
+        line, found, sends = self.chosen_line(), self.found, None
         if line is None or found.config is None:
             self.say(deskline.CHOOSE)
             return
@@ -337,14 +369,20 @@ class DeskRequests(Part):
             question = "" if why or paths is None else deskline.use_question(line, paths, caution)
         else:
             key, maker = deskstate.file_key(found.config, line.path)
-            args = self.desk_said().get(line.path)
-            why = deskline.save_refusal(line, key, maker) or (
-                SAVED_IN if self._standing() else "" if args is not None else deskline.NOT_READ)
+            move = self._move(line, key)
+            args = (self.desk_said() if move is None else self.held()).get(line.path)
+            why = deskline.save_refusal(line, key, maker, move) or (
+                SAVED_IN if self._standing() else UNHEARD if self.unheard
+                else "" if args is not None else deskline.NOT_READ)
             question = deskline.save_question(line, key, deskview.called(found.name))
+            if move is not None:
+                sends = dict(self.held())
+                question = deskline.move_question(move, deskview.called(found.name))
         if why or args is None:
             self.say(why or deskline.CHOOSE)
             return
         self.desk_asked, self.line_asked = (what, found.name), (line.path, args)
+        self.line_sends = sends
         self.desk_question = question
 
     def answer_desk(self, yes: bool) -> None:
@@ -353,11 +391,13 @@ class DeskRequests(Part):
         if not yes or asked is None or self.desk_job is not None:
             return
         (what, name), desks, (path, args) = asked, self.desks, self.line_asked
+        sends = self.line_sends
         if what == deskline.USE:
             self._use_line(path, args)
         elif what == deskline.SAVE:
             self.desk_job = Job("Saving into %s…" % deskview.called(name),
-                                lambda: desks.save(name, path, args))
+                                lambda: desks.save(name, path, args) if sends is None
+                                else desks.move(name, path, sends))
         elif what == "reload":
             self.desk_job = Job("oscmix.service reads its desk again…", desks.reload)
         else:
@@ -392,6 +432,7 @@ class DeskRequests(Part):
                           self.desk_question, job.busy if job is not None else "",
                           done.words if done is not None else "",
                           done.tone if done is not None else "")) | {
+            **({"sum": READING_BACK} if self.unheard else {}),
             # The example has no interface to read.
             "readable": not self.example} | self._page_view() | self._line_view() | (
             {"answer": deskline.answer(*self.desk_asked)} if self.desk_asked is not None
@@ -406,7 +447,8 @@ class DeskRequests(Part):
         key, maker = deskstate.file_key(config, line.path)
         return {"line": line.path, "line-effect": deskstate.EFFECTS[line.state],
                 "line-use": not deskline.line_refusal(line),
-                "line-save": not deskline.save_refusal(line, key, maker)}
+                "line-save": not deskline.save_refusal(
+                    line, key, maker, self._move(line, key))}
 
     def _page_view(self) -> dict[str, object]:
         """What the page shows around its lines; the desk against the
@@ -419,7 +461,7 @@ class DeskRequests(Part):
             "head-device": heads[2], "head-state": heads[3], "first-desk": "",
             "second-desk": "", "first-choice": -1, "second-choice": -1, "compare-sum": "",
             "check-sum": "", "check-tone": "", "empty-tone": ""}
-        if page == "interface":
+        if page in ("interface", "add"):
             return shown
         counted = {"count": len(self.desk_rows()), "first": self.desk_first}
         if page == "compare":

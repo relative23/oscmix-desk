@@ -305,6 +305,11 @@ class Window:
                    action="DoubleClick" if double else "SingleClick",
                    button="Right" if right else "Left")
 
+    def act(self, element: Element) -> None:
+        """What a screen reader's press does: the element's own action."""
+        self._tool("invoke_accessibility_action", elementHandle=element.handle,
+                   action="Default_")
+
     def drag(self, element: Element, x: float, y: float, shift: bool = False,
              right: bool = False) -> None:
         """Press on the element's centre, move to a place in the window,

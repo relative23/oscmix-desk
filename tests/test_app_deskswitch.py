@@ -19,7 +19,8 @@ from oscmix_desk.outcome import (
 )
 from oscmix_desk.process import RELOAD_DONE, RELOAD_FAILED, RELOAD_NOT_RUNNING
 from oscmix_desk_app import demo, deskops, deskstate, deskview
-from oscmix_desk_app.deskops import Done, ExampleDesks, Job, ServiceDesks
+from oscmix_desk_app.deskexample import ExampleDesks
+from oscmix_desk_app.deskops import Done, Job, ServiceDesks
 from oscmix_desk_app.deskstate import Found, Judged
 
 APPLIED = "Applied 'live' and verified it at the device"

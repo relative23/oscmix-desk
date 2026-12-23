@@ -339,7 +339,8 @@ wait.
 
 The Desk window holds the desk in effect against the interface, line by line. It
 switches profiles, requests a service reload, compares two desks, saves the interface as a
-profile, and writes a value set by hand into the desk's file. A second window edits
+profile, and writes a value set by hand into the desk's file. What the file does not say
+yet, such as a new send, can be added to it from a list. A second window edits
 `routing.conf` and the profiles as text and refuses an edit that would not load.
 
 The [guide to the desktop app](docs/DESKTOP-APP.md) covers the window, what the app keeps

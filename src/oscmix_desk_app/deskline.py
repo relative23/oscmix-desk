@@ -7,14 +7,15 @@ step of the history, and the app writes what the step changes, as it
 writes any change of a hand: tried first on a copy of the mixer, so that
 the question names every path that goes out (a pair is one strip, and
 some of its values go to both channels). "Save live" has the service write
-the interface's value into the desk's file (``deskops``). Each key says
+the interface's value into the desk's file (``deskops``), for a send into
+the route that makes it. Each key says
 why it cannot where it cannot. Nothing here knows the toolkit.
 """
 
 import copy
 
 from . import device, reports, wire
-from .deskstate import ABSENT, AUTOSET, LINKS, MATCHES, NEVER, UNREAD, Judged
+from .deskstate import ABSENT, AUTOSET, LINKS, MATCHES, NEVER, UNREAD, Judged, Move
 from .mixer import Mixer
 from .wire import Args
 
@@ -71,12 +72,15 @@ def use_refusal(line: Judged | None, paths: tuple[str, ...] | None) -> str:
     return ""
 
 
-def save_refusal(line: Judged | None, key: str, maker: str) -> str:
-    """Why the interface's value of the line cannot be saved, or ""."""
+def save_refusal(line: Judged | None, key: str, maker: str, move: Move | None = None) -> str:
+    """Why the interface's value of the line cannot be saved, or ""; a send
+    goes into its route, which this app may know better than the interface."""
     if line is None:
         return CHOOSE
     if line.state == UNREAD:
         return NOT_READ
+    if move is not None:
+        return move.problem
     if line.state == MATCHES:
         return "The desk holds the interface's value already"
     if line.state == NEVER:
@@ -117,6 +121,12 @@ def save_question(line: Judged, key: str, called: str) -> str:
     """What to know before the interface's value is saved."""
     return ("Write the interface's %s into %s as %s? The desk says %s now; oscmix.service uses "
             "the new value once it reads its desk again." % (line.device, called, key, line.desk))
+
+
+def move_question(move: Move, called: str) -> str:
+    """What to know before a route follows its sends."""
+    return ("Write %s into %s for [route:%s]? The route follows its sends; oscmix.service uses "
+            "it once it reads its desk again." % (move.keys, called, move.route))
 
 
 def answer(what: str, name: str) -> str:

@@ -51,6 +51,21 @@ def test_the_key_asks_for_a_name_and_says_what_is_saved():
         "Give the profile a name: letters, digits, dot, dash and underscore")
 
 
+def test_a_profile_is_saved_once_what_was_set_is_read_back():
+    board = _board()
+    board.unheard = True
+    board.ask_capture()
+    board.name_capture("evening")
+    board.answer_capture(True)
+    assert (board.capture_name, board.capture_note) == (
+        "evening",
+        "Set in this app and not read back yet: the interface is being asked, try again")
+    assert "evening" not in board.desks.names()
+    board.unheard = False
+    board.answer_capture(True)
+    assert (board.capture_name, "evening" in board.desks.names()) == (None, True)
+
+
 def test_the_example_keeps_the_profile_and_the_chooser_shows_it():
     board = _board()
     board.ask_capture()

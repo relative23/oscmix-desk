@@ -202,6 +202,8 @@ stand to each other, judged as `oscmix-session --diff` judges it:
 - the interface never reports it, so every apply writes it again.
 
 The window follows the files and the interface while it is open. Looking writes nothing.
+The interface does not say a value back that a program wrote, so while the window is open
+the app reads it again after a change of yours, at most every ten seconds.
 
 | Key | What it does |
 | --- | --- |
@@ -210,7 +212,8 @@ The window follows the files and the interface while it is open. Looking writes 
 | `Read again` | reads the interface again |
 | `Save as profile…` | keeps what the interface holds as a new profile, as `--capture NAME` does |
 | `Use desk` | sets the desk's value of the chosen line on the interface; Undo takes it back |
-| `Save live` | writes the interface's value of the chosen line into the desk's file, that value and nothing else |
+| `Save live` | writes the interface's value of the chosen line into the desk's file, that value and nothing else; for a send or a volume, into the route that makes it |
+| `Add` | shows what the interface holds and the desk does not say, and adds what you choose to the desk's file |
 | `Compare` | holds two desks against each other without the device, as `--diff-profile` does |
 | `Check` | checks `routing.conf`, every profile and the stored selection, as `--check` does |
 
@@ -222,9 +225,19 @@ uses a changed file once it reads its desk again (`Reload service`). The green
 can take several more seconds. On systemd, check `systemctl --user status oscmix.service`
 for a new “reconciled at” time, then choose `Read again` to compare the values.
 
-`Save live` changes a value that stands on a line of its own. A value made by a route or
-by the desk's base is changed in the file by hand, and a link by the strip's `Stereo`
-key. `Save as profile…` names what the profile leaves out: an input cell of the mix that
+`Save live` changes a value the file has already: a key's, or the level, pan and volume of
+a route. A value made by the desk's base or by a mirror is changed in the file by hand, and
+a link by the strip's `Stereo` key.
+
+`Add` is for what the file does not have yet. `Set in this app` lists what you changed since
+the app connected, with one line that stands for all of it; the other keys list the routes,
+the inputs, the outputs and everything else the interface holds. Press a line, or the head
+of a section, then `Add`. A send becomes a route of its own, a value becomes a key in its
+section, and what the file says already stays as it is, comments included. A send that no
+route of this desk can say is counted under the list and not offered, for example one whose
+channels the desk links and the interface does not.
+
+`Save as profile…` names what the profile leaves out: an input cell of the mix that
 no route can say (pan, balance or the pairing of the channels), which a switch to that
 profile silences, and the playback sends when neither the service nor the app wrote one.
 

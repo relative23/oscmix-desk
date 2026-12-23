@@ -89,6 +89,8 @@ export global Desk {
     callback desk-compared(side: int, place: int);
     // A line of the desk against the interface, chosen by its register.
     callback desk-line-chosen(path: string);
+    // A filter key of the page of what the desk does not say (its place).
+    callback desk-add-filter-chosen(which: int);
     // The key that keeps the interface as a profile, what its name field
     // holds as it is typed, and Save (true) or Cancel.
     callback capture-asked();

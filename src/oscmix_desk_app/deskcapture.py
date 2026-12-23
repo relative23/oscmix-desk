@@ -15,7 +15,7 @@ from collections.abc import Callable
 from datetime import date
 
 from . import deskops
-from .deskkeys import BUSY, DeskRequests
+from .deskkeys import BUSY, UNHEARD, DeskRequests
 from .deskops import Heard, Took
 
 CAPTURED_IN = ("The interface is saved as a profile with no solo and no key of the control "
@@ -101,6 +101,9 @@ class CaptureRequests(DeskRequests):
         if why:
             self.capture_name, self.capture_note = None, ""
             self.say(why)
+            return
+        if self.unheard:
+            self.capture_note = UNHEARD
             return
         done = self.desks.capture(name, Heard(dict(self.desk_said()), self.heard_from,
                                               self.desk_took()))

@@ -126,7 +126,7 @@ def _named(register: Register, args: Args) -> Args:
     return args[0], register.choices[wire.index(args[0])]
 
 
-def _spelled(register: Register | None, path: str, args: Args) -> str:
+def spelled(register: Register | None, path: str, args: Args) -> str:
     """The interface's value as the desk's file spells it, as the dump does."""
     cannot = "the interface's value of %s cannot be written: %%s" % path
     if register is None:
@@ -143,10 +143,21 @@ def _loader(profile: str | None, config_path: Path) -> Callable[[Path], Config]:
     return lambda path: profile_at(path, profile, config_path, None, strict=False)
 
 
-def save_live(path: str, args: Args, profile: str | None = None,
-              config_path: Path | None = None) -> Saved:
-    """Write the interface's value of a register into routing.conf, or into
-    a profile, where a section of it declares the register."""
+@dataclass(frozen=True)
+class DeskText:
+    """A desk's file as it was read: the name it has, the file behind a
+    link, its state on disk, its text, and the desk it holds."""
+
+    named: Path
+    file: Path
+    stat: os.stat_result
+    text: str
+    config: Config
+    load: Callable[[Path], Config]
+
+
+def read_desk(profile: str | None, config_path: Path | None) -> DeskText:
+    """The file of routing.conf or of a profile, to change its text."""
     config_path = config_path or discover_config_path()
     if config_path is None:
         raise ConfigError("there is no routing.conf to write into")
@@ -159,17 +170,25 @@ def save_live(path: str, args: Args, profile: str | None = None,
             stat, text = os.fstat(stream.fileno()), stream.read()
     except (OSError, UnicodeDecodeError) as exc:
         raise ConfigError("cannot read %s: %s" % (named, getattr(exc, "strerror", exc))) from None
-    before = load(file)
+    return DeskText(named, file, stat, text, load(file), load)
+
+
+def save_live(path: str, args: Args, profile: str | None = None,
+              config_path: Path | None = None) -> Saved:
+    """Write the interface's value of a register into routing.conf, or into
+    a profile, where a section of it declares the register."""
+    desk = read_desk(profile, config_path)
+    before = desk.config
     place = place_of(before, path)
     if place is None:
         made = maker(before, path)
         raise ConfigError("%s is made by %s, not by a key of the file" % (path, made) if made
                           else "%s is not declared by this desk" % path)
-    value = _spelled(register_at(device_for_name(before.device_name), path), path, args)
-    changed, old = edited(text, place, value)
-    replace_checked(file, stat, changed,
-                    lambda written: _check(load(written), before, path, args))
-    return Saved(named, place, old, value)
+    value = spelled(register_at(device_for_name(before.device_name), path), path, args)
+    changed, old = edited(desk.text, place, value)
+    replace_checked(desk.file, desk.stat, changed,
+                    lambda written: _check(desk.load(written), before, path, args))
+    return Saved(desk.named, place, old, value)
 
 
 def _check(after: Config, before: Config, path: str, args: Args) -> None:

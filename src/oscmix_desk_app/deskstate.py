@@ -34,6 +34,7 @@ from pathlib import Path
 
 from oscmix_desk.autogain import retained_gains
 from oscmix_desk.config import load_config
+from oscmix_desk.deskadd import follow, moved_keys, route_of
 from oscmix_desk.deskedit import maker, place_of
 from oscmix_desk.devices import device_for_name
 from oscmix_desk.errors import ConfigError
@@ -191,6 +192,35 @@ def file_key(config: Config, path: str) -> tuple[str, str]:
     if place is not None:
         return "[%s] %s" % (place.section, place.option), ""
     return "", maker(config, path)
+
+
+@dataclass(frozen=True)
+class Move:
+    """What a route of the desk's file would say of its sends as they stand:
+    the route, its keys that change, or why none does."""
+
+    route: str
+    keys: str
+    problem: str = ""
+
+
+def route_move(config: Config, path: str, held: Mapping[str, Args]) -> Move | None:
+    """How the route that makes a send would follow it; None for a register
+    no route of the file makes."""
+    route = route_of(config, path)
+    if route is None:
+        return None
+    now = follow(route, path, held)
+    if path not in held:
+        problem = "Neither the interface nor this app says what %s holds" % path
+    elif now is None:
+        problem = ("The sends of the route %s say no one level and pan: change it in the file"
+                   % route.name)
+    else:
+        keys = ", ".join("%s = %s" % each for each in moved_keys(route, now).items())
+        problem = "" if keys else "The desk says this already"
+        return Move(route.name, keys, problem)
+    return Move(route.name, "", problem)
 
 
 def counts(judged: tuple[Judged, ...]) -> dict[str, int]:

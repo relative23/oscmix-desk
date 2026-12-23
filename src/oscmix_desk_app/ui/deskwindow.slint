@@ -7,10 +7,11 @@
 // first two ask first, and what the last one came to stays beneath them.
 // A key in the title line keeps the interface as a new profile, by a name
 // typed in the keys' place (``deskacts.slint``).
-// Two more pages of the list hold two desks against each other and the
-// check of the desk's files. A press on a line of the first page chooses
-// it for the two keys under the list, one on a file of the check opens its
-// text in the window of the desk's files.
+// Three more pages of the list hold two desks against each other, the
+// check of the desk's files, and what the interface holds and the desk does
+// not say. A press on a line of the first or the last page chooses it for
+// the keys under the list, one on a file of the check opens its text in the
+// window of the desk's files.
 
 import { Theme } from "tokens.slint";
 import { Desk } from "actions.slint";
@@ -107,9 +108,9 @@ export component DeskContent inherits Rectangle {
         Segments {
             x: list.inner - self.width;
             y: -40px;
-            width: 3 * 78px + 2px;
+            width: 4 * 78px + 2px;
             name: "Desk page";
-            choices: ["Interface", "Compare", "Check"];
+            choices: ["Interface", "Compare", "Check", "Add"];
             selected: root.data.page;
             chosen(index) => { Desk.desk-paged(index); }
         }
@@ -139,6 +140,15 @@ export component DeskContent inherits Rectangle {
             choices: ["All", "Differs", "AutoSet", "Not reported", "Pinned"];
             selected: root.data.filter;
             chosen(index) => { Desk.desk-filter-chosen(index); }
+        }
+        if root.data.page == 3: Segments {
+            x: 0;
+            y: 0;
+            width: list.inner;
+            name: "Show of what the desk does not say";
+            choices: ["Set in this app", "Routes", "Inputs", "Outputs", "Others"];
+            selected: root.data.add-filter;
+            chosen(index) => { Desk.desk-add-filter-chosen(index); }
         }
         // The head above the columns, read out as one line of what its
         // cells show.
@@ -205,7 +215,7 @@ export component DeskContent inherits Rectangle {
             width: Columns.wide;
             height: root.shown;
             clicked => {
-                if (root.data.page != 1 && self.under >= 0 && self.under < root.lines.length && !root.lines[self.under].head) {
+                if (root.data.page != 1 && self.under >= 0 && self.under < root.lines.length && root.lines[self.under].path != "") {
                     Desk.desk-line-chosen(root.lines[self.under].path);
                 }
             }
@@ -229,15 +239,15 @@ export component DeskContent inherits Rectangle {
                 width: parent.width;
                 line: line;
                 pointed: index == wheel.under;
-                chosen: root.data.page == 0 && !line.head && line.path == root.data.line;
+                chosen: (root.data.page == 0 || root.data.page == 3) && line.path != "" && line.path == root.data.line;
                 picked => {
-                    if (root.data.page != 1 && !line.head) {
+                    if (root.data.page != 1 && line.path != "") {
                         Desk.desk-line-chosen(line.path);
                     }
                 }
                 first-word: root.data.page == 0 ? "desk" : root.data.page == 1
-                    ? root.data.first-desk : "";
-                second-word: root.data.page == 0 ? "interface" : root.data.second-desk;
+                    ? root.data.first-desk : root.data.page == 3 ? "key" : "";
+                second-word: root.data.page == 1 ? root.data.second-desk : "interface";
             }
             if root.data.empty != "": Text {
                 x: 0;
@@ -312,11 +322,12 @@ export component DeskContent inherits Rectangle {
             width: Columns.wide - Columns.path;
             words: wheel.under >= 0 && wheel.under < root.lines.length && !root.lines[wheel.under].head
                 ? root.lines[wheel.under].effect
-                : root.data.page == 0 && root.data.line != "" ? root.data.line-effect
+                : root.data.page == 3 || (root.data.page == 0 && root.data.line != "") ? root.data.line-effect
                 : root.data.page == 0 ? "Point at a line to see what follows from its state; press it to act on it."
                 : root.data.page == 2 ? "Press a file to see and edit its text."
                 : "Point at a line to see what follows from its state.";
             keys: root.data.page == 0;
+            adds: root.data.page == 3;
             use: root.data.line-use;
             save: root.data.line-save;
             free: root.data.free;

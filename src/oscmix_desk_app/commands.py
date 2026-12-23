@@ -323,6 +323,7 @@ class Commands:
             _item("Desk against the interface\u2026", "desk-page", 0),
             _item("Compare two desks\u2026", "desk-page", 1),
             _item("Check the desk's files\u2026", "desk-page", 2),
+            _item("Add to the desk\u2026", "desk-page", 3),
             _item("Desk settings\u2026", "desk-settings"),
             _item("Edit the desk's files\u2026", "desk-files", 0),
             _plain("separator"),

@@ -7,7 +7,9 @@ from dataclasses import replace
 
 import pytest
 
-from oscmix_desk_app import demo, deskline, deskops, deskstate, deskview, wire
+from oscmix_desk.config import load_config
+from oscmix_desk_app import demo, deskexample, deskline, deskstate, deskview, wire
+from oscmix_desk_app.deskkeys import NoDesks
 from oscmix_desk_app.deskops import Done, ServiceDesks
 from oscmix_desk_app.deskstate import (
     ABSENT,
@@ -20,6 +22,7 @@ from oscmix_desk_app.deskstate import (
     PINNED,
     REMEMBER,
     UNREAD,
+    Found,
     Judged,
 )
 
@@ -172,10 +175,9 @@ def test_an_answer_after_the_mixer_took_the_value_writes_nothing():
     ("/input/1/stereo", deskline.USE,
      "A link changes the strips: the Stereo key of the strip links and parts them"),
     ("/input/3/hi-z", deskline.USE, "The interface holds the desk's value already"),
-    ("/output/1/volume", deskline.SAVE,
-     "/output/1/volume is made by the route main-out: change it in the file"),
-    ("/mix/1/playback/1", deskline.SAVE,
-     "The interface never reports this value: there is none to save"),
+    ("/mix/1/playback/1", deskline.SAVE, "The desk says this already"),
+    ("/input/1/stereo", deskline.SAVE,
+     "/input/1/stereo is made by the route mics-to-phones: change it in the file"),
     ("/input/3/hi-z", deskline.SAVE, "The desk holds the interface's value already"),
     ("/nowhere", deskline.USE, "Press a line of the list first"),
     ("/nowhere", deskline.SAVE, "Press a line of the list first"),
@@ -198,6 +200,93 @@ def test_neither_key_acts_while_a_solo_stands_in_the_mix_s_place(what, said):
     board.choose_line(REFLEVEL)
     board.ask_desk(what)
     assert (board.desk_asked, board.message) == (None, said)
+
+
+def _without(board, *paths):
+    said = {path: args for path, args in board.desk_said().items() if path not in paths}
+    board.desk_said = lambda: said
+    board.watch_desk(5.0)
+
+
+def test_a_send_nobody_knows_of_is_not_saved_and_one_this_app_wrote_is():
+    board = _board()
+    _without(board, "/mix/1/playback/1")
+    board.choose_line("/mix/1/playback/1")
+    board.ask_desk(deskline.SAVE)
+    assert (board.desk_asked, board.message) == (
+        None, "Neither the interface nor this app says what /mix/1/playback/1 holds")
+    assert board.desk_view()["line-save"] is False
+    board.desk_took = lambda: {"/mix/1/playback/1": ("fi", (-7.5, 0), "")}
+    assert board.desk_view()["line-save"] is True
+    board.ask_desk(deskline.SAVE)
+    assert board.desk_question == (
+        "Write level = -7.5 into routing.conf for [route:main-out]? The route follows its "
+        "sends; oscmix.service uses it once it reads its desk again.")
+    assert board.desk_view()["answer"] == "Save into routing.conf"
+    board.answer_desk(True)
+    board.desk_job.wait(10)
+    board.watch_desk(9.0)
+    assert board.desk_done == Done(
+        "Example: Saved [route:main-out] level = -7.5 (it was 0.0) into routing.conf; no file "
+        "was written", "ok")
+    assert [route.level for route in board.found.config.routes] == [-7.5, -4.0, -6.0]
+
+
+def test_the_interface_s_value_is_not_saved_before_what_was_set_is_read_back():
+    board = _board()
+    board.choose_line(REFLEVEL)
+    board.unheard = True
+    board.ask_desk(deskline.SAVE)
+    assert (board.desk_asked, board.message) == (
+        None, "Set in this app and not read back yet: the interface is being asked, try again")
+    # The desk's value on the interface waits for no read.
+    board.ask_desk(deskline.USE)
+    assert board.desk_asked == (deskline.USE, "routing.conf")
+
+
+def test_sends_no_one_level_says_leave_the_route_alone():
+    board = _board()
+    said = {**board.desk_said(), "/output/2/volume": (-20.0,)}
+    board.desk_said = lambda: said
+    board.watch_desk(5.0)
+    board.choose_line("/output/1/volume")
+    board.ask_desk(deskline.SAVE)
+    assert (board.desk_asked, board.message) == (
+        None, "The sends of the route main-out say no one level and pan: change it in the file")
+
+
+def test_a_volume_with_a_key_of_its_own_is_saved_there_and_not_into_the_route(tmp_path):
+    path = tmp_path / "routing.conf"
+    path.write_text(ROUTING + "\n[route:other]\nplayback = 5/6\noutput = 5/6\nlevel = 0.0\n"
+                              "volume = -12.0\n\n[output:5]\nvolume = -20.0\n")
+    board = _board()
+    said = {"/output/5/volume": (-6.0,), "/output/6/volume": (-6.0,)}
+    board.desk_said = lambda: said
+    desks = NoDesks()
+    desks.current = lambda: Found(load_config(path), "routing.conf", str(path))
+    board.desks = desks
+    board.watch_desk(5.0)
+    board.choose_line("/output/5/volume")
+    board.ask_desk(deskline.SAVE)
+    assert board.desk_question.startswith(
+        "Write the interface's -6.0 into routing.conf as [output:5] volume? The desk says "
+        "-20.0 now")
+    assert board.line_sends is None
+
+
+def test_the_service_s_desks_move_a_route_and_say_a_refusal(tmp_path):
+    path = tmp_path / "routing.conf"
+    path.write_text(ROUTING)
+    desks = ServiceDesks(lambda: path)
+    sends = {"/mix/1/playback/1": (-3.0, 20)}
+    assert desks.move("routing.conf", "/mix/1/playback/1", sends) == Done(
+        "Saved [route:main] level = -3.0 (it was 0.0), pan = 20 into routing.conf; "
+        "oscmix.service uses it once it reads its desk again", "ok")
+    assert path.read_text() == ROUTING.replace("level = 0.0\n", "level = -3.0\npan = 20\n")
+    assert desks.move("routing.conf", "/mix/1/playback/1", sends) == Done(
+        "The route main says it already", "bad")
+    assert desks.move("late", "/mix/1/playback/1", sends).tone == "bad"
+    assert NoDesks().move("routing.conf", "/mix/1/playback/1", sends).tone == "bad"
 
 
 def test_the_example_saves_into_its_own_text_and_writes_no_file():
@@ -241,7 +330,7 @@ def test_the_view_of_the_chosen_line_and_its_keys():
             ("/input/1/gain", {"line": "/input/1/gain", "line-use": False, "line-save": True,
                                "line-effect": deskstate.EFFECTS[AUTOSET]}),
             ("/output/1/volume", {"line": "/output/1/volume", "line-use": True,
-                                  "line-save": False,
+                                  "line-save": True,
                                   "line-effect": deskstate.EFFECTS[REMEMBER]}),
             ("/input/3/hi-z", {"line": "/input/3/hi-z", "line-use": False, "line-save": False,
                                "line-effect": deskstate.EFFECTS[MATCHES]})):
@@ -263,6 +352,6 @@ def test_the_service_s_desks_save_into_the_file_and_say_a_refusal(tmp_path):
     assert desks.save("routing.conf", REFLEVEL, (1, "+4dBu")) == Done(
         "The interface's value of /output/3/reflevel cannot be written: enum name disagrees "
         "with its wire value", "bad")
-    assert deskops.ExampleDesks().save("routing.conf", "/nowhere", (0,)) == Done(
+    assert deskexample.ExampleDesks().save("routing.conf", "/nowhere", (0,)) == Done(
         "/nowhere is not declared by this desk", "bad")
     assert deskview.called("late") == "the profile late"

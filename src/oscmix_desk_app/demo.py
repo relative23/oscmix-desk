@@ -11,9 +11,11 @@ shows at a given moment.
 import math
 from dataclasses import replace
 
-from . import curves, deskops, wire
+from . import curves, wire
 from .board import Board
 from .controlroom import ControlRoom
+from .deskexample import ExampleDesks
+from .deskops import Took
 from .effects import Echo, Reverb
 from .mixer import Channel, Mixer
 from .processing import AutoLevel, Band, Dynamics, Eq, LowCut, Settings
@@ -201,9 +203,24 @@ def demo_board() -> Board:
     board.snapshot_selected = 0
     board.layouts[1] = {("input", index) for index in _TRACKING}
     board.layouts[2] = {("input", index) for index in _PODCAST}
-    board.desks = deskops.ExampleDesks()
+    board.desks = ExampleDesks()
     board.desk_said = lambda: demo_said(board)
+    start = wire.render(board.mixer, plain=True)
+    board.desk_took = lambda: demo_took(board, start)
     return board
+
+
+def demo_took(board: Board, start: dict[str, wire.Value]) -> Took:
+    """What a backend would have taken from the app since the example's
+    start, and the links of the playback pairs, which it keeps itself."""
+    taken: Took = {
+        "/playback/%d/stereo" % each: ("i", (int(strip.width == 2),), "")
+        for strip in board.mixer.channels() if strip.row == "playback"
+        for each in range(strip.first, strip.first + strip.width)}
+    taken.update({path: (value.tags, value.args, "")
+                  for path, value in wire.render(board.mixer, plain=True).items()
+                  if start.get(path) != value})
+    return taken
 
 
 def demo_said(board: Board) -> dict[str, tuple[float | int | str, ...]]:

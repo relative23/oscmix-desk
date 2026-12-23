@@ -102,6 +102,7 @@ acyclic graph.
 | `dump` | the other direction: what the device reports, recovered as routes and settings and rendered as a `routing.conf` |
 | `conftext` | options of a desk file set, added or taken out in its text, every other byte kept; reads lines as the config parser does and loads nothing |
 | `deskedit` | set one value of a desk file to what the device reports: the section and key that declare a register, the value spelled as `dump` spells it, the line changed in place (spaces, comment, line end kept), the edited desk loaded and held against the device's value before the file is replaced whole; a route's or a base's value is refused |
+| `deskadd` | the other half of `deskedit`: list what the device holds (and what was written where it reports nothing) that no key or route of a desk says, spelled as `dump` spells it; write some of it into the file, each key into its section; give a route the level, pan or volume its sends were moved to. The edited desk must set what was added and be the same desk otherwise, but for outputs that mirror a changed one |
 | `deskfiles` | a desk file opened, checked and saved as text: an edit is held against the files as they stand (the edited desk must load, and no desk may load worse than before; an edit of routing.conf is held against every profile), and a save puts the checked text in the file's place in one rename, unless it changed since it was opened |
 | `backend` | checked ODK1 connections, bounded leases/queues and provenance; shared read-only identity from `diagnostics` before connecting |
 | `guiclient` | a mixer window's kind of checked connection: the GUI role, which writes single values with the free generation, takes BUSY as a refusal that leaves the connection usable and never holds a lease; used by the desktop app and by the service's `remote` |
@@ -437,8 +438,8 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   again once a second (`watch_desk`, by the time that passes, not by the example's held
   moment), and a filter and the list's first line are kept there. `deskview.py` says what
   the window shows, fourteen lines at a time under heads for the apply's three parts.
-  Two more pages of the window hold two desks against each other and the check of the
-  files: `deskstate.compare` reads a desk as the service's `profiles.compare_desks` does
+  Three more pages of the window hold two desks against each other, the check of the files,
+  and what the interface holds and the desk does not say: `deskstate.compare` reads a desk as the service's `profiles.compare_desks` does
   (`reconcile.desired`, the value as written, the policy by `policy_for` or REMEMBER for
   a base), and `DeskFiles.check` calls the service's `profiles.check_configurations`, the
   check of `--check`, again only when a file changed; `deskpages.py` says what the two
@@ -453,16 +454,31 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   holds the interface, as for any other writer. Before either the board asks, with the
   judgement of that desk against what the session has heard, and it refuses while a solo
   or a control room key of the app stands in the mix's place, since the app would put back
-  what stood there over the new desk. `ExampleDesks` gives `--demo` routing.conf and one
-  profile and writes nothing.
+  what stood there over the new desk. `ExampleDesks` (`deskexample.py`) gives `--demo`
+  routing.conf and one profile, has the service's functions work on their texts in a folder
+  of the moment, and writes nothing of the user's.
 - **A line of the desk.** `deskline.py` says what the two keys under the list can do with
   a chosen line: `writes` tries the desk's value on a copy of the mixer (`reports.absorb`,
   the way a report is taken in) and names what the app would write, and the refusals are
   fixed sentences by the line's state. `Use desk` is a step of the board's history like a
   hand's, so the session writes it at its next flush and Undo takes it back. `Save live` is
   an operation of the desk (`Job`) that calls the service's `deskedit.save_live` with the
-  value the interface reported; the example's desks keep their texts and edit a copy in a
-  folder of their own, so `--demo` writes no file of the user's.
+  value the interface reported. A send or an output's volume that a route makes goes into
+  that route: `deskstate.route_move` says which of its keys would change
+  (`deskadd.follow`), and `deskadd.save_route` writes them. For a playback send the value is
+  the one the backend took from this app.
+- **What the desk does not say.** `deskextras.py` is the board's part of the page `Add`. It
+  lists `deskadd.undeclared` of what the session has heard and of the app's own playback
+  writes, by filters and by the sections of the file, again only where the desk or a value
+  it can hold changed. The first filter keeps what the backend took from this app
+  (`Link.took`). The key adds what the chosen line stands for by `deskadd.add_live`, as a
+  `Job`.
+- **Reading back.** The interface says nothing of a value a program wrote until it is read,
+  so the app's picture of it would be the one from before. `readback.py` keeps what went out
+  and was not said since. While the Desk or the Desk files window is open, or a value waits
+  to be confirmed, the session asks for one read once the last value has settled; until the
+  answer nothing is saved from the interface into a file (`Board.unheard`). A value the
+  interface does not say within twenty seconds is not waited for any longer.
 - **The interface as a profile.** `deskcapture.py` is the board's part of the key `Save as
   profile…`: why it cannot ask now, a name of the day no desk has (`proposed`), the name
   field and the save. A save takes no time worth a thread and runs at once:

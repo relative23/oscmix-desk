@@ -17,7 +17,7 @@ import time
 from dataclasses import dataclass, replace
 
 from . import deskops
-from .deskcapture import CaptureRequests
+from .deskextras import AdditionRequests
 from .deskkeys import BUSY, LOOK_SECONDS
 from .deskops import Done, Heard, Opened
 from .deskstate import MAIN
@@ -39,6 +39,7 @@ MADE = "Made at %s; its head names what it leaves out"
 WRITES = "; what was written stands at its end"
 NO_WRITES = "; no playback write is known to add"
 STANDING = "; it holds the mix of the solo or the control room key that is on"
+WAITING = "; what this app has just set is being read back, and it is made again then"
 UNEDITED = "There is nothing to save: the text is as on disk"
 EDITED = "Edited, not saved"
 MOVED = "Edited, and the file changed on disk since it was opened: a save is refused"
@@ -69,7 +70,7 @@ def label(name: str) -> str:
     return name if name == MAIN else "profiles/%s.conf" % name
 
 
-class FileRequests(CaptureRequests):
+class FileRequests(AdditionRequests):
     """The window of the desk's files, and its keys."""
 
     #: The files of the desk by their desk's name, the chosen line, and how
@@ -84,11 +85,12 @@ class FileRequests(CaptureRequests):
     file_effect: str
     files_looked: float | None
     file_moved: bool
-    #: Whether the config of the interface holds the writes, its text, and
-    #: how it was made.
+    #: Whether the config of the interface holds the writes, its text, how
+    #: it was made, and whether it waits for a read of what this app set.
     export_written: bool
     exported: str
     export_done: Done
+    export_waits: bool
     #: The edits a Quit was held up for, by their desk's name.
     left_behind: dict[str, str]
 
@@ -98,6 +100,7 @@ class FileRequests(CaptureRequests):
         self.file_names, self.file_effect, self.files_looked = [], "", None
         self.file_moved = False
         self.export_written, self.exported, self.export_done = False, "", Done("", deskops.OK)
+        self.export_waits = False
         self.left_behind = {}
 
     def open_files(self, name: str = "") -> None:
@@ -191,6 +194,9 @@ class FileRequests(CaptureRequests):
         if not self.file_chosen:
             self.show_file(self.file_effect or MAIN)
         followed = self.file_chosen not in ("", EXPORT) and self._follow()
+        if self.file_chosen == EXPORT and self.export_waits and not self.unheard:
+            self.export()
+            followed = True
         kept = self._shown()
         self.file_moved = (kept is not None and kept.opened is not None and kept.edited
                            and self.desks.stale(kept.opened))
@@ -270,6 +276,7 @@ class FileRequests(CaptureRequests):
     def export(self) -> None:
         """Make the interface as a config anew, of what the app heard."""
         self.file_turn += 1
+        self.export_waits = self.unheard
         if not self.desk_read():
             self.exported, self.export_done = "", Done(NOT_READ, deskops.BAD)
             return
@@ -282,8 +289,8 @@ class FileRequests(CaptureRequests):
         if self.export_written:
             words += WRITES if deskops.writes_in(self.exported) else NO_WRITES
         standing = self._standing()
-        self.export_done = Done(words + STANDING if standing else words,
-                                deskops.WAIT if standing else deskops.OK)
+        words += (STANDING if standing else "") + (WAITING if self.unheard else "")
+        self.export_done = Done(words, deskops.WAIT if standing or self.unheard else deskops.OK)
 
     def _said(self, kept: Kept) -> tuple[str, str]:
         """What stands under the editor of a file, and how it stands."""

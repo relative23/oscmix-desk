@@ -197,6 +197,10 @@ ALLOWED_IMPORTS = {
     # files and writes one; it opens no connection.
     "deskedit": {"config", "conftext", "devices", "dump", "errors", "model", "osc", "paths",
                  "profiles", "reconcile", "registers"},
+    # What the device holds and a desk file does not say, written into it for
+    # the desktop app: spelled as ``dump`` spells it, checked as ``deskedit`` checks.
+    "deskadd": {"conftext", "constants", "deskedit", "devices", "dump", "errors", "model",
+                "osc", "reconcile", "registers"},
     # The text of a desk file and nothing else: whoever changes one loads it.
     "conftext": set(),
     # Checks and saves a desk file edited as text in the desktop app: the

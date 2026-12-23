@@ -35,16 +35,20 @@ TOOLKIT_MODULE = "adapter"
 #: desk's file declares a register. The operations: a switch, a switch back
 #: to routing.conf, a reload, a save of one value into the desk's file and
 #: of the interface as a profile, a desk's file opened, checked and saved as
-#: text, and their outcome. The line notes what the backend took as the
-#: service's journal notes a write.
+#: text, what the interface holds and the desk does not say, and their
+#: outcome; the example's desks are the same functions on texts of its own.
+#: The line notes what the backend took as the service's journal notes a
+#: write.
 SERVICE_PARTS = {
     "link": {"backend", "config", "constants", "diagnostics", "errors", "guiclient", "journal",
              "osc", "paths", "process", "protocol"},
-    "deskstate": {"autogain", "config", "deskedit", "devices", "errors", "marker", "model", "osc",
-                  "paths", "profiles", "reconcile", "registers"},
+    "deskstate": {"autogain", "config", "deskadd", "deskedit", "devices", "errors", "marker",
+                  "model", "osc", "paths", "profiles", "reconcile", "registers"},
     "deskfacts": {"base", "conftext", "constants", "devices", "model", "registers", "remoteconf"},
-    "deskops": {"deskedit", "deskfiles", "discovery", "errors", "journal", "log", "outcome",
-                "paths", "process", "profiles", "reads"},
+    "deskextras": {"deskadd", "devices", "model", "reconcile", "registers"},
+    "deskexample": {"deskadd", "deskedit", "deskfiles", "errors"},
+    "deskops": {"deskadd", "deskedit", "deskfiles", "discovery", "errors", "journal", "log",
+                "outcome", "paths", "process", "profiles", "reads"},
 }
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
@@ -77,8 +81,9 @@ ALLOWED = {
     "keptdesk": {"board", "mixer", "wire"},
     "preferences": {"board", "boardparts", "controlroom", "keptdesk", "knobs", "mixer"},
     "pairs": {"mixer", "reports", "wire"},
-    "session": {"board", "device", "link", "mixer", "pairs", "preferences", "recorder",
-                "reports", "standins", "values", "wire"},
+    "readback": set(),
+    "session": {"board", "device", "link", "mixer", "pairs", "preferences", "readback",
+                "recorder", "reports", "standins", "values", "wire"},
     "history": {"mixer"},
     "matrix": {"mixer", "values"},
     "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer", "monitoring",
@@ -93,7 +98,9 @@ ALLOWED = {
     "deskkeys": {"boardparts", "deskline", "deskops", "deskpages", "deskstate", "deskview",
                  "device", "mixer", "monitoring", "reports", "wire"},
     "deskcapture": {"deskkeys", "deskops"},
-    "deskeditor": {"deskcapture", "deskkeys", "deskops", "deskstate"},
+    "deskextras": {"deskcapture", "deskkeys", "deskops", "deskview", "wire"},
+    "deskexample": {"deskops", "deskstate", "deskview", "wire"},
+    "deskeditor": {"deskextras", "deskkeys", "deskops", "deskstate"},
     "deskfacts": set(),
     "settingsform": {"deskfacts", "device"},
     "desksettings": {"deskeditor", "deskfacts", "deskops", "deskstate", "settingsform"},
@@ -109,8 +116,8 @@ ALLOWED = {
     "roomviews": {"board", "channelviews", "curves", "knobs", "mixer", "roomeq"},
     "commands": {"board", "boardparts", "deskeditor", "deskview"},
     "panels": {"board", "channelviews", "mixer", "quickviews", "recorder", "transport"},
-    "demo": {"board", "controlroom", "curves", "deskops", "effects", "mixer", "processing",
-             "roomeq", "values", "wire"},
+    "demo": {"board", "controlroom", "curves", "deskexample", "deskops", "effects", "mixer",
+             "processing", "roomeq", "values", "wire"},
     "adapter": {"about", "board", "channelviews", "commands", "device", "effects",
                 "matrixviews", "meters", "mixer", "panels", "processing", "quickviews",
                 "roomviews", "screens", "session", "startup", "windowviews"},

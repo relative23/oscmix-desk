@@ -9,6 +9,8 @@ remembers the choice and hands the new desk to the running service; a
 reload has that service read its desk again and write what the desk pins;
 a save changes the one key of the file that declares the register, once
 the edited desk loaded and holds that value (``deskedit.save_live``); a
+route takes the level its sends were moved to, and values the desk does
+not declare are added to its file (``deskadd``); a
 capture is the profile ``--capture NAME`` makes, of what the interface
 said to the app and of the playback values the service and the app wrote
 last (``reads.capture_of``), stored as the command stores it. A desk's
@@ -25,7 +27,6 @@ toolkit.
 import logging
 import os
 import re
-import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterator, Mapping
@@ -34,6 +35,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
+from oscmix_desk.deskadd import Added, add_live, save_route
+from oscmix_desk.deskadd import Extra as Extra
 from oscmix_desk.deskedit import Saved, save_live
 from oscmix_desk.deskfiles import Opened as Opened
 from oscmix_desk.deskfiles import Verdict, changed, check_edit, open_file, save_edit
@@ -47,7 +50,6 @@ from oscmix_desk.process import RELOAD_DONE, RELOAD_NOT_RUNNING, reload_service
 from oscmix_desk.profiles import restore_main, save_capture, switch_profile
 from oscmix_desk.reads import DeviceRead, capture_of, export_of
 
-from . import deskstate
 from .deskstate import MAIN, Checked, DeskFiles, Found
 from .deskview import called
 from .wire import Args
@@ -94,14 +96,38 @@ def reload_done(answer: str) -> Done:
                 BAD)
 
 
-def _key(saved: Saved) -> str:
+def key_of(saved: Saved) -> str:
     return "[%s] %s" % (saved.place.section, saved.place.option)
 
 
 def saved_done(saved: Saved, name: str) -> Done:
     """What a save came to."""
     return Done("Saved %s = %s into %s (it was %s); oscmix.service uses it once it reads its "
-                "desk again" % (_key(saved), saved.after, called(name), saved.before), OK)
+                "desk again" % (key_of(saved), saved.after, called(name), saved.before), OK)
+
+
+def moved_done(saved: tuple[Saved, ...], name: str) -> Done:
+    """What the save of a route's level, pan or volume came to."""
+    return Done("Saved [%s] %s into %s; oscmix.service uses it once it reads its desk again" % (
+        saved[0].place.section, ", ".join(
+            "%s = %s%s" % (each.place.option, each.after,
+                           " (it was %s)" % each.before if each.before else "")
+            for each in saved), called(name)), OK)
+
+
+def many(count: int) -> str:
+    """Values and routes that were or would be added, in a sentence."""
+    return "one entry" if count == 1 else "%d entries" % count
+
+
+def added_done(added: Added, name: str) -> Done:
+    """What an addition to a desk's file came to."""
+    first = added.extras[0]
+    what = "[%s] %s = %s" % (first.sections[0], *first.options[0]) if (
+        len(added.extras) == 1 and len(first.options) == 1) else "[%s]" % first.sections[0] if (
+        len(added.extras) == 1) else many(len(added.extras))
+    return Done("Added %s to %s; oscmix.service uses it once it reads its desk again" % (
+        what, called(name)), OK)
 
 
 def refused(problem: ConfigError) -> Done:
@@ -164,7 +190,7 @@ def captured(heard: Heard, name: str, desk: Found, path: Path | None) -> tuple[P
     if desk.config is None:
         raise ConfigError(desk.note or "no desk is in effect")
     with _told() as told:
-        text = capture_of(_reading(heard), desk.config, path, _app_writes(heard), APP_WRITES)
+        text = capture_of(_reading(heard), desk.config, path, app_writes(heard), APP_WRITES)
         return save_capture(name, text, path), told
 
 
@@ -172,7 +198,14 @@ def _reading(heard: Heard) -> DeviceRead:
     return DeviceRead(dict(heard.said), serial_in(heard.name) or "?", "")
 
 
-def _app_writes(heard: Heard) -> Took:
+def held(heard: Heard) -> dict[str, Args]:
+    """What the interface said, and the playback sends as the backend took
+    them last, which the interface never says."""
+    return {path: args for path, (_tags, args, _at) in heard.took.items()
+            if "/playback/" in path} | dict(heard.said)
+
+
+def app_writes(heard: Heard) -> Took:
     """What the app wrote, as the journal keeps a write, and the backend's
     links, which stand now, later than any write before them."""
     now = stamp(time.time())
@@ -187,7 +220,7 @@ def exported(heard: Heard, written: bool, desk: Found, path: Path | None) -> str
         raise ConfigError(desk.note or "no desk is in effect")
     with _told():
         return export_of(_reading(heard), desk.config, path, include_written=written,
-                         also=_app_writes(heard) if written else None,
+                         also=app_writes(heard) if written else None,
                          also_from=APP_WRITES if written else "")
 
 
@@ -216,7 +249,7 @@ def captured_done(name: str, told: list[str], example: bool = False) -> Done:
     return Done(". ".join(words), WAIT if len(words) > 1 else OK)
 
 
-def _profile(name: str) -> str | None:
+def profile_of(name: str) -> str | None:
     return None if name == MAIN else name
 
 
@@ -227,18 +260,18 @@ def _beside(done: Done, path: Path) -> Done:
                 done.tone)
 
 
-def _check_text(name: str, text: str, path: Path) -> Done:
+def judge_text(name: str, text: str, path: Path) -> Done:
     try:
         with _told():
-            return _beside(checked_done(check_edit(_profile(name), text, path)), path)
+            return _beside(checked_done(check_edit(profile_of(name), text, path)), path)
     except ConfigError as problem:
         return _beside(refused(problem), path)
 
 
-def _save_text(name: str, opened: Opened, text: str, path: Path, example: bool) -> Done:
+def store_text(name: str, opened: Opened, text: str, path: Path, example: bool) -> Done:
     try:
         with _told():
-            return _beside(file_saved_done(save_edit(_profile(name), opened, text, path),
+            return _beside(file_saved_done(save_edit(profile_of(name), opened, text, path),
                                            name, example), path)
     except ConfigError as problem:
         return _beside(refused(problem), path)
@@ -342,6 +375,20 @@ class ServiceDesks:
             return refused(problem)
         return saved_done(saved, name)
 
+    def move(self, name: str, path: str, sends: Mapping[str, Args], /) -> Done:
+        """Give the route that makes a send the level its sends hold."""
+        try:
+            return moved_done(save_route(path, sends, profile_of(name), self._find()), name)
+        except ConfigError as problem:
+            return refused(problem)
+
+    def add(self, name: str, extras: tuple[Extra, ...], /) -> Done:
+        """Add what the interface holds and a desk does not say to its file."""
+        try:
+            return added_done(add_live(extras, profile_of(name), self._find()), name)
+        except ConfigError as problem:
+            return refused(problem)
+
     def capture(self, name: str, heard: Heard, /) -> Done:
         """Keep what the interface holds as a new profile, as ``--capture
         NAME`` does."""
@@ -357,7 +404,7 @@ class ServiceDesks:
         if path is None:
             return None, NO_FILES
         try:
-            return open_file(_profile(name), path), ""
+            return open_file(profile_of(name), path), ""
         except ConfigError as problem:
             return None, _beside(refused(problem), path).words
 
@@ -368,12 +415,12 @@ class ServiceDesks:
     def check_text(self, name: str, text: str, /) -> Done:
         """Whether an edited text of a desk's file would stand."""
         path = self._find()
-        return Done(NO_FILES, BAD) if path is None else _check_text(name, text, path)
+        return Done(NO_FILES, BAD) if path is None else judge_text(name, text, path)
 
     def save_text(self, name: str, opened: Opened, text: str, /) -> Done:
         """Put an edited text in a desk's file's place, once it was checked."""
         path = self._find()
-        return Done(NO_FILES, BAD) if path is None else _save_text(
+        return Done(NO_FILES, BAD) if path is None else store_text(
             name, opened, text, path, example=False)
 
     def export(self, heard: Heard, written: bool, /) -> tuple[str, str]:
@@ -382,94 +429,3 @@ class ServiceDesks:
             return exported(heard, written, self.current(), self._find()), ""
         except ConfigError as problem:
             return "", refused(problem).words
-
-
-class ExampleDesks:
-    """The example's desks: routing.conf, one profile, and those a hand
-    captured. A switch makes another the desk in effect and writes
-    nothing."""
-
-    def __init__(self) -> None:
-        self._texts = dict(deskstate.EXAMPLE_TEXTS)
-        self._found = {name: deskstate.example(name) for name in self._texts}
-        self._in_effect = MAIN
-
-    def current(self) -> Found:
-        return self._found[self._in_effect]
-
-    def names(self) -> list[str]:
-        return list(self._found)
-
-    def named(self, name: str) -> Found:
-        return self._found[name]
-
-    def check(self) -> Checked:
-        return Checked(tuple(name if name == MAIN else "profiles/%s.conf" % name
-                             for name in self._texts))
-
-    def use(self, name: str) -> Done:
-        self._in_effect = name
-        return Done("Example: %s is the desk in effect now; nothing was written" % called(name),
-                    OK)
-
-    def reload(self) -> Done:
-        return Done("Example: no service was asked; nothing was written", WAIT)
-
-    def save(self, name: str, path: str, args: Args, /) -> Done:
-        """The service's save, on the example's files laid out for it; the
-        example keeps the edited text."""
-        with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
-            try:
-                saved = save_live(path, args, None if name == MAIN else name,
-                                  deskstate.lay_out(Path(folder), self._texts))
-            except ConfigError as problem:
-                return refused(problem)
-            self._texts[name] = saved.file.read_text()
-        self._found = {name: deskstate.example(name, self._texts) for name in self._texts}
-        return Done("Example: %s now says %s = %s (it was %s); no file was written" % (
-            called(name), _key(saved), saved.after, saved.before), OK)
-
-    def capture(self, name: str, heard: Heard, /) -> Done:
-        """The service's capture, on the example's files laid out for it;
-        the example keeps the new profile."""
-        if name in self._texts:
-            # The service would name a folder of the moment.
-            return Done("Example: profile %r exists already; choose another name" % name, BAD)
-        with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
-            try:
-                stored, told = captured(heard, name, self.current(),
-                                        deskstate.lay_out(Path(folder), self._texts))
-            except ConfigError as problem:
-                return refused(problem)
-            self._texts[name] = stored.read_text()
-        self._found = {name: deskstate.example(name, self._texts) for name in self._texts}
-        return captured_done(name, told, example=True)
-
-    def text(self, name: str, /) -> tuple[Opened | None, str]:
-        """A file of the example as text."""
-        with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
-            return open_file(_profile(name), deskstate.lay_out(Path(folder), self._texts)), ""
-
-    def stale(self, _opened: Opened, /) -> bool:
-        """The example's files change by this window alone."""
-        return False
-
-    def check_text(self, name: str, text: str, /) -> Done:
-        with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
-            return _check_text(name, text, deskstate.lay_out(Path(folder), self._texts))
-
-    def save_text(self, name: str, _opened: Opened, text: str, /) -> Done:
-        """The service's save, on the example's files laid out for it; the
-        example keeps the edited text."""
-        with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
-            path = deskstate.lay_out(Path(folder), self._texts)
-            done = _save_text(name, open_file(_profile(name), path), text, path, example=True)
-        if done.tone != BAD:
-            self._texts[name] = text
-            self._found = {name: deskstate.example(name, self._texts) for name in self._texts}
-        return done
-
-    def export(self, heard: Heard, written: bool, /) -> tuple[str, str]:
-        with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
-            return exported(heard, written, self.current(),
-                            deskstate.lay_out(Path(folder), self._texts)), ""

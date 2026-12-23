@@ -106,10 +106,10 @@ def test_a_key_that_cannot_act_says_why_and_a_cancelled_question_does_nothing():
         window.click(window.named(USE))
         assert window.named(STATUS).value == "AutoSet owns this gain: switch AutoSet off first"
         assert window.named(OPERATION).value == hint
-        window.click(window.named("/mix/7/input/1"))
+        window.click(window.named("/input/3/hi-z"))
         window.click(window.named(SAVE))
-        assert window.named(STATUS).value == (
-            "/mix/7/input/1 is made by the route mics-to-phones: change it in the file")
+        assert window.named(STATUS).value == "The desk holds the interface's value already"
+        window.click(window.named("/mix/7/input/1"))
         window.click(window.named(USE))
         window.click(window.named("Leave the desk as it is"))
         assert window.named(OPERATION).value == hint
@@ -123,6 +123,20 @@ def test_a_key_that_cannot_act_says_why_and_a_cancelled_question_does_nothing():
         window.click(window.named("Desk page Interface"))
         window.click(window.named(POINTED))
         assert window.named(POINTED).value == EFFECTS[PINNED]
+
+
+def test_a_send_is_saved_into_the_route_that_makes_it():
+    with running() as window:
+        window.click(window.named(KEY))
+        window.click(window.named("/mix/7/input/1"))
+        window.click(window.named(SAVE))
+        assert window.named(OPERATION).value == (
+            "Write level = -3.0 into routing.conf for [route:mics-to-phones]? The route follows "
+            "its sends; oscmix.service uses it once it reads its desk again.")
+        window.click(window.named("Save into routing.conf"))
+        reads(window, OPERATION, "Example: Saved [route:mics-to-phones] level = -3.0 (it was "
+                                 "-6.0) into routing.conf; no file was written")
+        reads(window, "/mix/7/input/1", "desk -3.0 C, interface -3.0 C, Matches")
 
 
 def test_the_keys_and_the_question_fit_the_smallest_window():
@@ -174,11 +188,12 @@ def test_before_a_scripted_backend_use_writes_the_value_and_save_writes_the_file
             reads(window, REFLEVEL, "desk +13dBu, interface +4dBu, Differs · PIN")
             window.click(window.named(REFLEVEL))
             window.click(window.named(USE))
+            # What was written is read back: the interface holds it by then.
+            backend.peer.reports = (dump(("/output/3/reflevel", "is", (1, "+13dBu")),
+                                         ("/output/4/reflevel", "is", (1, "+13dBu"))),)
             window.click(window.named("Set on the interface"))
             wanted = [("/output/3/reflevel", "i", (1,)), ("/output/4/reflevel", "i", (1,))]
             wait_for(lambda: backend.written() == wanted, timeout=SAYS)
-            backend.say("/output/3/reflevel", "is", 1, "+13dBu")
-            backend.say("/output/4/reflevel", "is", 1, "+13dBu")
             reads(window, REFLEVEL, "desk +13dBu, interface +13dBu, Matches")
 
             window.click(window.named("/input/1/gain"))

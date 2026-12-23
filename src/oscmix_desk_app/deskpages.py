@@ -1,5 +1,6 @@
 """The desk's window beside the desk against the interface: two desks
-against each other, and the check of the desk's files.
+against each other, and the check of the desk's files. The fourth page,
+what the desk does not say, is made in ``deskextras``.
 
 Two desks are compared as ``oscmix-session --diff-profile`` compares them:
 without the device, one line for each register the two set differently,
@@ -13,14 +14,15 @@ from .deskstate import ADDS, CHANGES, GROUPS, HOLDS, LEAVES, MATCHES, Checked, C
 from .deskview import HEADS
 
 #: The window's pages, by key and as their keys read, and the title of each.
-PAGES = (("interface", "Interface"), ("compare", "Compare"), ("check", "Check"))
+PAGES = (("interface", "Interface"), ("compare", "Compare"), ("check", "Check"),
+         ("add", "Add"))
 TITLES = {"interface": "Every declared register", "compare": "Two desks against each other",
-          "check": "The desk's files"}
+          "check": "The desk's files", "add": "What the desk does not say"}
 
 #: The heads above the columns of each page.
 COLUMNS = {"interface": ("Register", "Desk", "Interface", "State"),
            "compare": ("Register", "", "", "On a switch"),
-           "check": ("File", "", "", "Check")}
+           "check": ("File", "", "", "Check"), "add": ("Register", "Key", "Interface", "State")}
 
 LABELS = {CHANGES: "Changes", ADDS: "Only the second sets it", LEAVES: "Left as it is",
           HOLDS: "Policy"}

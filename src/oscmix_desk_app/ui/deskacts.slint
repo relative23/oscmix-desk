@@ -42,7 +42,7 @@ export struct DeskData {
     free: bool,
     readable: bool,
     // The page the list shows (0 the interface, 1 the comparison, 2 the
-    // check), its title and the heads above its columns; the two desks the
+    // check, 3 what the desk does not say), its title and the heads above its columns; the two desks the
     // comparison holds, by name and by place, and how many registers
     // differ; what the check came to and how it stands ("ok" or "bad");
     // whether what stands in an empty list is a refusal ("bad").
@@ -66,6 +66,8 @@ export struct DeskData {
     line-effect: string,
     line-use: bool,
     line-save: bool,
+    // The filter's place on the page of what the desk does not say.
+    add-filter: int,
     // Whether the name of a profile made of the interface is asked for,
     // the name the field opens with, the question or why the name was
     // refused (and whether it was), and whether the key may ask.

@@ -242,7 +242,7 @@ class MixerWindow:
             "desk_put": board.put_desk, "desk_chosen": board.choose_desk,
             "desk_asked": board.ask_desk, "desk_answered": board.answer_desk,
             "desk_paged": board.page_desk, "desk_compared": board.compare_desk,
-            "desk_line_chosen": board.choose_line,
+            "desk_line_chosen": board.choose_line, "desk_add_filter_chosen": board.filter_extras,
             "capture_asked": board.ask_capture, "capture_named": board.name_capture,
             "capture_answered": board.answer_capture,
             "desk_file_chosen": board.choose_file_line, "desk_file_edited": board.edit_file,
