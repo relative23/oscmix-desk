@@ -74,6 +74,13 @@ def test_a_file_without_a_last_line_end_gets_one():
         "[desk]\nbase = keep\n\n[remote]\nenabled = true\n")
 
 
+def test_a_file_of_one_line_or_many_without_a_last_line_end_gets_one():
+    assert with_options("[desk]", "desk", {"base": "daw"}) == "[desk]\nbase = daw\n"
+    text = "[desk]\r\nbase = keep\r\n# the end"
+    assert with_options(text, "remote", {"enabled": "true"}) == (
+        text + "\r\n\r\n[remote]\r\nenabled = true\r\n")
+
+
 def test_an_empty_file_begins_with_the_section():
     assert with_options("", "desk", {"base": "daw"}) == "[desk]\nbase = daw\n"
 

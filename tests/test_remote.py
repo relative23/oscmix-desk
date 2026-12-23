@@ -196,6 +196,18 @@ def test_a_faders_way_leaves_its_last_place_alone(world):
     assert backend.requests == [HELLO, REFRESH, WRITE, WRITE]
 
 
+def test_values_that_wait_together_go_out_without_a_pause_between_them(world, monkeypatch):
+    monkeypatch.setattr(remote_module, "SLICE", 1.0)
+    backend, tablet = world.backend(), world.client()
+    server = world.start(tablet)
+    wait_for(lambda: backend.requests == [HELLO, REFRESH])
+    began = time.monotonic()
+    for number in range(1, 11):
+        tablet.send(server, "/output/%d/mute" % number, "i", 1)
+    wait_for(lambda: len(backend.writes) == 10)
+    assert time.monotonic() - began < 5
+
+
 def test_a_value_the_backend_was_too_busy_for_goes_out_later(world):
     backend = world.backend(refuse_write=BUSY)
     tablet = world.client()
@@ -214,9 +226,11 @@ def test_the_recorders_keys_are_not_made_up_for_after_an_operation(world, caplog
     tablet = world.client()
     server = world.start(tablet)
     wait_for(lambda: backend.requests)
+    tablet.send(server, "/durec/play")
     tablet.send(server, "/durec/record")
     tablet.send(server, "/output/1/mute", "i", 1)
     wait_for(lambda: any("/durec/record" in line for line in lines(caplog)))
+    assert any("/durec/play" in line for line in lines(caplog))
     backend.emit(EVENT, code=OK, sequence=2)
     wait_for(lambda: backend.writes)
     tablet.send(server, "/durec/stop")

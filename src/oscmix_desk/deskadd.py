@@ -112,15 +112,13 @@ def undeclared(config: Config, seen: Mapping[str, Args], written: Written
                 and declared.keys().isdisjoint(pair)):
             found.append(Extra(("playback:%d" % channel, "playback:%d" % (channel + 1)),
                                (("mute", "true"),), pair))
-    unsaid: list[str] = []  # a value outside its register's range, which no hand set
     # Of a name and of loopback, which are never reported, the last write counts.
     seen = {**{path: entry[1] for path, entry in written.items()
                if verify_class(device, path) == WRITE_ONLY}, **seen}
     settings: list[tuple[ChannelSetting | GlobalSetting, str]] = [
         (setting, "/%s/%d/%s" % (setting.family, setting.channel, setting.option))
-        for setting in channels_from_observed(seen, device, unsaid)]
-    settings += [(setting, setting.path) for setting in globals_from_observed(
-        seen, device, unsaid)]
+        for setting in channels_from_observed(seen, device)]
+    settings += [(setting, setting.path) for setting in globals_from_observed(seen, device)]
     found += [_setting(config, setting, path, seen[path]) for setting, path in settings
               if path not in declared]
     # Of a send the desk says already nothing is lacking.

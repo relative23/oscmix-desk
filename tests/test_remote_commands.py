@@ -11,7 +11,9 @@ import struct
 import pytest
 
 from oscmix_desk.devices import device_for_name
+from oscmix_desk.numeric import expected_report
 from oscmix_desk.osc import decode_osc, encode_osc, iter_osc_messages
+from oscmix_desk.registers import register_at
 from oscmix_desk.remote import packets
 from oscmix_desk.remotecommands import read_commands, surface
 
@@ -114,6 +116,30 @@ def test_a_level_below_its_scale_is_silence_and_one_above_it_is_refused(path):
 ])
 def test_a_value_the_register_does_not_hold_is_refused(path, tags, args):
     assert refusal(path, tags, *args)
+
+
+@pytest.mark.parametrize(("path", "tags", "args", "named"), [
+    ("/output/1/mute", "i", (2,), "0 or 1, got 2"),
+    ("/output/1/mute", "ii", (1, 1), "one value, got 2"),
+    ("/output/1/mute", "s", ("on",), "'on'"),
+    ("/mix/1/input/2", "fi", (7.0, 0), "7 out of range -65"),
+    ("/mix/1/input/2", "fi", (0.0, 101), "101 out of range -100..100"),
+    ("/mix/1/input/2", "fif", (0.0, 0, 0.0), "got 3 values"),
+    ("/input/1/gain", "f", (75.5,), "75.5 out of range 0"),
+    ("/output/1/reflevel", "s", ("loud",), "+4dBu, +13dBu, +19dBu"),
+    ("/output/1/reflevel", "i", (9,), "0, 1, 2"),
+])
+def test_a_refusal_names_what_came_and_what_the_register_holds(path, tags, args, named):
+    """The service's log is all that whoever sets up a control surface sees of it."""
+    assert named in refusal(path, tags, *args)
+
+
+def test_what_the_interface_reports_at_the_ends_of_a_range_can_be_sent_back():
+    """A surface returns a report as it came: 9.9 as the next float above it."""
+    path = "/input/1/eq/band1q"
+    reported = expected_report(9.9, register_at(UCX2, path))
+    assert reported != 9.9
+    assert ask(path, "f", reported) == (path, "f", (reported,))
 
 
 @pytest.mark.parametrize("path", [

@@ -115,6 +115,20 @@ def test_a_name_a_mark_and_loopback_are_added_as_they_were_written_last(desk):
     assert undeclared(load_config(desk), {"/input/3/record": (1,)}, written) == ((), ())
 
 
+def test_a_route_gets_the_first_name_no_route_has(desk):
+    text = ROUTING + "\n[route:in3-out5-2]\ninput = 5\noutput = 11\nlevel = -3.0\n"
+    desk.write_text(text)
+    held = {**LINKS, "/mix/5/input/3": (-9.0, 0)}
+    (extra,), _left = undeclared(load_config(desk), held, {})
+    assert extra.sections == ("route:in3-out5-3",)
+
+
+def test_a_written_send_no_route_can_say_is_named(desk):
+    written = {"/mix/5/playback/9": ("f", (-6.0,), "2026-12-23T18:00:00.000000Z")}
+    assert undeclared(load_config(desk), {}, written) == (
+        (), ("/mix/5/playback/9: missing pan; omitted",))
+
+
 def test_a_send_across_a_pair_the_desk_links_otherwise_is_left_out(desk):
     held = {"/input/7/stereo": (1,), "/output/9/stereo": (1,), "/mix/9/input/7": (-3.0, 0)}
     assert undeclared(load_config(desk), held, {}) == (
