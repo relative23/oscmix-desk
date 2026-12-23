@@ -7,7 +7,7 @@
 and headphone mixes, adjust the hardware DSP and have the service recall your
 saved mix at boot or whenever you reconnect the interface.
 
-**[Watch the tour (1:43)](#mixer-tour)** ·
+**[Watch the tour (1:47)](#mixer-tour)** ·
 **[Try it without hardware](#try-it-without-hardware)** ·
 [Install for the UCX II](#install)
 
@@ -15,7 +15,7 @@ saved mix at boot or whenever you reconnect the interface.
 
 ## Mixer tour
 
-https://github.com/user-attachments/assets/3c3709d4-09f7-4c9c-8ce1-6b3e4a2c9581
+https://github.com/user-attachments/assets/c6662ef2-6720-4174-a911-68bcd56d98e6
 
 The tour runs the real app on a simulated UCX II with example signals. It covers
 separate headphone and monitor mixes, fader groups, the routing matrix, channel
@@ -25,7 +25,7 @@ desk files and reconnecting the interface.
 GitHub starts the video muted, so turn on its sound. The music follows what the desk
 does on screen. It was produced for the film and is not a recording of the interface.
 
-[Download the tour (MP4, 9.9 MB)](https://raw.githubusercontent.com/relative23/oscmix-desk/main/docs/img/oscmix-desk-tour.mp4)
+[Download the tour (MP4, 10 MB)](https://raw.githubusercontent.com/relative23/oscmix-desk/main/docs/img/oscmix-desk-tour.mp4)
 
 ## Try it without hardware
 

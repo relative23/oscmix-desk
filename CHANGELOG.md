@@ -4,7 +4,7 @@
 
 ### Added
 
-- The README plays a captioned mixer tour of 1:43 on GitHub, from the first
+- The README plays a captioned mixer tour of 1:47 on GitHub, from the first
   headphone mix to desk files and reconnecting the interface, with music that
   follows the faders, keys and clicks on screen. It also has a
   direct MP4 download, a hardware-free demo guide, screenshots of the routing
