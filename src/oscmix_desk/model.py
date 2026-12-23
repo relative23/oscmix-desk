@@ -225,6 +225,25 @@ class Machine(NamedTuple):
         return mine.differs_from(live)
 
 
+#: An IPv4 address and a UDP port.
+Address = tuple[str, int]
+
+
+class Remote(NamedTuple):
+    """`[remote]`: where the session takes OSC over UDP, and for whom (remote.py).
+
+    Reports go to every client's address and port; a command is taken from any port of a
+    client's address, because a control surface sends from whichever port it was given.
+    """
+
+    listen: Address = ("127.0.0.1", DEFAULT_OSC_PORT)
+    clients: tuple[Address, ...] = (("127.0.0.1", DEFAULT_OSC_RECV_PORT),)
+    #: Whether a client may switch phantom power. It cannot be asked first, as the app asks.
+    phantom: bool = False
+    #: Whether the level meters are sent.
+    meters: bool = True
+
+
 @dataclass(frozen=True)
 class Config:
     """A desk, parsed and validated, and not changed after that.
@@ -269,6 +288,8 @@ class Config:
     #: `[desk] peak-safe`: an explicit switch quiets the outputs it changes (peaksafe.py).
     #: routing.conf's, like ``enforce``.
     peak_safe: bool = False
+    #: `[remote]`: OSC over UDP, or None where it is off. routing.conf's, like ``enforce``.
+    remote: Remote | None = None
 
     def __post_init__(self) -> None:
         # A frozen dataclass alone leaves a dict writable. Copy first:

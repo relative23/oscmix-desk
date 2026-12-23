@@ -4,6 +4,17 @@
 
 ### Added
 
+- An OSC remote control: `[remote]` in `routing.conf` lets a tablet with TouchOSC
+  or a program of your own work the mixer over UDP with oscmix's addresses while
+  the service runs. It is off by default, takes commands only from the addresses
+  you name, refuses values out of a register's range, and leaves 48 V alone unless
+  you allow it. Reports and meters go back to every client. It has not been tried
+  with a tablet or on a UCX II yet ([guide](docs/OSC-REMOTE.md)).
+- The desktop app has a Desk settings window for what a desk file says beside the
+  mix: the base, the clock and the hardware options, the pins, the output mirrors,
+  the remote control, watching, quiet switches and which interface the service looks
+  for. It changes single lines of `routing.conf` or a profile and keeps the comments
+  ([guide](docs/DESKTOP-APP.md#the-desks-settings)).
 - The README plays a captioned mixer tour of 1:47 on GitHub, from the first
   headphone mix to desk files and reconnecting the interface, with music that
   follows the faders, keys and clicks on screen. It also has a
@@ -12,6 +23,8 @@
 
 ### Changed
 
+- A reload now begins to watch the interface when `[desk] enforce = watch` was added
+  to `routing.conf`. Until now that needed a restart of the service.
 - The app launcher and README now share the Phase icon, a waveform cut
   through a circle.
 - The equalizer panel shows a low cut's steepness as 6, 12, 18 or

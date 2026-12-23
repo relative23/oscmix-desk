@@ -109,6 +109,22 @@ def test_text_status_says_none_for_a_desk_without_a_profile(world, capsys):
     assert "effective_profile: none" in out
 
 
+def test_status_shows_who_may_work_the_mixer_over_the_network(world, capsys):
+    path, _proc = world
+    said = status.collect_status(path, CommandLine())['sections']['configuration']
+    assert said['remote'] is None
+    assert cli.main(['--config', str(path), '--status']) == 0
+    assert '  remote: none\n' in capsys.readouterr().out
+    path.write_text('[remote]\nenabled=true\nlisten=0.0.0.0\nphantom=true\nmeters=false\n'
+                    'clients=192.168.1.20,192.168.1.21:9001\n')
+    said = status.collect_status(path, CommandLine())['sections']['configuration']
+    assert said['remote'] == {'listen': '0.0.0.0:7222',
+                              'clients': ['192.168.1.20:8222', '192.168.1.21:9001'],
+                              'phantom': True, 'meters': False}
+    assert cli.main(['--config', str(path), '--status']) == 0
+    assert '      - 192.168.1.21:9001\n' in capsys.readouterr().out
+
+
 def test_invalid_config_still_produces_json_diagnosis(world, capsys):
     path, _ = world
     path.write_text('[device]\nusb-id=bad\n')

@@ -211,7 +211,8 @@ class Window:
                             ("WindowLayer::keys-window", 1000),
                             ("WindowLayer::files-window", 1000),
                             ("WindowLayer::desk-window", 1000),
-                            ("WindowLayer::deskfiles-window", 1000)):
+                            ("WindowLayer::deskfiles-window", 1000),
+                            ("WindowLayer::desksettings-window", 1000)):
             for handle in self._part(name):
                 tree = self._tool("get_element_tree", elementHandle=handle, maxElements=limit)
                 entries = tree.get("elements") or []
@@ -265,16 +266,19 @@ class Window:
         """The one element with this accessible name inside a part of the
         window: for a control that stands twice, in a panel and in a
         window over it."""
-        tree = self._tool("get_element_tree", elementHandle=part.handle, maxElements=1000)
-        entries = tree.get("elements") or []
-        assert isinstance(entries, list)
-        assert not tree.get("truncated"), "%s has too many elements" % part.label
-        found = [element for element in (_element(entry.get("handle") or {}, entry)
-                                         for entry in entries)
+        found = [element for element in self.within(part)
                  if element.label == label and element.role]
         assert len(found) == 1, "%d elements in %r are named %r" % (
             len(found), part.label, label)
         return found[0]
+
+    def within(self, part: Element) -> list[Element]:
+        """Every element of a part of the window, by one question."""
+        tree = self._tool("get_element_tree", elementHandle=part.handle, maxElements=1000)
+        entries = tree.get("elements") or []
+        assert isinstance(entries, list)
+        assert not tree.get("truncated"), "%s has too many elements" % part.label
+        return [_element(entry.get("handle") or {}, entry) for entry in entries]
 
     def in_row(self, row: str, label: str) -> Element:
         """The one element with this accessible name that stands in a row

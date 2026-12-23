@@ -52,8 +52,8 @@ standard library.
 - **Side column.** Eight snapshots of the mix, four mute, solo and fader groups each,
   six layouts that hide channels, view options and the interface's recorder.
 - **Windows.** Desk, Effects, Room EQ, Device and Preferences open by keys in the
-  toolbar, the rest by the menus: the desk's files, the recorder's files, the list of
-  keys and the About window.
+  toolbar, the rest by the menus: the desk's settings and files, the recorder's files, the
+  list of keys and the About window.
 
 Knobs and faders take a drag, the wheel, the arrow keys (on a knob with Shift in fine
 steps) and a double-click, which resets them. A value can be typed: a click on the level below a
@@ -88,8 +88,10 @@ small texts look a little different from one distribution to the next.
 
 The app connects to the backend that the service runs for the interface, as a client
 beside the desk. It builds its desk from what the interface reports, writes what a hand
-changes, follows what the interface or another program changes and shows the
-interface's meters. While a desk operation owns the interface (a start, a reload, a
+changes, follows every report and shows the interface's meters. The interface reports a
+change at its front panel by itself, but not a value another program sets, a tablet at the
+[OSC remote control](OSC-REMOTE.md) included: the window shows that after the next read
+(F5). While a desk operation owns the interface (a start, a reload, a
 profile switch), the app's changes wait and go out afterwards.
 
 The status bar says which interface the app stands before, or why there is none. Its
@@ -213,6 +215,28 @@ by the desk's base is changed in the file by hand, and a link by the strip's `St
 key. `Save as profile…` names what the profile leaves out: an input cell of the mix that
 no route can say (pan, balance or the pairing of the channels), which a switch to that
 profile silences, and the playback sends when neither the service nor the app wrote one.
+
+### The desk's settings
+
+The Desk settings window (Desk menu) is the form for what a desk file says beside the mix.
+Nothing of it needs an editor, and nothing of it is kept anywhere but in the file.
+
+| Page | What it sets |
+| --- | --- |
+| Desk | the base beneath the routes, the clock and the hardware options of `routing.conf` or a profile |
+| Pins | who keeps each kind of value after the start, the desk (`pin`) or the mixer (`remember`) |
+| Mirrors | an output that sends what another one sends |
+| Remote control | [OSC over UDP](OSC-REMOTE.md): on or off, where it listens, the clients, 48 V, the meters |
+| Service | watching the interface, quiet switches, and which interface the service looks for |
+
+The last two pages belong to `routing.conf`, the others also to a profile, which is chosen
+at the top. A setting changes one line of the file's text and leaves every comment where it
+is. `Not set` takes the line away. The form and the Desk files window work on the same text,
+so a change in one stands in the other at once, and `Check`, `Save` and `Revert` mean the
+same in both. A saved setting takes effect at the next start or with `Reload service`,
+which asks first. 48 V by a client asks before it can be switched on.
+
+### The desk's files
 
 The Desk files window shows `routing.conf` and every profile as text to edit. `Check`
 says whether the edited file loads, and whether every profile still loads on an edited

@@ -21,7 +21,6 @@ from .constants import (
     EXIT_FAILURE,
     EXIT_OK,
     PORT_READY_TIMEOUT,
-    VERIFIER_STOP_GRACE,
     VERIFY_SETTLE,
 )
 from .desk import Desk, _operation
@@ -50,7 +49,14 @@ from .notices import log_desk_notices
 from .notify import sd_notify
 from .process import _cleanup_stale_backend, control_socket_owner, supervise
 from .reconcile import ApplyIntent, application_plan, desired
-from .reload import _config_path, _desk_under_the_lock, _reconcile, watched_desk
+from .reload import (
+    _await_verifier,
+    _config_path,
+    _desk_under_the_lock,
+    _reconcile,
+    watched_desk,
+)
+from .remote import RemoteControl, gui_line
 from .watch import Watch, reader
 
 
@@ -497,19 +503,19 @@ def run_session(args: argparse.Namespace, config: Config) -> int:
             _stop_child(child)
         return EXIT_FAILURE
 
-    verifier: threading.Thread | None = None
-    watch: Watch | None = None
+    verifier, watch, remote = None, None, None
     if child.poll() is None:
         watch = _start_watch(child, config, config_path, args, stop_requested, reload_requested)
         verifier, failed = _apply_or_fail(child, config, stop_requested,
                                           config_path, strict=getattr(args, "strict", False))
         if failed is not None:
             return failed
+        remote = _start_remote(child, config, config_path, args, stop_requested)
 
-    returncode = supervise(child, stop_requested,
-                           on_reload=lambda: _serve_reload(args, config, stop_requested,
-                                                           verifier, reload_requested, watch),
-                           reload_requested=reload_requested)
+    returncode = supervise(
+        child, stop_requested, reload_requested=reload_requested,
+        on_reload=lambda: _serve_reload(args, config, stop_requested, verifier,
+                                        reload_requested, watch, remote))
     _await_verifier(verifier)
     return _exit_code_for(returncode, config, sysfs_usb, stop_requested)
 
@@ -517,16 +523,14 @@ def run_session(args: argparse.Namespace, config: Config) -> int:
 def _start_watch(child: subprocess.Popen[bytes], config: Config,
                  config_path: Path | None, args: argparse.Namespace,
                  stop_requested: dict[str, bool],
-                 reload_requested: dict[str, bool]) -> Watch | None:
+                 reload_requested: dict[str, bool]) -> Watch:
     """Watch the device for `[desk] enforce = watch`, from before the first apply.
 
     Connected before the start-up operation so the watcher learns the link
     and AutoSet flags from its dump. It never writes: a contradiction sets
-    the flags supervise() serves, as SIGHUP does.
+    the flags supervise() serves, as SIGHUP does. A desk that does not ask
+    for it yet may do so at a reload.
     """
-    if config.enforce != "watch":
-        return None
-
     def should_stop() -> bool:
         return stop_requested["stop"] or child.poll() is not None
 
@@ -537,17 +541,29 @@ def _start_watch(child: subprocess.Popen[bytes], config: Config,
     strict = getattr(args, "strict", False)
     watch = Watch(reader(config, config_path, child.pid),
                   watched_desk(config, config_path, strict=strict), request, should_stop)
-    threading.Thread(target=watch.run, name="watch", daemon=True).start()
-    log.info("watching the device for changes to what the desk pins ([desk] enforce = watch)")
+    watch.follow()
     return watch
+
+
+def _start_remote(child: subprocess.Popen[bytes], config: Config, config_path: Path | None,
+                  args: argparse.Namespace, stop_requested: dict[str, bool]) -> RemoteControl:
+    """Take OSC over UDP where `[remote]` asks for it, once the desk is applied."""
+    remote = RemoteControl(
+        gui_line(config, config_path, child.pid), config.device_name,
+        lambda: stop_requested["stop"] or child.poll() is not None,
+        watched_desk(config, config_path, strict=getattr(args, "strict", False)))
+    remote.follow(config.remote)
+    return remote
 
 
 def _serve_reload(args: argparse.Namespace, config: Config,
                   stop_requested: dict[str, bool], verifier: threading.Thread | None,
-                  reload_requested: dict[str, bool], watch: Watch | None) -> None:
+                  reload_requested: dict[str, bool], watch: Watch | None,
+                  remote: RemoteControl | None = None) -> None:
     """One reconcile for every pending request; a SIGHUP among them wins.
 
-    A reload also watches again what the watcher left to the device.
+    A reload also watches again what the watcher left to the device, or begins to watch, and
+    sets the remote control as the desk now says.
     """
     sighup = reload_requested.pop("sighup", False)
     watched = reload_requested.pop("watch", False)
@@ -558,26 +574,7 @@ def _serve_reload(args: argparse.Namespace, config: Config,
         return
     if watch is not None:
         watch.forgive()
+        watch.follow()
+    if remote is not None:
+        remote.reread()  # first: a port the desk closes does not wait for the read-back
     _reconcile(args, config, stop_requested, verifier)
-
-
-def _await_verifier(verifier: threading.Thread | None) -> None:
-    """Do not exit while the verifier may still be writing routing.
-
-    "The mix is never left half-applied" is the property the two-phase
-    design exists for, and on the shutdown path nobody used to state it:
-    the process exited when ``supervise`` returned and cut the daemon
-    thread wherever it happened to be, possibly between two mix writes.
-
-    The verifier checks for a stop between every phase and before every
-    write, so once the backend is gone this returns within one socket
-    timeout. The grace period is the bound on being wrong about that,
-    and it fits inside ``TimeoutStopSec`` alongside ``CHILD_STOP_GRACE``
-    -- asserted in ``tests/test_unit_file.py``.
-    """
-    if verifier is None or not verifier.is_alive():
-        return
-    verifier.join(timeout=VERIFIER_STOP_GRACE)
-    if verifier.is_alive():
-        log.warning("verifier still running after %.1fs; exiting anyway",
-                    VERIFIER_STOP_GRACE)

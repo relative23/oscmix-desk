@@ -1,7 +1,7 @@
 // The windows over the mixer: the effects, the room correction, the
 // device, the preferences, the keys, the recorder's files, the notices
-// of the app and its licence, the desk against the interface, and the
-// desk's files as text. Each stands in front of those that were opened or
+// of the app and its licence, the desk against the interface, the desk's
+// files as text and the settings of such a file as a form. Each stands in front of those that were opened or
 // pressed before it.
 
 import { Desk } from "actions.slint";
@@ -15,13 +15,15 @@ import { FilesContent, FilesData, FileLine } from "fileswindow.slint";
 import { AboutContent, AboutData } from "aboutwindow.slint";
 import { DeskContent, DeskData, DeskLine } from "deskwindow.slint";
 import { DeskFileLine, DeskFilesContent, DeskFilesData } from "deskfiles.slint";
+import { SettingLine, SettingsContent, DeskSettingsData } from "desksettings.slint";
 
 export { EffectsWindowData, FxLevel, DeviceData, DeviceFacts, PreferencesData, RoomEqData, RoomOutput, RoomMarks }
 export { KeyLine, FilesData, FileLine, AboutData, DeskData, DeskLine, DeskFilesData, DeskFileLine }
+export { DeskSettingsData, SettingLine }
 
 // Where each window stands: 0 while it is closed, else its place from
 // the back.
-export struct WindowOrder { effects: int, roomeq: int, device: int, preferences: int, keys: int, files: int, about: int, desk: int, deskfiles: int }
+export struct WindowOrder { effects: int, roomeq: int, device: int, preferences: int, keys: int, files: int, about: int, desk: int, deskfiles: int, desksettings: int }
 
 export component WindowLayer inherits Rectangle {
     in property <WindowOrder> order;
@@ -54,8 +56,11 @@ export component WindowLayer inherits Rectangle {
     in property <[string]> desk-names;
     in property <DeskFilesData> desk-files;
     in property <[DeskFileLine]> desk-file-lines;
+    in property <DeskSettingsData> settings;
+    in property <[SettingLine]> setting-lines;
+    in property <[string]> settings-files;
 
-    property <int> front: max(max(max(self.order.effects, self.order.roomeq), max(self.order.device, self.order.preferences)), max(max(self.order.keys, self.order.files), max(max(self.order.about, self.order.desk), self.order.deskfiles)));
+    property <int> front: max(max(max(self.order.effects, self.order.roomeq), max(self.order.device, self.order.preferences)), max(max(self.order.keys, self.order.files), max(max(self.order.about, self.order.desk), max(self.order.deskfiles, self.order.desksettings))));
 
     if root.order.effects > 0: effects-window := InnerWindow {
         z: root.order.effects;
@@ -211,6 +216,23 @@ export component WindowLayer inherits Rectangle {
         deskfiles-content := DeskFilesContent {
             data: root.desk-files;
             lines: root.desk-file-lines;
+        }
+    }
+    if root.order.desksettings > 0: desksettings-window := InnerWindow {
+        z: root.order.desksettings;
+        title: "Desk settings";
+        front: root.order.desksettings == root.front;
+        content-width: desksettings-content.wide;
+        content-height: desksettings-content.high;
+        room-width: root.width;
+        room-height: root.height;
+        closed => { Desk.window-closed("desksettings"); }
+        raised => { Desk.window-raised("desksettings"); }
+
+        desksettings-content := SettingsContent {
+            data: root.settings;
+            lines: root.setting-lines;
+            files: root.settings-files;
         }
     }
 }

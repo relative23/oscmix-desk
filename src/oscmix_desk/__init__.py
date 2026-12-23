@@ -37,6 +37,7 @@ from .model import (
     GlobalSetting,
     Machine,
     Overrides,
+    Remote,
     Route,
 )
 from .outcome import (
@@ -90,6 +91,7 @@ __all__ = [
     "Overrides",
     "Policy",
     "ReceivePortError",
+    "Remote",
     "Route",
     "VerifyResult",
     "WriteFailed",

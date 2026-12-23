@@ -5,7 +5,8 @@ described here. Since 0.8.0, desk and its mixer window (the GTK companion up
 to 0.10.2, the desktop app since) carry those
 payloads over the [ODK1 control connection](BACKEND-CONTROL.md), with shared
 observations, device identity checks and coordinated write ownership.
-The coordinated backend opens no UDP command or reply port.
+The coordinated backend opens no UDP command or reply port. The service can take
+the same paths over UDP and pass them on: see [the OSC remote control](OSC-REMOTE.md).
 
 Unmodified upstream and its separate standalone mode use UDP commands at
 `127.0.0.1:7222` and one reply destination at `127.0.0.1:8222`. That mode is

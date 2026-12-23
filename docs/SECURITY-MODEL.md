@@ -4,7 +4,8 @@
 
 Desk and its mixer window, the desktop app, talk to the backend over one Unix
 packet socket per interface, selected by USB id and device serial. There is
-no UDP listener and no UDP fallback. The socket is `0660` inside the shared
+no UDP fallback, and no UDP listener unless `[remote]` in routing.conf turns
+one on (below). The socket is `0660` inside the shared
 `3770 root:audio` runtime directory `/run/oscmix-desk`. File permissions
 decide who may connect; kernel peer credentials and the backend, ALSA bridge
 and device association identify the connection.
@@ -24,6 +25,24 @@ the protocol can.
 
 Upstream's standalone UDP mode is not used. It listens on `127.0.0.1:7222`
 without authenticating the sender; the desk refuses to work with it.
+
+## The OSC remote control
+
+`[remote]` in routing.conf opens a UDP port in the service
+([guide](OSC-REMOTE.md)). It is off by default, and a profile cannot turn it
+on. Turned on without further settings it listens on `127.0.0.1` and takes
+commands from this machine alone, which means from every local account.
+Listening at another address requires the clients to be named.
+
+UDP has no login. The service compares a packet's source address with the
+named clients and drops the rest, which keeps out a mistake, not an attacker
+on the same network who forges the address. What such a packet can do is
+limited: its address must be in the interface's register table and its value
+in that register's range, or it is refused before it reaches the backend.
+Phantom power needs `phantom = true`; the clock, the hardware options and
+deleting a recording are out of reach. The connection to the backend has the
+desktop app's role, holds no lease and cannot write during a desk operation.
+The log takes at most 200 lines of refusals until the port is opened anew.
 
 ## What the service is allowed to do
 

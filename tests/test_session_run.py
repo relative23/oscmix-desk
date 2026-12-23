@@ -25,6 +25,7 @@ from oscmix_desk import session as session_module
 from oscmix_desk import watch as watch_module
 from oscmix_desk.config import load_config
 from oscmix_desk.errors import BackendControlError
+from oscmix_desk.model import Remote
 
 SERIAL = "12345678"
 #: The section is one this version does not know: a warning, and an error under --strict.
@@ -48,10 +49,11 @@ class ScriptedChild(RunningChild):
         raise subprocess.TimeoutExpired("alsaseqio", timeout)
 
 
-class RecordedWatch:
+class RecordedWatch(watch_module.Watch):
     """What the session hands its watcher, and the thread it runs it in."""
 
     def __init__(self, connect, desk, request, should_stop):
+        super().__init__(connect, desk, request, should_stop)
         self.connect, self.desk = connect, desk
         self.request, self.should_stop = request, should_stop
         self.forgiven = 0
@@ -202,6 +204,92 @@ def test_the_watcher_reads_this_session_s_backend_and_desk_file(run, monkeypatch
     assert seen == [["edited"]]
     assert connected == [(SERIAL, run.path, 4242)]
     assert run.watch.should_stop() is True, "the backend has ended, by itself"
+
+
+class RecordedRemote:
+    """What the session hands its remote control, and what it asks of it."""
+
+    def __init__(self, connect, device_name, should_stop, desk):
+        self.connect, self.device_name = connect, device_name
+        self.should_stop, self.desk = should_stop, desk
+        self.asked = []
+
+    def follow(self, settings):
+        self.asked.append((settings, self.should_stop()))
+
+    def reread(self):
+        self.asked.append("reread")
+
+
+@pytest.fixture
+def remotes(monkeypatch):
+    """The remote controls a session makes."""
+    made = []
+
+    def make(*handed):
+        made.append(RecordedRemote(*handed))
+        return made[-1]
+
+    monkeypatch.setattr(session_module, "RemoteControl", make)
+    return made
+
+
+def test_the_remote_control_follows_the_desk_through_start_reload_and_stop(
+        run, monkeypatch, remotes, recording_backend):
+    """It begins once the desk is applied, on the backend this session started, is told of a
+    reload before the reconcile and of nothing else, and ends with the session."""
+    calls = []
+    monkeypatch.setattr(session_module, "_reconcile", signed(
+        session_module._reconcile, body=lambda: calls.append(list(remotes[0].asked))))
+    lines = []
+    monkeypatch.setattr(session_module, "gui_line",
+                        lambda config, path, pid: lines.append((config.serial, path, pid)))
+    seen = []
+
+    def reloaded():
+        seen.append(list(remotes[0].asked))
+        signal.raise_signal(signal.SIGHUP)
+
+    assert run(lambda: seen.append(recording_backend.operations[0]), reloaded,
+               lambda: signal.raise_signal(signal.SIGTERM)) == 0
+    [remote] = remotes
+    assert seen == ["begin", [(None, False)]]
+    assert remote.asked == [(None, False), "reread"]
+    assert calls == [[(None, False), "reread"]], "a port the desk closes is closed at once"
+    assert lines == [(SERIAL, run.path, 4242)]
+    assert remote.device_name == "Fireface UCX II"
+    assert remote.should_stop() is True
+    run.path.write_text("[remote]\nenabled = true\n[later]\nkey = 1\n")
+    assert remote.desk().remote == Remote()
+
+
+def test_a_drift_s_reconcile_is_no_reload_for_the_remote_control(run, monkeypatch, remotes):
+    calls = reconciles(monkeypatch)
+    assert run(lambda: run.watch.request(("/output/1/volume",)),
+               lambda: signal.raise_signal(signal.SIGTERM), enforce="watch") == 0
+    assert [call["reason"] for call in calls] == ["watch"]
+    assert remotes[0].asked == [(None, False)]
+
+
+def test_a_start_opens_the_port_its_desk_asks_for(run, monkeypatch, remotes):
+    monkeypatch.setattr(__name__ + ".DESK", "[remote]\nenabled = true\n" + DESK)
+    assert run() == 0
+    assert remotes[0].asked == [(Remote(), False)]
+
+
+def test_a_start_that_fails_opens_no_port(run, monkeypatch, remotes):
+    monkeypatch.setattr(desk_mod, "apply_routing", signed(
+        desk_mod.apply_routing, body=lambda: (_ for _ in ()).throw(BackendControlError("no"))))
+    assert run() == 1
+    assert remotes == []
+
+
+def test_a_strict_session_reads_the_remote_control_strictly(run, monkeypatch, remotes):
+    monkeypatch.setattr(__name__ + ".DESK", DESK.replace("[later]\nkey = 1\n", ""))
+    assert run(strict=True) == 0
+    assert remotes[0].desk().remote is None
+    run.path.write_text("[remote]\nenabled = true\n[later]\nkey = 1\n")
+    assert remotes[0].desk() is None
 
 
 def test_a_strict_start_refuses_a_desk_it_does_not_fully_understand(run):

@@ -292,7 +292,7 @@ def test_the_backend_job_s_tests_ask_for_no_library_the_job_does_not_install():
     tests = re.findall(r"tests/\w+\.py", job[job.index("python -m pytest -q"):])
     assert tests == ["tests/backend_control.py", "tests/backend_mixer.py",
                      "tests/backend_writes.py", "tests/backend_gui.py", "tests/backend_app.py",
-                     "tests/test_backend_series.py"]
+                     "tests/backend_remote.py", "tests/test_backend_series.py"]
     sources = [repo_file(*name.split("/")) for name in tests]
     sources += sorted(repo_file("tests", "backend_mixer").glob("*.c"))
     sources += sorted(repo_file("tests").glob("*.c"))

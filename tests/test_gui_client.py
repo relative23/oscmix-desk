@@ -5,6 +5,7 @@ qualified with the same client in backend_gui.py.
 """
 
 import os
+import socket
 import struct
 import time
 
@@ -165,6 +166,29 @@ def test_a_lost_connection_is_an_error_of_whatever_was_asked(connect, lost):
         client.write(*VOLUME)
 
 
+def test_a_wait_for_the_backend_or_another_socket_says_whether_it_was_the_backend(connect):
+    level = encode_osc('/input/1/level', 'ffffi', -12.0, -18.0, -12.0, -18.0, 0)
+    server, client = connect()
+    other, far = socket.socketpair()
+    with other, far:
+        started = time.monotonic()
+        assert client.wait_for(other, 0.05) is False
+        assert 0.04 < time.monotonic() - started < 1.0
+        far.send(b'x')
+        assert client.wait_for(other, 5.0) is False
+        other.recv(1)
+        server.emit(OBSERVATION, code=METERS, sequence=1, payload=level)
+        assert client.wait_for(other, 5.0) is True
+        # Taken off the socket beside a reply, it lies in the queue and is news all the same.
+        assert client.write(*VOLUME) is True
+        assert client.wait_for(other, 0.0) is True
+        assert client.next_delivery(0.001).payload == level
+        assert client.wait_for(other, 0.0) is False
+        client.close()
+        with pytest.raises(BackendControlError):
+            client.wait_for(other, 0.0)
+
+
 def ready(server):
     return BackendStatus('ready', 'checked', Device('2a39:3fd9', '00000000', 24),
                          os.getpid(), str(server.path), os.getuid(), os.getgid())
@@ -185,6 +209,9 @@ def test_a_window_connects_to_the_checked_backend_only(peer, monkeypatch):
     monkeypatch.setattr(backend, 'backend_status', lambda *_a: absent)
     with pytest.raises(OSError, match='no backend runs'):
         guiclient.connect_gui(Config())
+    monkeypatch.setattr(backend, 'backend_status', lambda *_a: ready(peer()))
+    with pytest.raises(OSError, match='not owned by the started backend'):
+        guiclient.connect_gui(Config(serial='00000000'), expected_pid=1)
     other = peer()
     moved = iter([ready(other), BackendStatus('ready', 'checked',
                                               Device('2a39:3fd9', '99999999', 24), os.getpid(),

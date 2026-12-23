@@ -148,6 +148,18 @@ class Watch:
         self._pending: Reports = {}
         self._first: float | None = None
         self._last = 0.0
+        self._thread: threading.Thread | None = None
+
+    def follow(self) -> None:
+        """Watch from now on where the desk asks for it and nothing watches yet: at the start,
+        and at a reload. A desk that stops asking ends it by itself."""
+        desk = self._desk()
+        if desk is None or desk.enforce != "watch" or (
+                self._thread is not None and self._thread.is_alive()):
+            return
+        self._thread = threading.Thread(target=self.run, name="watch", daemon=True)
+        self._thread.start()
+        log.info("watching the device for changes to what the desk pins ([desk] enforce = watch)")
 
     def forgive(self) -> None:
         """A reload: registers left to the device are watched again. Any thread may call it."""
@@ -182,7 +194,7 @@ class Watch:
             finally:
                 control.close()
         log.warning("watch: no reader connection (%s); changes on the device are no longer "
-                    "reconciled until the session restarts", failure or "unknown")
+                    "reconciled until a reload or a restart", failure or "unknown")
 
     def _serve(self, control: Control) -> None:
         while not self._should_stop():

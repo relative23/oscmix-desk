@@ -28,6 +28,7 @@ WINDOW_TITLES = {
     "preferences": "Preferences", "keys": "Keyboard and mouse",
     "files": "Recorder files", "about": "About oscmix-desk", "desk": "Desk",
     "deskfiles": "Desk files",
+    "desksettings": "Desk settings",
 }
 
 #: The line that starts the interface's stopped service.
@@ -181,6 +182,7 @@ class Commands:
             "desk-page": self._desk_page,
             "desk-capture": lambda _: self._desk_capture(),
             "desk-files": lambda which: board.open_files(("", EXPORT)[which]),
+            "desk-settings": lambda _: board.open_settings(),
             "close-window": lambda _: self._close_front(),
             "close-windows": lambda _: board.windows.clear(),
             "quit": lambda _: self._quit(),
@@ -321,6 +323,7 @@ class Commands:
             _item("Desk against the interface\u2026", "desk-page", 0),
             _item("Compare two desks\u2026", "desk-page", 1),
             _item("Check the desk's files\u2026", "desk-page", 2),
+            _item("Desk settings\u2026", "desk-settings"),
             _item("Edit the desk's files\u2026", "desk-files", 0),
             _plain("separator"),
             _item("Save the interface as a profile\u2026", "desk-capture"),

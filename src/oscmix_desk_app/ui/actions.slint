@@ -99,6 +99,14 @@ export global Desk {
     callback desk-file-chosen(place: int);
     callback desk-file-edited(text: string);
     callback desk-file-asked(what: string);
+    // The desk's settings as a form: its page and its file, a setting by its
+    // key, and the answer to the question about 48V.
+    callback settings-paged(which: int);
+    callback settings-filed(place: int);
+    callback setting-switched(key: string);
+    callback setting-picked(key: string, place: int);
+    callback setting-typed(key: string, text: string);
+    callback setting-answered(yes: bool);
     callback desk-export-written(written: bool);
     callback capture-named(text: string);
     callback capture-answered(yes: bool);

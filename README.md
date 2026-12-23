@@ -92,9 +92,10 @@ The latest release is **0.11.0**.
 | profiles | named alternatives, switched in one operation with a stated outcome; `--capture NAME` saves the current desk as one, `--diff-profile A B` compares two without the device |
 | `[pin]` | per-option choice whether the config or the mixer wins after the first write |
 | `[desk]` | `base` makes a desk the whole matrix (TotalMix "Reset Mix", DAW mode); `enforce = watch` reconciles when a report contradicts a pinned value; `peak-safe = true` quiets a switch |
+| `[remote]` | a tablet with TouchOSC or your own program works the mixer over OSC with oscmix's addresses, off by default ([guide](docs/OSC-REMOTE.md)) |
 | `--pipewire-sinks` | named outputs ("Monitors", "Headphones") in the desktop's sound settings |
 | service integration | systemd user service, udev hotplug and resume; OpenRC, runit, NixOS and Fedora Silverblue |
-| desktop app | a mixer window with every send, EQ, dynamics, effects, meters and the recorder; compares, switches and edits desks; can stay open while the service works |
+| desktop app | a mixer window with every send, EQ, dynamics, effects, meters and the recorder; compares, switches and edits desks, with a form for the clock, hardware options, pins, mirrors and remote control; can stay open while the service works |
 
 ## Requirements
 
@@ -354,7 +355,7 @@ Only the UCX II is supported. The pinned backend cannot operate a Fireface
 
 - [Installation](docs/INSTALLATION.md), [upgrading](docs/UPGRADING.md),
   [package repositories](docs/PACKAGE-REPOSITORIES.md), [Silverblue](docs/SILVERBLUE.md)
-- [Desktop app](docs/DESKTOP-APP.md)
+- [Desktop app](docs/DESKTOP-APP.md), [OSC remote control](docs/OSC-REMOTE.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md), [status and the mixer](docs/STATUS.md),
   [security model](docs/SECURITY-MODEL.md), [verifying releases](docs/RELEASE-ARTIFACTS.md)
 - [Architecture](docs/ARCHITECTURE.md), [OSC interface](docs/OSC-PROTOCOL.md),

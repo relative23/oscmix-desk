@@ -33,7 +33,7 @@ unknown/unavailable observations have an explicit state and a detail.
 | Section | Meaning |
 | --- | --- |
 | `installation` | Running Python/package path, entry point, resolved backend file/hash, native metadata and, under `maintenance`, the markers of an unfinished change: `service` (host service), `core` (the service's package) and `app` (the desktop app's package) |
-| `configuration` | Main and selected file, stored/effective profile, device selector and legacy port fields; `loaded`, `fallback` or `invalid` |
+| `configuration` | Main and selected file, stored/effective profile, device selector, legacy port fields and, under `remote`, what `[remote]` asks for (`listen`, `clients`, `phantom`, `meters`, or `null` when it is off); `loaded`, `fallback` or `invalid` |
 | `service` | Independent systemd or registered OpenRC/runit observation: `observed`, `unavailable` or `unknown`; never a verification result |
 | `backend` | Exact interface/ALSA-client association: `ready`, `absent`, `conflict` or `unknown`; PID only when identified |
 | `backend.running_file` | Kernel executable reference/hash for an identified backend; comparison with the resolved file, or an explicit read failure |

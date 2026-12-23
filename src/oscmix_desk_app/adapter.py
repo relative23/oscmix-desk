@@ -199,6 +199,8 @@ class MixerWindow:
         self.window.desk_lines = self._desk.model
         self._desk_files = Rows(lambda **view: shaped(view), [])
         self.window.deskfile_lines = self._desk_files.model
+        self._settings = Rows(lambda **view: shaped(view), [], "key")
+        self.window.setting_lines = self._settings.model
         self._bind()
         self._draw()
         self._timer = slint.Timer()
@@ -240,6 +242,9 @@ class MixerWindow:
             "capture_answered": board.answer_capture,
             "desk_file_chosen": board.choose_file_line, "desk_file_edited": board.edit_file,
             "desk_file_asked": board.ask_file, "desk_export_written": board.choose_written,
+            "settings_paged": board.page_settings, "settings_filed": board.file_settings,
+            "setting_switched": board.switch_setting, "setting_picked": board.pick_setting,
+            "setting_typed": board.type_setting, "setting_answered": board.answer_setting,
             "effect_turned": board.turn_effect, "effect_stepped": board.step_effect,
             "effect_switched": board.switch_effect, "effect_picked": board.pick_effect,
             "room_pressed": board.press_room, "room_picked": board.pick_main,
@@ -339,6 +344,11 @@ class MixerWindow:
             board.watch_desk(time.monotonic())
             self._desk_files.show(board.file_lines())
             self._values.show("deskfiles_window", board.files_view())
+        if "desksettings" in board.windows:
+            board.watch_desk(time.monotonic())
+            self._settings.show(board.setting_lines())
+            self._values.show("settings_files", board.settings_files())
+            self._values.show("settings_window", board.settings_view())
         self._values.show("device_window", windowviews.device_window(board))
         self._values.show("device_facts", windowviews.device_facts(board))
         self._values.show("preferences_window", windowviews.preferences_window(board))

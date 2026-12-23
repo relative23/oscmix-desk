@@ -304,8 +304,9 @@ ss -xlp | grep oscmix-desk      # u_seq LISTEN ... <interface>.control, "oscmix"
 ```
 
 The backend listens on a local socket in `/run/oscmix-desk/` (or the runtime
-directory), named after the interface. There is no UDP port to check since
-0.8.0.
+directory), named after the interface. Since 0.8.0 there is no UDP port to
+check, unless `[remote]` in routing.conf turns on the
+[OSC remote control](OSC-REMOTE.md); section 14 covers that one.
 
 ## 5. Sound on the wrong outputs / no sound
 
@@ -597,8 +598,8 @@ rate that switches effects off -- is re-asserted three times within a
 minute and then left to the device until the desk changes or a reload:
 `watch: the device set <path> back 3 times within 60s`. A desk with
 `enforce = apply` (the default) never watches. Turning watch on needs a
-restart of the service. Turning it off needs neither that nor a reload: the
-session reads the config again before it acts on a report, and then ends
+reload (up to 0.11.0 a restart of the service). Turning it off needs neither:
+the session reads the config again before it acts on a report, and then ends
 watching (`watch: the desk in effect no longer asks for enforce = watch;
 watching ends`).
 
@@ -618,3 +619,23 @@ What the config declares does not depend on this: the desk writes it as its
 pin and remember rules say (README, *Who wins: pin and remember*), and it
 re-establishes the playback matrix at every start. A value changed by hand
 exists only in the device, so it is the one at risk.
+
+## 14. A tablet or program does not reach the mixer over OSC
+
+```sh
+oscmix-session --status | grep -A8 remote:                  # what routing.conf asks for
+journalctl --user -u oscmix.service -g remote: -n 20        # what the service did
+ss -ulnp | grep 7222                                        # the open port
+```
+
+| Journal line | What to do |
+| --- | --- |
+| no `remote:` line at all | `[remote] enabled = true` is missing, or the service was not reloaded after the edit |
+| `cannot listen at ...` | Another program holds the port (a standalone oscmix does), or this computer does not have the address yet. The service tries again every two seconds. |
+| `a packet from ... was dropped` | The tablet has another address than `clients` names |
+| `... refused: ... out of range` | The control sends another scale, often 0 to 1 or 0 to 127. Set its range to the one in the [address table](OSC-REMOTE.md#addresses). |
+| `... refused: phantom power is off limits` | `phantom = true` allows it; read [who can work the mixer](OSC-REMOTE.md#who-can-work-the-mixer) first |
+| `taking OSC at ...` and nothing after it | The packets do not arrive: check the host address and port on the tablet, and the firewall |
+
+If the mixer follows but the tablet shows nothing, its receiving port is not
+the one in `clients` (8222 unless you name another).

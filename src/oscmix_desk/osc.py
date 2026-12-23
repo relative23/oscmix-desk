@@ -53,8 +53,12 @@ def _decode_string(data: bytes, offset: int) -> tuple[str, int]:
     return value, padded
 
 
-def decode_osc(data: bytes) -> Message:
-    """Decode a single OSC message (type tags ``f``, ``i``, ``s``)."""
+def decode_osc(data: bytes, *, flags: bool = False) -> Message:
+    """Decode a single OSC message (type tags ``f``, ``i``, ``s``).
+
+    ``flags=True`` also takes ``T`` and ``F``, the values without an argument that a control
+    surface may send for a key; they are 1 and 0. The backend never sends them.
+    """
     try:
         path, offset = _decode_string(data, 0)
         tags, offset = _decode_string(data, offset)
@@ -74,6 +78,8 @@ def decode_osc(data: bytes) -> Message:
                 offset += 4
             elif tag == "s":
                 value, offset = _decode_string(data, offset)
+            elif flags and tag in "TF":
+                value = int(tag == "T")
             else:
                 raise ValueError("unsupported OSC type tag %r" % tag)
             args.append(value)

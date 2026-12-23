@@ -143,12 +143,14 @@ python3 scripts/prepare-backend.py --upstream /path/to/upstream-checkout \
 make -C /path/to/new-build 'CC=cc -std=c11' GTK=n oscmix alsaseqio
 OSCMIX_CONTROL_BINARY=/path/to/new-build/oscmix \
     python3 -m pytest tests/backend_control.py tests/backend_mixer.py tests/backend_writes.py \
-        tests/backend_gui.py tests/backend_app.py
+        tests/backend_gui.py tests/backend_app.py tests/backend_remote.py
 ```
 
 `tests/backend_gui.py` qualifies a mixer window's connection, and
 `tests/backend_app.py` the desktop app's window in front of it (headless;
 skipped without `slint` and `slint-dev` of `requirements-dev.txt`).
+`tests/backend_remote.py` sends OSC packets to the service's
+[remote control](OSC-REMOTE.md) in front of it.
 
 `tests/package_app_backend.py` does the same for the installed desktop app and
 the installed command line in a package qualification run: it starts

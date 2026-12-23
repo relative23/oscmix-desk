@@ -352,7 +352,8 @@ def test_the_supported_surface_is_this_and_grows_by_decision(session_mod):
     assert set(session_mod.__all__) == {
         # a desk, read
         "load_config", "Config", "Route", "ChannelSetting", "GlobalSetting",
-        "CommandLine", "Overrides", "Machine", "Policy", "discover_config_path", "list_profiles",
+        "CommandLine", "Overrides", "Machine", "Policy", "Remote",
+        "discover_config_path", "list_profiles",
         "profile_path",
         # applied and verified
         "open_desk", "Desk", "Control", "ApplyIntent", "VerifyResult",

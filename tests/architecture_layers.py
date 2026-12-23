@@ -35,9 +35,11 @@ ALLOWED_IMPORTS = {
     # The manual's cross-channel DSP limits, below config and routing like playback.
     "limits": {"devices", "errors", "model", "numeric", "osc"},
     "config": {"autogain", "base", "constants", "deskconf", "devices", "errors", "limits",
-               "mirrors", "model", "paths", "playback", "registers", "sections"},
+               "mirrors", "model", "paths", "playback", "registers", "remoteconf", "sections"},
     # The `[desk]` section's options, split out of config in 0.9.0.
     "deskconf": {"errors", "sections"},
+    # `[remote]` since 0.12.0: where the session takes OSC over UDP, and for whom.
+    "remoteconf": {"errors", "model", "sections"},
     # `[desk] base`: the matrix beneath the routes, as cells; below config and reconcile.
     "base": {"constants", "errors", "model", "osc", "registers"},
     # `mirror =`: routes of one output declared again for another, at load time.
@@ -85,11 +87,18 @@ ALLOWED_IMPORTS = {
     # `watch` since 0.9.0: `[desk] enforce = watch` keeps a reader beside
     # the start's operation and asks supervise() for a reconcile.
     "session": {"constants", "desk", "devices", "discovery", "errors", "locking", "log",
-                "model", "notices", "notify", "process", "reconcile", "reload", "watch"},
+                "model", "notices", "notify", "process", "reconcile", "reload", "remote",
+                "watch"},
     # Below session, which starts it; beside verify, whose observation it
     # judges by. It only reads: a reconcile is session's and reload's.
     "watch": {"backend", "constants", "devices", "errors", "log", "model",
               "observation", "osc", "protocol", "reconcile", "registers"},
+    # `remote` since 0.12.0: a thread of the session takes OSC over UDP, in the
+    # desktop app's role. It knows no desk but the `[remote]` it is handed; what
+    # a client may ask for is remotecommands' to say, which talks to nothing.
+    "remote": {"devices", "errors", "guiclient", "log", "model", "osc", "protocol",
+               "remotecommands"},
+    "remotecommands": {"constants", "numeric", "osc", "registers"},
     # What a running session does with a desk it reads again, split out
     # of session in 0.7.0: below session, which starts it and hands it
     # the SIGHUP. `profiles` because a reload has to apply the same desk
@@ -168,7 +177,7 @@ ALLOWED_IMPORTS = {
     # above it. Diagnostics never imports this transport or a write command.
     "backend": {"constants", "diagnostics", "discovery", "errors", "model", "osc", "protocol"},
     # A mixer window's kind of connection: the checked connection in the
-    # GUI role. Nothing of the service uses it; the desktop app does.
+    # GUI role. The desktop app uses it, and the service's `remote`.
     "guiclient": {"backend", "model", "osc", "protocol"},
     # Pure: config + the message shapes + the register table. No
     # socket, no clock -- which is what lets it be tested against
@@ -186,8 +195,10 @@ ALLOWED_IMPORTS = {
     # app's "Save live": the dump's spelling, the file found and a profile
     # read as a switch reads it, the plan that must hold the value. It reads
     # files and writes one; it opens no connection.
-    "deskedit": {"config", "devices", "dump", "errors", "model", "osc", "paths", "profiles",
-                 "reconcile", "registers"},
+    "deskedit": {"config", "conftext", "devices", "dump", "errors", "model", "osc", "paths",
+                 "profiles", "reconcile", "registers"},
+    # The text of a desk file and nothing else: whoever changes one loads it.
+    "conftext": set(),
     # Checks and saves a desk file edited as text in the desktop app: the
     # loaders a switch and ``--check`` use, and ``deskedit``'s write beside
     # the file and rename. It reads files and writes one; no connection.

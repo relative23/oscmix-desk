@@ -24,6 +24,8 @@ from .deskstate import MAIN
 
 #: The window's name among the windows.
 WINDOW = "deskfiles"
+#: The windows that show a desk file: its text, and its settings as a form.
+SHOWING = {WINDOW, "desksettings"}
 #: The list's last line, as a name no desk has: a profile's begins with a
 #: letter or a digit.
 EXPORT = "=interface"
@@ -178,7 +180,7 @@ class FileRequests(CaptureRequests):
 
     def _watch_files(self, now: float) -> bool:
         """Look at the files again while their window is open, once a second."""
-        if WINDOW not in self.windows:
+        if SHOWING.isdisjoint(self.windows):
             self.files_looked = None
             return False
         if self.files_looked is not None and now - self.files_looked < LOOK_SECONDS:

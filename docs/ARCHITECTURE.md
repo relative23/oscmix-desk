@@ -100,10 +100,11 @@ acyclic graph.
 | `reconcile` | `desired` / `observed` / `plan`: what should be written, in what order, and why |
 | `observation` | latest decoded classification for a fixed expectation set and one observation window; matches are revocable, and no observation performs a write |
 | `dump` | the other direction: what the device reports, recovered as routes and settings and rendered as a `routing.conf` |
+| `conftext` | options of a desk file set, added or taken out in its text, every other byte kept; reads lines as the config parser does and loads nothing |
 | `deskedit` | set one value of a desk file to what the device reports: the section and key that declare a register, the value spelled as `dump` spells it, the line changed in place (spaces, comment, line end kept), the edited desk loaded and held against the device's value before the file is replaced whole; a route's or a base's value is refused |
 | `deskfiles` | a desk file opened, checked and saved as text: an edit is held against the files as they stand (the edited desk must load, and no desk may load worse than before; an edit of routing.conf is held against every profile), and a save puts the checked text in the file's place in one rename, unless it changed since it was opened |
 | `backend` | checked ODK1 connections, bounded leases/queues and provenance; shared read-only identity from `diagnostics` before connecting |
-| `guiclient` | a mixer window's kind of checked connection: the GUI role, which writes single values with the free generation, takes BUSY as a refusal that leaves the connection usable and never holds a lease; used by the desktop app, by nothing of the service |
+| `guiclient` | a mixer window's kind of checked connection: the GUI role, which writes single values with the free generation, takes BUSY as a refusal that leaves the connection usable and never holds a lease; used by the desktop app and by the service's `remote` |
 | `streams` | observe the exact interface's active ALSA/USB playback mode and enforce measured playback limits before write phases; no PCM or clock changes |
 | `diagnostics` | read-only socket, exact backend/bridge/device identity and service inspection, shared by commands, status and the desktop app; never opens the control protocol |
 | `hostservice` | root-owned OpenRC/runit registration, exact native-supervisor child identity, persistent maintenance fences and pidfd-scoped reload; no device transport or alternate supervision loop |
@@ -124,9 +125,12 @@ acyclic graph.
 | `reload` | a desk read again by a running session -- under the lock at the start, and on `SIGHUP` or a watch request -- kept for the machine the session runs on, or refused as a desk for somewhere else |
 | `session` | the service lifecycle: wait for the device, start and stop the backend, apply, signal ready, verify, watch, shut down |
 | `deskconf` | the `[desk]` section: `base` for the desk, `enforce` and `peak-safe` for how the session keeps any desk (routing.conf's alone, inherited by every profile) |
+| `remoteconf` | the `[remote]` section: where the session takes OSC over UDP and for which addresses (routing.conf's alone, inherited by every profile) |
 | `prechecks` | what an apply reads and refuses before it writes: AutoSet gain ownership, the input links mix writes depend on, the DSP limits, and the output volumes a peak-safe switch gives back |
 | `peaksafe` | `[desk] peak-safe`: an explicit apply sets every output it changes to the explicit zero first and gives each its declared, else reported, volume back last, on every path out |
 | `watch` | `[desk] enforce = watch`: one reader connection, opened before the start's apply, that judges device reports arriving outside every lease against the desk in effect -- only what a reconcile would write and the device reports -- and asks supervise for that reconcile; it never writes, and leaves a register the device keeps setting back to the device |
+| `remotecommands` | what a client of the OSC remote control may ask for: its address held against the device's table, its value against the register's range, the number's type made the register's; no I/O |
+| `remote` | `[remote]`: a thread of the session that takes OSC over UDP from the named clients, passes the values on over a connection in the GUI role (one at a time, the newest per address, waiting while an operation owns the interface) and sends the interface's reports to every client in bundles of one packet; losing the port, the network or the backend never ends the session |
 | `reads` | the three actions that read the device and write nothing: `--snapshot`, `--diff`, `--dump-config`, and the text of `--capture`; the last two also of a reading the desktop app heard, with the app's own writes (`export_of`, `capture_of`) |
 | `cli` | one action per invocation and the exit-code mapping, including a switch's device, persistence and service reload facts |
 | `__init__` | the supported surface -- read a config, open a Desk operation, switch profiles, the errors and outcomes -- including `Policy` and the optional profile-backend type `Control`; the only module that re-exports |
@@ -487,6 +491,14 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   over by a draw. It keeps every key from the app's shortcuts but those that close or end
   something, since a text that is only read passes letters on, and they would act on the
   mixer.
+- **The desk's settings as a form.** `settingsform.py` names the lines of the window `Desk
+  settings` by the option each stands for, reads them out of a file's text and says what a
+  choice changes there; `deskfacts.py` is its view of the service's tables (the options of
+  the clock and the hardware, the keys of `[pin]`, the outputs), so a line can offer only
+  what the service takes, and a test loads every choice with the service's own loader.
+  `desksettings.py` is the board's part. It keeps no draft: it changes the text
+  `deskeditor.py` keeps (`conftext.with_options`), so both windows show one edit, and the
+  three keys are the same requests.
 - **A channel's panels.** `processing.py` holds a channel's equalizer, low cut, dynamics,
   auto level and settings as values that never change (a change makes a new one, so an
   undo step and a snapshot keep them by holding on to them), and one table with the range,
@@ -527,7 +539,7 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   one list, line after line, and one area takes the pointer for all of them, so a cell stays
   the same element while its value changes.
 - **The windows.** The effects, the room correction, the device, the preferences, the
-  recorder's files, the desk, the desk's files, the list of keys and About open
+  recorder's files, the desk, its settings and its files, the list of keys and About open
   as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over
   everything between the toolbar and the status bar.
   The board keeps which of them are open and in what order; where a window stands is the

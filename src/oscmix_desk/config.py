@@ -33,6 +33,7 @@ from .model import (
     GlobalSetting,
     Machine,
     Overrides,
+    Remote,
     Route,
     _resolve_overrides,
     validate_route_pan,
@@ -47,6 +48,7 @@ from .registers import (
     register_at,
     settable_options,
 )
+from .remoteconf import parse_remote
 from .sections import (
     _is_nested_section,
     _parse_bool,
@@ -101,6 +103,7 @@ _KNOWN_OPTIONS = {
     "device": {"name", "usb-id", "serial"},
     "desk": {"base", "enforce", "peak-safe"},
     "osc": {"port", "recv-port"},
+    "remote": {"enabled", "listen", "clients", "phantom", "meters"},
     "route": {"playback", "input", "output", "level", "volume", "stereo", "pan"},
 }
 
@@ -267,6 +270,8 @@ class _Draft:
     enforce: str = "apply"
     #: `[desk] peak-safe`: an explicit switch quiets the outputs it changes.
     peak_safe: bool = False
+    #: `[remote]`: OSC over UDP, None where it is off.
+    remote: Remote | None = None
     #: `mirror =` declarations, expanded into routes once every section is read.
     mirrors: list[Mirror] = field(default_factory=list)
 
@@ -283,7 +288,7 @@ class _Draft:
                       run.osc_recv_port, tuple(self.routes),
                       tuple(self.channels), tuple(self.globals),
                       dict(self.policies), file, self.overrides, base=self.base,
-                      enforce=self.enforce, peak_safe=self.peak_safe)
+                      enforce=self.enforce, peak_safe=self.peak_safe, remote=self.remote)
 
 
 def load_config(path: Path | None, base: Config | None = None,
@@ -445,6 +450,9 @@ def _dispatch(parser: configparser.ConfigParser, config: _Draft,
             _parse_osc(parser, section, config)
         elif section == "desk":
             _parse_desk(parser, section, config, profile=profile)
+        elif section == "remote":
+            _check_options(section, "remote", parser.options(section))
+            config.remote = parse_remote(parser, section, profile=profile)
         elif section.startswith("route:"):
             config.routes.append(_parse_route(parser, section))
         elif section.startswith(("input:", "output:", "playback:")):

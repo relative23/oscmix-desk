@@ -391,7 +391,8 @@ jobs:
           make -C build/coordinated 'CC=cc -std=c11' GTK=n oscmix alsaseqio
           OSCMIX_CONTROL_BINARY="$PWD/build/coordinated/oscmix" \
             python -m pytest -q tests/backend_control.py tests/backend_mixer.py tests/backend_writes.py \
-              tests/backend_gui.py tests/backend_app.py tests/test_backend_series.py
+              tests/backend_gui.py tests/backend_app.py tests/backend_remote.py \
+              tests/test_backend_series.py
       - name: Parse generated named sinks with PipeWire
         run: |
           command -v pw-config

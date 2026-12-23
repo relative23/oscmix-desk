@@ -1,0 +1,408 @@
+// The settings of a desk file as a form: pages of lines, each with a
+// control for one setting of the file and, beside it, what it does. A
+// control changes the text the window of the desk's files edits; the keys
+// at the foot check that text, save it, show the disk's again and have the
+// service read its desk.
+
+import { Theme } from "tokens.slint";
+import { Desk } from "actions.slint";
+import { Card, FieldLabel, Segments } from "window.slint";
+import { ActionKey } from "key.slint";
+import { Chooser } from "chooser.slint";
+import { Switch } from "panel.slint";
+
+// A line of the form. Its kind is "switch", "choice" or "text"; `usual` is
+// what holds while the file says nothing of it.
+export struct SettingLine {
+    key: string,
+    label: string,
+    hint: string,
+    kind: string,
+    on: bool,
+    text: string,
+    usual: string,
+    at: int,
+    choices: [string],
+    // Whether the file says something of it.
+    stated: bool,
+}
+
+export struct DeskSettingsData {
+    page: int,
+    title: string,
+    note: string,
+    // The file the form shows, its place among the files, and whether the
+    // page is about routing.conf alone.
+    file: string,
+    file-at: int,
+    fixed: bool,
+    editable: bool,
+    edited: bool,
+    // What the third key does: "Revert", "Restore edit" or nothing.
+    revert: string,
+    state: string,
+    tone: string,
+    // The key that says yes to the question the state asks, or nothing.
+    answer: string,
+    free: bool,
+}
+
+// A field for a value that is typed. It goes out as it is typed; a value
+// that changed elsewhere is taken over, and once the field is left it shows
+// what the file holds (a comment's sign is not taken).
+component TypeField inherits Rectangle {
+    in property <string> name;
+    in property <string> value;
+    in property <string> usual;
+
+    callback edited(text: string);
+
+    height: Theme.key-height;
+    border-radius: Theme.key-radius;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.edge;
+    background: Theme.lcd;
+    clip: true;
+
+    // What the field sent last: a value that says the same is no news, and
+    // taking it over would eat the space before the next word.
+    property <string> sent;
+
+    function take() {
+        input.text = root.value;
+        root.sent = root.value;
+    }
+    changed value => {
+        if (root.value != root.sent) {
+            root.take();
+        }
+    }
+
+    if input.text == "": Text {
+        x: 8px;
+        width: parent.width - 16px;
+        height: parent.height;
+        text: root.usual;
+        color: Theme.fg-3;
+        font-size: 11.5px;
+        font-weight: Theme.weight-label;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    input := TextInput {
+        x: 8px;
+        width: parent.width - 16px;
+        height: parent.height;
+        vertical-alignment: center;
+        color: Theme.fg;
+        font-size: 11.5px;
+        font-weight: Theme.weight-value;
+        selection-background-color: Theme.accent-soft;
+        selection-foreground-color: Theme.fg;
+        accessible-role: text-input;
+        accessible-label: root.name;
+        accessible-value: self.text;
+        accessible-placeholder-text: root.usual;
+        accessible-action-set-value(text) => {
+            self.text = text;
+            root.sent = text;
+            root.edited(text);
+        }
+
+        init => { root.take(); }
+        edited => {
+            root.sent = self.text;
+            root.edited(self.text);
+        }
+        changed has-focus => {
+            if (!self.has-focus && self.text != root.value) {
+                root.take();
+            }
+        }
+    }
+}
+
+component FormLine inherits Rectangle {
+    in property <SettingLine> line;
+    // In the lower half of the form a list opens upward.
+    in property <bool> low;
+
+    height: 30px;
+
+    FieldLabel {
+        x: 0;
+        width: 160px;
+        height: parent.height;
+        text: root.line.label;
+        color: root.line.stated ? Theme.fg : Theme.fg-2;
+        overflow: elide;
+    }
+    if root.line.kind == "switch": Switch {
+        x: 168px;
+        y: (parent.height - self.height) / 2;
+        name: root.line.label;
+        on: root.line.on;
+        pressed => { Desk.setting-switched(root.line.key); }
+    }
+    if root.line.kind == "choice": Chooser {
+        x: 168px;
+        y: 4px;
+        width: 210px;
+        height: Theme.key-height;
+        text-size: 11.5px;
+        ground: Theme.lcd;
+        name: root.line.label;
+        text: root.line.text;
+        choices: root.line.choices;
+        selected: root.line.at;
+        upward: root.low;
+        chosen(place) => { Desk.setting-picked(root.line.key, place); }
+    }
+    if root.line.kind == "text": TypeField {
+        x: 168px;
+        y: 4px;
+        width: 210px;
+        name: root.line.label;
+        value: root.line.text;
+        usual: root.line.usual;
+        edited(text) => { Desk.setting-typed(root.line.key, text); }
+    }
+    Text {
+        x: 392px;
+        width: parent.width - 392px;
+        height: parent.height;
+        text: root.line.hint;
+        color: Theme.fg-3;
+        font-size: Theme.text-small;
+        font-weight: Theme.weight-label;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        overflow: elide;
+        accessible-role: none;
+    }
+}
+
+export component SettingsContent inherits Rectangle {
+    in property <DeskSettingsData> data;
+    in property <[SettingLine]> lines;
+    in property <[string]> files;
+
+    property <length> pitch: 30px;
+    // The room of the lines: twelve of them, the desk's own page whole.
+    property <length> room: 12 * root.pitch;
+    property <length> all: root.lines.length * root.pitch;
+    property <bool> long: root.all > root.room;
+    // Where the lines begin, seen from the room's top.
+    property <length> from-y: 0px;
+    property <int> page: root.data.page;
+
+    function put(y: length) {
+        root.from-y = min(0px, max(root.room - root.all, y));
+    }
+    changed page => { root.from-y = 0px; }
+
+    out property <length> wide: 700px;
+    out property <length> high: 12px + 24px + 10px + form.height + 12px;
+
+    Segments {
+        x: 12px;
+        y: 12px;
+        width: root.wide - 24px;
+        name: "Settings page";
+        choices: ["Desk", "Pins", "Mirrors", "Remote control", "Service"];
+        selected: root.data.page;
+        chosen(index) => { Desk.settings-paged(index); }
+    }
+    form := Card {
+        x: 12px;
+        y: 46px;
+        width: root.wide - 24px;
+        height: 58px + 32px + 6px + root.room + 8px + 30px + 6px + Theme.key-height;
+        title: root.data.title;
+
+        // Which file the form changes, in the card's title line.
+        Chooser {
+            x: form.inner - self.width;
+            y: -40px;
+            width: 210px;
+            height: Theme.key-height;
+            text-size: 11.5px;
+            ground: Theme.lcd;
+            name: "File of the settings";
+            text: root.data.file;
+            choices: root.files;
+            selected: root.data.file-at;
+            enabled: !root.data.fixed;
+            chosen(place) => { Desk.settings-filed(place); }
+        }
+        Text {
+            x: 0;
+            y: 0;
+            width: form.inner;
+            height: 32px;
+            text: root.data.note;
+            color: Theme.fg-2;
+            font-size: 11px;
+            font-weight: Theme.weight-label;
+            wrap: word-wrap;
+            overflow: elide;
+            accessible-role: text;
+            accessible-label: "About this page";
+            accessible-value: self.text;
+        }
+        TouchArea {
+            x: 0;
+            y: 38px;
+            width: form.inner;
+            height: root.room;
+
+            scroll-event(event) => {
+                root.put(root.from-y + event.delta-y);
+                return accept;
+            }
+
+            Rectangle {
+                clip: true;
+
+                for line[index] in root.lines: FormLine {
+                    x: 0;
+                    y: root.from-y + index * root.pitch;
+                    width: parent.width - 14px;
+                    line: line;
+                    low: self.y > root.room / 2;
+                }
+            }
+        }
+        // The bar of a page with more lines than fit, and its grip.
+        if root.long: Rectangle {
+            x: form.inner - 6px;
+            y: 38px;
+            width: 6px;
+            height: root.room;
+            border-radius: 3px;
+            background: Theme.well;
+            accessible-role: slider;
+            accessible-label: "Settings, position";
+            accessible-value-minimum: 0;
+            accessible-value-maximum: Math.round((root.all - root.room) / root.pitch);
+            accessible-value: Math.round(-root.from-y / root.pitch);
+            accessible-action-increment => { root.put(root.from-y - root.pitch); }
+            accessible-action-decrement => { root.put(root.from-y + root.pitch); }
+
+            Rectangle {
+                x: 1px;
+                y: -root.from-y / root.all * parent.height;
+                width: 4px;
+                height: max(12px, root.room / root.all * parent.height);
+                border-radius: 2px;
+                background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
+                opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
+            }
+            grip := TouchArea {
+                property <length> from;
+
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) {
+                        self.from = root.from-y;
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        root.put(self.from - (self.mouse-y - self.pressed-y) / self.height * root.all);
+                    }
+                }
+                scroll-event(event) => {
+                    root.put(root.from-y + event.delta-y);
+                    return accept;
+                }
+            }
+        }
+        // What the service said of the file, a question, or how it stands.
+        Text {
+            x: 0;
+            y: 38px + root.room + 8px;
+            width: form.inner;
+            height: 30px;
+            text: root.data.state;
+            color: root.data.tone == "ok" ? Theme.ok : root.data.tone == "wait" ? Theme.wait
+                : root.data.tone == "bad" ? Theme.bad : Theme.fg;
+            font-size: 11.5px;
+            font-weight: Theme.weight-value;
+            wrap: word-wrap;
+            overflow: elide;
+            accessible-role: text;
+            accessible-label: "State of the settings";
+            accessible-value: self.text;
+        }
+        if root.data.answer == "": HorizontalLayout {
+            x: 0;
+            y: 38px + root.room + 8px + 30px + 6px;
+            width: form.inner;
+            height: Theme.key-height;
+            spacing: 6px;
+            alignment: start;
+
+            ActionKey {
+                text: "Check";
+                name: "Check the settings";
+                dimmed: !root.data.editable;
+                pressed => { Desk.desk-file-asked("check"); }
+            }
+            ActionKey {
+                text: "Save";
+                name: "Save the settings";
+                dimmed: !root.data.edited;
+                pressed => { Desk.desk-file-asked("save"); }
+            }
+            if root.data.revert != "": ActionKey {
+                text: root.data.revert;
+                name: root.data.revert == "Revert" ? "Revert the settings to the file on disk" : "Take the changes back";
+                pressed => { Desk.desk-file-asked("revert"); }
+            }
+            ActionKey {
+                text: "Reload service";
+                name: "Have the service read the settings";
+                enabled: root.data.free;
+                pressed => { Desk.desk-asked("reload"); }
+            }
+            ActionKey {
+                text: "Show as text";
+                name: "Show the file as text";
+                pressed => { Desk.menu-chosen("desk-files", 0); }
+            }
+        }
+        if root.data.answer != "": HorizontalLayout {
+            x: 0;
+            y: 38px + root.room + 8px + 30px + 6px;
+            width: form.inner;
+            height: Theme.key-height;
+            spacing: 6px;
+            alignment: start;
+
+            ActionKey {
+                text: root.data.answer;
+                name: root.data.answer == "Allow" ? "Allow 48V by a client" : root.data.answer;
+                tint: Theme.bad;
+                pressed => {
+                    if (root.data.answer == "Allow") {
+                        Desk.setting-answered(true);
+                    } else {
+                        Desk.desk-answered(true);
+                    }
+                }
+            }
+            ActionKey {
+                text: "Cancel";
+                name: "Leave the settings as they are";
+                pressed => {
+                    if (root.data.answer == "Allow") {
+                        Desk.setting-answered(false);
+                    } else {
+                        Desk.desk-answered(false);
+                    }
+                }
+            }
+        }
+    }
+}

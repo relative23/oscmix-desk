@@ -16,7 +16,7 @@ from .diagnostics import backend_status, service_status
 from .discovery import resolve_binary
 from .errors import ConfigError
 from .marker import active_profile
-from .model import Config, Overrides, _resolve_overrides
+from .model import Config, Overrides, Remote, _resolve_overrides
 from .paths import profile_path
 from .playstate import interface_sections
 from .profiles import effective_config
@@ -37,6 +37,15 @@ MARKERS = (
 )
 
 
+def _remote(settings: Remote | None) -> Info | None:
+    """`[remote]` as the file states it; whether the port is open is the session's to say."""
+    if settings is None:
+        return None
+    return {"listen": "%s:%d" % settings.listen,
+            "clients": ["%s:%d" % client for client in settings.clients],
+            "phantom": settings.phantom, "meters": settings.meters}
+
+
 def _configuration(path: Path | None, overrides: Overrides, *,
                    strict: bool = False) -> tuple[Info, Config | None]:
     info: Info = {"path": str(path) if path else None}
@@ -52,7 +61,8 @@ def _configuration(path: Path | None, overrides: Overrides, *,
                 stored_profile=stored, effective_profile=active,
                 device_name=config.device_name, usb_id=config.usb_id,
                 configured_serial=config.serial or None,
-                send_port=config.osc_port, receive_port=config.osc_recv_port)
+                send_port=config.osc_port, receive_port=config.osc_recv_port,
+                remote=_remote(config.remote))
     if stored != active:
         info["detail"] = "stored profile could not be loaded; main configuration selected"
     return info, config
@@ -166,7 +176,7 @@ def collect_status(path: Path | None, overrides: Overrides | None = None, *,
 #: without a profile until 0.8.1, and "problem: unknown" where nothing was wrong
 #: until 0.10.2.
 ABSENT_WHEN_NULL = frozenset(("stored_profile", "effective_profile", "configured_serial",
-                              "problem"))
+                              "remote", "problem"))
 
 
 def _text_lines(value: object, indent: str = "") -> list[str]:

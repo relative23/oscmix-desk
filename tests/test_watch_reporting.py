@@ -269,7 +269,7 @@ def test_quick_losses_in_a_row_end_watching_after_the_limit(desk, caplog):
         errno.ECONNRESET)
     assert messages(caplog, logging.WARNING) == [ended] * WATCH_CONNECTIONS + [
         "watch: no reader connection ([Errno %d] backend disconnected); changes on the device "
-        "are no longer reconciled until the session restarts" % errno.ECONNRESET]
+        "are no longer reconciled until a reload or a restart" % errno.ECONNRESET]
 
 
 def test_a_long_served_connection_leaves_room_for_the_full_count_again(desk):
@@ -287,7 +287,7 @@ def test_giving_up_names_the_last_connection_error(desk, caplog):
     Watch(connect, lambda: desk, lambda _paths: None, lambda: False).run()
     assert messages(caplog, logging.WARNING) == [
         "watch: no reader connection ([Errno %d] backend not ready); changes on the device are "
-        "no longer reconciled until the session restarts" % errno.ENOTCONN]
+        "no longer reconciled until a reload or a restart" % errno.ENOTCONN]
 
 
 def test_an_error_without_a_message_is_named_unknown(desk, caplog):
@@ -297,4 +297,4 @@ def test_an_error_without_a_message_is_named_unknown(desk, caplog):
     Watch(connect, lambda: desk, lambda _paths: None, lambda: False).run()
     assert messages(caplog, logging.WARNING) == [(
         "watch: no reader connection (unknown); changes on the device are no longer "
-        "reconciled until the session restarts")]
+        "reconciled until a reload or a restart")]

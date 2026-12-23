@@ -8,6 +8,7 @@ session's supervise loop for that reconcile, as SIGHUP does.
 
 import errno
 import logging
+import threading
 import time
 from dataclasses import replace
 
@@ -251,16 +252,19 @@ def test_one_reconcile_serves_every_pending_request(monkeypatch, pending, reason
                         lambda *_a, reason="SIGHUP", **_k: calls.append(reason))
 
     class Watcher:
-        forgiven = False
+        forgiven = followed = False
 
         def forgive(self):
             self.forgiven = True
+
+        def follow(self):
+            self.followed = True
 
     watcher = Watcher()
     requested = dict(pending)  # the parameter itself must survive a second run (mutmut forks)
     session_mod._serve_reload(None, None, {"stop": False}, None, requested, watcher)
     assert calls == ([reason] if reason else [])
-    assert watcher.forgiven is forgiven
+    assert (watcher.forgiven, watcher.followed) == (forgiven, forgiven)
     assert "watch" not in requested
     assert "sighup" not in requested
 
@@ -281,16 +285,53 @@ def test_only_a_watching_desk_opens_a_reader(desk, monkeypatch, caplog):
     monkeypatch.setattr(watch_mod, "connect_backend", connect_backend)
     stop = {"stop": False}
     args = type("Args", (), {"strict": False})()
-    assert session_mod._start_watch(Child(), replace(desk, enforce="apply"), None, args,
-                                    stop, {"reload": False}) is None
-    watcher = session_mod._start_watch(Child(), desk, None, args, stop, {"reload": False})
-    assert watcher is not None
+    assert desk.enforce == "watch"
+    session_mod._start_watch(Child(), replace(desk, enforce="apply"), None, args, stop,
+                             {"reload": False})
+    time.sleep(0.05)
+    assert not connected
+    session_mod._start_watch(Child(), desk, None, args, stop, {"reload": False})
     deadline = time.monotonic() + 5.0
     while len(connected) < 3 and time.monotonic() < deadline:
         time.sleep(0.01)
     assert connected
     assert connected[0]["reader"] is True
     assert connected[0]["expected_pid"] == 4242
+
+
+def test_a_reload_begins_to_watch_once_and_a_desk_that_stops_asking_ends_it(desk, caplog):
+    """A desk edited while the session runs: `enforce = watch` needs no restart, a second reload
+    starts no second reader, and after the desk took the word back it can ask again."""
+    caplog.set_level("INFO")
+    entered, leave, now = [], threading.Event(), [replace(desk, enforce="apply")]
+
+    class Watcher(Watch):
+        def run(self):
+            entered.append(threading.current_thread())
+            leave.wait(5.0)
+
+    watcher = Watcher(lambda _stop: None, lambda: now[0], lambda _paths: None, lambda: False)
+    watcher.follow()
+    now[0] = None  # a desk that does not load
+    watcher.follow()
+    assert entered == []
+    now[0] = desk
+    watcher.follow()
+    watcher.follow()
+    assert _eventually(lambda: len(entered) == 1)
+    assert (entered[0].name, entered[0].daemon) == ("watch", True)
+    assert caplog.text.count("watching the device for changes") == 1
+    leave.set()
+    entered[0].join(5.0)
+    watcher.follow()
+    assert _eventually(lambda: len(entered) == 2)
+
+
+def _eventually(met):
+    deadline = time.monotonic() + 5.0
+    while not met() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    return met()
 
 
 def test_the_watcher_reads_the_desk_quietly(tmp_path, desk, caplog):

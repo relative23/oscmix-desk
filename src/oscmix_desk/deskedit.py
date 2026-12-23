@@ -21,13 +21,13 @@ from __future__ import annotations
 
 import contextlib
 import os
-import re
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .config import load_config
+from .conftext import identity, scan
 from .devices import device_for_name
 from .dump import config_value, render_value
 from .errors import ConfigError
@@ -37,11 +37,6 @@ from .paths import discover_config_path, profile_path
 from .profiles import profile_at
 from .reconcile import desired, link_messages, mix_messages, plan
 from .registers import ENABLE_OPTION, ENUM, Register, nested_families, register_at
-
-#: An inline comment begins at one of these after a space, as the service's parser reads it.
-COMMENTS = ("#", ";")
-_HEADER = re.compile(r"\[(?P<header>.+)\]")
-_OPTION = re.compile(r"\s*(?P<option>.*?)\s*[=:]\s*")
 
 
 @dataclass(frozen=True)
@@ -95,47 +90,15 @@ def maker(config: Config, path: str) -> str:
     return ""
 
 
-def _identity(header: str) -> tuple[str | int, ...]:
-    """A section's name as the service tells sections apart: a channel's
-    number with or without spaces around it."""
-    parts = header.split(":")
-    return tuple(int(part) if part.strip().isdigit() else part for part in parts)
-
-
-def _content(line: str) -> str:
-    """A line without its inline comment."""
-    ends = [index for index in range(len(line)) if line[index] in COMMENTS
-            and (index == 0 or line[index - 1].isspace())]
-    return line[:min(ends)] if ends else line
-
-
 def edited(text: str, place: Place, value: str) -> tuple[str, str]:
     """The text with the key's value replaced, and the value it had. The
     key's line keeps its spaces and its comment."""
-    lines = text.splitlines(keepends=True)
-    wanted, section = _identity(place.section), None
-    indent, option = 0, False
-    for number, whole in enumerate(lines):
-        line = whole.rstrip("\r\n")
-        content = _content(line)
-        if not content.strip():
-            continue  # blank, or a comment (its mark stands first or after a space)
-        depth = len(line) - len(line.lstrip())
-        if option and depth > indent:
-            continue  # a value's continuation
-        indent, option = depth, False
-        header = _HEADER.match(content.strip())
-        if header is not None:
-            section = _identity(header.group("header"))
-            continue
-        found = _OPTION.match(content)
-        if found is None:
-            continue
-        option = True
-        if section == wanted and found.group("option").lower() == place.option:
-            start, end = found.end(), len(content.rstrip())
-            lines[number] = line[:start] + value + line[end:] + whole[len(line):]
-            return "".join(lines), line[start:end]
+    lines, wanted = text.splitlines(keepends=True), identity(place.section)
+    for found in scan(lines):
+        if (found.section, found.option) == (wanted, place.option):
+            whole = lines[found.number]
+            lines[found.number] = whole[:found.start] + value + whole[found.end:]
+            return "".join(lines), whole[found.start:found.end]
     raise ConfigError("[%s] %s was not found in the file" % (place.section, place.option))
 
 

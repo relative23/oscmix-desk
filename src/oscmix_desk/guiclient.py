@@ -1,4 +1,4 @@
-"""The backend connection of a mixer window.
+"""The backend connection of a mixer window, and of the OSC remote control.
 
 A window is the third kind of client beside the desk and a reader: it
 writes single values while no operation owns the interface and never
@@ -15,6 +15,8 @@ A backend reply is processing acknowledgement, not device confirmation.
 
 from __future__ import annotations
 
+import select
+import socket
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -57,6 +59,18 @@ class GuiControl(Control):
             self.on_written(path, tags, tuple(args))
         return True
 
+    def wait_for(self, other: socket.socket, seconds: float) -> bool:
+        """Wait until the backend or ``other`` has something to read.
+
+        Whether the backend has: a delivery that came with an earlier reply counts, so
+        nothing is left lying while the socket is silent.
+        """
+        self._check()
+        if self._queue:
+            return True
+        readable, _, _ = select.select([self._sock, other], [], [], seconds)
+        return self._sock in readable
+
     def refresh(self) -> bool:
         """Ask the backend to read the whole interface anew.
 
@@ -71,10 +85,11 @@ class GuiControl(Control):
 
 def connect_gui(config: Config, config_path: Path | None = None, *,
                 sources: Source = Source.DEVICE | Source.DERIVED | Source.METERS,
-                should_stop: Callable[[], bool] | None = None) -> GuiControl:
+                should_stop: Callable[[], bool] | None = None,
+                expected_pid: int | None = None) -> GuiControl:
     """Connect a window to the checked backend; it takes the meters too."""
-    connection = connect_backend(config, config_path, sources=sources,
-                                 should_stop=should_stop, client=GuiControl)
+    connection = connect_backend(config, config_path, sources=sources, should_stop=should_stop,
+                                 expected_pid=expected_pid, client=GuiControl)
     if not isinstance(connection, GuiControl):  # pragma: no cover -- the factory above
         connection.close()
         raise TypeError("connect_backend built another kind of connection")

@@ -40,6 +40,17 @@ usb-id = 2a39:3fd9
 #port = 7222
 #recv-port = 8222
 
+# The OSC remote control: a tablet with TouchOSC or a program of your own
+# works the mixer over UDP with oscmix's addresses. Off by default, and
+# without a login: name each client by its address, on a network you trust.
+# Alone, 'enabled = true' serves programs on this machine (127.0.0.1:7222,
+# reports to port 8222). 'phantom = true' would let a client switch 48 V.
+# A reload applies it. See docs/OSC-REMOTE.md.
+#[remote]
+#enabled = true
+#listen = 0.0.0.0
+#clients = 192.168.1.20
+
 # --------------------------------------------------------------------------
 # Routes: [route:<any-name>] sections, applied in file order.
 #

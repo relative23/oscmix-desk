@@ -21,7 +21,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
-from .constants import RECONCILE_WAIT_FOR_VERIFIER, SERVICE_UNIT
+from .constants import RECONCILE_WAIT_FOR_VERIFIER, SERVICE_UNIT, VERIFIER_STOP_GRACE
 from .desk import _operation
 from .errors import ConfigError, DeviceLockUnavailable, WriteFailed
 from .log import log
@@ -110,6 +110,28 @@ def _verifier_finished(verifier: threading.Thread | None,
             return False
         verifier.join(timeout=0.1)
     return True
+
+
+def _await_verifier(verifier: threading.Thread | None) -> None:
+    """Do not exit while the verifier may still be writing routing.
+
+    "The mix is never left half-applied" is the property the two-phase
+    design exists for, and on the shutdown path nobody used to state it:
+    the process exited when ``supervise`` returned and cut the daemon
+    thread wherever it happened to be, possibly between two mix writes.
+
+    The verifier checks for a stop between every phase and before every
+    write, so once the backend is gone this returns within one socket
+    timeout. The grace period is the bound on being wrong about that,
+    and it fits inside ``TimeoutStopSec`` alongside ``CHILD_STOP_GRACE``
+    -- asserted in ``tests/test_unit_file.py``.
+    """
+    if verifier is None or not verifier.is_alive():
+        return
+    verifier.join(timeout=VERIFIER_STOP_GRACE)
+    if verifier.is_alive():
+        log.warning("verifier still running after %.1fs; exiting anyway",
+                    VERIFIER_STOP_GRACE)
 
 
 def _reconcile(args: argparse.Namespace, config: Config,

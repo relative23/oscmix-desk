@@ -139,3 +139,13 @@ def test_truncated_bundle_is_refused(session_mod):
 def test_malformed_framing_cannot_supply_a_partial_observation(bad):
     with pytest.raises(ValueError):
         osc.decode_delivery(bad)
+
+
+def test_only_who_asks_for_them_gets_the_values_without_an_argument():
+    """A control surface may send T and F; the backend never does, and there they are a fault."""
+    message = b"/x\0\0,TiF\0\0\0\0" + struct.pack(">i", 7)
+    assert osc.decode_osc(message, flags=True) == ("/x", "TiF", (1, 7, 0))
+    with pytest.raises(ValueError, match="T"):
+        osc.decode_osc(message)
+    with pytest.raises(ValueError, match="N"):
+        osc.decode_osc(b"/x\0\0,N\0\0", flags=True)
