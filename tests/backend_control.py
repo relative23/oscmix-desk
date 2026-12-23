@@ -31,6 +31,7 @@ from control_peer import (
     WRITE,
     Peer,
     SimulatedMidi,
+    listening,
     wait_for,
 )
 from support import repo_file
@@ -53,7 +54,7 @@ def binary():
 def midi(binary, tmp_path):
     target = SimulatedMidi(binary, tmp_path / 'c.sock')
     try:
-        wait_for(lambda: target.path.exists())
+        wait_for(lambda: listening(target.path))
         yield target
     finally:
         target.close()

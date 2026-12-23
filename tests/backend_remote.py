@@ -18,7 +18,17 @@ import time
 from pathlib import Path
 
 import pytest
-from control_peer import BEGIN, DESK, DEVICE, END, OK, SimulatedMidi, sysex, wait_for
+from control_peer import (
+    BEGIN,
+    DESK,
+    DEVICE,
+    END,
+    OK,
+    SimulatedMidi,
+    listening,
+    sysex,
+    wait_for,
+)
 from support import free_udp_port
 from test_session_integration import SESSION_BIN, make_env, terminate, wait_for_line
 
@@ -49,7 +59,7 @@ def binary():
 def midi(binary, tmp_path):
     target = SimulatedMidi(binary, tmp_path / 'c.sock')
     try:
-        wait_for(lambda: target.path.exists())
+        wait_for(lambda: listening(target.path))
         yield target
     finally:
         target.close()
@@ -213,8 +223,9 @@ root, endpoint = Path(os.environ['STUB_DIR']), Path(sys.argv[5])
 session, backend = os.getppid(), os.getpid()
 if os.fork() == 0:
     sys.path[:0] = [os.environ['STUB_TESTS_DIR'], os.environ['STUB_SOURCE_DIR']]
+    from control_peer import listening
     from support import control_owner
-    while not endpoint.exists() and os.getppid() == backend:
+    while not listening(endpoint) and os.getppid() == backend:
         time.sleep(0.02)
     control_owner(Path(os.environ['OSCMIX_PROC_ROOT']), endpoint, backend, 42, parent=session)
     os._exit(0)

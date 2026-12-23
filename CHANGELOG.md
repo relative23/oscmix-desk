@@ -81,6 +81,8 @@
   hold the rules between a desk, the interface's reports and what is written
   back, the refusals of a faulty configuration, the waits at their deadlines
   and what each command line action is given.
+- The backend's tests wait until it listens. They used to wait for its socket's
+  file, which is there a moment earlier, and a busy machine refused them.
 
 ## 0.11.0 -- 2026-12-20
 

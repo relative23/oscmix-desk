@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 
 import pytest
-from control_peer import BEGIN, DESK, DEVICE, END, OK, SimulatedMidi, wait_for
+from control_peer import BEGIN, DESK, DEVICE, END, OK, SimulatedMidi, listening, wait_for
 
 from oscmix_desk.guiclient import GuiControl
 from oscmix_desk.osc import decode_delivery
@@ -32,7 +32,7 @@ def binary():
 def midi(binary, tmp_path):
     target = SimulatedMidi(binary, tmp_path / 'c.sock')
     try:
-        wait_for(lambda: target.path.exists())
+        wait_for(lambda: listening(target.path))
         yield target
     finally:
         target.close()

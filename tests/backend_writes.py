@@ -12,7 +12,17 @@ import time
 from pathlib import Path
 
 import pytest
-from control_peer import BEGIN, BUSY, GUI, KEEPALIVE, OK, WRITE, SimulatedMidi, wait_for
+from control_peer import (
+    BEGIN,
+    BUSY,
+    GUI,
+    KEEPALIVE,
+    OK,
+    WRITE,
+    SimulatedMidi,
+    listening,
+    wait_for,
+)
 
 from oscmix_desk.osc import encode_osc
 from oscmix_desk.protocol import LEASE_IDLE
@@ -33,7 +43,7 @@ def binary():
 def midi(binary, tmp_path):
     target = SimulatedMidi(binary, tmp_path / "w.sock")
     try:
-        wait_for(lambda: target.path.exists())
+        wait_for(lambda: listening(target.path))
         yield target
     finally:
         target.close()

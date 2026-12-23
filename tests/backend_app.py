@@ -22,7 +22,17 @@ from pathlib import Path
 
 import pytest
 from app_window import AVAILABLE, REASON, live
-from control_peer import BEGIN, DESK, DEVICE, END, OK, READER, SimulatedMidi, wait_for
+from control_peer import (
+    BEGIN,
+    DESK,
+    DEVICE,
+    END,
+    OK,
+    READER,
+    SimulatedMidi,
+    listening,
+    wait_for,
+)
 from support import control_owner, fake_proc, short_directory
 
 pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
@@ -62,7 +72,7 @@ def midi():
     assert os.access(binary, os.X_OK)
     target = SimulatedMidi(binary, short_directory() / "c.sock")
     try:
-        wait_for(lambda: target.path.exists())
+        wait_for(lambda: listening(target.path))
         yield target
     finally:
         target.close()
@@ -83,7 +93,7 @@ def spoken():
     binary = Path(os.environ["OSCMIX_CONTROL_BINARY"]).resolve()
     target = SimulatedMidi(binary, short_directory() / "c.sock")
     try:
-        wait_for(lambda: target.path.exists())
+        wait_for(lambda: listening(target.path))
         yield target
     finally:
         target.close()
@@ -364,7 +374,7 @@ def test_the_desk_window_s_switch_is_the_service_s_operation():
     root = short_directory()
     target, environment = machine(root, Path(os.environ["OSCMIX_CONTROL_BINARY"]).resolve())
     try:
-        wait_for(lambda: target.path.exists())
+        wait_for(lambda: listening(target.path))
         with live(target.path, target.child.pid, environment=environment) as window:
             wait_for(lambda: window.named("Interface").value == "Fireface UCX II", timeout=10)
             window.click(window.named("Desk window"))

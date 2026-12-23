@@ -93,6 +93,12 @@ def sysex(registers):
     return bytes(data) + b'\xf7'
 
 
+def listening(path):
+    """Whether a program listens at the socket: the backend makes its file a moment before."""
+    lines = Path('/proc/net/unix').read_text().splitlines()[1:]
+    return any(line.split()[3] == '00010000' and line.endswith(' %s' % path) for line in lines)
+
+
 class SimulatedMidi:
     def __init__(self, binary, path, *, drain=True):
         self.path = path
@@ -143,7 +149,7 @@ class SimulatedMidi:
             self.failure = exc
 
     def connect(self, role=DESK, sources=DEVICE | DERIVED | METERS):
-        wait_for(lambda: self.path.exists() or self.child.poll() is not None)
+        wait_for(lambda: listening(self.path) or self.child.poll() is not None)
         assert self.child.poll() is None, self.log()
         return Peer(self.path, role, sources)
 
