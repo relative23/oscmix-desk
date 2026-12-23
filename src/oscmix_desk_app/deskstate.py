@@ -15,8 +15,8 @@ has heard from the interface; nothing here asks the interface anything.
 Where the two differ, the desk says who keeps the interface's value:
 AutoSet owns a gain it set, a REMEMBERed value stays as a hand set it
 until the next session, a PINned one is written again by a reload, a
-resume or a repair. A register the interface never reports is written by
-every apply, whatever it holds. Two desks are compared as
+resume or a repair. Of a register the interface never reports the desk
+says what was written last, where that is known (``written``). Two desks are compared as
 ``oscmix-session --diff-profile`` compares them, and the files are
 checked by the check of ``--check`` (``profiles.check_configurations``),
 both without the interface. What a line's keys need of the desk is here
@@ -27,7 +27,6 @@ toolkit.
 
 import math
 import os
-import tempfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,6 +49,7 @@ from oscmix_desk.reconcile import (
     REWRITE,
     Entry,
     desired,
+    matches,
     plan,
     policy_for,
 )
@@ -62,10 +62,12 @@ LINKS, MIX, CHANNELS = "links", "mix matrix", "channel and global state"
 GROUPS = (LINKS, MIX, CHANNELS)
 
 #: How the interface holds a declared value.
-MATCHES, AUTOSET, REMEMBER, PINNED, ABSENT, NEVER, UNREAD = (
-    "matches", "autoset", "remember", "pin", "missing", "never", "unread")
+MATCHES, AUTOSET, REMEMBER, PINNED, ABSENT, WRITTEN, NEVER, UNREAD = (
+    "matches", "autoset", "remember", "pin", "missing", "written", "never", "unread")
 #: The states in which the interface holds another value than the desk.
-DIFFERS = (AUTOSET, REMEMBER, PINNED, ABSENT)
+DIFFERS = (AUTOSET, REMEMBER, PINNED, ABSENT, WRITTEN)
+#: What stands for a value nobody knows.
+UNKNOWN = "-"
 
 LABELS = {
     MATCHES: "Matches",
@@ -73,6 +75,7 @@ LABELS = {
     REMEMBER: "Differs · kept by REMEMBER",
     PINNED: "Differs · PIN",
     ABSENT: "Missing",
+    WRITTEN: "Differs · written last",
     NEVER: "Not reported",
     UNREAD: "Not read",
 }
@@ -84,7 +87,6 @@ EFFECTS = {
     REMEMBER: "Remembered: the interface's value stays until the next start or a switch.",
     PINNED: "Pinned: a reload, a resume or a repair writes the desk's value again.",
     ABSENT: "Declared, but the interface did not report it.",
-    NEVER: "The interface never reports it: every apply writes it again.",
     UNREAD: "The interface has not been read.",
 }
 
@@ -102,6 +104,21 @@ class Judged:
     pinned: bool = False
 
 
+def label(line: Judged) -> str:
+    """A line's state in a word or two."""
+    return "Written last" if line.state == NEVER and line.device != UNKNOWN else LABELS[line.state]
+
+
+def effect(line: Judged) -> str:
+    """What follows from a line's state. A value the interface never
+    reports is written whatever is known of it: a pinned one by every
+    apply, a remembered one by a start and a switch."""
+    if line.state in (NEVER, WRITTEN):
+        return "Never reported: %s writes the desk's value." % (
+            "every apply" if line.pinned else "a start or a switch")
+    return EFFECTS[line.state]
+
+
 def group(entry: Entry) -> str:
     """The part of the apply's order a register is written in."""
     if entry.phase == PHASE_LINK:
@@ -114,7 +131,7 @@ def shown(args: Args | None, register: Register | None = None) -> str:
     a switch as on or off, a level to a hundredth, a mix cell as level and
     pan; a dash for a value the interface did not say."""
     if args is None:
-        return "-"
+        return UNKNOWN
     if register is not None and not register.per_channel and len(args) == 2 \
             and isinstance(args[1], (int, float)):
         return "%s %s" % (_one(args[0]), format_pan(args[1]))
@@ -145,25 +162,30 @@ def _flags(seen: Mapping[str, Args]) -> dict[str, tuple[str, Args]]:
             and type(args[0]) is int}
 
 
-def judge(config: Config, seen: Mapping[str, Args], *, read: bool = True) -> tuple[Judged, ...]:
+def judge(config: Config, seen: Mapping[str, Args], *, read: bool = True,
+          written: Mapping[str, Args] | None = None) -> tuple[Judged, ...]:
     """Every register the desk declares, in the order an apply writes them,
-    with what the interface said of it and how it holds it. Before the
-    interface is read, nothing is known of it."""
+    with what the interface said of it and how it holds it; of one it never
+    reports, with what was ``written`` last. Before the interface is read,
+    nothing is known of it."""
     entries = sorted(desired(config), key=lambda entry: GROUPS.index(group(entry)))
     device = device_for_name(config.device_name)
     if not read:
         return tuple(Judged(entry.path, group(entry), shown(entry.args, register_at(
-            device, entry.path)), "-", UNREAD) for entry in entries)
+            device, entry.path)), UNKNOWN, UNREAD) for entry in entries)
     reasons = {write.path: write.reason for write in plan(entries, seen, device).writes}
     owned = retained_gains(config, _flags(seen))
     judged = []
     for entry in entries:
-        reason = reasons.get(entry.path)
+        reason, heard = reasons.get(entry.path), seen.get(entry.path)
+        register = register_at(device, entry.path)
         pinned = not entry.base and policy_for(entry.path, device, config.policies) == PIN
         if reason is None:
             state = MATCHES
         elif reason == REWRITE:
-            state = NEVER
+            heard = (written or {}).get(entry.path)
+            state = NEVER if heard is None or entry.args == heard or matches(
+                entry.tags, entry.args, heard, register=register) else WRITTEN
         elif reason == MISSING:
             state = ABSENT
         elif entry.path in owned:
@@ -172,8 +194,6 @@ def judge(config: Config, seen: Mapping[str, Args], *, read: bool = True) -> tup
             state = REMEMBER
         else:
             state = PINNED
-        heard = None if state == NEVER else seen.get(entry.path)
-        register = register_at(device, entry.path)
         judged.append(Judged(entry.path, group(entry), shown(entry.args, register),
                              shown(heard, register), state, pinned))
     return tuple(judged)
@@ -303,79 +323,8 @@ class Found:
     note: str = ""
 
 
-#: The example desk: a route the example mixer holds, one it holds in
-#: another way, input monitoring for the vocal, a pinned monitor level, a
-#: gain that AutoSet owns, and a reference level the phones differ in.
-EXAMPLE = """\
-[device]
-name = Fireface UCX II
-usb-id = 2a39:3fd9
-
-[route:main-out]
-playback = 1/2
-output = 1/2
-level = 0.0
-volume = -10.0
-
-[route:phones]
-playback = 1/2
-output = 7/8
-level = -4.0
-
-[route:mics-to-phones]
-input = 1/2
-output = 7/8
-level = -6.0
-
-[input:1]
-gain = 40.0
-
-[input:3]
-hi-z = true
-
-[output:3]
-reflevel = +13dBu
-"""
-
-
-#: A profile of the example desk: the same routes, quieter, the mics off
-#: the phones.
-EXAMPLE_PROFILE = """\
-[route:main-out]
-playback = 1/2
-output = 1/2
-level = 0.0
-volume = -30.0
-
-[route:phones]
-playback = 1/2
-output = 7/8
-level = -12.0
-"""
-
 #: The main desk's name among the desks, whatever its file is called.
 MAIN = "routing.conf"
-
-
-#: The example's files by their desk's name.
-EXAMPLE_TEXTS = {MAIN: EXAMPLE, "late": EXAMPLE_PROFILE}
-
-
-def lay_out(folder: Path, texts: Mapping[str, str]) -> Path:
-    """The example's files in a folder, routing.conf and its profiles."""
-    (folder / "profiles").mkdir()
-    for name, text in texts.items():
-        (folder / (name if name == MAIN else "profiles/%s.conf" % name)).write_text(text)
-    return folder / MAIN
-
-
-def example(name: str = MAIN, texts: Mapping[str, str] = EXAMPLE_TEXTS) -> Found:
-    """A desk of the example, as the service would read it from a file:
-    routing.conf, or its one profile, ``late``."""
-    with tempfile.TemporaryDirectory(prefix="oscmix-desk-example-") as folder:
-        path = lay_out(Path(folder), texts)
-        config = load_config(path) if name == MAIN else load_profile(name, path)
-        return Found(config, name, "Example desk (not a file)")
 
 
 def _signature(paths: list[Path]) -> tuple[tuple[str, int, int], ...]:

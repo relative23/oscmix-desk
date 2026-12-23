@@ -264,6 +264,19 @@ def _desk(out: dict[str, Value], mixer: Mixer) -> None:
         out["/controlroom/" + field] = Value("f", (_db(getattr(room, field)),))
 
 
+def never_said(path: str) -> bool:
+    """Whether the interface never says what a register holds: what the
+    playback channels do and send, a channel's name, an output's loopback."""
+    return "/playback/" in path or path.endswith(("/name", "/loopback"))
+
+
+def given_names(mixer: Mixer) -> dict[str, Value]:
+    """The names a hand or a desk gave to channels, as they are written."""
+    return {"/%s/%d/name" % (strip.row, strip.first): Value("s", (strip.name,))
+            for strip in (*mixer.row("input"), *mixer.row("output"))
+            if strip.name != strip_name(strip.row, strip.first, strip.width)}
+
+
 def _channels(strip: Channel) -> range:
     """The channels of the interface a strip stands for."""
     return range(strip.first, strip.first + strip.width)

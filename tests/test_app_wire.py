@@ -446,3 +446,13 @@ def test_a_lists_words_are_the_interfaces_own():
     mainout = register_at(UCX2, "/controlroom/mainout")
     assert (mainout.choices[:3], mainout.choices[-1]) == (("1/2", "3/4", "5/6"), "None")
     assert (mainout.values[:3], mainout.values[-1]) == ((0, 1, 2), -1)
+
+
+def test_only_a_name_that_was_given_counts_as_one():
+    mixer = Mixer(wire.strips({}))
+    assert wire.given_names(mixer) == {}
+    mixer.rename("input", 0, "Vocal")
+    mixer.rename("output", 3, "Cans")
+    mixer.rename("playback", 0, "Music")
+    assert wire.given_names(mixer) == {"/input/1/name": Value("s", ("Vocal",)),
+                                       "/output/7/name": Value("s", ("Cans",))}

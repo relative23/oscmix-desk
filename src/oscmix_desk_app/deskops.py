@@ -53,7 +53,7 @@ from oscmix_desk.reads import DeviceRead, capture_of, export_of
 
 from .deskstate import MAIN, NO_FILE, Checked, DeskFiles, Found
 from .deskview import called
-from .wire import Args
+from .wire import Args, never_said
 
 #: How an outcome stands: as asked, with something to know, or not done.
 OK, WAIT, BAD = "ok", "wait", "bad"
@@ -142,8 +142,8 @@ Took = dict[str, tuple[str, Args, str]]
 
 class Heard(NamedTuple):
     """What the app knows of the interface: what it said, its name (which
-    carries its serial), and what the backend took from the app there, as
-    the service's journal keeps a write."""
+    carries its serial), and what was written last there, as the service's
+    journal keeps a write."""
 
     said: Mapping[str, Args]
     name: str
@@ -198,14 +198,14 @@ def _reading(heard: Heard) -> DeviceRead:
 
 
 def held(heard: Heard) -> dict[str, Args]:
-    """What the interface said, and the playback sends as the backend took
-    them last, which the interface never says."""
+    """What the interface said, and what was written last where it never
+    says anything."""
     return {path: args for path, (_tags, args, _at) in heard.took.items()
-            if "/playback/" in path} | dict(heard.said)
+            if never_said(path)} | dict(heard.said)
 
 
 def app_writes(heard: Heard) -> Took:
-    """What the app wrote, as the journal keeps a write, and the backend's
+    """What was written, as the journal keeps a write, and the backend's
     links, which stand now, later than any write before them."""
     now = stamp(time.time())
     return {**heard.took, **{link: ("i", tuple(args), now) for link, args in heard.said.items()

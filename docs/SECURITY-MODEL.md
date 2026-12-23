@@ -87,14 +87,16 @@ configuration directory, with a narrower coordination scope. A permission
 failure on the selected directory is a refusal, never a reason to pick a
 different one. `ReadWritePaths` names only the shared runtime directory.
 Beside the device lock, every writer stores its write journal
-(`<interface>.written.<uid>.json`, mode 0660, one per user because the
-sticky directory lets nobody replace another user's file): what it sent and
-the backend acknowledged, replaced atomically while the lock is held. Only
-the shared or runtime directory holds one, never the configuration
-directory. With `[desk] enforce = watch` the service keeps one more
-connection to its own backend: a reader, checked like every connection, that
-holds no lease and sends no write; the reconciles it asks for take the lock
-and lease like any other.
+(`<interface>.written.<uid>.json`, mode 0660, one per user because the sticky
+directory lets nobody replace another user's file): what it sent and the
+backend acknowledged, replaced atomically while the lock is held. The desktop
+app and the OSC remote control hold no lock and each store a file of their own
+there (`<interface>.app.<uid>.json`, `<interface>.remote.<uid>.json`), with
+what the interface never reports. Only the shared or runtime directory holds
+one, never the configuration directory. With `[desk] enforce = watch` the
+service keeps one more connection to its own backend: a reader, checked like
+every connection, that holds no lease and sends no write; the reconciles it
+asks for take the lock and lease like any other.
 
 The routing configuration is read-only to the service. The CLI and the desktop
 app, outside the service, write the profile marker and a captured profile: a

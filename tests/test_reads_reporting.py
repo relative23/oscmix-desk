@@ -94,7 +94,7 @@ def test_a_dump_logs_what_it_reconstructed_and_leaves_the_journal_out(reading, c
     reading({"/input/3/gain": (12.0,), "/output/5/volume": (-3.0,)})
     assert reads_mod._dump_config(config) == 0
     out = capsys.readouterr().out
-    assert "WRITTEN BY DESK" not in out, "the journal only on request"
+    assert "WRITTEN LAST" not in out, "the journal only on request"
     assert lines(caplog) == [("read 2 registers; 0 input route(s), 2 channel setting(s) and 0 "
                               "global setting(s) reconstructed")]
 
@@ -121,8 +121,9 @@ def test_a_dump_with_the_journal_names_where_it_came_from(reading, config, capsy
     reading({"/output/5/stereo": (1,)})
     assert reads_mod._dump_config(config, include_written=True) == 0
     out = capsys.readouterr().out
-    assert "# From %s, %s: what desk last sent and the backend" % (first, second) in out
-    assert "write journal: 1 playback route(s) and 2 mute flag(s) desk wrote" in lines(caplog)
+    assert "# From %s, %s: what was last sent and the backend" % (first, second) in out
+    assert ("write journal: 1 playback route(s), 2 mute flag(s) and 0 name(s) and loopback "
+            "flag(s) written") in lines(caplog)
     assert not [line for line in lines(caplog) if "capture knows no playback" in line], (
         "a dump is no capture")
 
@@ -145,8 +146,9 @@ def test_a_dump_without_any_journal_says_so(reading, config, capsys, caplog):
     caplog.set_level(logging.INFO, logger=LOGGER)
     reading({"/output/5/volume": (-3.0,)})
     assert reads_mod._dump_config(config, include_written=True) == 0
-    assert "# From no write journal: what desk last sent" in capsys.readouterr().out
-    assert "write journal: 0 playback route(s) and 0 mute flag(s) desk wrote" in lines(caplog)
+    assert "# From no write journal: what was last sent" in capsys.readouterr().out
+    assert ("write journal: 0 playback route(s), 0 mute flag(s) and 0 name(s) and loopback "
+            "flag(s) written") in lines(caplog)
     assert lines(caplog, logging.WARNING) == []
 
 

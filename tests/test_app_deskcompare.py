@@ -100,7 +100,7 @@ def test_two_desks_are_compared_line_by_line_in_the_apply_s_order():
 
 
 def test_the_comparison_holds_the_registers_the_service_s_own_comparison_lists():
-    folder = desk_folder(quiet=QUIET, late=deskstate.EXAMPLE_PROFILE, based=BASED)
+    folder = desk_folder(quiet=QUIET, late=deskexample.EXAMPLE_PROFILE, based=BASED)
     files = DeskFiles(lambda: folder / "routing.conf")
     for first, second in (("routing.conf", "quiet"), ("quiet", "late"), ("late", "routing.conf"),
                           ("routing.conf", "based"), ("based", "quiet")):
@@ -180,7 +180,7 @@ def test_the_comparison_names_its_desks_and_how_many_registers_differ():
 
 
 def test_the_check_lists_the_files_it_found_valid_by_their_names_beside_routing_conf():
-    folder = desk_folder(quiet=QUIET, late=deskstate.EXAMPLE_PROFILE)
+    folder = desk_folder(quiet=QUIET, late=deskexample.EXAMPLE_PROFILE)
     files = DeskFiles(lambda: folder / "routing.conf")
     checked = files.check()
     assert checked == Checked(("routing.conf", "profiles/late.conf", "profiles/quiet.conf"))
@@ -197,7 +197,7 @@ def test_the_check_lists_the_files_it_found_valid_by_their_names_beside_routing_
 
 
 def test_the_check_refuses_a_broken_profile_and_a_remembered_profile_that_is_gone():
-    folder = desk_folder(late=deskstate.EXAMPLE_PROFILE, broken="[output:5]\nvolume=loud\n")
+    folder = desk_folder(late=deskexample.EXAMPLE_PROFILE, broken="[output:5]\nvolume=loud\n")
     files = DeskFiles(lambda: folder / "routing.conf")
     assert files.check() == Checked((), "profiles/broken.conf: [output:5] volume: 'loud' is "
                                         "not a number in dB")
@@ -215,7 +215,7 @@ def test_the_check_refuses_a_broken_profile_and_a_remembered_profile_that_is_gon
 
 
 def test_the_check_runs_again_only_when_a_file_changed(monkeypatch):
-    folder = desk_folder(late=deskstate.EXAMPLE_PROFILE)
+    folder = desk_folder(late=deskexample.EXAMPLE_PROFILE)
     files = DeskFiles(lambda: folder / "routing.conf")
     runs = []
     real = deskstate.check_configurations
@@ -224,7 +224,7 @@ def test_the_check_runs_again_only_when_a_file_changed(monkeypatch):
     files.check()
     files.check()
     assert len(runs) == 1
-    (folder / "profiles" / "late.conf").write_text(deskstate.EXAMPLE_PROFILE + "\n")
+    (folder / "profiles" / "late.conf").write_text(deskexample.EXAMPLE_PROFILE + "\n")
     files.check()
     assert len(runs) == 2
 
@@ -244,7 +244,7 @@ def board_with_desks(folder):
 
 
 def test_the_comparison_holds_the_desk_in_effect_against_the_chosen_one_or_the_next():
-    board = board_with_desks(desk_folder(quiet=QUIET, late=deskstate.EXAMPLE_PROFILE))
+    board = board_with_desks(desk_folder(quiet=QUIET, late=deskexample.EXAMPLE_PROFILE))
     assert board.desk_names == ["routing.conf", "late", "quiet"]
     assert board.compared_desks() == ("routing.conf", "late")
     board.choose_desk(2)

@@ -368,12 +368,13 @@ def test_the_config_holds_the_writes_where_asked(disk):
                                     "/mix/1/playback/1": ("fi", (-20.0, 0))}, now=1000.0)
     board.desk_said = lambda: {"/output/1/stereo": (1,), "/output/2/stereo": (1,),
                                "/output/3/volume": (-20.0,)}
+    board.desk_written = dict
     board.heard_from = "Fireface UCX II (00000000)"
     board.choose_file_line(2)
     assert "\n# volume = -20.0   # " in board.files_view()["text"]
     assert "playback = 1/2" not in board.files_view()["text"]
-    board.desk_took = lambda: {"/mix/1/playback/1": ("fi", (-3.0, 0),
-                                                     "2026-12-12T12:00:00.000000Z")}
+    board.desk_written = lambda: {"/mix/1/playback/1": ("fi", (-3.0, 0),
+                                                        "2026-12-12T12:00:00.000000Z")}
     board.choose_written(True)
     text = board.files_view()["text"]
     assert "playback = 1/2\noutput = 1/2\nlevel = -3.0\n" in text
@@ -384,6 +385,7 @@ def test_the_config_holds_the_writes_where_asked(disk):
 
 def test_the_config_says_where_no_write_is_known_to_add():
     board = _board()
+    board.desk_written = dict
     board.choose_file_line(2)
     assert "known to add" not in _state(board)[0]
     board.choose_written(True)

@@ -21,7 +21,9 @@ from oscmix_desk_app.deskstate import (
     NEVER,
     PINNED,
     REMEMBER,
+    UNKNOWN,
     UNREAD,
+    WRITTEN,
     Found,
     Judged,
 )
@@ -98,8 +100,11 @@ def test_why_the_desk_s_value_cannot_be_used(line, paths, why):
     (None, "[input:1] gain", "", "Press a line of the list first"),
     (_line(UNREAD), "[input:1] gain", "", "The interface has not been read"),
     (_line(MATCHES), "[input:1] gain", "", "The desk holds the interface's value already"),
+    (replace(_line(NEVER), device=UNKNOWN), "[input:1] gain", "",
+     "The interface never reports this value, and nobody noted a write of it"),
     (_line(NEVER), "[input:1] gain", "",
-     "The interface never reports this value: there is none to save"),
+     "The desk holds the value that was written last already"),
+    (_line(WRITTEN), "[input:1] gain", "", ""),
     (_line(ABSENT), "[input:1] gain", "",
      "The interface did not report this value: there is none to save"),
     (_line(PINNED), "", "the route main",
@@ -116,11 +121,78 @@ def test_why_the_interface_s_value_cannot_be_saved(line, key, maker, why):
     (PINNED, "The interface holds 30.0."),
     (NEVER, "The interface never reports it."),
     (ABSENT, "The interface did not report it."),
+    (WRITTEN, "The interface never reports it, 30.0 was written last."),
 ])
 def test_the_question_says_what_the_interface_holds(state, holds):
     assert deskline.use_question(_line(state), ("/input/1/gain",)) == (
         "Set /input/1/gain to the desk's 40.0? %s The app writes /input/1/gain; Undo takes "
         "it back." % holds)
+
+
+NAMED = ROUTING + "loopback = true\n\n[input:3]\nname = Guitar\n"
+
+
+def _named(tmp_path, wrote):
+    """The board before a desk that names an input and loops an output back,
+    with what was written last of values the interface never says."""
+    path = tmp_path / "routing.conf"
+    path.write_text(NAMED)
+    board = _board()
+    board.desk_written = lambda: wrote
+    board.desks = ServiceDesks(lambda: path)
+    board.watch_desk(5.0)
+    return board, path
+
+
+def test_a_name_is_used_from_the_desk_and_undo_does_not_take_it_back(tmp_path):
+    board, _path = _named(tmp_path, {"/input/3/name": ("s", ("Bass",), "")})
+    line = next(row for row in board.desk_rows() if row["path"] == "/input/3/name")
+    assert (line["desk"], line["device"], line["state"], line["label"], line["effect"]) == (
+        "Guitar", "Bass", "written", "Differs \u00b7 written last",
+        "Never reported: a start or a switch writes the desk's value.")
+    board.choose_line("/input/3/name")
+    assert board.desk_view()["line-effect"] == line["effect"]
+    board.ask_desk(deskline.USE)
+    assert board.desk_question == (
+        "Set /input/3/name to the desk's Guitar? The interface never reports it, Bass was "
+        "written last. The app writes /input/3/name; Undo does not take it back.")
+    board.answer_desk(True)
+    assert board.desk_done == Done("The app wrote the desk's Guitar to /input/3/name", "ok")
+    assert wire.render(board.mixer)["/input/3/name"].args == ("Guitar",)
+
+
+def test_a_name_written_last_is_saved_into_the_desk(tmp_path):
+    board, path = _named(tmp_path, {"/input/3/name": ("s", ("Bass",), ""),
+                                    "/output/3/loopback": ("i", (1,), "")})
+    assert _state(board, "/output/3/loopback") == NEVER
+    board.choose_line("/output/3/loopback")
+    board.ask_desk(deskline.SAVE)
+    assert (board.desk_asked, board.message) == (
+        None, "The desk holds the value that was written last already")
+    board.choose_line("/input/3/name")
+    board.ask_desk(deskline.SAVE)
+    assert board.desk_question == (
+        "Write Bass, which was written last, into routing.conf as [input:3] name? The desk "
+        "says Guitar now; oscmix.service uses the new value once it reads its desk again.")
+    board.answer_desk(True)
+    board.desk_job.wait(10)
+    board.watch_desk(9.0)
+    assert path.read_text() == NAMED.replace("name = Guitar", "name = Bass")
+    assert _state(board, "/input/3/name") == NEVER
+
+
+def test_a_name_nobody_noted_is_the_strip_s_where_a_hand_gave_one(tmp_path):
+    board, _path = _named(tmp_path, {})
+    given = board.mixer.channel("input", 2).name
+    assert given == "Guitar DI"
+    line = next(row for row in board.desk_rows() if row["path"] == "/input/3/name")
+    assert (line["device"], line["state"]) == ("Guitar DI", "written")
+    line = next(row for row in board.desk_rows() if row["path"] == "/output/3/loopback")
+    assert (line["device"], line["state"], line["label"]) == ("-", "never", "Not reported")
+    board.choose_line("/output/3/loopback")
+    board.ask_desk(deskline.SAVE)
+    assert (board.desk_asked, board.message) == (
+        None, "The interface never reports this value, and nobody noted a write of it")
 
 
 def test_the_desk_s_value_is_one_step_of_the_history_and_undo_takes_it_back():
@@ -202,21 +274,16 @@ def test_neither_key_acts_while_a_solo_stands_in_the_mix_s_place(what, said):
     assert (board.desk_asked, board.message) == (None, said)
 
 
-def _without(board, *paths):
-    said = {path: args for path, args in board.desk_said().items() if path not in paths}
-    board.desk_said = lambda: said
-    board.watch_desk(5.0)
-
-
 def test_a_send_nobody_knows_of_is_not_saved_and_one_this_app_wrote_is():
     board = _board()
-    _without(board, "/mix/1/playback/1")
+    board.desk_written = dict
+    board.watch_desk(5.0)
     board.choose_line("/mix/1/playback/1")
     board.ask_desk(deskline.SAVE)
     assert (board.desk_asked, board.message) == (
         None, "Neither the interface nor this app says what /mix/1/playback/1 holds")
     assert board.desk_view()["line-save"] is False
-    board.desk_took = lambda: {"/mix/1/playback/1": ("fi", (-7.5, 0), "")}
+    board.desk_written = lambda: {"/mix/1/playback/1": ("fi", (-7.5, 0), "")}
     assert board.desk_view()["line-save"] is True
     board.ask_desk(deskline.SAVE)
     assert board.desk_question == (
@@ -306,7 +373,7 @@ def test_the_example_saves_into_its_own_text_and_writes_no_file():
                                    "(it was +13dBu); no file was written", "ok")
     assert _state(board, REFLEVEL) == MATCHES
     assert "reflevel = +4dBu\n" in board.desks._texts["routing.conf"]
-    assert board.desks._texts["late"] == deskstate.EXAMPLE_PROFILE
+    assert board.desks._texts["late"] == deskexample.EXAMPLE_PROFILE
 
 
 def test_a_key_waits_for_the_operation_that_runs():

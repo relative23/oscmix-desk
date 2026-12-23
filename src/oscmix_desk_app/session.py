@@ -23,26 +23,27 @@ What a report is worth is decided by four rules.
 
 Nothing is written when a desk is built from an interface: the app
 starts from what the interface holds. What the interface never reports
-(the playback channels' sends, the names, loopback) starts as the app
-assumes it and is written when a hand changes it. A value that had not
-gone out when the line was lost goes out when it stands again.
+(``wire.never_said``) starts as it was written last, where the service or
+the app kept that (``written``), and else as the app assumes it; it is
+looked up again when a desk operation is over. A value that had not gone
+out when the line was lost goes out when it stands again.
 
 On first read the app can restore a mix a crash cut off (``_put_back``).
 """
 
 import time
 from collections.abc import Callable, Iterable, Mapping
-from typing import Protocol
 
 from . import device, pairs, recorder, reports, wire
 from . import standins as notes
 from .board import Board
-from .link import SERVICE, Event
+from .link import SERVICE, Event, Line
 from .mixer import Channel
 from .preferences import Preferences
 from .readback import HOLD, ReadBack
 from .values import SILENT
 from .wire import Args, Value
+from .written import Written
 
 #: Until when a value that was asked for and has not gone out is settling.
 NEVER = float("inf")
@@ -63,20 +64,6 @@ UNNOTED = "No note is kept of what a solo stands in place of: %s"
 UNKEPT = "The preferences cannot be kept: %s"
 
 
-class Line(Protocol):
-    """What a session needs of the line to the interface: the Link."""
-
-    def write(self, path: str, tags: str, args: Args) -> None: ...
-
-    def read(self) -> None: ...
-
-    def take(self) -> list[Event]: ...
-
-    def level(self, path: str) -> tuple[float, float] | None: ...
-
-    def start_service(self) -> bool: ...
-
-
 def _widths(strips: Iterable[Channel]) -> list[tuple[str, int]]:
     """How a desk's channels are linked: every strip's row and width."""
     return [(strip.row, strip.width) for strip in strips]
@@ -86,7 +73,8 @@ class Session:
     """One board, kept the same as the interface behind a line."""
 
     def __init__(self, board: Board, line: Line, clock: Callable[[], float] = time.monotonic,
-                 noted: notes.Notes | None = None, kept: Preferences | None = None) -> None:
+                 noted: notes.Notes | None = None, kept: Preferences | None = None,
+                 written: Written | None = None) -> None:
         self.board = board
         self._line = line
         self._clock = clock
@@ -114,6 +102,10 @@ class Session:
         self._held: dict[str, float] = {}
         self._back = ReadBack()
         self._wrote: set[str] = set()
+        #: What was written last where the interface never says it, and when
+        #: to look it up again after an operation of the desk.
+        self._written = written or Written(dict, lambda: None)
+        self._look = NEVER
         #: The link asked of the interface, with what was known of the cells
         #: it changes, until the interface has said whether it took it; and
         #: the links the interface is to say before it counts as read.
@@ -148,6 +140,7 @@ class Session:
                 self._since = self._last = now
             elif event.kind in ("busy", "free"):
                 self.busy = event.kind == "busy"
+                self._look = NEVER if self.busy else now + HOLD
             elif event.kind == "wrote":
                 self._went(event, now)
                 if self._link is not None and event.path == self._link[0].path:
@@ -177,6 +170,10 @@ class Session:
         if looked and self.state == "ready" and not self.busy and self._back.due(now):
             self._line.read()
         self.board.unheard = bool(self._back.waits)
+        if now >= self._look and self.state == "ready" and not reshaped:
+            self._look = NEVER
+            fresh += [(path, args) for path, args in self._last_written().items()
+                      if self._worth(path, args, now)]
         read = self.state == "reading" and self._read(now)
         if read:
             self._take_desk(now)
@@ -185,6 +182,7 @@ class Session:
         elif fresh:
             self._take(fresh)
         self._settle()
+        self._written.keep(self._device, now)
         self._say()
         # What an interface keeps saying and the board shows nowhere (its
         # dynamics meters, some hundred a second) is no reason to draw.
@@ -197,6 +195,7 @@ class Session:
         value settles. The interface is asked for an option it took."""
         known, option = self._sent.get(event.path), event.path in device.SETTABLE
         self._back.wrote(event.path, now)
+        self._written.went(event.path)
         if option:
             self._seen[event.path] = device.reported(event.path, int(event.args[0]))
             self.board.unconfirmed.add(event.path)
@@ -227,6 +226,11 @@ class Session:
         self.state, self._awaited = "reading", set(FLAGS)
         self._since = self._last = now
         self._line.read()
+
+    def _last_written(self) -> dict[str, Args]:
+        """What was written last where the interface never says it."""
+        return {path: args for path, (_tags, args, _at)
+                in self._written.read(self._device).items()}
 
     def _worth(self, path: str, args: Args, now: float) -> bool:
         """Whether a report may be news: not of a value that is settling,
@@ -281,7 +285,7 @@ class Session:
             return
         # A link that was not taken leaves its cells what they were.
         self._seen = {**before, **self._seen}
-        self._take([(path, args) for path, args in self._seen.items()
+        self._take([(path, args) for path, args in {**self._last_written(), **self._seen}.items()
                     if self._worth(path, args, now)])
         self.flush()
         if asked is not None:
@@ -290,23 +294,20 @@ class Session:
     def _build(self, message: str, under: Mapping[str, Args] | None = None) -> None:
         """Build the desk the interface has. A desk that stood before
         hands on what the interface never says and what the app wrote
-        since, and the kept mix ``under`` what stands in its place;
-        whatever of that the interface does not hold is written."""
-        mixer = reports.desk(self._seen)
-        if self._kept is not None and not self._loaded:
-            # The interface holds the names the app gave it: it never says them.
-            self._kept.apply_names(mixer, self._device)
-        # The interface holds what it said, and the rest as the app assumes it.
-        held = wire.render(mixer, plain=True)
+        since (``reports.again``); whatever of that the interface does not
+        hold is written."""
         if self._loaded:
-            old = self.board.mixer
-            reports.carry(old, mixer)
-            kept = wire.render(old, plain=True)
-            reports.fill(mixer, {path: kept[path].args for path in kept if path in self._wrote})
-            reports.fill(mixer, under or {})
-            # What the app sent is what the interface holds of those values.
-            held.update({path: self._sent[path] for path in self._wrote
-                         if path in self._sent and path in held})
+            mixer, held = reports.again(self.board.mixer, self._seen, self._wrote, self._sent,
+                                        under or {})
+        else:
+            mixer = reports.desk(self._seen)
+            if self._kept is not None:
+                # The names the app gave, unless somebody wrote others since.
+                self._kept.apply_names(mixer, self._device)
+            # The interface holds what it said, what was written last where it
+            # says nothing, and the rest as the app assumes it.
+            reports.fill(mixer, self._last_written())
+            held = wire.render(mixer, plain=True)
         if self._kept is not None:
             # The places of the control room's own doing are the app's to know.
             self._kept.apply_room(mixer, self._device)
@@ -405,6 +406,7 @@ class Session:
             self.board.say("The interface is read when the desk operation is over")
         else:
             self._line.read()
+            self._look = self._clock()
             self.board.say("Reading the interface again")
 
     def leave(self) -> None:
@@ -422,6 +424,7 @@ class Session:
             if event.kind == "wrote":
                 self._went(event, now)
         self._settle()
+        self._written.keep(self._device, NEVER)
 
     # -- what stands in the mix's place ----------------------------------
 
@@ -446,11 +449,8 @@ class Session:
                     if path in self._instead or self._held.get(path) == NEVER})
 
     def _put_back(self) -> None:
-        """At the first read: finish what an app that was killed could
-        not. A kept value goes back where the interface still holds what
-        the app put there, and where it never says the value. Where it
-        says another, somebody has set it since; and when it says another
-        everywhere it can be asked, nothing is put back at all."""
+        """At the first read: finish what an app that was killed could not
+        (``standins.left_standing``)."""
         if self._notes is None:
             return
         try:
@@ -462,14 +462,9 @@ class Session:
             # Another window of the app keeps this interface's note.
             self._notes = None
             return
-        left = self._notes.load(self._device)
-        said = {path for path in left if path in self._seen}
-        stands = {path for path in said
-                  if reports.same(path, left[path].standing, self._seen[path])}
-        back = {path: entry for path, entry in left.items()
-                if path in stands or (path not in said and (stands or not said))}
         # What is not put back goes from the note with the next look at it.
-        self._noted = left
+        self._noted = self._notes.load(self._device)
+        back = notes.left_standing(self._noted, self._seen, reports.same)
         if not back:
             return
         reports.fill(self.board.mixer, {path: entry.kept for path, entry in back.items()})

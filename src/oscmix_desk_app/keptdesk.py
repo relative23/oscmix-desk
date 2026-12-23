@@ -108,7 +108,9 @@ def rename(mixer: Mixer, said: object) -> None:
 
 
 def give(board: Board, said: object) -> None:
-    """Give the board what was kept of its desk, part by part."""
+    """Give the board what was kept of its desk, part by part; the names
+    are given before (``rename``), as somebody may have written others
+    since."""
     if not isinstance(said, dict):
         return
     begins = _begins(board.mixer)
@@ -121,7 +123,6 @@ def give(board: Board, said: object) -> None:
                 if at is not None:
                     found.add((item[0], at))
         return found
-    rename(board.mixer, said)
     board.hidden = members(said.get("hidden"))
     layouts = said.get("layouts")
     if isinstance(layouts, list) and len(layouts) == len(LAYOUT_NAMES):

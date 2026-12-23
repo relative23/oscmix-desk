@@ -24,6 +24,7 @@ from test_session_integration import SESSION_BIN, make_env, terminate, wait_for_
 
 from oscmix_desk import remote as remote_module
 from oscmix_desk.guiclient import GuiControl
+from oscmix_desk.journal import read_journal
 from oscmix_desk.model import Remote
 from oscmix_desk.osc import decode_osc, encode_osc, iter_osc_messages
 
@@ -31,6 +32,8 @@ from oscmix_desk.osc import decode_osc, encode_osc, iter_osc_messages
 VOLUME, MUTE, PHANTOM = 0x500, 0x0, 0x9
 #: The word that asks the interface for all it holds.
 REFRESH = 0x3e04
+#: The first of a channel's six name registers; the next channel's begin eight later.
+NAMES = 0x3200
 
 
 @pytest.fixture(scope='module')
@@ -253,12 +256,18 @@ def test_a_whole_session_opens_the_port_and_a_reload_closes_it(binary, tablet, t
         assert wait_for_line(log, 'remote: taking OSC at %s:%d' % server), log.read_text()
         tablet.send(server[1], '/output/1/volume', 'f', -12.5)
         wait_for(lambda: (VOLUME, -125 & 0xffff) in interface.words, timeout=20)
+        tablet.send(server[1], '/input/3/name', 's', 'Bass')
+        wait_for(lambda: (NAMES + 16, int.from_bytes(b'Ba', 'little')) in interface.words,
+                 timeout=20)
         config.write_text(desk)
         before = len(interface.words)
         session.send_signal(signal.SIGHUP)
         assert wait_for_line(log, 'remote: OSC remote control ended'), log.read_text()
         # The reload sets the pinned volume again: the line left the backend free for it.
         wait_for(lambda: (VOLUME + 0x80, -300 & 0xffff) in interface.words[before:], timeout=20)
+        # The interface never says a name: the session noted it for the app and a capture.
+        [journal] = Path(env['OSCMIX_LOCK_DIR']).glob('*.remote.*.json')
+        assert read_journal(journal)['/input/3/name'][:2] == ('s', ('Bass',))
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
             free.bind(server)
         # Not while the reload still writes its log: the stop is not what is tried here.

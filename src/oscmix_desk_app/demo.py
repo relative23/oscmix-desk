@@ -207,6 +207,7 @@ def demo_board() -> Board:
     board.desk_said = lambda: demo_said(board)
     start = wire.render(board.mixer, plain=True)
     board.desk_took = lambda: demo_took(board, start)
+    board.desk_written = lambda: demo_written(board, start)
     return board
 
 
@@ -223,12 +224,21 @@ def demo_took(board: Board, start: dict[str, wire.Value]) -> Took:
     return taken
 
 
+def demo_written(board: Board, start: dict[str, wire.Value]) -> Took:
+    """What was written last where an interface never says it: the
+    example's playback mix, and what the app wrote since."""
+    return {path: (value.tags, value.args, "")
+            for path, value in wire.render(board.mixer, plain=True).items()
+            if "/playback/" in path} | demo_took(board, start)
+
+
 def demo_said(board: Board) -> dict[str, tuple[float | int | str, ...]]:
     """What an interface with the example mixer would report: its values,
     the link flags of each input and output strip,
     and what it says of itself."""
     said: dict[str, tuple[float | int | str, ...]] = {
-        path: value.args for path, value in wire.render(board.mixer, plain=True).items()}
+        path: value.args for path, value in wire.render(board.mixer, plain=True).items()
+        if not wire.never_said(path)}
     for strip in board.mixer.channels():
         if strip.row != "playback":
             said["/%s/%d/stereo" % (strip.row, strip.first)] = (int(strip.width == 2),)

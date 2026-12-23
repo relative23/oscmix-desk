@@ -12,9 +12,13 @@ One file per user, because the shared directory is sticky: nobody may replace a 
 user owns, and a desk run with sudo would otherwise have frozen the unit's journal. A reader
 merges every user's file and takes, per register, the latest write.
 
-An entry says what desk sent and the backend acknowledged, and when. It never says the
-hardware holds that value: TotalMix, the desktop app or the front panel may have changed it
-since. A journal that cannot be read or written costs a warning, never an operation.
+The desktop app and the OSC remote control each keep such a file of their own (``APP``,
+``REMOTE``), of what they wrote where the interface reports nothing back: they hold no device
+lock, so they never touch the operations' journal.
+
+An entry says what was sent and the backend acknowledged, and when. It never says the
+hardware holds that value: TotalMix or the front panel may have changed it since. A journal
+that cannot be read or written costs a warning, never an operation.
 """
 
 from __future__ import annotations
@@ -27,7 +31,7 @@ import re
 import stat
 import tempfile
 import time
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -41,6 +45,8 @@ MAX_ENTRIES = 20000
 MAX_BYTES = 8 * 1024 * 1024
 FILE_MODE = 0o660
 STAMP = "%Y-%m-%dT%H:%M:%S.%fZ"
+#: The kinds of file: what the desk's operations wrote, the desktop app, a client over OSC.
+DESK, APP, REMOTE = KINDS = "written", "app", "remote"
 
 #: path -> (OSC type tags, arguments)
 Written = dict[str, tuple[str, Args]]
@@ -49,7 +55,7 @@ Journal = dict[str, tuple[str, Args, str]]
 
 
 def journal_path(config_path: Path | None, key: str,
-                 uid: int | None = None, kind: str = "written") -> Path | None:
+                 uid: int | None = None, kind: str = DESK) -> Path | None:
     """This user's journal beside the interface's lock; None outside a runtime lock directory.
 
     ``kind`` names the file: ``written`` for the journal, ``seen`` for the record beside it.
@@ -61,7 +67,7 @@ def journal_path(config_path: Path | None, key: str,
 
 
 def journal_paths(config_path: Path | None, key: str,
-                  kind: str = "written") -> tuple[Path, ...]:
+                  kind: str = DESK) -> tuple[Path, ...]:
     """Every user's journal of this interface."""
     own = journal_path(config_path, key, kind=kind)
     if own is None:
@@ -87,14 +93,20 @@ def stamp_seconds(text: str) -> float | None:
         return None
 
 
-def read_journals(config_path: Path | None, key: str) -> Journal:
-    """Every user's recorded writes, merged: per register the latest one."""
+def latest(journals: Iterable[Mapping[str, tuple[str, Args, str]]]) -> Journal:
+    """Several records of writes as one: per register the latest write, of two at one time
+    the later record's."""
     merged: Journal = {}
-    for path in journal_paths(config_path, key):
-        for name, entry in read_journal(path).items():
+    for journal in journals:
+        for name, entry in journal.items():
             if name not in merged or entry[2] >= merged[name][2]:
                 merged[name] = entry
     return merged
+
+
+def read_journals(config_path: Path | None, key: str, kind: str = DESK) -> Journal:
+    """Every user's recorded writes of a kind, merged: per register the latest one."""
+    return latest(map(read_journal, journal_paths(config_path, key, kind=kind)))
 
 
 def _encode(tags: str, args: Args) -> list[object]:
@@ -171,12 +183,17 @@ def record_written(path: Path | None, written: Mapping[str, tuple[str, Args]],
     Called with the device lock held, so no other writer of this interface merges at the same
     time. False, with a warning, when the journal could not be stored.
     """
-    if path is None or not written:
-        return False
     # Microseconds: readers merge users' journals by this stamp, and a second is too coarse.
     at = stamp(time.time() if now is None else now)
-    journal = read_journal(path)
-    journal.update({name: (tags, args, at) for name, (tags, args) in written.items()})
+    return record_entries(path, {name: (tags, args, at)
+                                 for name, (tags, args) in written.items()})
+
+
+def record_entries(path: Path | None, written: Mapping[str, tuple[str, Args, str]]) -> bool:
+    """Add writes that carry the time they were made at, as ``record_written`` adds its own."""
+    if path is None or not written:
+        return False
+    journal = {**read_journal(path), **written}
     if len(journal) > MAX_ENTRIES:
         log.warning("not recording %d writes: the journal %s would exceed %d entries",
                     len(written), path, MAX_ENTRIES)

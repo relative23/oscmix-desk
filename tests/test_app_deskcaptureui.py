@@ -24,7 +24,6 @@ pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 CAPTURE, FIELD = "Save the interface as a profile", "Profile name"
 SAVE, CANCEL, CHOOSER = "Save the profile", "Leave the interface unsaved", "Desk to switch to"
 TODAY = "captured-%s" % date.today().isoformat()
-UNKNOWN = ". No playback send is in it: none was written that the app knows of"
 
 
 def typed(window, text):
@@ -41,18 +40,18 @@ def test_the_key_asks_a_name_and_keeps_the_example_s_interface_as_a_profile():
         assert window.named(FIELD).value == TODAY
         assert window.named(OPERATION).value == (
             "Save what the interface holds as profiles/%s.conf: every value it reports, the "
-            "playback sends written last, AutoSet's gains as comments. No file is replaced."
+            "playback sends and names written last, AutoSet's gains as comments. No file is "
+            "replaced."
             % TODAY)
         assert window.has("Switch to the chosen desk") is False
         # The proposed name is chosen: what is typed takes its place.
         typed(window, "evening")
         assert reads(window, OPERATION, (
             "Save what the interface holds as profiles/evening.conf: every value it reports, "
-            "the playback sends written last, AutoSet's gains as comments. No file is "
+            "the playback sends and names written last, AutoSet's gains as comments. No file is "
             "replaced."))
         window.key("\n")
-        reads(window, OPERATION, "Example: captured profile evening; no file was written"
-              + UNKNOWN)
+        reads(window, OPERATION, "Example: captured profile evening; no file was written")
         assert window.has(FIELD) is False
         assert window.named(CHOOSER).value == "evening"
         assert window.named(STATUS).value.startswith("Example: captured profile evening")
@@ -75,7 +74,8 @@ def test_the_key_asks_a_name_and_keeps_the_example_s_interface_as_a_profile():
         typed(window, "r")
         assert reads(window, OPERATION, (
             "Save what the interface holds as profiles/later.conf: every value it reports, the "
-            "playback sends written last, AutoSet's gains as comments. No file is replaced."))
+            "playback sends and names written last, AutoSet's gains as comments. No file is "
+            "replaced."))
         window.click(window.named(CANCEL))
         wait_for(lambda: not window.has(FIELD), timeout=SAYS)
         assert window.has("Switch to the chosen desk") is True
@@ -127,12 +127,13 @@ def test_before_a_scripted_backend_the_profile_holds_the_journal_s_and_the_app_s
         with live(backend.path, os.getpid(), environment={
                 "OSCMIX_CONFIG": str(conf), "OSCMIX_LOCK_DIR": str(locks)}) as window:
             reads(window, "Interface", "Fireface UCX II · 48 kHz")
-            # From silence: the first step of the wheel is the wire's silence still.
+            # The interface never says it: the window has it from the journal.
+            assert window.named("Playback 1/2 send").value == "\u221220.0"
             for _ in range(3):
                 window.scroll(window.named("Playback 1/2 send"), up=True)
-            wait_for(lambda: backend.written() and backend.written()[-1][2][0] == -64.0,
+            wait_for(lambda: backend.written() and backend.written()[-1][2][0] == -18.5,
                      timeout=SAYS)
-            assert window.named("Playback 1/2 send").value == "\u221264.0"
+            assert window.named("Playback 1/2 send").value == "\u221218.5"
             assert {(path, tags) for path, tags, _ in backend.written()} == {
                 ("/mix/1/playback/1", "fi")}
             written = backend.written()
@@ -146,7 +147,7 @@ def test_before_a_scripted_backend_the_profile_holds_the_journal_s_and_the_app_s
             assert [(r.input, r.output, r.level, r.pan) for r in profile.routes if r.input] == [
                 ((1,), (1, 2), -6.0, 0)]
             assert sorted((route.source, route.output, route.level) for route in profile.routes
-                          if route.playback) == [(("playback", (1, 2)), (1, 2), -64.0),
+                          if route.playback) == [(("playback", (1, 2)), (1, 2), -18.5),
                                                  (("playback", (3, 4)), (3, 4), -9.0)]
             assert [s.value for s in profile.channels
                     if (s.family, s.channel, s.option) == ("output", 3, "reflevel")] == [

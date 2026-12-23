@@ -6,7 +6,8 @@ builds the mixer of an interface from everything it has reported, and
 which the strips are no longer the interface's; ``carry`` takes what the
 interface never says over to the desk that is built then. A report is the
 interface's word, not the app's: one the app cannot place changes
-nothing. A report of either channel of a pair is the strip's (the
+nothing. What the interface never says is taken in the same way, from
+whoever wrote it last (``written``). A report of either channel of a pair is the strip's (the
 interface tells a change of a pair by its partner channel); where the
 two say different things at once, ``fill`` lets the first channel speak.
 An input gain and a phase are the exception: each channel of a pair
@@ -15,13 +16,13 @@ The paths and their values are those ``wire.py`` writes. Nothing here
 knows the toolkit.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from typing import Any
 
 from . import effects, processing, roomeq
 from .controlroom import ControlRoom
-from .mixer import ROWS, Channel, Mixer, second_gain
+from .mixer import ROWS, Channel, Mixer, fitted, second_gain
 from .values import SILENT
 from .wire import (
     DELAY_UNIT,
@@ -32,7 +33,9 @@ from .wire import (
     ROOM,
     ROOM_LEVELS,
     Args,
+    Value,
     at,
+    render,
     strip_name,
     strips,
 )
@@ -95,6 +98,27 @@ def carry(old: Mixer, new: Mixer) -> None:
             if target is not None:
                 level, pan = old.send(row, index, output.index)
                 new.set_send(row, strip.index, target.index, level=level, pan=pan)
+
+
+def again(old: Mixer, seen: Mapping[str, Args], wrote: Collection[str],
+          sent: Mapping[str, Value], under: Mapping[str, Args]
+          ) -> tuple[Mixer, dict[str, Value]]:
+    """The desk of an interface that links its channels in another way than
+    the ``old`` one's, and what the interface holds of it. The old desk
+    hands on what the interface never says and what the app ``wrote``; of
+    that the interface holds what was ``sent``, and a value that never went
+    out it does not hold. ``under`` is the kept mix under what stands in
+    its place."""
+    mixer = desk(seen)
+    carry(old, mixer)
+    held = {path: sent.get(path, value) if path in wrote else value
+            for path, value in render(mixer, plain=True).items()
+            if path not in wrote or path in sent}
+    # The names went over with their strips: one a strip had by itself does not.
+    fill(mixer, {path: value.args for path, value in render(old, plain=True).items()
+                 if path in wrote and not path.endswith("/name")})
+    fill(mixer, under)
+    return mixer, held
 
 
 def _carry_room(old: Mixer, new: Mixer) -> None:
@@ -249,6 +273,11 @@ def _channel(strip: Channel, what: list[str], args: Args, second: bool) -> bool:
         return False
     elif head == "record":
         strip.record = bool(_whole(value))
+    elif head == "name":
+        # A pair's name is its first channel's.
+        if second or not isinstance(value, str) or not fitted(value):
+            return False
+        strip.name = fitted(value)
     elif head == "fx":
         return _setting(strip, fx=_heard(value))
     elif head == "reflevel":
@@ -294,8 +323,8 @@ def _output_value(strip: Channel, head: str, value: object) -> bool:
         return _setting(strip, crossfeed=_whole(value))
     elif head == "volumecal":
         return _setting(strip, volumecal=round(_float(value), 2))
-    elif head == "roomeq":
-        return _setting(strip, roomeq=bool(_whole(value)))
+    elif head in ("roomeq", "loopback"):
+        return _setting(strip, **{head: bool(_whole(value))})
     else:
         return False
     return True

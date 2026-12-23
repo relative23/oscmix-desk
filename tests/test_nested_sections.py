@@ -91,7 +91,8 @@ def test_a_flat_section_offers_neither_nested_options_nor_the_switch():
     Either one in `[input:3]` is a file an installed 0.3.0 refuses whole.
     """
     flat = settable_options(UCX2, "input")
-    assert sorted(flat) == ["autoset", "fx", "gain", "hi-z", "msproc", "mute", "phase", "reflevel"]
+    assert sorted(flat) == ["autoset", "fx", "gain", "hi-z", "msproc", "mute", "name", "phase",
+                            "record", "reflevel"]
     assert not [key for key in flat if "/" in key]
     assert "eq" not in flat
     assert ENABLE_OPTION in settable_nested(UCX2, "eq", "input")
@@ -166,12 +167,13 @@ def test_the_wire_type_comes_from_the_declared_tag_not_the_value(tmp_path):
 def test_no_register_is_written_in_a_type_the_device_will_not_read():
     """The general form, over every settable register in the model."""
     from oscmix_desk.reconcile import _encode
-    from oscmix_desk.registers import ENUM
+    from oscmix_desk.registers import ENUM, TEXT
 
     for register in UCX2.registers:
         if register.domain is None:
             continue
         value = (register.choices[0] if register.domain == ENUM else
+                 "Vocal" if register.domain == TEXT else
                  register.lo if register.lo is not None else 1.0)
         entry = _encode("/x", register, value)
         if register.domain == ENUM:

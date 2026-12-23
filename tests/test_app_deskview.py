@@ -3,7 +3,7 @@ the heads of the apply's parts, the shown part of a long list, what is
 said above it, and when the board looks at the desk again. No window is
 involved."""
 
-from oscmix_desk_app import demo, deskstate, deskview
+from oscmix_desk_app import demo, deskexample, deskview
 from oscmix_desk_app.commands import Commands
 from oscmix_desk_app.deskstate import Found, Judged
 
@@ -50,6 +50,24 @@ def test_a_filter_keeps_the_lines_it_asks_for_and_a_part_without_one_has_no_head
     pinned = paths(deskview.flat(JUDGED, "pinned"))
     assert "/output/1/volume" not in pinned
     assert len(pinned) == 14
+
+
+def test_another_value_written_last_is_a_difference_and_the_desk_s_own_is_not():
+    group = "channel and global state"
+    judged = (Judged("/input/1/name", group, "Vocal", "Guitar", "written", False),
+              Judged("/input/2/name", group, "Bass", "Bass", "never", False),
+              Judged("/input/3/name", group, "Keys", "-", "never", False),
+              Judged("/output/1/loopback", group, "on", "off", "written", True))
+    assert paths(deskview.flat(judged, "differs")) == [
+        "Channel and global state · 2", "/input/1/name", "/output/1/loopback"]
+    assert deskview.view(FOUND, judged, "all", 0)["sum"] == (
+        "2 differ · 2 not reported · 0 match")
+    assert [(row["label"], row["effect"]) for row in deskview.flat(judged, "all")[1:]] == [
+        ("Differs · written last",
+         "Never reported: a start or a switch writes the desk's value."),
+        ("Written last", "Never reported: a start or a switch writes the desk's value."),
+        ("Not reported", "Never reported: a start or a switch writes the desk's value."),
+        ("Differs · written last", "Never reported: every apply writes the desk's value.")]
 
 
 def test_a_long_list_shows_fourteen_lines_from_its_first_and_stops_at_its_end():
@@ -105,7 +123,7 @@ class Looked:
 
     def current(self):
         self.looks.append(1)
-        return deskstate.example()
+        return deskexample.example()
 
     def names(self):
         return ["routing.conf"]

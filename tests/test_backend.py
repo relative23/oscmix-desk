@@ -135,18 +135,22 @@ def test_the_seam_is_the_only_place_that_opens_a_device_socket():
     worth keeping open, gets more expensive with each one.
 
     notify.py is excluded: it speaks to systemd over a UNIX socket, not
-    to the device.
+    to the device. So is remote.py: its port is the one its clients write
+    to, and what it passes on goes through the seam. guiclient.py only
+    names the type of a socket it is handed.
     """
     import ast
 
     package = repo_file("src", "oscmix_desk")
     offenders = []
     for path in sorted(package.glob("*.py")):
-        if path.name in ("backend.py", "notify.py", "discovery.py"):
+        if path.name in ("backend.py", "notify.py", "discovery.py", "remote.py"):
             continue
         tree = ast.parse(path.read_text())
-        for node in ast.walk(tree):
-            if (isinstance(node, ast.Attribute) and node.attr == "socket"
+        opened = [node.func for node in ast.walk(tree) if isinstance(node, ast.Call)]
+        for node in opened:
+            if (isinstance(node, ast.Attribute)
+                    and node.attr in ("socket", "create_connection", "socketpair", "fromfd")
                     and isinstance(node.value, ast.Name)
                     and node.value.id == "socket"):
                 offenders.append(path.name)

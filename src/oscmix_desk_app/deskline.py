@@ -15,7 +15,18 @@ why it cannot where it cannot. Nothing here knows the toolkit.
 import copy
 
 from . import device, reports, wire
-from .deskstate import ABSENT, AUTOSET, LINKS, MATCHES, NEVER, UNREAD, Judged, Move
+from .deskstate import (
+    ABSENT,
+    AUTOSET,
+    LINKS,
+    MATCHES,
+    NEVER,
+    UNKNOWN,
+    UNREAD,
+    WRITTEN,
+    Judged,
+    Move,
+)
 from .mixer import Mixer
 from .wire import Args
 
@@ -43,6 +54,15 @@ def writes(mixer: Mixer, path: str, args: Args) -> tuple[str, ...] | None:
     after = wire.render(trial)
     return tuple(sorted((path for path, value in after.items() if before.get(path) != value),
                         key=_natural))
+
+
+def undone(mixer: Mixer, path: str, args: Args) -> bool:
+    """Whether Undo takes the desk's value of a register back. A channel's
+    name and its mark for the recorder are no step of the history, nor is
+    an option of the interface."""
+    trial = copy.deepcopy(mixer)
+    reports.absorb(trial, path, args)
+    return trial.state() != mixer.state()
 
 
 def line_refusal(line: Judged | None) -> str:
@@ -83,8 +103,10 @@ def save_refusal(line: Judged | None, key: str, maker: str, move: Move | None = 
         return move.problem
     if line.state == MATCHES:
         return "The desk holds the interface's value already"
+    if line.state == NEVER and line.device == UNKNOWN:
+        return "The interface never reports this value, and nobody noted a write of it"
     if line.state == NEVER:
-        return "The interface never reports this value: there is none to save"
+        return "The desk holds the value that was written last already"
     if line.state == ABSENT:
         return "The interface did not report this value: there is none to save"
     if not key:
@@ -96,20 +118,24 @@ def _listed(paths: tuple[str, ...]) -> str:
     return paths[0] if len(paths) == 1 else "%s and %s" % (", ".join(paths[:-1]), paths[-1])
 
 
-def use_question(line: Judged, paths: tuple[str, ...], caution: str = "") -> str:
+def use_question(line: Judged, paths: tuple[str, ...], caution: str = "",
+                 undo: bool = True) -> str:
     """What to know before the desk's value is used."""
     holds = ("never reports it" if line.state == NEVER else "did not report it"
-             if line.state == ABSENT else "holds %s" % line.device)
+             if line.state == ABSENT else "never reports it, %s was written last" % line.device
+             if line.state == WRITTEN else "holds %s" % line.device)
     if line.path in device.SETTABLE:
         return ("Set %s to the desk's %s? The interface %s. It acts at once, and Undo does not "
                 "take it back. %s" % (line.path, line.desk, holds, caution)).rstrip()
-    return ("Set %s to the desk's %s? The interface %s. The app writes %s; Undo takes it back."
-            % (line.path, line.desk, holds, _listed(paths)))
+    return ("Set %s to the desk's %s? The interface %s. The app writes %s; Undo %s."
+            % (line.path, line.desk, holds, _listed(paths),
+               "takes it back" if undo else "does not take it back"))
 
 
-def used(line: Judged, paths: tuple[str, ...]) -> str:
+def used(line: Judged, paths: tuple[str, ...], undo: bool = True) -> str:
     """What the use of the desk's value came to."""
-    return "The app wrote the desk's %s to %s; Undo takes it back" % (line.desk, _listed(paths))
+    return "The app wrote the desk's %s to %s%s" % (
+        line.desk, _listed(paths), "; Undo takes it back" if undo else "")
 
 
 def used_option(path: str, desk: str) -> str:
@@ -119,8 +145,9 @@ def used_option(path: str, desk: str) -> str:
 
 def save_question(line: Judged, key: str, called: str) -> str:
     """What to know before the interface's value is saved."""
-    return ("Write the interface's %s into %s as %s? The desk says %s now; oscmix.service uses "
-            "the new value once it reads its desk again." % (line.device, called, key, line.desk))
+    value = "%s, which was written last," if line.state == WRITTEN else "the interface's %s"
+    return ("Write %s into %s as %s? The desk says %s now; oscmix.service uses the new value "
+            "once it reads its desk again." % (value % line.device, called, key, line.desk))
 
 
 def move_question(move: Move, called: str) -> str:

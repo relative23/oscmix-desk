@@ -96,14 +96,14 @@ def test_other_writers_are_named_up_to_three_registers():
     state = playback_state(WIDE, wrote(START + 5, WIDE, **changed), saw(START + 6), START)
     assert state == unknown(
         "the latest recorded write of 4 declared playback register(s) is not the desk's value: "
-        "another desk writer changed /mix/1/playback/1, /mix/3/playback/3, /playback/1/stereo",
+        "another writer changed /mix/1/playback/1, /mix/3/playback/3, /playback/1/stereo",
         since=SINCE)
 
 
 def test_a_recorded_integer_of_another_type_is_not_the_desks_value():
     journal = wrote(START + 5, **{"/playback/1/stereo": ("i", ("1",), stamp(START + 5))})
     state = playback_state(DESK, journal, saw(START + 6), START)
-    assert state["detail"].endswith("another desk writer changed /playback/1/stereo")
+    assert state["detail"].endswith("another writer changed /playback/1/stereo")
 
 
 def test_an_unreported_mode_is_reported_in_full():

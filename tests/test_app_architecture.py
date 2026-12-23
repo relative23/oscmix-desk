@@ -46,9 +46,11 @@ SERVICE_PARTS = {
                   "model", "osc", "paths", "profiles", "reconcile", "registers"},
     "deskfacts": {"base", "conftext", "constants", "devices", "model", "registers", "remoteconf"},
     "deskextras": {"deskadd", "devices", "model", "reconcile", "registers"},
-    "deskexample": {"deskadd", "deskedit", "deskfiles", "deskfolder", "errors", "marker", "paths"},
+    "deskexample": {"config", "deskadd", "deskedit", "deskfiles", "deskfolder", "errors", "marker",
+                    "paths", "profiles"},
     "deskops": {"deskadd", "deskedit", "deskfiles", "deskfolder", "discovery", "errors",
                 "journal", "log", "outcome", "paths", "process", "profiles", "reads"},
+    "written": {"config", "discovery", "errors", "journal", "paths"},
 }
 #: Which of the app's modules a module may import. A module absent from a
 #: list is forbidden, so a new dependency is an edit here.
@@ -81,9 +83,10 @@ ALLOWED = {
     "keptdesk": {"board", "mixer", "wire"},
     "preferences": {"board", "boardparts", "controlroom", "keptdesk", "knobs", "mixer"},
     "pairs": {"mixer", "reports", "wire"},
-    "readback": set(),
+    "readback": {"wire"},
+    "written": {"wire"},
     "session": {"board", "device", "link", "mixer", "pairs", "preferences", "readback",
-                "recorder", "reports", "standins", "values", "wire"},
+                "recorder", "reports", "standins", "values", "wire", "written"},
     "history": {"mixer"},
     "matrix": {"mixer", "values"},
     "boardparts": {"controlroom", "effects", "knobs", "matrix", "mixer", "monitoring",
@@ -97,8 +100,8 @@ ALLOWED = {
     "optionkeys": {"deskline", "deskops", "device", "recorderkeys", "transport", "wire"},
     "deskkeys": {"boardparts", "deskline", "deskops", "deskpages", "deskstate", "deskview",
                  "device", "mixer", "monitoring", "reports", "wire"},
-    "deskcapture": {"deskkeys", "deskops"},
-    "deskextras": {"deskcapture", "deskkeys", "deskops", "deskview", "wire"},
+    "deskcapture": {"deskkeys", "deskops", "wire"},
+    "deskextras": {"deskcapture", "deskkeys", "deskops", "deskview"},
     "deskexample": {"deskops", "deskstate", "deskview", "wire"},
     "deskeditor": {"deskextras", "deskkeys", "deskops", "deskstate"},
     "deskfolderkeys": {"deskeditor", "deskkeys", "deskops", "deskstate"},
@@ -124,7 +127,7 @@ ALLOWED = {
                 "matrixviews", "meters", "mixer", "panels", "processing", "quickviews",
                 "roomviews", "screens", "session", "startup", "windowviews"},
     "__main__": {"adapter", "board", "demo", "deskops", "link", "opening", "preferences",
-                 "reports", "screens", "session", "standins", "startup"},
+                 "reports", "screens", "session", "standins", "startup", "written"},
 }
 
 

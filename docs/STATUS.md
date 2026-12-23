@@ -84,14 +84,16 @@ it wrote, and `playback_matrix.summary` is one of:
 
 | Summary | Evidence | What it rests on | What it does not prove |
 | --- | --- | --- | --- |
-| `known (CC Mix preset <name>)` | static | Since the interface appeared, the device reported CC Mode on and a CC Mix preset (`6ch + phones`, `8ch`, `20ch`), and no desk wrote playback since. In those modes the firmware routes playback by a fixed table of its own. | It is a reading of the firmware, not a read-back or a measurement. A playback write by a client without a journal, such as the desktop app, or by another host is not excluded. |
-| `re-established by the desk` | write record | Since the interface appeared, the desk wrote every playback register it declares, the latest recorded write of each holds the declared value, and the device reported CC Mix `TotalMix App`. | Never that the hardware holds the values. Writes by the desktop app, other OSC clients, the front panel or another host are not visible; undeclared playback cells are not covered. |
-| `unknown` | none | Anything else; `detail` says why: no running backend, the interface re-appeared since the writes or nothing was applied yet, another desk writer's latest write differs, the CC mode was not reported, or playback was written in a preset mode, where its effect is not established. | -- |
+| `known (CC Mix preset <name>)` | static | Since the interface appeared, the device reported CC Mode on and a CC Mix preset (`6ch + phones`, `8ch`, `20ch`), and no desk wrote playback since. In those modes the firmware routes playback by a fixed table of its own. | It is a reading of the firmware, not a read-back or a measurement. A playback write that nobody noted, or by another host, is not excluded. |
+| `re-established by the desk` | write record | Since the interface appeared, the desk wrote every playback register it declares, the latest recorded write of each holds the declared value, and the device reported CC Mix `TotalMix App`. | Never that the hardware holds the values. A write that nobody noted, the front panel and another host are not visible; undeclared playback cells are not covered. |
+| `unknown` | none | Anything else; `detail` says why: no running backend, the interface re-appeared since the writes or nothing was applied yet, another writer's latest write differs, for example a fader moved in the desktop app, the CC mode was not reported, or playback was written in a preset mode, where its effect is not established. | -- |
 
-"Since the interface appeared" means since the running backend process
-started, read from procfs: the backend exits when its interface goes away. The
-writes come from every user's write journal beside the device lock
-(`<interface>.written.<uid>.json`); the CC Mode and CC Mix reports any writing
+"Since the interface appeared" means since the running backend process started,
+read from procfs: the backend exits when its interface goes away. The writes
+come from every user's write journals beside the device lock: the desk's
+(`<interface>.written.<uid>.json`), the desktop app's
+(`<interface>.app.<uid>.json`) and the OSC remote control's
+(`<interface>.remote.<uid>.json`). The CC Mode and CC Mix reports any writing
 desk operation saw are kept beside it in `<interface>.seen.<uid>.json`.
 
 `connect_check` is the comparison a start makes before its first write, for

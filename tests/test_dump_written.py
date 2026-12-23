@@ -76,9 +76,9 @@ def test_the_section_is_marked_unconfirmed_and_mute_stays_commented():
     cells = dict(pair_route(), **{"/playback/1/mute": ("i", (0,)),
                                   "/playback/2/mute": ("i", (0,))})
     out = _render(written_state(journal(**cells), LINKED, UCX2, "/run/x.written.json"))
-    assert "WRITTEN BY DESK, NOT REPORTED BY THE DEVICE -- unconfirmed." in out
+    assert "WRITTEN LAST, NOT REPORTED BY THE DEVICE -- unconfirmed." in out
     assert "From /run/x.written.json" in out
-    assert "follows at the end, from its" in out
+    assert "follows at the end, from the write journal -- unconfirmed" in out
     assert "Playback routes are not below" not in out
     assert "# written %s\n[route:pb1-2-out1-2]" % AT in out
     assert "# [playback:1]\n# mute = false   # written %s" % AT in out
@@ -89,7 +89,7 @@ def test_an_empty_journal_says_so_and_a_plain_dump_is_unchanged():
     assert "The journal holds no playback route or mute flag." in out
     plain = render_config(Config(device_name=UCX2.name), UCX2)
     assert "Playback routes are not below" in plain
-    assert "WRITTEN BY DESK" not in plain
+    assert "WRITTEN LAST" not in plain
 
 
 def test_the_rendered_dump_with_written_routes_loads_as_a_config(tmp_path):

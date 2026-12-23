@@ -73,7 +73,8 @@ REFLEVEL = register_at(UCX2, "/output/5/reflevel")
     ("f", (1.0,), ()),               # a report shorter than the expectation
     ("ff", (1.0,), (1.0,)),          # tags that do not describe the expectation
     ("", (), ()),                    # nothing expected is not a confirmation
-    ("s", ("x",), ("x",)),           # a type this register model never compares
+    ("b", ("x",), ("x",)),           # a type this register model never compares
+    ("s", ("Guitar",), ("Guitar 2",)),
 ])
 def test_a_malformed_expectation_or_short_report_never_matches(tags, want, got):
     assert not reconcile.matches(tags, want, got)

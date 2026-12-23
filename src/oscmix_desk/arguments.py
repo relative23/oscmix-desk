@@ -49,11 +49,12 @@ def build_arg_parser() -> ArgumentParser:
                              "a routing.conf that reproduces what it reports")
     parser.add_argument("--capture", metavar="NAME",
                         help="save the device's reported state, plus the playback "
-                             "routes desk last wrote, as the new profile NAME")
+                             "routes, names and loopback written last, as the new "
+                             "profile NAME")
     parser.add_argument("--include-written", action="store_true",
-                        help="with --dump-config: add the playback routes and mute "
-                             "flags desk itself last wrote, which the device does "
-                             "not report, marked unconfirmed")
+                        help="with --dump-config: add the playback routes, mute "
+                             "flags, names and loopback written last, which the "
+                             "device does not report, marked unconfirmed")
     parser.add_argument("--pipewire-sinks", action="store_true",
                         help="print a PipeWire config with one named sink "
                              "per stereo output pair, then exit")

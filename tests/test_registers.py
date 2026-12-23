@@ -504,7 +504,7 @@ def test_every_row_carries_members_of_the_closed_sets():
     assert tuple(registers.VerifyClass) == registers.VERIFY_CLASSES
     assert registers.POLICIES == (registers.PIN, registers.REMEMBER)
     assert tuple(registers.Domain) \
-        == (registers.BOOL, registers.ENUM, registers.NUMBER)
+        == (registers.BOOL, registers.ENUM, registers.NUMBER, registers.TEXT)
     # They compare, hash and join as the strings they were ...
     assert registers.PIN == "pin"
     assert {registers.VERIFIABLE: 1}["verifiable"] == 1

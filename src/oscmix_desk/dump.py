@@ -24,6 +24,7 @@ from .model import (
     Route,
     SettingValue,
 )
+from .names import spelled_name
 from .numeric import finite, integer, render_number, report_value
 from .osc import Args
 from .reconcile import mix_messages, policy_for
@@ -34,6 +35,9 @@ from .registers import (
     NUMBER,
     PIN,
     REESTABLISHED,
+    TEXT,
+    VERIFIABLE,
+    WRITE_ONLY,
     Device,
     Register,
     global_families,
@@ -119,11 +123,6 @@ def channels_from_observed(seen: Mapping[str, Args],
     ``settable_options``. Anything else the device reports is state this
     project has no vocabulary for, and inventing one in the dump writer
     is how a config grows options nothing can parse.
-
-    Written because ``render_config`` could format channel sections and
-    nothing produced any -- the renderer was reachable only from tests.
-    That is the same shape as the two defects 0.3.0 already
-    fixed: a capability built, correct, and wired to nothing.
     """
     if device is None:
         return ()
@@ -206,6 +205,8 @@ def config_value(register: Register, args: Args) -> SettingValue:
     """
     if not args:
         raise ValueError("missing scalar value")
+    if register.domain == TEXT:
+        return spelled_name(args[0])
     report_value(args[0], register)
     if register.domain == ENUM:
         wire = register.values or tuple(range(len(register.choices)))
@@ -360,16 +361,11 @@ def written_state(journal: Mapping[str, tuple[str, Args, str]], reported: Mappin
 
 
 def unrecoverable(device: Device | None = None) -> tuple[str, ...]:
-    """Register families a dump cannot reproduce, and why it matters.
-
-    Read from the register model rather than listed here, so a family
-    that becomes reportable stops being an excuse the moment the
-    recording says so.
-    """
+    """Register families a dump cannot reproduce, read from the register model: a family
+    that becomes reportable stops being an excuse the moment the recording says so."""
     if device is None:
         return ()
-    return tuple(r.template for r in device.registers
-                 if r.verify == REESTABLISHED)
+    return tuple(r.template for r in device.registers if r.verify != VERIFIABLE)
 
 
 #: How a capture reads, and the base that makes its input routes the whole monitoring matrix.
@@ -377,7 +373,7 @@ _CAPTURE_NOTE = [
     "# Every reported value is declared, and the base below silences",
     "# every input cell no route sets, so switching to this profile",
     "# restores the monitoring matrix as captured. The playback matrix",
-    "# cannot be read: the playback routes desk wrote since the boot are",
+    "# cannot be read: the playback routes written since the boot are",
     "# below, and every other playback cell keeps what it holds when",
     "# switching here -- a capture never silences what it does not know.",
     "# Pinned values are kept as they are; the remembered ones are",
@@ -418,10 +414,12 @@ def _header_lines(config: Config, device: Device | None, warnings: Sequence[str]
             "# the backend, so software routing cannot be read back -- only",
             "# re-established from a config. Playback mute flags/columns cannot be",
             "# recovered from this dump either. Playback mute remains unverified.",
+            "# The names of the channels and loopback are written and never read.",
         ]
         lines += ([
-            "# What desk itself last wrote there follows at the end, from its",
-            "# write journal -- unconfirmed. Merge, do not replace.",
+            "# What was last written there stands in the channel's section or",
+            "# follows at the end, from the write journal -- unconfirmed. Merge,",
+            "# do not replace.",
         ] if written is not None else [
             "# Playback routes are not below and this file will not restore",
             "# them. Merge, do not replace.",
@@ -501,10 +499,10 @@ def _written_sections(written: WrittenState) -> list[str]:
     """The journal's playback routes, live, and its mute flags, commented out."""
     lines = [
         "# ---------------------------------------------------------------------",
-        "# WRITTEN BY DESK, NOT REPORTED BY THE DEVICE -- unconfirmed.",
-        "# From %s: what desk last sent and the backend" % written.source,
-        "# acknowledged, at the time shown. TotalMix, the desktop app or the front",
-        "# panel may have changed it since; the device cannot say.",
+        "# WRITTEN LAST, NOT REPORTED BY THE DEVICE -- unconfirmed.",
+        "# From %s: what was last sent and the backend" % written.source,
+        "# acknowledged, at the time shown. TotalMix or the front panel may have",
+        "# changed it since; the device cannot say.",
         "",
     ]
     if not written.routes and not written.mutes:
@@ -517,7 +515,7 @@ def _written_sections(written: WrittenState) -> list[str]:
         lines += _route_lines(route)
     if written.mutes:
         lines += [
-            "# Playback mute as desk last wrote it. A mute needs both partners",
+            "# Playback mute as last written. A mute needs both partners",
             "# declared, and releasing one also both complete matrix columns,",
             "# so these stay comments: uncomment deliberately.",
         ]
@@ -599,6 +597,8 @@ def _setting_line(name: str, value: SettingValue, path: str,
                 "michaelforney/oscmix#30" % entry)
     if capture or policy_for(path, device) == PIN:
         return entry
+    if register is not None and register.verify == WRITE_ONLY:
+        return "# %s   # as last written: the device never reports it" % entry
     return "# %s   # remembered: the device's value wins" % entry
 
 

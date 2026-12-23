@@ -187,7 +187,7 @@ def test_what_the_service_says_and_ships_names_no_gtk_mixer():
     notes = [line for line in text("docs", "STATUS.md").splitlines()
              if line.startswith(("| `known (CC Mix preset", "| `re-established by the desk`"))]
     assert len(notes) == 2
-    assert all("desktop app" in line and "GTK" not in line for line in notes)
+    assert all("nobody noted" in line and "GTK" not in line for line in notes)
     shown = text("README.md")
     assert "docs/img/oscmix-desk-app.png" in shown
     assert "oscmix-gtk.png" not in shown

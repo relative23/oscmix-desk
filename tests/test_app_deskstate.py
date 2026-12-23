@@ -8,7 +8,7 @@ import pytest
 from oscmix_desk.config import load_config
 from oscmix_desk.devices import device_for_name
 from oscmix_desk.registers import register_at
-from oscmix_desk_app import demo, deskstate
+from oscmix_desk_app import demo, deskexample, deskstate
 from oscmix_desk_app.deskstate import DeskFiles, judge, shown
 
 UCX2 = device_for_name("Fireface UCX II")
@@ -37,7 +37,7 @@ def lines(judged):
 
 
 def test_every_register_of_the_example_desk_is_judged_in_the_order_an_apply_writes():
-    judged = judge(deskstate.example().config, SAID)
+    judged = judge(deskexample.example().config, SAID)
     assert lines(judged) == [
         ("/playback/1/stereo", "links", "1", "-", "never"),
         ("/output/1/stereo", "links", "1", "1", "matches"),
@@ -58,14 +58,30 @@ def test_every_register_of_the_example_desk_is_judged_in_the_order_an_apply_writ
 
 def test_a_gain_differs_as_pinned_once_autoset_is_off():
     said = {**SAID, "/input/1/autoset": (0,)}
-    gain = next(line for line in judge(deskstate.example().config, said)
+    gain = next(line for line in judge(deskexample.example().config, said)
                 if line.path == "/input/1/gain")
     assert (gain.state, gain.pinned) == ("pin", True)
 
 
+def test_of_what_is_never_reported_the_value_written_last_is_judged(tmp_path):
+    config = desk(tmp_path, "[input:1]\nname = Vocal\n\n[input:3]\nname = Bass\n\n"
+                            "[input:4]\nname = Keys\n\n[output:1]\nloopback = on\n\n"
+                            "[output:3]\nreflevel = +4dBu\n")
+    judged = judge(config, SAID, written={
+        "/input/1/name": ("Guitar",), "/input/3/name": ("Bass",), "/output/1/loopback": (0,),
+        # What the interface reports is judged by its report.
+        "/output/3/reflevel": (2,)})
+    assert [(line.path, line.desk, line.device, line.state) for line in judged] == [
+        ("/input/1/name", "Vocal", "Guitar", "written"),
+        ("/input/3/name", "Bass", "Bass", "never"),
+        ("/input/4/name", "Keys", "-", "never"),
+        ("/output/1/loopback", "on", "off", "written"),
+        ("/output/3/reflevel", "+4dBu", "+4dBu", "matches")]
+
+
 def test_a_register_the_interface_did_not_report_is_missing(tmp_path):
     said = {key: value for key, value in SAID.items() if key != "/input/3/hi-z"}
-    hiz = next(line for line in judge(deskstate.example().config, said)
+    hiz = next(line for line in judge(deskexample.example().config, said)
                if line.path == "/input/3/hi-z")
     assert (hiz.desk, hiz.device, hiz.state) == ("on", "-", "missing")
 
@@ -78,7 +94,7 @@ def test_a_volume_the_desk_pins_differs_as_pinned(tmp_path):
 
 
 def test_before_a_read_nothing_is_known_of_the_interface():
-    judged = judge(deskstate.example().config, SAID, read=False)
+    judged = judge(deskexample.example().config, SAID, read=False)
     assert {line.state for line in judged} == {"unread"}
     assert {line.device for line in judged} == {"-"}
     assert judged[4].desk == "0.0 C"
@@ -90,9 +106,9 @@ def test_a_desk_that_declares_nothing_has_no_line(tmp_path):
 
 def test_the_example_desk_shows_every_kind_of_difference_against_the_example_interface():
     board = demo.demo_board()
-    found = deskstate.counts(judge(deskstate.example().config, demo.demo_said(board)))
+    found = deskstate.counts(judge(deskexample.example().config, demo.demo_said(board)))
     assert found == {"matches": 3, "autoset": 1, "remember": 2, "pin": 3, "missing": 0,
-                     "never": 3, "unread": 0}
+                     "written": 0, "never": 3, "unread": 0}
 
 
 @pytest.mark.parametrize(("path", "args", "words"), [
@@ -176,7 +192,7 @@ def test_with_no_routing_conf_there_is_no_desk():
 
 
 def test_the_example_desk_is_no_file():
-    found = deskstate.example()
+    found = deskexample.example()
     assert (found.name, found.where) == ("routing.conf", "Example desk (not a file)")
     assert found.config.device_name == "Fireface UCX II"
 
@@ -203,7 +219,7 @@ def test_the_desks_are_routing_conf_and_its_profiles_each_read_as_a_switch_reads
 
 
 def test_the_example_has_a_profile_too():
-    late = deskstate.example("late")
+    late = deskexample.example("late")
     assert (late.name, late.where) == ("late", "Example desk (not a file)")
     assert [line.path for line in judge(late.config, {})][-2:] == [
         "/output/2/volume", "/mix/7/playback/1"]

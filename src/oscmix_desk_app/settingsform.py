@@ -73,7 +73,8 @@ OPTION_WORDS = {
     "hi-z": "Hi-Z", "gain": "gain", "autoset": "AutoSet", "reflevel": "reference level",
     "mute": "mute", "phase": "phase", "msproc": "M/S processing", "fx": "FX level",
     "stereo": "stereo link", "volume": "volume", "crossfeed": "crossfeed", "pan": "pan",
-    "volumecal": "volume calibration", "loopback": "loopback",
+    "volumecal": "volume calibration", "loopback": "loopback", "name": "name",
+    "record": "mark for the recorder",
 }
 KEEPER_WORDS = {"pin": "Pin", "remember": "Remember"}
 

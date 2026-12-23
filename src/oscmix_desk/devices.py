@@ -25,6 +25,7 @@ from .registers import (
     NUMBER,
     PIN,
     REESTABLISHED,
+    TEXT,
     VERIFIABLE,
     WRITE_ONLY,
     Device,
@@ -302,11 +303,10 @@ UCX2 = Device(
         Register("/input/{ch}/gain", "f", VERIFIABLE, "input-gain-line",
                  NUMBER, lo=0.0, hi=24.0, unit="dB", policy=PIN,
                  scale=0.1, truncates=True),
-        # Direct i1 flags and own fresh i0 restoration measured on all
-        # four AutoSet inputs in warm linked pairs; both partners followed.
-        # input-autoset-probes-ucx2.json retains those limited observations,
-        # not induced overload, gain lowering, acoustic protection or cold
-        # completeness. AutoSet is a REMEMBER choice; shared gain ownership
+        # Direct i1 flags and own fresh i0 restoration measured on all four
+        # AutoSet inputs in warm linked pairs; both partners followed. No
+        # induced overload, gain lowering, acoustic protection or cold start
+        # (input-autoset-probes-ucx2.json). AutoSet is a REMEMBER choice; shared gain ownership
         # must be handled by the apply/repair logic rather than this row.
         Register("/input/{ch}/autoset", "i", VERIFIABLE, "input-autoset", BOOL),
         Register("/input/{ch}/reflevel", "is", VERIFIABLE, "input-reflevel", ENUM,
@@ -314,22 +314,22 @@ UCX2 = Device(
         Register("/input/{ch}/mute", "i", VERIFIABLE, "input", BOOL),
         Register("/input/{ch}/phase", "i", VERIFIABLE, "input", BOOL),
         # Direct 0/1 writes and DEVICE refresh readback measured on all
-        # 20 inputs in warm linked pairs; partners followed. Separately
-        # unlinked inputs 13/14 were independently set and restored.
-        # input-msproc-probes-ucx2.json retains the measured states;
-        # it does not claim cold-start completeness or acoustic decoding.
+        # 20 inputs in warm linked pairs; partners followed. Unlinked inputs
+        # 13/14 were set and restored on their own. No cold start, no
+        # acoustic decoding (input-msproc-probes-ucx2.json).
         # M/S is a session choice: REMEMBER by default, with PIN available.
         Register("/input/{ch}/msproc", "i", VERIFIABLE, "input", BOOL),
         Register("/input/{ch}/stereo", "i", VERIFIABLE, "input", policy=PIN),
-        # Verifiable, but see complete_after_cold_plug below: a cold
-        # plug delivers these only for some channels.
+        # What the recorder records. The mark was written and read back on
+        # inputs 19/20 (durec-commands-ucx2.json), not yet on an output.
+        Register("/input/{ch}/record", "i", VERIFIABLE, "input", BOOL),
+        Register("/output/{ch}/record", "i", VERIFIABLE, "output", BOOL),
+        # Verifiable, but a cold plug delivers these only for some channels.
         Register("/output/{ch}/mute", "i", VERIFIABLE, "output", BOOL),
         # Settable since the pin moved to f2fdd5e: `ctltoreg` gated
-        # OUTPUT_PHASE on an *input* flag no output carries, so the
-        # write never left oscmix (upstream #34). Fixed by this
-        # project's PR #36, merged upstream as 9dba36f, and measured on
-        # every one of the 20 outputs: phase reaches the device and
-        # reads back, analog and digital alike.
+        # OUTPUT_PHASE on an *input* flag no output carries (upstream #34,
+        # fixed by PR #36, 9dba36f). Measured on every one of the 20
+        # outputs: phase reaches the device and reads back.
         Register("/output/{ch}/phase", "i", VERIFIABLE, "output", BOOL),
         Register("/output/{ch}/reflevel", "is", VERIFIABLE, "output-reflevel", ENUM,
                  ("+4dBu", "+13dBu", "+19dBu"), policy=PIN),
@@ -533,8 +533,8 @@ UCX2 = Device(
         *_sub_registers("output", "lowcut", _LOWCUT_OPTIONS),
 
         # --- accepted, never reported (loopback: tests/test_loopback.py) -
-        Register("/input/{ch}/name", "s", WRITE_ONLY, "input"),
-        Register("/output/{ch}/name", "s", WRITE_ONLY, "output"),
+        Register("/input/{ch}/name", "s", WRITE_ONLY, "input", TEXT),
+        Register("/output/{ch}/name", "s", WRITE_ONLY, "output", TEXT),
         Register("/output/{ch}/loopback", "i", WRITE_ONLY, "output", BOOL),
     ),
     supported=True,

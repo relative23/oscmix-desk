@@ -11,10 +11,12 @@ import struct
 import pytest
 
 from oscmix_desk.devices import device_for_name
-from oscmix_desk.osc import decode_osc, encode_osc
+from oscmix_desk.osc import decode_osc, encode_osc, iter_osc_messages
+from oscmix_desk.remote import packets
 from oscmix_desk.remotecommands import read_commands, surface
 
 UCX2 = surface(device_for_name("Fireface UCX II"))
+VOLUME = encode_osc("/output/1/volume", "f", -20.0)
 
 
 def ask(path, tags="", *args, phantom=False):
@@ -200,3 +202,20 @@ def test_no_packet_does_worse_than_be_refused():
             assert len(tags) == len(args)
             assert not path.endswith("48v")
             assert all(not isinstance(value, float) or -65.0 <= value <= 75.0 for value in args)
+
+
+def test_a_report_longer_than_a_packet_is_split_between_its_messages():
+    small = [encode_osc("/output/%d/volume" % number, "f", -20.0) for number in range(1, 21)] * 8
+    told = list(packets(small))
+    assert len(told) > 1
+    assert all(len(packet) <= 1400 for packet in told)
+    assert len(told[0]) > 1300  # each is filled before the next is begun
+    assert [raw for packet in told for raw in iter_osc_messages(packet)] == small
+    assert all(packet[:16] == b"#bundle\0" + b"\0" * 7 + b"\1" for packet in told)
+
+
+def test_a_message_too_long_for_a_packet_goes_alone():
+    long = encode_osc("/input/1/name", "s", "x" * 2000)
+    assert [list(iter_osc_messages(packet)) for packet in packets([VOLUME, long, VOLUME])] == [
+        [VOLUME], [long], [VOLUME]]
+    assert list(packets([])) == []

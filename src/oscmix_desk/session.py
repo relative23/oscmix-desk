@@ -56,7 +56,7 @@ from .reload import (
     _reconcile,
     watched_desk,
 )
-from .remote import RemoteControl, gui_line
+from .remote import RemoteControl, gui_line, own_journal
 from .watch import Watch, reader
 
 
@@ -551,7 +551,8 @@ def _start_remote(child: subprocess.Popen[bytes], config: Config, config_path: P
     remote = RemoteControl(
         gui_line(config, config_path, child.pid), config.device_name,
         lambda: stop_requested["stop"] or child.poll() is not None,
-        watched_desk(config, config_path, strict=getattr(args, "strict", False)))
+        watched_desk(config, config_path, strict=getattr(args, "strict", False)),
+        own_journal(config, config_path))
     remote.follow(config.remote)
     return remote
 

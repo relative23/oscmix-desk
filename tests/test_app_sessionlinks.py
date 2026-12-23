@@ -74,6 +74,19 @@ def test_a_link_goes_out_after_the_values_that_wait_and_the_interface_is_read_an
     assert line.written == []
 
 
+def test_a_name_by_itself_does_not_go_over_to_the_channels_of_a_parted_pair(ready):
+    board = ready.board
+    for name in ("Keys", "Analog 5/6"):
+        board.rename("input", 4, name)
+        ready.session.flush()
+        ready.settle()
+    asked(ready)
+    said(ready, {**dump(), **PARTED})
+    assert names(board)[4:6] == ["Analog 5", "Analog 6"]
+    # The interface holds the pair's name for the first of them.
+    assert ready.line.written == [("/input/5/name", "s", ("Analog 5",))]
+
+
 def test_nothing_else_is_written_while_a_link_is_on_its_way(ready):
     board, session, line = ready.board, ready.session, ready.line
     board.press("input", 4, "link")

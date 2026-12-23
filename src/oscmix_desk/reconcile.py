@@ -25,6 +25,7 @@ from .model import (
     SettingValue,
     validate_route_pan,
 )
+from .names import name_value
 from .numeric import equal_float, finite, integer, number_value, report_value
 from .osc import (
     Args,
@@ -38,6 +39,7 @@ from .registers import (
     NUMBER,
     PIN,
     REESTABLISHED,
+    TEXT,
     VERIFIABLE,
     WRITE_ONLY,
     Device,
@@ -531,20 +533,18 @@ def _encode(path: str, register: Register,
             value: SettingValue) -> Entry:
     """One setting as the entry that writes it.
 
-    The **declared** tag decides the wire type, not the Python one.
-    Getting that backwards is silent: upstream's `oscgetint` rejects a
-    float argument with "incorrect argument type", `setint` then returns
-    without writing, and a write draws no reply to notice it by. A
-    config asking for `band1freq = 80` would parse, validate, reach the
-    device and change nothing.
+    The **declared** tag decides the wire type, not the Python one. Getting
+    that backwards is silent: upstream's `oscgetint` rejects a float, `setint`
+    returns without writing, and `band1freq = 80` would change nothing.
 
-    Enums are the one place where the written tag differs from the
-    reported one: `,i` with the index going out, `,is` with the name
-    coming back.
+    Enums are the one place where the written tag differs from the reported
+    one: `,i` with the index going out, `,is` with the name coming back.
     """
     if register.domain == ENUM:
         return Entry(path, "i", (_enum_value(register, value),),
                      PHASE_CHANNEL)
+    if register.domain == TEXT:
+        return Entry(path, "s", (name_value(value),), PHASE_CHANNEL)
     if register.domain == NUMBER:
         number_value(value, register)
     elif register.domain == BOOL:
@@ -685,7 +685,7 @@ def matches(tags: str, want: Args, got: Args,
                         continue
                 if integer(wanted) != integer(reported):
                     return False
-            else:
+            elif tag != "s" or wanted != reported:
                 return False
         except (TypeError, ValueError, OverflowError):
             return False

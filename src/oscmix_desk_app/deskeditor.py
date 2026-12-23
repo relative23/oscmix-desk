@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 from . import deskops
 from .deskextras import AdditionRequests
 from .deskkeys import BUSY, LOOK_SECONDS
-from .deskops import Done, Heard, Opened
+from .deskops import Done, Opened
 from .deskstate import MAIN
 
 #: The window's name among the windows.
@@ -280,8 +280,7 @@ class FileRequests(AdditionRequests):
         if not self.desk_read():
             self.exported, self.export_done = "", Done(NOT_READ, deskops.BAD)
             return
-        heard = Heard(dict(self.desk_said()), self.heard_from, self.desk_took())
-        self.exported, why = self.desks.export(heard, self.export_written)
+        self.exported, why = self.desks.export(self.desk_heard(), self.export_written)
         if why:
             self.export_done = Done(why, deskops.BAD)
             return

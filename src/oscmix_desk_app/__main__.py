@@ -79,15 +79,17 @@ def live(line: "Link", opened: "Opening") -> None:
     from .deskops import ServiceDesks
     from .link import VERSION
     from .session import Session
+    from .written import Written
 
     board = Board(reports.desk({}))
     board.desks = ServiceDesks()
-    # A profile made of the interface holds the playback values the app wrote.
-    board.desk_took = line.took
+    # What the interface never says is known from who wrote it last.
+    written = Written(line.took)
+    board.desk_took, board.desk_written = line.took, written.known
     kept = preferences.Preferences(preferences.location(os.environ))
     kept.apply_view(board)
     session = Session(board, line, noted=standins.Notes(standins.directory(os.environ)),
-                      kept=kept)
+                      kept=kept, written=written)
     window = MixerWindow(board, session.levels, session=session, version=VERSION)
     window.open_at(opened.width, opened.height, opened.held)
     for request in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):

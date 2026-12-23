@@ -25,6 +25,7 @@ from oscmix_desk import session as session_module
 from oscmix_desk import watch as watch_module
 from oscmix_desk.config import load_config
 from oscmix_desk.errors import BackendControlError
+from oscmix_desk.journal import journal_path
 from oscmix_desk.model import Remote
 
 SERIAL = "12345678"
@@ -209,9 +210,9 @@ def test_the_watcher_reads_this_session_s_backend_and_desk_file(run, monkeypatch
 class RecordedRemote:
     """What the session hands its remote control, and what it asks of it."""
 
-    def __init__(self, connect, device_name, should_stop, desk):
+    def __init__(self, connect, device_name, should_stop, desk, journal):
         self.connect, self.device_name = connect, device_name
-        self.should_stop, self.desk = should_stop, desk
+        self.should_stop, self.desk, self.journal = should_stop, desk, journal
         self.asked = []
 
     def follow(self, settings):
@@ -258,6 +259,7 @@ def test_the_remote_control_follows_the_desk_through_start_reload_and_stop(
     assert calls == [[(None, False), "reread"]], "a port the desk closes is closed at once"
     assert lines == [(SERIAL, run.path, 4242)]
     assert remote.device_name == "Fireface UCX II"
+    assert remote.journal == journal_path(run.path, "2a39-3fd9-" + SERIAL, kind="remote")
     assert remote.should_stop() is True
     run.path.write_text("[remote]\nenabled = true\n[later]\nkey = 1\n")
     assert remote.desk().remote == Remote()

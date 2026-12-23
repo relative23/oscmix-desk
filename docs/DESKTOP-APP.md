@@ -108,9 +108,11 @@ service" in the status bar (or a line of the Device menu) starts it.
 - **Until the interface has been read** the window shows a desk as the app assumes it,
   and the status bar says `Not read yet`. What a hand sets there is written nowhere; the
   first read takes its place, and the bar says so.
-- **The interface never reports its playback mix or a channel's name.** The app starts
-  both as it assumes them (playback sends silent) and writes them only when a hand
-  changes them.
+- **The interface never reports its playback mix, a channel's name or an output's
+  loopback.** The app shows what was written last, by the service, the app or a program
+  that uses the [OSC remote control](OSC-REMOTE.md). They note it until the computer is
+  switched off. Where nobody noted a value, the app assumes one (playback sends silent) and
+  writes it only when a hand changes it.
 - **A change made elsewhere ends the steps Undo could take back**, because taking one
   back would undo what the interface or another program did.
 
@@ -199,7 +201,10 @@ stand to each other, judged as `oscmix-session --diff` judges it:
 - it differs, and AutoSet, REMEMBER (until the next start or a switch) or PIN (a reload
   writes it again) keeps the difference;
 - it is missing from the reports;
-- the interface never reports it, so every apply writes it again.
+- the interface never reports it. The line then shows what was written last and whether that
+  is the desk's value, or a dash where nobody noted a write. Either way the service writes
+  the desk's value again, a pinned one with every apply and a remembered one at a start or a
+  switch.
 
 The window follows the files and the interface while it is open. Looking writes nothing.
 The interface does not say a value back that a program wrote, so while the window is open
@@ -225,9 +230,10 @@ uses a changed file once it reads its desk again (`Reload service`). The green
 can take several more seconds. On systemd, check `systemctl --user status oscmix.service`
 for a new “reconciled at” time, then choose `Read again` to compare the values.
 
-`Save live` changes a value the file has already: a key's, or the level, pan and volume of
-a route. A value made by the desk's base or by a mirror is changed in the file by hand, and
-a link by the strip's `Stereo` key.
+`Save live` changes a value the file has already: a key's, or the level, pan and volume of a
+route. Of a value the interface never reports it takes the one that was written last. A
+value made by the desk's base or by a mirror is changed in the file by hand, and a link by
+the strip's `Stereo` key.
 
 `Add` is for what the file does not have yet. `Set in this app` lists what you changed since
 the app connected, with one line that stands for all of it; the other keys list the routes,
@@ -235,11 +241,13 @@ the inputs, the outputs and everything else the interface holds. Press a line, o
 of a section, then `Add`. A send becomes a route of its own, a value becomes a key in its
 section, and what the file says already stays as it is, comments included. A send that no
 route of this desk can say is counted under the list and not offered, for example one whose
-channels the desk links and the interface does not.
+channels the desk links and the interface does not. A name you gave a channel becomes the
+`name` key of its section, and a recorder mark the `record` key. The file takes no name with
+a `#` or `;` after a space, since a comment begins there.
 
 `Save as profile…` names what the profile leaves out: an input cell of the mix that
 no route can say (pan, balance or the pairing of the channels), which a switch to that
-profile silences, and the playback sends when neither the service nor the app wrote one.
+profile silences, and the playback sends, names and loopback that nobody noted a write of.
 
 ### The desk's settings
 
@@ -315,13 +323,14 @@ when something in it changes:
   input and talkback with their levels, the names given to channels, the hidden channels
   and the layouts, the members of the groups, and the snapshots.
 
-A channel is kept by where its strip begins, so it follows a link made elsewhere. A
-snapshot comes back only to a desk whose channels are linked as they were. The names stay
-in the app: it writes none of them when it connects. The four control room switches, and
-whether a group is on, start off. One thing follows from a kept second pair of speakers:
-it rests again as soon as the interface has been read, so a mix of its own on that pair is
-silenced then and comes back when the app closes. The example desk (`--demo`) keeps
-nothing.
+A channel is kept by where its strip begins, so it follows a link made elsewhere. A snapshot
+comes back only to a desk whose channels are linked as they were. The app writes no name
+when it connects. To give the names to the interface at every start, put them into the
+desk's file, with the page `Add` of the [Desk window](#the-desk-in-the-app). The four
+control room switches, and whether a group is on, start off. One thing follows from a kept
+second pair of speakers: it rests again as soon as the interface has been read, so a mix of
+its own on that pair is silenced then and comes back when the app closes. The example desk
+(`--demo`) keeps nothing.
 
 ## What was tried
 

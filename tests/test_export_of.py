@@ -43,4 +43,4 @@ def test_the_app_s_later_write_counts_with_the_writes(desk):
                      also={"/mix/1/playback/1": ("fi", (-3.0, 0), stamp(2000.0))},
                      also_from="the desktop app's writes")
     assert "\nlevel = -3.0\n" in text
-    assert ", the desktop app's writes: what desk last sent" in text
+    assert ", the desktop app's writes: what was last sent" in text

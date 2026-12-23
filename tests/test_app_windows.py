@@ -238,7 +238,7 @@ def test_the_window_lists_who_sends_to_the_effects_and_who_takes_them_back(board
 def test_the_device_window_shows_the_control_rooms_settings(board):
     assert windowviews.device_window(board) == {
         "has_main": True, "main_name": "Monitors (1/2)", "main_at": 0,
-        "dim": False, "mono": False, "muteenable": True,
+        "dim": False, "mono": False, "muteenable": True, "question": "",
         "speakerb_name": "Speakers B (5/6)", "speakerb_at": 2,
         "ext_name": "SPDIF", "ext_at": 6, "talk_name": "Mic 2", "talk_at": 1,
         "dimreduction": {"path": "dimreduction", "name": "Dim reduction",

@@ -9,6 +9,8 @@ waits for a value to be confirmed. The backend reads the interface at most
 every ten seconds and keeps a request that comes sooner.
 """
 
+from .wire import never_said
+
 #: Seconds after a value went out in which a report of it may be older.
 HOLD = 0.5
 #: Seconds after which a value the interface did not say at a read is not
@@ -25,9 +27,8 @@ class ReadBack:
         self._asked = 0.0
 
     def wrote(self, path: str, now: float) -> None:
-        """A value went out. Of the playback channels the interface never
-        says anything."""
-        if "/playback/" not in path:
+        """A value went out. For one the interface never says nobody waits."""
+        if not never_said(path):
             self.waits[path] = now
 
     def said(self, path: str, now: float) -> None:

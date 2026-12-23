@@ -1,8 +1,7 @@
 """The OSC remote control between real UDP sockets on this machine and a scripted backend.
 
 Whatever the network or the backend does, a value goes out once, as the client said it last,
-and nothing of it ends the thread. The built backend is qualified in backend_remote.py.
-"""
+and nothing of it ends the thread. The built backend is qualified in backend_remote.py."""
 
 import contextlib
 import logging
@@ -10,6 +9,7 @@ import os
 import socket
 import struct
 import time
+from pathlib import Path
 
 import pytest
 from control_peer import (
@@ -28,14 +28,15 @@ from control_peer import (
     ScriptedControl,
     wait_for,
 )
-from support import free_udp_port, signed
+from support import free_udp_port
 
 from oscmix_desk import remote as remote_module
 from oscmix_desk.errors import BackendControlError
 from oscmix_desk.guiclient import GuiControl
+from oscmix_desk.journal import read_journal, record_entries, stamp
 from oscmix_desk.model import Config, Remote
 from oscmix_desk.osc import decode_osc, encode_osc, iter_osc_messages
-from oscmix_desk.remote import RemoteControl, packets
+from oscmix_desk.remote import RemoteControl
 
 HOME = "127.0.0.1"
 LEVEL = encode_osc("/input/1/level", "ffffi", -12.0, -18.0, -12.0, -18.0, 0)
@@ -75,6 +76,13 @@ class Client:
         self.mouth.close()
 
 
+def running(world):
+    """Whether something listens at the port of the settings; asking takes it from nobody."""
+    port = ":%04X" % world.settings.listen[1]
+    table = Path("/proc/net/udp").read_text().splitlines()[1:]
+    return any(line.split()[1].endswith(port) for line in table)
+
+
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     """A backend, clients and remote controls that all end with the test."""
@@ -88,6 +96,7 @@ def world(tmp_path, monkeypatch):
             self.desk = None
             self.closing = []
             self.failures = []
+            self.journal = None
 
         def backend(self, **options):
             self.peer = ScriptedControl(tmp_path / ("b%d.sock" % len(self.closing)), **options)
@@ -109,9 +118,11 @@ def world(tmp_path, monkeypatch):
         def start(self, *clients, listen=None, device="Fireface UCX II", **settings):
             listen = listen or (HOME, free_udp_port())
             self.control = RemoteControl(self.connect, device, lambda: self.over,
-                                         lambda: self.desk)
+                                         lambda: self.desk, self.journal)
             self.settings = Remote(listen, tuple(client.address for client in clients), **settings)
             self.control.follow(self.settings)
+            if device == "Fireface UCX II":  # what a client sends before the port is open is lost
+                wait_for(lambda: running(self))
             return listen
 
         def written(self):
@@ -408,16 +419,6 @@ def test_an_interface_nobody_modelled_keeps_the_port_closed(world, caplog):
     assert world.connections == []
 
 
-def running(world):
-    """Whether something listens where the settings say."""
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        try:
-            probe.bind(world.settings.listen)
-        except OSError:
-            return True
-    return False
-
-
 def test_a_reload_opens_moves_and_closes_the_port(world):
     backend = world.backend()
     tablet = world.client()
@@ -455,30 +456,45 @@ def test_it_ends_with_the_session(world):
     wait_for(lambda: not running(world))
 
 
-def test_the_line_to_the_backend_is_a_windows_to_the_child_the_session_started(monkeypatch):
-    calls = []
-
-    def connect(config, config_path=None, *, sources, should_stop=None, expected_pid=None):
-        calls.append((config, config_path, sources, should_stop, expected_pid))
-
-    monkeypatch.setattr(remote_module, "connect_gui", connect)
-    desk, stop = Config(), signed(lambda: None, False)
-    remote_module.gui_line(desk, None, 4242)(3, stop)
-    assert calls == [(desk, None, 3, stop, 4242)]
+def kept(path):
+    """What the journal holds, without the times."""
+    return {name: (tags, args) for name, (tags, args, _at) in read_journal(path).items()}
 
 
-def test_a_report_longer_than_a_packet_is_split_between_its_messages():
-    small = [encode_osc("/output/%d/volume" % number, "f", -20.0) for number in range(1, 21)] * 8
-    told = list(packets(small))
-    assert len(told) > 1
-    assert all(len(packet) <= 1400 for packet in told)
-    assert len(told[0]) > 1300  # each is filled before the next is begun
-    assert [raw for packet in told for raw in iter_osc_messages(packet)] == small
-    assert all(packet[:16] == b"#bundle\0" + b"\0" * 7 + b"\1" for packet in told)
+def test_what_no_read_brings_back_is_kept_for_the_app_and_a_capture(world, monkeypatch, tmp_path):
+    monkeypatch.setattr(remote_module, "PAUSE", 0.4)
+    monkeypatch.setattr(os, "fsync", lambda _fd: None)  # the journal's folder is in memory
+    added = []
+    monkeypatch.setattr(remote_module, "record_entries", lambda path, entries: (
+        added.append(sorted(entries)) or record_entries(path, entries)))
+    world.journal = tmp_path / "remote.json"
+    backend, tablet = world.backend(), world.client()
+    server = world.start(tablet)
+    began = stamp(time.time())
+    tablet.send(server, "/output/1/volume", "f", -9.0)
+    tablet.send(server, "/input/3/name", "s", "Bass")
+    wait_for(lambda: kept(world.journal) == {"/input/3/name": ("s", ("Bass",))})
+    assert began < read_journal(world.journal)["/input/3/name"][2] < stamp(time.time())
+    # Once in a while, not for every step of a fader; the rest at the latest at the end.
+    for count, message in enumerate((("/mix/1/playback/1", "fi", -9.0, 0),
+                                     ("/mix/1/playback/1", "fi", -6.0, 0),
+                                     ("/output/2/loopback", "i", 1)), 3):
+        tablet.send(server, *message)
+        wait_for(lambda count=count: len(backend.writes) == count)
+    assert set(kept(world.journal)) == {"/input/3/name"}
+    world.control.follow(None)
+    assert kept(world.journal) == {"/input/3/name": ("s", ("Bass",)),
+                                   "/mix/1/playback/1": ("fi", (-6.0, 0)),
+                                   "/output/2/loopback": ("i", (1,))}
+    assert added == [["/input/3/name"], ["/mix/1/playback/1", "/output/2/loopback"]]
 
 
-def test_a_message_too_long_for_a_packet_goes_alone():
-    long = encode_osc("/input/1/name", "s", "x" * 2000)
-    assert [list(iter_osc_messages(packet)) for packet in packets([VOLUME, long, VOLUME])] == [
-        [VOLUME], [long], [VOLUME]]
-    assert list(packets([])) == []
+def test_a_value_an_operation_kept_out_is_not_noted(world, tmp_path):
+    world.journal = tmp_path / "remote.json"
+    backend, tablet = world.backend(after_hello=((EVENT, BUSY, 1, b""),)), world.client()
+    server = world.start(tablet)
+    wait_for(lambda: backend.requests)
+    tablet.send(server, "/input/3/name", "s", "Bass")
+    time.sleep(0.1)
+    world.control.follow(None)
+    assert not world.journal.exists()

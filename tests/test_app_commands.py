@@ -85,8 +85,10 @@ def test_the_menu_bar_has_eight_menus_with_their_lines(app):
         "Full screen"]
     assert labels(app, "Desk") == [
         "Desk against the interface\u2026", "Compare two desks\u2026",
-        "Check the desk's files\u2026", "Edit the desk's files\u2026", "separator",
-        "Save the interface as a profile\u2026", "Show the interface as a config\u2026",
+        "Check the desk's files\u2026", "Add to the desk\u2026", "Desk settings\u2026",
+        "Edit the desk's files\u2026",
+        "separator", "Save the interface as a profile\u2026",
+        "Show the interface as a config\u2026",
         "separator", "heading", "All", "Differs", "AutoSet", "Not reported", "Pinned"]
     assert labels(app, "Mixer")[:4] == ["Clear solo", "separator", "heading", "Tracking"]
     assert labels(app, "Mixer")[-3:] == ["separator", "Effects\u2026", "Room EQ\u2026"]

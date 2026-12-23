@@ -90,7 +90,7 @@ arrive as floats, as most control surfaces send them, and `T` and `F` count as 1
 | `/input/N/autoset`, `/input/N/hi-z`, `/input/N/msproc` | switch |
 | `/input/N/reflevel` | `+13dBu`, `+19dBu`, or 0 and 1 |
 | `/input/N/48v` | switch, with `phantom = true` |
-| `/input/N/name`, `/output/N/name` | text of up to 11 characters |
+| `/input/N/name`, `/output/N/name` | text of 1 to 11 plain ASCII characters |
 | `/mix/N/input/N`, `/mix/N/playback/N` | the send to the first output from the second channel: level, −65 to 6 dB, and optionally pan, −100 to 100 |
 | `/input/N/eq`, `/input/N/lowcut`, `/input/N/dynamics`, `/input/N/autolevel` | switch; below each its values, such as `/input/N/eq/band1gain` |
 | `/output/N/eq`, `/output/N/lowcut`, `/output/N/dynamics`, `/output/N/autolevel` | as for an input |
@@ -118,7 +118,9 @@ The interface does not report a value that a program set. A client's value is th
 passed to the other clients from here, but two gaps remain:
 
 - The desktop app shows a client's change after its next read (F5), and a client hears of
-  the app's changes after `/refresh`.
+  the app's changes after `/refresh`. The names, loopback and the playback mix are in no
+  read: the service notes what a client set there, so the app, `--capture` and
+  `--dump-config --include-written` know it, but `/refresh` does not bring them to a client.
 - What the desk pins comes back at the next reload or resume, as it does after a change in
   the app ([pin and remember](../README.md#who-wins-pin-and-remember)).
 

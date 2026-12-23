@@ -97,6 +97,24 @@ def test_what_the_desk_does_not_say_is_listed_as_its_file_would_say_it(desk):
         "/mix/12/input/9: pan, balance or channel pairing is not expressible as a route; omitted")
 
 
+def test_a_name_a_mark_and_loopback_are_added_as_they_were_written_last(desk):
+    at = "2026-12-23T18:00:00.000000Z"
+    written = {"/input/7/name": ("s", ("Bass Amp",), at), "/output/9/loopback": ("i", (1,), at),
+               # Not one the file could hold: it would read "Room".
+               "/output/3/name": ("s", ("Room #2",), at)}
+    found, left = undeclared(load_config(desk), {"/input/3/record": (1,)}, written)
+    assert found == (
+        Extra(("input:7",), (("name", "Bass Amp"),), ("/input/7/name",)),
+        Extra(("input:3",), (("record", "true"),), ("/input/3/record",)),
+        Extra(("output:9",), (("loopback", "true"),), ("/output/9/loopback",)))
+    assert left == ()
+    add_live(found, None, desk)
+    assert desk.read_text().endswith(
+        "\n[input:7]\nname = Bass Amp\n\n[input:3]\nrecord = true\n"
+        "\n[output:9]\nloopback = true\n")
+    assert undeclared(load_config(desk), {"/input/3/record": (1,)}, written) == ((), ())
+
+
 def test_a_send_across_a_pair_the_desk_links_otherwise_is_left_out(desk):
     held = {"/input/7/stereo": (1,), "/output/9/stereo": (1,), "/mix/9/input/7": (-3.0, 0)}
     assert undeclared(load_config(desk), held, {}) == (

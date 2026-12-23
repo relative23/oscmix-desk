@@ -169,7 +169,7 @@
    "default": "None",
    "nargs": null,
    "choices": null,
-   "help": "save the device's reported state, plus the playback routes desk last wrote, as the new profile NAME"
+   "help": "save the device's reported state, plus the playback routes, names and loopback written last, as the new profile NAME"
   },
   {
    "options": [
@@ -182,7 +182,7 @@
    "default": "False",
    "nargs": 0,
    "choices": null,
-   "help": "with --dump-config: add the playback routes and mute flags desk itself last wrote, which the device does not report, marked unconfirmed"
+   "help": "with --dump-config: add the playback routes, mute flags, names and loopback written last, which the device does not report, marked unconfirmed"
   },
   {
    "options": [

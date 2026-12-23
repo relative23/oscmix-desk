@@ -109,6 +109,11 @@ def test_every_settable_option_has_a_deliberate_policy():
         # A recording choice (capture N carries output N), like mute: written when declared,
         # left alone afterwards. The device never reports it, so nothing could pin it anyway.
         "loopback": REMEMBER,
+        # What the recorder takes is chosen for a take, and the device reports it.
+        "record": REMEMBER,
+        # A name is no part of the sound. The device never reports it, and a reload that wrote
+        # the declared one would undo a name typed in the app a minute ago.
+        "name": REMEMBER,
     }
     for family in ("input", "output", "playback"):
         for option, register in settable_options(UCX2, family).items():
@@ -380,7 +385,7 @@ def test_only_settable_options_are_reconstructed():
     # rejects -- and the person finds out at the next boot.
     from oscmix_desk.dump import channels_from_observed
 
-    seen = {"/output/5/name": ("Monitors",), "/input/1/48v": (1,),
+    seen = {"/output/5/serial": ("Monitors",), "/input/1/48v": (1,),
             "/output/5/volume": (-3.0,)}
     got = [(c.family, c.channel, c.option)
            for c in channels_from_observed(seen, UCX2)]

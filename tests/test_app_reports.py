@@ -140,7 +140,10 @@ UNPLACED = [
     # Nothing the app keeps.
     ("/clock/samplerate", (48000,)), ("/hardware/dspload", (12,)), ("/input/1/level", (0.0,)),
     ("/input/1/stereo", (1,)), ("/playback/1/record", (1,)), ("/output/1/playchan", (3,)),
-    ("/input/1/name", ("Kick",)), ("/output/1/loopback", (1,)), ("/unknown", (1,)),
+    # The name of a pair is its first channel's, and a name is short and plain.
+    ("/input/6/name", ("Kick",)), ("/input/1/name", ("",)), ("/input/1/name", (7,)),
+    ("/playback/1/name", ("Kick",)),
+    ("/input/1/loopback", (1,)), ("/output/3/loopback", ("on",)), ("/unknown", (1,)),
     ("/", (1,)), ("", (1,)), ("/reverb/unknown", (1,)), ("/controlroom/unknown", (1,)),
     ("/input/1/eq/band1", (1,)), ("/input/1/eq/bandxgain", (1.0,)),
     ("/input/1/eq/abcd2gain", (1.0,)), ("/input/1/eq/band0gain", (1.0,)),
@@ -355,13 +358,11 @@ def test_what_goes_out_comes_back_the_same():
     source.set_send("input", 4, 6, level=-7.5, pan=-35)
     target = reports.desk({})
     sent = wire.render(source, plain=True)
-    never_reported = [path for path, value in sent.items()
-                      if not reports.absorb(target, path, as_reported(path, value))]
-    assert sorted({path.split("/", 3)[-1] for path in never_reported}) == ["loopback", "name"]
-    # A name is the app's: the interface takes it and never says it.
+    # What the interface never says comes back from whoever wrote it last.
+    assert [path for path, value in sent.items()
+            if not reports.absorb(target, path, as_reported(path, value))] == []
     back = wire.render(target, plain=True)
-    assert back.keys() == sent.keys()
-    assert {path.split("/", 3)[-1] for path in sent if sent[path] != back[path]} == {"name"}
+    assert back == sent
     assert back["/mix/13/input/5"] == wire.Value("fi", (-7.5, -35))
     assert (back["/controlroom/mainout"], back["/output/3/mute"]) == (
         wire.Value("i", (3,)), wire.Value("i", (1,)))

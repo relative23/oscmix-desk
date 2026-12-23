@@ -89,7 +89,9 @@ def test_a_base_is_what_the_service_reads(tmp_path, word, base):
 
 def test_every_pin_says_what_ships_and_takes_both_words(tmp_path):
     found = lines("pins")
-    assert len(found) == 21
+    assert len(found) == 25
+    assert [found["pin/%s" % key]["label"] for key in ("input.name", "output.record")] == [
+        "Input name", "Output mark for the recorder"]
     assert {key: one["text"] for key, one in found.items() if key in (
         "pin/input.gain", "pin/output.volume", "pin/playback.stereo")} == {
         "pin/input.gain": "As shipped: pin", "pin/output.volume": "As shipped: remember",
@@ -100,7 +102,7 @@ def test_every_pin_says_what_ships_and_takes_both_words(tmp_path):
         text = picked("pins", key, "Remember", text)
     assert text.count("[pin]") == 1
     policies = loaded(tmp_path, text).policies
-    assert len(policies) == 21
+    assert len(policies) == 25
     assert {policy.value for policy in policies.values()} == {"remember"}
     text = picked("pins", "pin/output.volume", "Pin", text)
     assert loaded(tmp_path, text).policies["output", "volume"].value == "pin"

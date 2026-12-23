@@ -230,7 +230,7 @@ class DeskRequests(Part):
         the interface is read, nothing is known of it."""
         self.found = found
         self.judged = () if found.config is None else deskstate.judge(
-            found.config, said, read=read)
+            found.config, said, read=read, written=self.held())
         self.put_desk(self.desk_first)
 
     def look_at_page(self) -> None:
@@ -347,8 +347,8 @@ class DeskRequests(Part):
         said, read = self.desk_said(), self.desk_read()
         if what == "reload":
             found = self.desks.current()
-            judged = () if found.config is None else deskstate.judge(found.config, said,
-                                                                     read=read)
+            judged = () if found.config is None else deskstate.judge(
+                found.config, said, read=read, written=self.held())
             self.desk_asked = ("reload", found.name)
             self.desk_question = deskview.reload_question(found, judged)
             return
@@ -359,7 +359,7 @@ class DeskRequests(Part):
             return
         self.desk_asked = ("use", name)
         self.desk_question = deskview.use_question(
-            name, deskstate.judge(found.config, said, read=read))
+            name, deskstate.judge(found.config, said, read=read, written=self.held()))
 
     def held(self) -> Mapping[str, Args]:
         """What the interface holds, as far as this app knows it."""
@@ -381,12 +381,14 @@ class DeskRequests(Part):
             args = deskstate.desk_args(found.config, line.path)
             paths = None if args is None else deskline.writes(self.mixer, line.path, args)
             why = deskline.use_refusal(line, paths) or self._in_the_way(line.path)
-            caution = device.caution(line.path, int(args[0])) if args else ""
-            question = "" if why or paths is None else deskline.use_question(line, paths, caution)
+            caution = (device.caution(line.path, int(args[0]))
+                       if args and line.path in device.SETTABLE else "")
+            question = "" if why or paths is None or args is None else deskline.use_question(
+                line, paths, caution, deskline.undone(self.mixer, line.path, args))
         else:
             key, maker = deskstate.file_key(found.config, line.path)
             move = self._move(line, key)
-            args = (self.desk_said() if move is None else self.held()).get(line.path)
+            args = self.held().get(line.path)
             why = deskline.save_refusal(line, key, maker, move) or (
                 SAVED_IN if self._standing() else UNHEARD if self.unheard
                 else "" if args is not None else deskline.NOT_READ)
@@ -433,9 +435,10 @@ class DeskRequests(Part):
             self.use_option(path, args, line.desk)
             self.desk_looked = None
             return
+        undo = deskline.undone(self.mixer, path, args)
         self._step("%s from the desk" % path, ("desk", path),
                    lambda: reports.absorb(self.mixer, path, args))
-        self.desk_done = Done(deskline.used(line, paths), deskops.OK)
+        self.desk_done = Done(deskline.used(line, paths, undo), deskops.OK)
         self.say(self.desk_done.words)
         # The list looks again at the next draw, not a second later.
         self.desk_looked = None
@@ -461,7 +464,7 @@ class DeskRequests(Part):
         if line is None or config is None:
             return {"line": "", "line-effect": "", "line-use": False, "line-save": False}
         key, maker = deskstate.file_key(config, line.path)
-        return {"line": line.path, "line-effect": deskstate.EFFECTS[line.state],
+        return {"line": line.path, "line-effect": deskstate.effect(line),
                 "line-use": not deskline.line_refusal(line),
                 "line-save": not deskline.save_refusal(
                     line, key, maker, self._move(line, key))}

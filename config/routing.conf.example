@@ -338,6 +338,13 @@ level = 0.0
 # [output:20]
 # loopback = on
 #
+# A channel's name at the interface has 1 to 11 plain ASCII characters. The
+# device never reports it, so it is written and remembered, never verified.
+# record = true marks a channel for the interface's recorder (DURec).
+# [input:1]
+# name = Vocal
+# record = true
+#
 # Room EQ delay is given in milliseconds, 0 to 42 ms (the device's range,
 # measured to its end). A plain number still means the backend's units of
 # 10 ms. Room EQ runs on at most 16 output channels.

@@ -26,14 +26,13 @@ from .desk import _operation
 from .devices import device_for_name
 from .discovery import device_firmware, lock_key, serial_in
 from .dump import (
-    WrittenState,
     channels_from_observed,
     globals_from_observed,
     render_config,
     routes_from_observed,
     written_state,
 )
-from .journal import Journal, journal_path, journal_paths, read_journals
+from .journal import KINDS, Journal, journal_path, journal_paths, latest, read_journals
 from .log import log
 from .model import Config
 from .osc import (
@@ -50,7 +49,7 @@ from .reconcile import (
     observed,
     plan,
 )
-from .registers import REESTABLISHED, Device, register_at
+from .registers import REESTABLISHED, WRITE_ONLY, Device, verify_class
 
 #: How long --dump-config listens for the device's reply. The dump is
 #: over in ~2 s on a UCX II (tests/data/cold-plug-timeline.json); this is
@@ -304,21 +303,28 @@ def _render(reading: DeviceRead, config: Config, config_path: Path | None, *,
             include_written: bool, capture: bool, also: Journal | None = None,
             also_from: str = "") -> str:
     seen = reading.registers
-
     model = device_for_name(config.device_name)
     warnings: list[str] = []
+    journal, source = _journal(config, config_path, reading, model, also or {},
+                               also_from) if include_written else ({}, "")
+    # A channel's name and its loopback are never said: what was written last stands for it.
+    kept = {path: args for path, (_tags, args, _at) in journal.items()
+            if verify_class(model, path) == WRITE_ONLY}
     dumped = Config(device_name=config.device_name, usb_id=config.usb_id,
                     osc_port=config.osc_port,
                     osc_recv_port=config.osc_recv_port,
                     routes=tuple(routes_from_observed(observed(seen), model, warnings)),
-                    channels=tuple(channels_from_observed(seen, model, warnings)),
+                    channels=tuple(channels_from_observed({**seen, **kept}, model, warnings)),
                     globals=tuple(globals_from_observed(seen, model, warnings)))
     log.info("read %d registers; %d input route(s), %d channel setting(s) "
              "and %d global setting(s) reconstructed",
              len(seen), len(dumped.routes), len(dumped.channels),
              len(dumped.globals))
-    written = _written(config, config_path, reading, model, warnings, also or {},
-                       also_from) if include_written else None
+    written = written_state(journal, seen, model, source,
+                            warnings) if include_written else None
+    if written is not None:
+        log.info("write journal: %d playback route(s), %d mute flag(s) and %d name(s) and "
+                 "loopback flag(s) written", len(written.routes), len(written.mutes), len(kept))
     for warning in warnings:
         log.warning("incomplete export: %s", warning)
     if capture and written is not None and not written.routes:
@@ -336,37 +342,25 @@ def _autoset_gains(dumped: Config, seen: Mapping[str, Args]) -> frozenset[str]:
     return retained_gains(dumped, flags)
 
 
-def _never_said(model: Device | None, path: str) -> bool:
-    register = register_at(model, path)
-    return register is not None and register.verify == REESTABLISHED
-
-
-def _written(config: Config, config_path: Path | None, reading: DeviceRead,
-             model: Device | None, warnings: list[str], also: Journal,
-             also_from: str) -> WrittenState:
-    """What desk last wrote where the device is silent, from the journal beside the lock
-    and from ``also``, per register the later write."""
-    journal: Journal = {}
+def _journal(config: Config, config_path: Path | None, reading: DeviceRead,
+             model: Device | None, also: Journal, also_from: str) -> tuple[Journal, str]:
+    """What was last written where the device is silent, from the journals of desk and of the
+    desktop app beside the lock and from ``also``, per register the later write; and where
+    that stands."""
+    journals: list[Journal] = []
     sources: list[str] = []
     if reading.serial == "?":
         log.warning("the interface named no serial, so its write journal is unknown")
     else:
         key = lock_key(config.usb_id, reading.serial)
-        paths = journal_paths(config_path, key)
         if journal_path(config_path, key) is None:
             log.warning("no runtime lock directory, so there is no write journal")
-        elif paths:
-            journal = read_journals(config_path, key)
-            sources += map(str, paths)
+        for kind in KINDS:
+            journals.append(read_journals(config_path, key, kind))
+            sources += map(str, journal_paths(config_path, key, kind=kind))
     # Of another writer's words only those of registers the device never says count.
-    also = {path: entry for path, entry in also.items() if _never_said(model, path)}
-    for path, entry in also.items():
-        if path not in journal or entry[2] >= journal[path][2]:
-            journal[path] = entry
+    also = {path: entry for path, entry in also.items()
+            if verify_class(model, path) in (REESTABLISHED, WRITE_ONLY)}
     if also:
         sources.append(also_from)
-    source = ", ".join(sources) or "no write journal"
-    written = written_state(journal, reading.registers, model, source, warnings)
-    log.info("write journal: %d playback route(s) and %d mute flag(s) desk wrote",
-             len(written.routes), len(written.mutes))
-    return written
+    return latest([*journals, also]), ", ".join(sources) or "no write journal"

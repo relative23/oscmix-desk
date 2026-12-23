@@ -9,9 +9,9 @@ the interface's own table (``devices``) before it goes out:
   outside its register's range are refused. A level below its scale is silence, as in oscmix.
 - The number's type is made the register's: control surfaces send a key as 1.0 or True and
   a whole number as a float, and the backend refuses those without a word.
-- The clock and the hardware options are the desk file's, as in the desktop app. Phantom
-  power needs ``phantom = true``, and a recording is never deleted: both are asked first in
-  the app, and a client cannot be asked.
+- The clock and the hardware options are not a client's to set, phantom power needs
+  ``phantom = true``, and a recording is never deleted: the desktop app asks before each of
+  them, and a client cannot be asked.
 
 Nothing here talks to anything.
 """
@@ -23,15 +23,15 @@ from dataclasses import replace
 from typing import NamedTuple
 
 from .constants import LEVEL_MAX, LEVEL_MIN
+from .names import name_value
 from .numeric import finite, integer, number_value
 from .osc import Args, Message, decode_osc, iter_osc_messages
 from .registers import (
-    BOOL,
     ENUM,
     GLOBAL,
     NUMBER,
+    TEXT,
     VERIFIABLE,
-    WRITE_ONLY,
     Device,
     Register,
     register_at,
@@ -41,18 +41,14 @@ from .registers import (
 REFRESH = "/refresh"
 #: The recorder's keys: no value, and nothing to be made up for later.
 TRANSPORT = ("/durec/play", "/durec/stop", "/durec/record")
-#: What oscmix takes beyond the desk's table: the recorder, and what it records.
+#: What oscmix takes beyond the desk's table.
 RECORDER = (
-    Register("/input/{ch}/record", "i", VERIFIABLE, "input", BOOL),
-    Register("/output/{ch}/record", "i", VERIFIABLE, "output", BOOL),
     Register("/durec/file", "i", VERIFIABLE, GLOBAL, NUMBER, lo=0.0, hi=32767.0),
 )
 #: Families only the desk file sets.
 DESK_ALONE = ("clock", "hardware")
 #: The table names no bounds for it, as oscmix does not; the echo's, its twin on the device.
 REVERB_VOLUME = "/reverb/volume"
-#: Characters a channel's name keeps on the interface.
-NAME_LENGTH = 11
 
 
 class Refused(ValueError):
@@ -171,10 +167,8 @@ def _mix(path: str, args: Args) -> Message:
 def _value(path: str, args: Args, register: Register) -> int | float | str:
     """The one value of a register, as its row of the table holds it."""
     value = _one(args)
-    if register.verify == WRITE_ONLY and register.tags == "s":
-        if not isinstance(value, str) or not value.isprintable() or len(value) > NAME_LENGTH:
-            raise Refused("expected a name of at most %d letters" % NAME_LENGTH)
-        return value
+    if register.domain == TEXT:
+        return name_value(value)
     if register.domain == ENUM:
         return _choice(value, register)
     if register.domain != NUMBER:

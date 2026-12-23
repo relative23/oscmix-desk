@@ -84,9 +84,9 @@ The latest release is **0.11.0**.
 
 | | |
 |---|---|
-| `routing.conf` | routes with level and pan, faders, per-channel state, FX send and return, EQ, room EQ, dynamics, low cut, auto level, crossfeed, reverb, echo, control room, clock, output mirrors and loopback |
+| `routing.conf` | routes with level and pan, faders, per-channel state, FX send and return, EQ, room EQ, dynamics, low cut, auto level, crossfeed, reverb, echo, control room, clock, output mirrors, loopback, channel names and recorder marks |
 | `--diff` | what an apply would change, without changing it |
-| `--dump-config` | the reported device state exported as config; `--include-written` adds the playback routes desk last wrote, marked unconfirmed |
+| `--dump-config` | the reported device state exported as config; `--include-written` adds the playback routes, names and loopback that were written last, marked unconfirmed |
 | `--snapshot` | every register the device reports |
 | `--status [--json]` | read-only diagnosis of installation, device, backend and mixer |
 | profiles | named alternatives, switched in one operation with a stated outcome; `--capture NAME` saves the current desk as one, `--diff-profile A B` compares two without the device |
@@ -224,6 +224,10 @@ testing overload-driven gain reduction or acoustic protection.
 input N, taken after Room EQ and before the output fader; the device never
 reports it, so it stays unverified. Room EQ delay is set in milliseconds,
 `[roomeq:output:N] delay = 2.5 ms`, from 0 to 42 ms, the device's range.
+`name = Guitar` in an input or output section names the channel at the interface,
+in up to 11 plain ASCII characters, and `record = true` marks it for the
+interface's recorder. The interface reports the marks and never the names, so a
+name stays unverified as loopback does.
 Room EQ runs on at most 16 output channels and Crossfeed on at most 4 stereo
 outputs: a config that declares more is refused when it loads.
 
@@ -233,8 +237,8 @@ Every setting is either **pinned** -- the config wins and is re-sent if the
 device disagrees -- or **remembered** -- written at the start of a session,
 after which the mixer wins. Routing, channel links, `reflevel`, `gain`,
 `hi-z` and `volumecal` are pinned; `volume`, `mute`, `phase`, `fx`, output
-`pan`, `msproc`, `autoset` and `loopback` are remembered. Override per
-option:
+`pan`, `msproc`, `autoset`, `loopback`, `name` and `record` are remembered.
+Override per option:
 
 ```ini
 [pin]

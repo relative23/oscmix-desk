@@ -12,13 +12,17 @@ import subprocess
 import sys
 
 import pytest
-from support import free_udp_port, repo_file
+from support import free_udp_port, repo_file, signed
 from test_session_integration import SESSION_BIN, make_env, terminate, wait_for_line
 
+from oscmix_desk import remote as remote_module
 from oscmix_desk.config import load_config
 from oscmix_desk.devices import device_for_name
+from oscmix_desk.locking import device_lock_path
+from oscmix_desk.model import Config
 from oscmix_desk.osc import encode_osc
 from oscmix_desk.registers import register_at
+from oscmix_desk.remote import own_journal
 from oscmix_desk.remotecommands import read_commands, surface
 
 GUIDE = repo_file("docs", "OSC-REMOTE.md")
@@ -85,3 +89,23 @@ def test_the_guides_addresses_are_the_ones_a_client_may_use():
     below = r"/(clock|hardware|reverb|echo)/|/(input|output)/\{ch\}/\w+/"
     assert templates == {register.template for register in ucx2.registers
                          if not re.match(below, register.template)}
+
+
+def test_the_line_to_the_backend_is_a_windows_to_the_child_the_session_started(monkeypatch):
+    calls = []
+
+    def connect(config, config_path=None, *, sources, should_stop=None, expected_pid=None):
+        calls.append((config, config_path, sources, should_stop, expected_pid))
+
+    monkeypatch.setattr(remote_module, "connect_gui", connect)
+    desk, stop = Config(), signed(lambda: None, False)
+    remote_module.gui_line(desk, None, 4242)(3, stop)
+    assert calls == [(desk, None, 3, stop, 4242)]
+
+
+def test_the_journal_lies_beside_the_interfaces_lock(tmp_path):
+    path = tmp_path / "routing.conf"
+    own = own_journal(Config(serial="12345678"), path)
+    assert own.parent == device_lock_path(path, "2a39-3fd9-12345678").parent
+    assert own.name == "2a39-3fd9-12345678.remote.%d.json" % os.getuid()
+    assert own_journal(Config(), path) is None

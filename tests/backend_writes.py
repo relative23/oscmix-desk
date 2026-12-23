@@ -97,3 +97,25 @@ def test_the_loopback_word_names_the_output(midi, desk, output):
         assert desk.request(WRITE, payload=encode_osc(path, "i", on))[2] == OK
     wait_for(lambda: len(loopback_words(midi)) == 2)
     assert loopback_words(midi) == [1 << 7 | output - 1, output - 1]
+
+
+@pytest.mark.parametrize(("path", "name", "words"), [
+    ("/input/1/name", "Vocal", [0x6F56, 0x6163, 0x6C, 0, 0, 0]),
+    ("/output/20/name", "elevenchars", [0x6C65, 0x7665, 0x6E65, 0x6863, 0x7261, 0x73])])
+def test_a_name_is_six_registers_of_two_letters(midi, desk, path, name, words):
+    """Eleven letters at most: the twelfth byte is the end mark."""
+    first = {"/input/1/name": 0x3200, "/output/20/name": 0x3338}[path]
+    assert desk.request(BEGIN)[2] == OK
+    assert desk.request(WRITE, payload=encode_osc(path, "s", name))[2] == OK
+    wait_for(lambda: len(midi.registers()) == 6)
+    assert midi.registers() == [(first + place, word) for place, word in enumerate(words)]
+
+
+@pytest.mark.parametrize(("path", "register"), [("/input/1/record", 0x0003),
+                                                ("/output/20/record", 0x09C5)])
+def test_a_record_mark_is_the_channels_own_register(midi, desk, path, register):
+    assert desk.request(BEGIN)[2] == OK
+    for on in (1, 0):
+        assert desk.request(WRITE, payload=encode_osc(path, "i", on))[2] == OK
+    wait_for(lambda: len(midi.registers()) == 2)
+    assert midi.registers() == [(register, 1), (register, 0)]

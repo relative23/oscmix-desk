@@ -31,6 +31,7 @@ def opened(path, said=None):
     """An app that has read the interface: its look, its places, then its desk."""
     kept, shown = Preferences(path), Board(desk(dump() if said is None else said))
     kept.apply_view(shown)
+    kept.apply_names(shown.mixer, NAME)
     kept.apply_room(shown.mixer, NAME)
     kept.apply_desk(shown, NAME)
     return kept, shown

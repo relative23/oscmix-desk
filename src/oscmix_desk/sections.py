@@ -20,12 +20,14 @@ from .model import (
     GlobalSetting,
     SettingValue,
 )
+from .names import name_value
 from .numeric import from_physical, number_value, physical
 from .registers import (
     BOOL,
     ENABLE_OPTION,
     ENUM,
     NUMBER,
+    TEXT,
     Device,
     Register,
     global_families,
@@ -318,6 +320,12 @@ def _parse_domain(raw: str, section: str, option: str,
         return value
     if domain == NUMBER:
         return _parse_number(raw, section, option, register)
+    if domain == TEXT:
+        try:
+            return name_value(raw)
+        except ValueError as exc:
+            raise ConfigError("[%s] %s: %r cannot be kept: %s" % (
+                section, option, raw, exc)) from None
     raise ConfigError("[%s] %s: no value domain declared" % (section, option))
 
 

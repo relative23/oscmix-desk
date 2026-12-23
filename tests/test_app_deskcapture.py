@@ -45,7 +45,8 @@ def test_the_key_asks_for_a_name_and_says_what_is_saved():
     assert (view["naming"], view["profile-name"], view["capture-bad"]) == (True, TODAY, False)
     assert view["capture-note"] == (
         "Save what the interface holds as profiles/%s.conf: every value it reports, the "
-        "playback sends written last, AutoSet's gains as comments. No file is replaced." % TODAY)
+        "playback sends and names written last, AutoSet's gains as comments. No file is "
+        "replaced." % TODAY)
     board.name_capture("")
     assert board.desk_view()["capture-note"] == (
         "Give the profile a name: letters, digits, dot, dash and underscore")
@@ -66,8 +67,21 @@ def test_a_profile_is_saved_once_what_was_set_is_read_back():
     assert (board.capture_name, "evening" in board.desks.names()) == (None, True)
 
 
+def test_the_example_keeps_its_playback_sends_and_names_too():
+    board = _board()
+    board.ask_capture()
+    board.answer_capture(True)
+    assert board.desk_done == Done(
+        "Example: captured profile %s; no file was written" % TODAY, "ok")
+    text = board.desks._texts[TODAY]
+    assert "[route:pb1-2-out1-2]" in text
+    guitar = text[text.index("\n[input:3]\n"):]
+    assert "\nname = Guitar DI\n" in guitar[:guitar.index("\n\n")]
+
+
 def test_the_example_keeps_the_profile_and_the_chooser_shows_it():
     board = _board()
+    board.desk_written = dict
     board.ask_capture()
     board.name_capture("evening")
     board.answer_capture(True)

@@ -7,10 +7,13 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from support import signed
 
 from oscmix_desk import deskedit
+from oscmix_desk.config import load_config
 from oscmix_desk.deskedit import Place, save_live
 from oscmix_desk.errors import ConfigError
+from oscmix_desk.reconcile import desired
 
 ROUTING = """\
 # The desk of the studio.
@@ -91,6 +94,24 @@ def test_one_key_takes_the_reported_value(desk: Path, path: str, args: tuple, pl
     assert sorted(os.listdir(desk.parent)) == ["profiles", "routing.conf"]
 
 
+@pytest.mark.parametrize(("section", "path", "tags", "args", "before", "now"), [
+    ("input:7", "/input/7/name", "s", ("Room 2",), "name = Room  ; ours", "Room 2"),
+    ("output:7", "/output/7/loopback", "i", (1,), "loopback = false", "true"),
+])
+def test_a_value_the_interface_never_reports_is_saved_as_it_was_written_last(
+        desk: Path, section: str, path: str, tags: str, args: tuple, before: str,
+        now: str) -> None:
+    text = "%s\n[%s]\n%s\n" % (ROUTING, section, before)
+    desk.write_text(text)
+    save_live(path, args, None, desk)
+    option, _, value = before.partition(" = ")
+    old = value.split("  ;")[0]
+    assert desk.read_text() == text.replace(
+        "[%s]\n%s = %s" % (section, option, old), "[%s]\n%s = %s" % (section, option, now))
+    found = [entry for entry in desired(load_config(desk)) if entry.path == path]
+    assert [(entry.tags, entry.args) for entry in found] == [(tags, args)]
+
+
 def test_a_profile_is_written_and_routing_conf_is_not(desk: Path) -> None:
     saved = save_live("/input/1/gain", (25.0,), "late", desk)
     assert saved.file == desk.parent / "profiles" / "late.conf"
@@ -130,6 +151,28 @@ def test_what_no_key_declares_is_refused(desk: Path, path: str, args: tuple,
     assert str(refused.value) == said
     assert desk.read_text() == ROUTING
     assert sorted(os.listdir(desk.parent)) == ["profiles", "routing.conf"]
+
+
+def test_a_name_the_file_would_cut_and_a_muted_half_of_a_pair_are_refused(desk: Path) -> None:
+    text = (ROUTING + "\n[input:7]\nname = Room\n\n[playback:7]\nmute = true\n"
+                      "\n[playback:8]\nmute = true\n")
+    desk.write_text(text)
+    with pytest.raises(ConfigError, match="a # or ; after a space begins a comment in the file"):
+        save_live("/input/7/name", ("Room #2",), None, desk)
+    with pytest.raises(ConfigError, match="playback 7/8 mute values must agree"):
+        save_live("/playback/7/mute", (0,), None, desk)
+    assert desk.read_text() == text
+
+
+def test_a_file_that_would_not_hold_the_value_after_the_edit_stays_as_it_is(
+        desk: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    text = ROUTING + "\n[input:7]\nname = Room\n"
+    desk.write_text(text)
+    monkeypatch.setattr(deskedit, "edited", signed(
+        deskedit.edited, body=lambda: (text.replace("Room", "Rooms"), "Room")))
+    with pytest.raises(ConfigError):
+        save_live("/input/7/name", ("Hall",), None, desk)
+    assert desk.read_text() == text
 
 
 def test_what_the_base_makes_is_refused(tmp_path: Path) -> None:

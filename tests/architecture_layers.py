@@ -96,9 +96,9 @@ ALLOWED_IMPORTS = {
     # `remote` since 0.12.0: a thread of the session takes OSC over UDP, in the
     # desktop app's role. It knows no desk but the `[remote]` it is handed; what
     # a client may ask for is remotecommands' to say, which talks to nothing.
-    "remote": {"devices", "errors", "guiclient", "log", "model", "osc", "protocol",
-               "remotecommands"},
-    "remotecommands": {"constants", "numeric", "osc", "registers"},
+    "remote": {"devices", "discovery", "errors", "guiclient", "journal", "log", "model", "osc",
+               "protocol", "registers", "remotecommands"},
+    "remotecommands": {"constants", "names", "numeric", "osc", "registers"},
     # What a running session does with a desk it reads again, split out
     # of session in 0.7.0: below session, which starts it and hands it
     # the SIGHUP. `profiles` because a reload has to apply the same desk
@@ -157,7 +157,10 @@ ALLOWED_IMPORTS = {
     # what there is to say about a desk; `config` is the loader on top.
     "model": {"constants", "registers"},
     "paths": {"errors"},
-    "sections": {"devices", "errors", "log", "mirrors", "model", "numeric", "registers"},
+    "sections": {"devices", "errors", "log", "mirrors", "model", "names", "numeric",
+                 "registers"},
+    # What the device keeps of a channel's name, for every writer of one.
+    "names": set(),
     "numeric": {"constants", "registers"},
     "notices": {"devices", "log", "model"},
     # A leaf: the shape of a row and of a device, and the questions asked
@@ -185,12 +188,12 @@ ALLOWED_IMPORTS = {
     # `osc` since 0.7.0, here and in whatever handles a register's value:
     # the leaf names what a value on this wire is, so that it is not an
     # `object` each reader casts past the type checker.
-    "reconcile": {"autogain", "base", "constants", "devices", "model", "numeric", "osc",
+    "reconcile": {"autogain", "base", "constants", "devices", "model", "names", "numeric", "osc",
                   "playback", "registers"},
     # The other direction, split out of reconcile in 0.7.0: what the device
     # reports, as a config and as its text. As pure as the reconciler,
     # whose message shapes and policy it reads.
-    "dump": {"constants", "model", "numeric", "osc", "reconcile", "registers"},
+    "dump": {"constants", "model", "names", "numeric", "osc", "reconcile", "registers"},
     # One value of a desk file set to what the device reports, for the desktop
     # app's "Save live": the dump's spelling, the file found and a profile
     # read as a switch reads it, the plan that must hold the value. It reads

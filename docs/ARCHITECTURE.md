@@ -81,11 +81,12 @@ acyclic graph.
 | `osc` | encode and decode OSC messages; no I/O |
 | `protocol` | the ODK1 wire values (request, event, status, role and source numbers, header layout), mirrored from `control.h` in patch 0003 and checked against it by a test |
 | `registers` | what a register row and a device are -- path, tags, bounds, verification class, policy -- and the questions the parser, the reconciler and the verifier ask of a device's table |
+| `names` | what the interface keeps of a channel's name, eleven characters of plain ASCII, and how a file spells one; every writer of a name asks here |
 | `numeric` | finite values, OSC representation and the pinned backend’s scalar encodings; parameter-specific comparisons and lossless decimal formatting |
 | `devices` | the tables themselves: the UCX II's rows and channel map, the 802's channel map, and which of them a config names |
 | `model` | a desk as data with validated level/balance claims on linked route aliases: routes, channel and global settings, device identity, `Overrides` (`CommandLine` remains an alias) and two retained legacy OSC ports; only device name, USB ID and serial select the machine |
 | `playback` | pure validation of unreadable playback-mute ownership: both adjacent flags must agree; unmute explicitly owns both complete matrix columns, including zero cells; no I/O or inferred DEVICE original |
-| `journal` | what desk last wrote per register of one interface, beside its device lock (`/run/oscmix-desk/<key>.written.<uid>.json`, one per user in the sticky directory; readers merge the latest write per register): every write the backend acknowledged, stored after each apply and at the end, atomically, under the lock (a write whose arguments do not match its type tags is refused, never stored cut short); read with suspicion, never the reason an operation fails, never proof the hardware holds the value |
+| `journal` | what was last written per register of one interface, beside its device lock (`/run/oscmix-desk/<key>.written.<uid>.json`, one per user in the sticky directory; readers merge the latest write per register): every write the backend acknowledged, stored after each apply and at the end, atomically, under the lock (a write whose arguments do not match its type tags is refused, never stored cut short); read with suspicion, never the reason an operation fails, never proof the hardware holds the value. The desktop app (`.app.`) and `remote` (`.remote.`) keep a file of their own there, without the lock, of what the interface never reports; every reader takes the latest write of all three |
 | `seen` | what desk read that the journal cannot say, beside it (`<key>.seen.<uid>.json`, same rules): the last CC Mode and CC Mix reports a writing operation saw, and the last connect check |
 | `base` | `[desk] base`: the matrix beneath the routes (`clear-inputs`, `clear-submixes`, `straight-playback`, `daw`; `keep` by default). Silent cells for every register no route writes, one per channel where no route declares the pair's link (the backend folds an even channel onto a linked pair), compared only where the device reports them; straight playback as routes of the base, linking only pairs the desk sets alike and never an input. Planning marks both so they are written on an explicit apply and REMEMBERed afterwards |
 | `mirrors` | `mirror =` in an output section: every route of the source output declared again for the mirror, without its output volume, when the config loads (manual 27.3); refuses mismatched widths, chains, shared targets and mirror targets with routes of their own |
@@ -132,7 +133,7 @@ acyclic graph.
 | `peaksafe` | `[desk] peak-safe`: an explicit apply sets every output it changes to the explicit zero first and gives each its declared, else reported, volume back last, on every path out |
 | `watch` | `[desk] enforce = watch`: one reader connection, opened before the start's apply, that judges device reports arriving outside every lease against the desk in effect -- only what a reconcile would write and the device reports -- and asks supervise for that reconcile; it never writes, and leaves a register the device keeps setting back to the device |
 | `remotecommands` | what a client of the OSC remote control may ask for: its address held against the device's table, its value against the register's range, the number's type made the register's; no I/O |
-| `remote` | `[remote]`: a thread of the session that takes OSC over UDP from the named clients, passes the values on over a connection in the GUI role (one at a time, the newest per address, waiting while an operation owns the interface) and sends the interface's reports to every client in bundles of one packet; losing the port, the network or the backend never ends the session |
+| `remote` | `[remote]`: a thread of the session that takes OSC over UDP from the named clients, passes the values on over a connection in the GUI role (one at a time, the newest per address, waiting while an operation owns the interface) and sends the interface's reports to every client in bundles of one packet; what no read brings back goes into a journal of its own, once a second at most; losing the port, the network or the backend never ends the session |
 | `reads` | the three actions that read the device and write nothing: `--snapshot`, `--diff`, `--dump-config`, and the text of `--capture`; the last two also of a reading the desktop app heard, with the app's own writes (`export_of`, `capture_of`) |
 | `cli` | one action per invocation and the exit-code mapping, including a switch's device, persistence and service reload facts |
 | `__init__` | the supported surface -- read a config, open a Desk operation, switch profiles, the errors and outcomes -- including `Policy` and the optional profile-backend type `Control`; the only module that re-exports |
@@ -315,18 +316,21 @@ A second package, `src/oscmix_desk_app/`, holds the mixer window. It shows the i
 behind the service's backend, or a desk of example data. What it does for a user is in
 the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
 
-- **The boundary.** Nothing in `oscmix_desk` imports the app or its toolkit, so the service
-  and the command line keep running on the standard library alone. Inside the app only
-  `adapter.py` imports the toolkit ([Slint](https://slint.dev) 1.19.1, through its Python
-  API, whose package Slint versions 1.19.1b1 while it calls that API a beta; pinned in
-  `requirements-app.txt`), and only three modules import the service: `link.py` the
+- **The boundary.** Nothing in `oscmix_desk` imports the app or its toolkit, so the
+  service and the command line keep running on the standard library alone. Inside the app
+  only `adapter.py` imports the toolkit ([Slint](https://slint.dev) 1.19.1, through its
+  Python API, whose package Slint versions 1.19.1b1 while it calls that API a beta; pinned
+  in `requirements-app.txt`), and only seven modules import the service: `link.py` the
   checked connection, the desk's configuration, the reading of what the backend delivers
-  and the time stamp of the service's write journal, `deskstate.py` what reads a desk
-  (which desk is in effect, the plan an apply writes by, the rules of who keeps a
-  difference), and `deskops.py` the operations on the desks (a switch, the switch back to
-  routing.conf, a reload, a line saved, the interface kept as a profile or shown as a
-  config, a file's text opened, checked and saved, and their outcome), module by
-  module as `tests/test_app_architecture.py` lists them. That test holds all three rules.
+  and the time stamp of a write journal, `written.py` the write journals, `deskstate.py`
+  what reads a desk (which desk is in effect, the plan an apply writes by, the rules of
+  who keeps a difference), `deskfacts.py` what the settings windows need to know of a
+  desk's options, `deskextras.py` what a desk does not say, `deskexample.py` the example
+  desk's files, and `deskops.py` the operations on the desks (a switch, the switch back to
+  routing.conf, a reload, a line saved or added, a setting written, a profile renamed or
+  removed, the interface kept as a profile or shown as a config, a file's text opened,
+  checked and saved, and their outcome), module by module as
+  `tests/test_app_architecture.py` lists them. That test holds all three rules.
 - **The interface behind the window.** Four modules stand between the board and the
   backend, and each does one thing. `wire.py` says the mixer as the values the interface
   takes (`render`: a path and its arguments per value). A strip is one channel or a linked
@@ -367,8 +371,11 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   there. Nothing is written when a desk is built (the read itself is the backend's
   refresh, in which the backend writes back the mix cells it has not confirmed). What the
   interface never reports (the
-  playback sends, names, loopback) starts as assumed and is handed on when the channels
-  are linked another way and the desk is built anew. A value that had not gone out when
+  playback sends, names, loopback) starts as it was written last: `written.py` reads the
+  service's journals and the app's own, keeps what the app writes there, and reads them
+  again half a second after a desk operation and at every F5. Where nobody noted a write it
+  starts as assumed, and it is handed on when the channels are linked another way and the
+  desk is built anew. A value that had not gone out when
   the line was lost goes out when it stands again. Before the first desk is built the board
   is marked `unread` (the bar's tag), and a first read that replaces what a hand had set
   says so. `read_again` (F5) asks the line for the
@@ -462,18 +469,19 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   a chosen line: `writes` tries the desk's value on a copy of the mixer (`reports.absorb`,
   the way a report is taken in) and names what the app would write, and the refusals are
   fixed sentences by the line's state. `Use desk` is a step of the board's history like a
-  hand's, so the session writes it at its next flush and Undo takes it back. `Save live` is
+  hand's, so the session writes it at its next flush and Undo takes it back, but for a
+  channel's name, which is no step of the history. `Save live` is
   an operation of the desk (`Job`) that calls the service's `deskedit.save_live` with the
   value the interface reported. A send or an output's volume that a route makes goes into
   that route: `deskstate.route_move` says which of its keys would change
-  (`deskadd.follow`), and `deskadd.save_route` writes them. For a playback send the value is
-  the one the backend took from this app.
-- **What the desk does not say.** `deskextras.py` is the board's part of the page `Add`. It
-  lists `deskadd.undeclared` of what the session has heard and of the app's own playback
-  writes, by filters and by the sections of the file, again only where the desk or a value
-  it can hold changed. The first filter keeps what the backend took from this app
-  (`Link.took`). The key adds what the chosen line stands for by `deskadd.add_live`, as a
-  `Job`.
+  (`deskadd.follow`), and `deskadd.save_route` writes them. Of what the interface never
+  reports, the value written last counts (`Written.known`).
+- **What the desk does not say.** `deskextras.py` is the board's part of the page `Add`.
+  It lists `deskadd.undeclared` of what the session has heard and of what was written last
+  where the interface reports nothing, by filters and by the sections of the file, again
+  only where the desk or a value it can hold changed. The first filter keeps what the
+  backend took from this app (`Link.took`). The key adds what the chosen line stands for
+  by `deskadd.add_live`, as a `Job`.
 - **Reading back.** The interface says nothing of a value a program wrote until it is read,
   so the app's picture of it would be the one from before. `readback.py` keeps what went out
   and was not said since. While the Desk or the Desk files window is open, or a value waits
@@ -484,16 +492,16 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   profile…`: why it cannot ask now, a name of the day no desk has (`proposed`), the name
   field and the save. A save takes no time worth a thread and runs at once:
   `deskops.captured` hands the service's `reads.capture_of` the reports the session heard
-  since its last read (`Board.heard`, the interface's name in `Board.heard_from`), what the
-  backend took from the app at that interface (`Link.took`, kept as the service's journal
-  keeps a write, its time in UTC) and the backend's playback links as they stand now.
-  `capture_of` makes of them the profile `--capture` makes of a fresh read: per register
-  the device never reports, the later of the journal's write and the app's. The service's
-  `profiles.save_capture` stores it. What the service warns of meanwhile is kept for the
-  window and not printed (`_told`); the outcome names the input cells of the mix the
-  profile leaves out, which its base `clear-inputs` silences at a switch.
-  `ui/deskacts.slint` holds the window's keys, the question, the name field and the
-  outcome; `ExampleDesks` keeps a captured profile among its texts.
+  since its last read (`Board.heard`, the interface's name in `Board.heard_from`), what
+  was written last (`Written.known`: the journals and what the backend took from the app
+  since, `Link.took`), the names the strips have by hand where nobody noted a write, and
+  the backend's playback links as they stand now. `capture_of` makes of them the profile
+  `--capture` makes of a fresh read: per register the device never reports, the latest
+  write. The service's `profiles.save_capture` stores it. What the service warns of
+  meanwhile is kept for the window and not printed (`_told`); the outcome names the input
+  cells of the mix the profile leaves out, which its base `clear-inputs` silences at a
+  switch. `ui/deskacts.slint` holds the window's keys, the question, the name field and
+  the outcome; `ExampleDesks` keeps a captured profile among its texts.
 - **The desk's files as text.** `deskeditor.py` is the board's part of the window `Desk
   files`: the list, and per file (`Kept`) the text as it was opened, the text a hand made
   of it, the edit the last `Revert` put away and the service's last word. A file without an

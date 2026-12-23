@@ -19,7 +19,7 @@ import fcntl
 import json
 import os
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import IO, NamedTuple
 
@@ -44,6 +44,18 @@ def directory(environment: Mapping[str, str]) -> Path:
     state = environment.get("XDG_STATE_HOME", "")
     base = Path(state) if os.path.isabs(state) else Path.home() / ".local" / "state"
     return base / "oscmix-desk" / "app"
+
+
+def left_standing(left: Mapping[str, Standin], seen: Mapping[str, Args],
+                  same: Callable[[str, Args, Args], bool]) -> dict[str, Standin]:
+    """What of a note an app left is to be put back: where the interface
+    still holds what the app put there, and where it never says the
+    value. Where it says another, somebody has set it since; and when it
+    says another everywhere it can be asked, nothing is put back at all."""
+    said = {path for path in left if path in seen}
+    stands = {path for path in said if same(path, left[path].standing, seen[path])}
+    return {path: entry for path, entry in left.items()
+            if path in stands or (path not in said and (stands or not said))}
 
 
 def _args(said: object) -> Args:

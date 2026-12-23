@@ -7,7 +7,8 @@ app does: a desk operation keeps its lease and the client's values wait for it.
 
 - What the interface reports goes to every client as the backend says it, in bundles that fit
   one packet. The interface does not report a value written to it, so a client's value goes
-  to the other clients from here; the desktop app learns it at its next read.
+  to the other clients from here; the desktop app learns it at its next read. One that no read
+  brings either (a name, loopback, the playback mix) is kept in a journal beside the desk's.
 - Of a path asked twice only the newer value goes out, at the pace of the backend's client: a
   fader moved over a network asks faster than the MIDI line carries.
 - A packet from an address the desk does not name is dropped, and said once.
@@ -20,16 +21,20 @@ from __future__ import annotations
 import socket
 import struct
 import threading
+import time
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 from .devices import device_for_name
+from .discovery import lock_key
 from .errors import BackendControlError
 from .guiclient import GuiControl, connect_gui
+from .journal import REMOTE, Journal, journal_path, record_entries, stamp
 from .log import log
 from .model import Address, Config, Remote
 from .osc import Args, Message, encode_osc, iter_osc_messages
 from .protocol import Source
+from .registers import REESTABLISHED, WRITE_ONLY, verify_class
 from .remotecommands import REFRESH, TRANSPORT, read_commands, surface
 
 #: Seconds one wait for news lasts; how soon a stop is seen.
@@ -38,6 +43,8 @@ SLICE = 0.25
 RETRY = 2.0
 #: Seconds the loop gives a delivery that has begun to arrive.
 TAKE = 0.001
+#: Seconds between two writes of the journal.
+PAUSE = 1.0
 #: Packets, or deliveries, taken in one go before the others get their turn.
 BATCH = 64
 #: Seconds a stopped line is given to let go of its port.
@@ -64,6 +71,13 @@ def gui_line(config: Config, config_path: Path | None, expected_pid: int) -> Con
                                              should_stop=stop, expected_pid=expected_pid)
 
 
+def own_journal(config: Config, config_path: Path | None) -> Path | None:
+    """Where a session keeps what its clients wrote; None where the interface has no serial."""
+    if not config.serial:
+        return None
+    return journal_path(config_path, lock_key(config.usb_id, config.serial), kind=REMOTE)
+
+
 def packets(messages: Iterable[bytes]) -> Iterator[bytes]:
     """OSC messages as bundles, each as large as one packet carries."""
     bundle = BUNDLE
@@ -85,8 +99,9 @@ class Line:
     """One listening port with its clients, kept by a thread of its own."""
 
     def __init__(self, settings: Remote, connect: Connect, device_name: str,
-                 should_stop: Callable[[], bool]) -> None:
+                 should_stop: Callable[[], bool], journal: Path | None = None) -> None:
         self.settings = settings
+        self._journal = journal
         self._connect = connect
         self._should_stop = should_stop
         device = device_for_name(device_name)
@@ -95,6 +110,9 @@ class Line:
         self._thread = threading.Thread(target=self.run, name="remote", daemon=True)
         #: What a client asked and the interface has not taken: path -> tags, values, client.
         self._pending: dict[str, tuple[str, Args, str]] = {}
+        #: What went out, no read brings back and the journal lacks, and when it was written last.
+        self._unsaid: Journal = {}
+        self._kept = float("-inf")
         self._said: set[tuple[object, ...]] = set()
 
     def start(self) -> None:
@@ -162,6 +180,7 @@ class Line:
                     self._stopping.wait(SLICE)
             finally:
                 control.close()
+                self._keep(0.0)
                 # What waited was asked of the state before the loss.
                 self._pending.clear()
 
@@ -181,6 +200,7 @@ class Line:
             self._take(control, port)
             if heard:
                 self._report(control, port)
+            self._keep(PAUSE)
 
     # -- from the clients to the interface --------------------------------
 
@@ -229,8 +249,16 @@ class Line:
         else:
             if not written:
                 return
+            if verify_class(self._device, path) in (REESTABLISHED, WRITE_ONLY):
+                self._unsaid[path] = (tags, args, stamp(time.time()))
             self._send(port, [encode_osc(path, tags, *args)], self._others(host))
         del self._pending[path]
+
+    def _keep(self, pause: float) -> None:
+        """Add to the journal what the interface never says, ``pause`` seconds after the last."""
+        if self._unsaid and time.monotonic() - self._kept >= pause:
+            record_entries(self._journal, self._unsaid)
+            self._unsaid, self._kept = {}, time.monotonic()
 
     def _others(self, host: str) -> tuple[Address, ...]:
         """Whom a value from ``host`` is news to: everyone where two clients share the address."""
@@ -271,7 +299,8 @@ class RemoteControl:
     """The session's OSC remote control: one line at most, for the settings in effect."""
 
     def __init__(self, connect: Connect, device_name: str, should_stop: Callable[[], bool],
-                 desk: Callable[[], Config | None]) -> None:
+                 desk: Callable[[], Config | None], journal: Path | None = None) -> None:
+        self._journal = journal
         self._connect = connect
         self._device_name = device_name
         self._should_stop = should_stop
@@ -286,7 +315,8 @@ class RemoteControl:
             self._line.stop()
             self._line = None
         if settings is not None:
-            self._line = Line(settings, self._connect, self._device_name, self._should_stop)
+            self._line = Line(settings, self._connect, self._device_name, self._should_stop,
+                              self._journal)
             self._line.start()
 
     def reread(self) -> None:

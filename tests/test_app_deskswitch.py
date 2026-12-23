@@ -18,7 +18,7 @@ from oscmix_desk.outcome import (
     Outcome,
 )
 from oscmix_desk.process import RELOAD_DONE, RELOAD_FAILED, RELOAD_NOT_RUNNING
-from oscmix_desk_app import demo, deskops, deskstate, deskview
+from oscmix_desk_app import demo, deskexample, deskops, deskview
 from oscmix_desk_app.deskexample import ExampleDesks
 from oscmix_desk_app.deskops import Done, Job, ServiceDesks
 from oscmix_desk_app.deskstate import Found, Judged
@@ -161,9 +161,9 @@ class Desks:
     def __init__(self, answer=None):
         self.calls, self.release = [], threading.Event()
         self.answer = answer or Done(APPLIED, "ok")
-        self.desks = {"routing.conf": Found(deskstate.example().config,
+        self.desks = {"routing.conf": Found(deskexample.example().config,
                                             "routing.conf", ""),
-                      "reload": Found(deskstate.example("late").config,
+                      "reload": Found(deskexample.example("late").config,
                                       "reload", ""),
                       "broken": Found(None, "broken", "", "The desk cannot be read: x")}
 

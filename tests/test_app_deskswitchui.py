@@ -39,7 +39,7 @@ def test_a_switch_is_asked_first_and_what_it_came_to_stays_with_its_lamp():
         window.click(window.named(SWITCH))
         assert window.named(OPERATION).value == (
             "Switch to the profile late? The service writes its 7 values and reads them "
-            "back. Against the interface now: 2 differ · 3 not reported · 2 match.")
+            "back. Against the interface now: 3 differ · 2 not reported · 2 match.")
         # The question takes the keys' place; the window keeps its size.
         assert not window.has(SWITCH)
         assert window.named(TITLE).height == size

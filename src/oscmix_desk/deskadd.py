@@ -35,7 +35,7 @@ from .errors import ConfigError
 from .model import ChannelSetting, Config, GlobalSetting, Route
 from .osc import Args
 from .reconcile import desired, link_messages, mix_messages, observed
-from .registers import register_at
+from .registers import WRITE_ONLY, register_at, verify_class
 
 #: What was written to the backend, as the journal keeps it: per path the
 #: tags, the last value and when.
@@ -113,6 +113,9 @@ def undeclared(config: Config, seen: Mapping[str, Args], written: Written
             found.append(Extra(("playback:%d" % channel, "playback:%d" % (channel + 1)),
                                (("mute", "true"),), pair))
     unsaid: list[str] = []  # a value outside its register's range, which no hand set
+    # Of a name and of loopback, which are never reported, the last write counts.
+    seen = {**{path: entry[1] for path, entry in written.items()
+               if verify_class(device, path) == WRITE_ONLY}, **seen}
     settings: list[tuple[ChannelSetting | GlobalSetting, str]] = [
         (setting, "/%s/%d/%s" % (setting.family, setting.channel, setting.option))
         for setting in channels_from_observed(seen, device, unsaid)]

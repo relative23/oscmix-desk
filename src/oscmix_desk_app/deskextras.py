@@ -6,11 +6,12 @@ one does not (``deskadd.undeclared``), a section of the file at a time.
 The first filter keeps what this app wrote since it connected, as that is
 mostly what a hand wants to keep. A press chooses a line or the head of a
 section, and the key under the list adds it to the file after a question.
-The playback sends are the ones the backend took from this app, since the
-interface never says them. Nothing here knows the toolkit.
+Of what the interface never says (a playback send, a name, loopback) the
+page has what the service or this app wrote last. Nothing here knows the
+toolkit.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 
 from oscmix_desk.deskadd import Extra, undeclared
 from oscmix_desk.devices import device_for_name
@@ -21,8 +22,7 @@ from oscmix_desk.registers import PIN
 from . import deskops, deskview
 from .deskcapture import CaptureRequests
 from .deskkeys import BUSY, NO_DESK, READING_BACK, SAVED_IN, UNHEARD
-from .deskops import Heard, Job
-from .wire import Args
+from .deskops import Job
 
 #: The page's key among the pages, and what its question is about.
 PAGE, ADD = "add", "add-line"
@@ -156,13 +156,6 @@ class AdditionRequests(CaptureRequests):
         super().start_desk()
         self.extras, self.unsaid, self.extras_of = (), 0, None
         self.add_filter, self.add_line, self.adding = "app", "", ()
-
-    def desk_heard(self) -> Heard:
-        """What the app knows of the interface now."""
-        return Heard(dict(self.desk_said()), self.heard_from, self.desk_took())
-
-    def held(self) -> Mapping[str, Args]:
-        return deskops.held(self.desk_heard())
 
     def look_at_page(self) -> None:
         if self.desk_page == PAGE:

@@ -13,15 +13,16 @@ three states and what it rests on:
   declared value, and the device reported CC Mix "TotalMix App". It says what was sent and
   acknowledged, never that the hardware holds it.
 - ``unknown``: anything else, with the reason -- no running backend, the interface re-appeared
-  since the writes or nothing was applied yet, another desk writer's write differs, the mode
+  since the writes or nothing was applied yet, another writer's write differs, the mode
   was not reported, or a preset met playback writes whose effect in that mode is not
   established.
 
 "Since the interface appeared" is since the running backend process started: the backend exits
 with its interface, so a write older than the backend was made to an interface that has gone
-away since (or to a backend that restarted, which is treated alike). Neither state sees what
-clients without a journal write -- the desktop app, raw OSC --, nor the front panel or another
-host: the backend reports no playback write. Pure apart from ``interface_sections``, which reads
+away since (or to a backend that restarted, which is treated alike). What the desktop app and
+the clients of the OSC remote control wrote counts as another desk's writes do: both note it.
+Neither state sees a write nobody noted, the front panel or another host: the backend reports
+no playback write. Pure apart from ``interface_sections``, which reads
 the journals, the records beside them (``seen``) and /proc.
 """
 
@@ -36,7 +37,7 @@ from .constants import DEFAULT_USB_ID
 from .devices import device_for_name
 from .diagnostics import BackendStatus
 from .discovery import lock_key
-from .journal import Journal, read_journals, stamp, stamp_seconds
+from .journal import KINDS, Journal, latest, read_journals, stamp, stamp_seconds
 from .model import Config
 from .osc import Args
 from .reconcile import desired
@@ -47,13 +48,11 @@ Info = dict[str, object]
 
 KNOWN_NOTE = ("the firmware's fixed playback routing for this CC Mix mode, from a static reading "
               "of the firmware (2026-11-04); not read back and not measured. A playback write "
-              "by a client without a journal (the desktop app, raw OSC) or by another host is "
-              "not excluded")
+              "that nobody noted, or by another host, is not excluded")
 REESTABLISHED_NOTE = ("a record of writes the backend acknowledged, never a hardware "
-                      "confirmation: the device cannot report its playback matrix. Writes by "
-                      "clients without a journal (the desktop app, raw OSC), the front panel and "
-                      "other hosts are not visible; playback cells the desk does not declare "
-                      "are not covered")
+                      "confirmation: the device cannot report its playback matrix. Writes "
+                      "that nobody noted, the front panel and other hosts are not visible; "
+                      "playback cells the desk does not declare are not covered")
 UNKNOWN_NOTE = ("the device cannot report its playback matrix; the desk re-establishes the "
                 "playback routes it declares on its next start, reload or switch")
 CHECK_NOTE = ("the device's input mix for the declared input routes when a session started, "
@@ -172,7 +171,7 @@ def playback_state(config: Config, journal: Journal, seen: Seen,
     differs = sorted(path for path in declared if not _same(declared[path], journal[path]))
     if differs:
         return unknown("the latest recorded write of %d declared playback register(s) is not "
-                       "the desk's value: another desk writer changed %s"
+                       "the desk's value: another writer changed %s"
                        % (len(differs), ", ".join(differs[:3])), **facts)
     if mix is None:
         return unknown("CC Mix was not reported since the interface appeared, so the playback "
@@ -208,7 +207,8 @@ def interface_sections(config: Config, config_path: Path | None, backend: Backen
     started = (backend_started(backend.pid, proc_root)
                if backend.state == "ready" and backend.pid is not None else None)
     try:
-        state = playback_state(config, read_journals(config_path, key), seen, started)
+        written = latest(read_journals(config_path, key, kind) for kind in KINDS)
+        state = playback_state(config, written, seen, started)
     except ValueError as exc:
         state = unknown("the desk in effect has no plan: %s" % exc)
     return {"playback_matrix": state, "connect_check": connect_section(seen.connect, started)}

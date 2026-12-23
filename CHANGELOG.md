@@ -30,6 +30,11 @@
   `routing.conf` that sets nothing. A renamed profile stays the desk in effect if it was,
   and the file of a removed one is kept beside the others as `NAME.conf.removed`
   ([guide](docs/DESKTOP-APP.md#the-desks-files)).
+- A desk can name its channels and mark them for the interface's recorder: `name = Guitar`
+  and `record = true` in an input or output section. Both are remembered by default. The
+  Desk window compares, adds and saves them like every other value, and a capture or export
+  now holds the marks. The interface never reports a name. The names and the outputs' marks
+  have not been measured on a UCX II yet.
 - The README plays a captioned mixer tour of 1:47 on GitHub, from the first
   headphone mix to desk files and reconnecting the interface, with music that
   follows the faders, keys and clicks on screen. It also has a
@@ -40,6 +45,12 @@
 
 - A reload now begins to watch the interface when `[desk] enforce = watch` was added
   to `routing.conf`. Until now that needed a restart of the service.
+- The desktop app knows what was written last where the interface reports nothing: the
+  playback mix, the channels' names and loopback. It shows the desk's values after its
+  start instead of a silent playback mix, and the Desk window says whether the value
+  written last is the desk's. `--status`, `--capture` and `--dump-config
+  --include-written` count the app's and the OSC remote control's writes too. The notes
+  are gone when the computer is switched off.
 - The app launcher and README now share the Phase icon, a waveform cut
   through a circle.
 - The equalizer panel shows a low cut's steepness as 6, 12, 18 or

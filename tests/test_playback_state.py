@@ -16,7 +16,7 @@ from two_boxes import A
 
 from oscmix_desk import Config, Route, desktop, hostservice, status
 from oscmix_desk.discovery import lock_key
-from oscmix_desk.journal import journal_path, record_written, stamp
+from oscmix_desk.journal import APP, REMOTE, journal_path, record_written, stamp
 from oscmix_desk.playstate import (
     backend_started,
     connect_section,
@@ -79,7 +79,7 @@ def test_written_since_the_interface_appeared_in_totalmix_app_mode_is_re_establi
     assert state["declared"] == 2
     assert state["ccmix"] == "TotalMix App"
     assert "never a hardware confirmation" in state["note"]
-    assert "desktop app" in state["note"], "what the record cannot see is said"
+    assert "that nobody noted" in state["note"], "what the record cannot see is said"
 
 
 def test_a_re_appeared_interface_makes_every_earlier_write_unknown_until_the_next():
@@ -105,7 +105,7 @@ def test_another_writer_with_another_value_makes_it_unknown():
     journal = wrote(START + 5, **{"/mix/1/playback/1": ("fi", (-20.0, 0), stamp(START + 9))})
     state = playback_state(DESK, journal, saw(START + 6), START)
     assert state["state"] == "unknown"
-    assert "another desk writer changed /mix/1/playback/1" in state["detail"]
+    assert "another writer changed /mix/1/playback/1" in state["detail"]
     for written in (("i", (0.0, 0), stamp(START + 9)), ("fi", (0.0,), stamp(START + 9)),
                     ("fi", ("x", 0), stamp(START + 9))):
         state = playback_state(DESK, wrote(START + 5, **{"/mix/1/playback/1": written}),
@@ -251,6 +251,24 @@ def test_status_reports_a_re_established_desk_and_the_connect_check(world, capsy
     assert status.print_status(path, as_json=True) == 0
     assert json.loads(capsys.readouterr().out)["sections"]["playback_matrix"]["state"] == \
         "re-established"
+
+
+@pytest.mark.parametrize("kind", [APP, REMOTE])
+def test_status_counts_what_the_app_or_a_client_over_osc_wrote_since(world, kind):
+    path, proc = world
+    started = _started_now(proc)
+    key = lock_key("2a39:3fd9", A[1])
+    record_written(journal_path(None, key), declared(), now=started + 5)
+    record_seen(journal_path(None, key, kind="seen"),
+                {CC_MIX: ("is", (0, "TotalMix App"), started + 6)}, None)
+    fader = journal_path(None, key, kind=kind)
+    for level, summary in ((-20.0, "unknown"), (0.0, "re-established by the desk")):
+        started += 1
+        record_written(fader, {"/mix/1/playback/1": ("fi", (level, 0))}, now=started + 6)
+        matrix = status.collect_status(path)["sections"]["playback_matrix"]
+        assert matrix["summary"] == summary, matrix["detail"]
+        if summary == "unknown":
+            assert "another writer changed /mix/1/playback/1" in matrix["detail"]
 
 
 def test_status_without_records_says_unknown_and_not_checked(world):

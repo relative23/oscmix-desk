@@ -35,7 +35,7 @@ from .model import Config
 from .osc import Args
 from .paths import discover_config_path, profile_path
 from .profiles import profile_at
-from .reconcile import desired, link_messages, mix_messages, plan
+from .reconcile import desired, link_messages, matches, mix_messages, plan
 from .registers import ENABLE_OPTION, ENUM, Register, nested_families, register_at
 
 
@@ -111,10 +111,13 @@ def _without(config: Config, path: str) -> Config:
 
 
 def _holds(config: Config, path: str, args: Args) -> bool:
-    """Whether a desk declares the reported value for a register, as an apply judges it."""
+    """Whether a desk declares the reported value for a register, as an apply judges it.
+    One the interface never reports an apply always writes: there the value itself is judged."""
     entries = [entry for entry in desired(config) if entry.path == path]
     device = device_for_name(config.device_name)
-    return len(entries) == 1 and not plan(entries, {path: args}, device).writes
+    return len(entries) == 1 and all(
+        matches(write.tags, write.args, args, register=register_at(device, path))
+        for write in plan(entries, {path: args}, device).writes)
 
 
 def _named(register: Register, args: Args) -> Args:

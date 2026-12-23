@@ -119,8 +119,9 @@ def places(old: Mixer, new: Mixer) -> dict[Member, list[Member]]:
 
 
 def _said(mixer: Mixer) -> dict[str, wire.Args]:
-    """What an interface with this desk would report."""
-    seen = {path: value.args for path, value in wire.render(mixer, plain=True).items()}
+    """What an interface with this desk would report: no name."""
+    seen = {path: value.args for path, value in wire.render(mixer, plain=True).items()
+            if not path.endswith("/name")}
     for strip in mixer.channels():
         for side in range(strip.width):
             seen["/%s/%d/stereo" % (strip.row, strip.first + side)] = (int(strip.width == 2),)

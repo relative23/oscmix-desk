@@ -20,7 +20,7 @@ from oscmix_desk import ApplyIntent, ChannelSetting, Config, open_desk
 from oscmix_desk import journal as journal_mod
 from oscmix_desk.discovery import lock_key
 from oscmix_desk.errors import WriteFailed
-from oscmix_desk.journal import journal_path, read_journal, record_written
+from oscmix_desk.journal import journal_path, latest, read_journal, record_written
 
 KEY = lock_key("2a39:3fd9", B[1])
 VOLUME = "/output/1/volume"
@@ -48,6 +48,14 @@ def test_a_later_operation_merges_and_updates(tmp_path):
     journal = read_journal(path)
     assert journal["/a"] == ("i", (1,), "1970-01-01T00:00:00.000000Z")
     assert journal["/b"] == ("i", (3,), "1970-01-01T00:01:00.000000Z")
+
+
+def test_of_several_journals_the_latest_write_counts_and_of_two_at_once_the_later_journal_s():
+    first = {"/a": ("i", (1,), "10:00"), "/b": ("i", (1,), "12:00"), "/c": ("i", (1,), "10:00")}
+    second = {"/a": ("i", (2,), "10:00"), "/b": ("i", (2,), "11:00"), "/c": ("i", (2,), "11:00")}
+    assert latest([first, second]) == {
+        "/a": ("i", (2,), "10:00"), "/b": ("i", (1,), "12:00"), "/c": ("i", (2,), "11:00")}
+    assert latest([]) == {}
 
 
 def test_the_journal_lives_beside_the_lock_and_nowhere_else(tmp_path, monkeypatch):

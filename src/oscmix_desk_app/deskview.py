@@ -12,17 +12,18 @@ from .deskstate import (
     ABSENT,
     AUTOSET,
     DIFFERS,
-    EFFECTS,
     GROUPS,
-    LABELS,
     MATCHES,
     NEVER,
     PINNED,
     REMEMBER,
     UNREAD,
+    WRITTEN,
     Found,
     Judged,
     counts,
+    effect,
+    label,
 )
 
 #: The lines the window shows at once.
@@ -56,8 +57,8 @@ def picked(judged: tuple[Judged, ...], chosen: str) -> list[Judged]:
 
 def _value(line: Judged) -> dict[str, object]:
     return {"head": False, "title": "", "path": line.path, "desk": line.desk,
-            "device": line.device, "state": line.state, "label": LABELS[line.state],
-            "effect": EFFECTS[line.state]}
+            "device": line.device, "state": line.state, "label": label(line),
+            "effect": effect(line)}
 
 
 def flat(judged: tuple[Judged, ...], chosen: str) -> list[dict[str, object]]:
@@ -97,7 +98,7 @@ def _sum(judged: tuple[Judged, ...]) -> str:
     found = counts(judged)
     if found[UNREAD]:
         return "%d declared · the interface has not been read" % len(judged)
-    parts = ["%d differ" % (found[REMEMBER] + found[PINNED])]
+    parts = ["%d differ" % (found[REMEMBER] + found[PINNED] + found[WRITTEN])]
     if found[AUTOSET]:
         parts.append("%d kept by AutoSet" % found[AUTOSET])
     if found[ABSENT]:

@@ -107,17 +107,18 @@ class Domain(str, Enum):
     ENUM = "enum"
     #: A quantity with a declared range and unit; see ``NUMBER`` below.
     NUMBER = "number"
+    #: A channel's name, the one text a register holds (``names``).
+    TEXT = "text"
 
 
-BOOL, ENUM = Domain.BOOL, Domain.ENUM
+BOOL, ENUM, TEXT = Domain.BOOL, Domain.ENUM, Domain.TEXT
 #: The capability a register names when it has no channel dimension at
 #: all -- `/echo/delay`, `/clock/source`, `/controlroom/dim`. There are
 #: 42 of these on a UCX II across five families, and they are the half
 #: of 0.4.0 that needs no config-format decision.
 #:
-#: Not a channel list of length one: a global register has no channel,
-#: and giving it a fake one would put `/echo/delay/1` within reach of
-#: every loop that expands templates.
+#: Not a channel list of length one: a fake channel would put
+#: `/echo/delay/1` within reach of every loop that expands templates.
 GLOBAL = "global"
 
 
@@ -129,9 +130,8 @@ GLOBAL = "global"
 #:
 #: ``lo``/``hi`` are ``None`` where upstream's node table declares no
 #: bound. A range this project invented would reject values the device
-#: accepts, and that is worse than accepting one it does not: the first
-#: is a config that will not load, the second is an error the device
-#: reports.
+#: accepts, and that is worse than accepting one it does not: the first is
+#: a config that will not load, the second an error the device reports.
 NUMBER = Domain.NUMBER
 
 

@@ -464,12 +464,12 @@ def test_the_artifact_covers_every_settable_register(
     covered.update(case["target"] for case in msproc_artifact["cases"])
     covered.update(case["target"] for case in autoset_artifact["cases"])
     covered.update(case["target"] for case in volumecal_artifact["cases"])
-    from loopback_evidence import loopback_paths
     from playback_mute_wire_evidence import covered_paths
+    from sweep_gaps import UNMEASURED, measured_elsewhere
     # Mute: ON/OFF on odd, a submitted OFF on even, twenty direct addresses.
     covered.update(covered_paths(playback_artifact))
-    covered.update(loopback_paths())  # each flag shown through its own capture channel
-    declared = {path for path, _r in sweep.settable()}
+    covered.update(measured_elsewhere())  # loopback and two marks of the recorder
+    declared = {path for path, _r in sweep.settable()} - UNMEASURED
     assert covered == declared, {
         "missing_hardware_evidence": sorted(declared - covered),
         "unexpected_hardware_evidence": sorted(covered - declared),

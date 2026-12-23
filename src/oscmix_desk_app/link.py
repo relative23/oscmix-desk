@@ -70,6 +70,20 @@ class Event(NamedTuple):
     args: Args = ()
 
 
+class Line(Protocol):
+    """What a session needs of the line to the interface: the Link."""
+
+    def write(self, path: str, tags: str, args: Args) -> None: ...
+
+    def read(self) -> None: ...
+
+    def take(self) -> list[Event]: ...
+
+    def level(self, path: str) -> tuple[float, float] | None: ...
+
+    def start_service(self) -> bool: ...
+
+
 class Connection(Protocol):
     """What the line needs of a connection: the service's GuiControl."""
 
