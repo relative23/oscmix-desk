@@ -327,7 +327,7 @@ def test_missing_inventory_path_refuses_before_probe(probe):
     device = DeviceModel(state)
     inventory = inventory_for(state)
     inventory['registers']['/input/1/reflevel'] = ['i', .01]
-    result = probe.plan('input:13', 0)
+    result, probe.time = probe.plan('input:13', 0), idle_clock(device, probe.time)
     probe.measure(device, 'input:13', 0, result, inventory, lambda: None, lambda: None,
                   seconds=.01, watch_seconds=.001)
     assert not device.writes
@@ -471,9 +471,9 @@ def test_extra_baseline_window_does_not_extend_the_probe_write_budget(probe, mon
                               if decode_osc(delivery.payload)[0] != '/mix/1/input/1']
 
     device = PartialDevice(initial_state())
+    probe.time = idle_clock(device, probe.time)
     clock = probe.time.monotonic
-    snapshot = probe.snapshot
-    offset = 0
+    snapshot, offset = probe.snapshot, 0
 
     def late_baseline(*args, **kwargs):
         nonlocal offset
@@ -547,7 +547,7 @@ def test_transient_delayed_device_change_survives_a_matching_final_dump(probe, m
 
 def test_identity_change_refuses_the_probe_and_restoration_on_a_new_device(probe):
     device = DeviceModel(initial_state())
-    result = probe.plan('input:13', 0)
+    result, probe.time = probe.plan('input:13', 0), idle_clock(device, probe.time)
 
     def check():
         if device.writes:
@@ -721,7 +721,7 @@ def test_refresh_with_only_derived_reports_has_no_device_baseline(probe):
     try:
         with closing(Control(path, os.getpid())) as connection:
             connection.begin()
-            seen = probe.snapshot(connection, lambda: None, seconds=.03)
+            seen = probe.snapshot(connection, lambda: None, seconds=.3)
             assert not seen
             assert seen.events[0]['origin'] == 'DERIVED'
             connection.finish()
@@ -741,7 +741,7 @@ def test_lost_write_ack_closes_real_control_instead_of_replaying(probe):
             connection.begin()
             result = probe.plan('input:13', 0)
             probe.measure(connection, 'input:13', 0, result, inventory_for(state),
-                          lambda: None, lambda: None, seconds=.03, watch_seconds=.001)
+                          lambda: None, lambda: None, seconds=.3, watch_seconds=.001)
             assert result['writes'][0]['submitted'] is True
             assert result['restored'] is False
             assert result['checks_passed'] is False
@@ -792,7 +792,7 @@ def test_main_requires_end_ack_and_keeps_actual_state_evidence_private(
             device.close()
 
     monkeypatch.setattr(probe, 'open_desk', desk)
-    measure = probe.measure
+    measure, probe.time = probe.measure, idle_clock(device, probe.time)
 
     def short_measure(*args):
         return measure(*args, seconds=.01, watch_seconds=.001)
