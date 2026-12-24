@@ -667,9 +667,8 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   history. `wire.py` writes the mark as `/input/<n>/record` and `/output/<n>/record` for
   every channel of a strip, and `reports.py` takes it as every switch of a pair: either
   channel's word is the strip's, and where the two differ at once the first one speaks.
-  The service's register table has no register for a mark (a desk declares none), so
-  the wire's test holds these paths on their own and `tests/backend_app.py` holds their
-  registers before the built backend. `Board.record_view` is an option beside the RMS
+  The service's register table holds both, so a desk can declare a mark (`record =`), and
+  `tests/backend_app.py` holds their registers before the built backend. `Board.record_view` is an option beside the RMS
   bars and the two rows (`switch_option("record-view")`, a line of the View menu, the
   key in the recorder's heading, kept by `preferences.py`); while it is on,
   `panels.strip_views` gives every input and output `record_shown`, and

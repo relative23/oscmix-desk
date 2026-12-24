@@ -143,5 +143,5 @@ enter the repository, CI or the published site.
 
 ## Not in scope
 
-Isolation from other authorized hardware users, remote access, and the audio
-data itself. This project configures a mixer; it does not carry audio.
+Isolation from other authorized hardware users, remote access beyond the OSC
+remote control above, and the audio data itself. This project configures a mixer; it does not carry audio.

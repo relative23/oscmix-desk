@@ -84,7 +84,7 @@ it wrote, and `playback_matrix.summary` is one of:
 
 | Summary | Evidence | What it rests on | What it does not prove |
 | --- | --- | --- | --- |
-| `known (CC Mix preset <name>)` | static | Since the interface appeared, the device reported CC Mode on and a CC Mix preset (`6ch + phones`, `8ch`, `20ch`), and no desk wrote playback since. In those modes the firmware routes playback by a fixed table of its own. | It is a reading of the firmware, not a read-back or a measurement. A playback write that nobody noted, or by another host, is not excluded. |
+| `known (CC Mix preset <name>)` | static | Since the interface appeared, the device reported CC Mode on and a CC Mix preset (`6ch + phones`, `8ch`, `20ch`), and nobody noted a playback write since. In those modes the firmware routes playback by a fixed table of its own. | It is a reading of the firmware, not a read-back or a measurement. A playback write that nobody noted, or by another host, is not excluded. |
 | `re-established by the desk` | write record | Since the interface appeared, the desk wrote every playback register it declares, the latest recorded write of each holds the declared value, and the device reported CC Mix `TotalMix App`. | Never that the hardware holds the values. A write that nobody noted, the front panel and another host are not visible; undeclared playback cells are not covered. |
 | `unknown` | none | Anything else; `detail` says why: no running backend, the interface re-appeared since the writes or nothing was applied yet, another writer's latest write differs, for example a fader moved in the desktop app, the CC mode was not reported, or playback was written in a preset mode, where its effect is not established. | -- |
 

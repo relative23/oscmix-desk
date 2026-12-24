@@ -5,9 +5,10 @@ The UCX II cannot report its playback mix (ADR 0037: captures, firmware and Tota
 three states and what it rests on:
 
 - ``known (CC Mix preset <name>)``, evidence *static*: since the interface appeared the device
-  reported CC Mode on and a CC Mix preset ("6ch + phones", "8ch", "20ch"), and no desk wrote
-  playback since. In those modes the firmware routes playback by a fixed table of its own --
-  a static reading of the firmware (2026-11-04), not a read-back and not measured.
+  reported CC Mode on and a CC Mix preset ("6ch + phones", "8ch", "20ch"), and nobody
+  noted a playback write since. In those modes the firmware routes playback by a fixed table
+  of its own -- a static reading of the firmware (2026-11-04), not a read-back and not
+  measured.
 - ``re-established by the desk``, evidence *write record*: since the interface appeared the
   desk wrote every playback register it declares, the latest recorded write of each is the
   declared value, and the device reported CC Mix "TotalMix App". It says what was sent and

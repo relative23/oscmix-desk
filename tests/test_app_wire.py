@@ -388,14 +388,9 @@ def _extremes():
 
 
 def test_every_path_is_one_of_the_services_registers_with_its_type_and_inside_its_range():
-    seen, marks = 0, 0
+    seen = 0
     for mixer in _extremes():
         for path, value in wire.render(mixer).items():
-            if path.endswith("/record"):
-                # The one value the service has no register for: a desk declares no
-                # mark of the recorder. Its paths and words have a test of their own.
-                marks += 1
-                continue
             register = register_at(UCX2, path)
             assert register is not None, path
             # A list's choice is written as its number and reported with its word.
@@ -412,7 +407,7 @@ def test_every_path_is_one_of_the_services_registers_with_its_type_and_inside_it
             elif register.lo is not None and register.hi is not None:
                 assert register.lo <= value.args[0] <= register.hi, (path, value)
             seen += 1
-    assert (seen, marks) == (3 * 2279, 3 * 40)
+    assert seen == 3 * 2319
 
 
 def test_a_mark_of_the_recorder_goes_out_for_every_channel_of_an_input_and_an_output(mixer):

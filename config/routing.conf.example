@@ -251,6 +251,7 @@ level = 0.0
 # not the desk, and are inherited from this file unless the profile
 # states them itself -- a profile that restates them is wrong the moment
 # it is copied to another machine, or silently right, which is worse.
+# [remote] belongs to this file too; a profile that holds it is refused.
 #
 # A switch validates the whole file before sending. Transport failure can
 # still leave a partial write; this wire has no transaction/automatic undo.

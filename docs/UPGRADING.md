@@ -73,8 +73,8 @@ sudo pacman -U ./oscmix-desk-VERSION-x86_64.pkg.tar.zst ./oscmix-desk-app-VERSIO
 Use the actual file names. `pacman` asks whether `oscmix-desk-gtk` may be removed; answer
 yes. Configuration, profiles and the activation stay as they are.
 
-For APT, 0.11.0 brings a transitional `oscmix-desk-gtk` that needs the app and holds
-nothing else. From the repository, `sudo apt upgrade` then does the whole step: it
+For APT, the releases since 0.11.0 bring a transitional `oscmix-desk-gtk` that needs the
+app and holds nothing else. From the repository, `sudo apt upgrade` then does the whole step: it
 upgrades the service, puts the transitional package in the companion's place and installs
 the app. APT counts the app as brought in for that package, so mark it as chosen before
 you remove the empty package, or `apt autoremove` takes the app too:

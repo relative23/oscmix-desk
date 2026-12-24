@@ -57,9 +57,10 @@ is lost, a submitted write may already have reached the device.
 Edits of the GTK role are never queued for later execution. During a desk
 operation they are rejected. Release advances the generation so an old edit also fails
 when the backend becomes free. Readers cannot write or acquire leases.
-The desktop app is a client of the GTK role and is held to the same rule by
-the backend; it keeps a refused edit itself and sends its newest value once
-the lease event says the interface is free. A REFRESH from that role that
+The desktop app and the service's [OSC remote control](OSC-REMOTE.md) are clients
+of the GTK role and are held to the same rule by the backend; each keeps a refused
+edit itself and sends its newest value once the lease event says the interface is
+free. A REFRESH from that role that
 cannot run at once is remembered by the backend and run after the operation.
 Every connection learns the lease state right after HELLO and on each change
 (event 16); with `[desk] enforce = watch` the service keeps one reader that
