@@ -87,6 +87,9 @@
   and what each command line action is given.
 - The backend's tests wait until it listens. They used to wait for its socket's
   file, which is there a moment earlier, and a busy machine refused them.
+- MIDI IN and MIDI OUT of a UCX II are tested with a cable from one to the other:
+  notes and controllers on all 16 channels, clock and SysEx of up to 16 KB came
+  back unchanged and in order, at rest and while oscmix-desk changed settings.
 
 ## 0.11.0 -- 2026-12-20
 

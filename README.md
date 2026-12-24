@@ -101,7 +101,9 @@ The latest release is **0.11.0**.
 
 These requirements apply to the service and its hardware backend.
 
-- Linux with ALSA; a Fireface UCX II in class-compliant mode
+- Linux with ALSA; a Fireface UCX II in class-compliant mode.
+  Its MIDI IN and MIDI OUT stay free for other programs. Both are tested on a UCX II
+  with a cable from one to the other, also while oscmix-desk changes settings.
 - Python 3.12 or newer (standard library only)
   CI covers 3.12 through 3.15.
 - To build the backend: `git`, `make`, a C compiler, `pkg-config` and the ALSA
