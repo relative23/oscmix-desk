@@ -18,8 +18,8 @@
 - The Device window sets the clock source, the word clock switches and the hardware
   options, which it only showed before. It asks first where the sound can stop, and
   reads the interface again after a change. In the Desk window, `Use desk` works for
-  these options too. Tried before the built backend with simulated MIDI, not on a
-  UCX II yet.
+  these options too. Tried on a UCX II with the lock of its keys, and every option it
+  writes was written and read back there.
 - The Desk window adds to the desk's file what the interface holds and the file does not
   say yet: its page `Add` lists what you set in the app first, then every other route and
   value, and puts the chosen ones into `routing.conf` or the profile in effect. `Save live`
@@ -33,8 +33,8 @@
 - A desk can name its channels and mark them for the interface's recorder: `name = Guitar`
   and `record = true` in an input or output section. Both are remembered by default. The
   Desk window compares, adds and saves them like every other value, and a capture or export
-  now holds the marks. The interface never reports a name. The names and the outputs' marks
-  have not been measured on a UCX II yet.
+  now holds the marks. The interface never reports a name. The marks of all 40 channels
+  were measured on a UCX II, the names have not been tried on one yet.
 - The About window names who made oscmix-desk, with the relative23 logo, and opens the
   project's GitHub page and its issues, where to ask for support, in the browser.
 - The README plays a captioned mixer tour of 1:47 on GitHub, from the first

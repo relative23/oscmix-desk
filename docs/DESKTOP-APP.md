@@ -337,8 +337,9 @@ its own on that pair is silenced then and comes back when the app closes. The ex
 
 On one UCX II, with the backend of this release: the read of the whole desk, a mute, a
 level, a recording mark, the link of an input pair, the phase of one side, a switch to a
-profile and back, and the recorder's record, play, stop, file choice and delete. The interface confirmed each value at a read, and a read after each session
-differed from the one before in no value.
+profile and back, and the recorder's record, play, stop, file choice and delete. The
+interface confirmed each value at a read, and a read after each session differed from the
+one before in no value.
 
 On 2026-12-20 the input menu muted and restored a single mic on Phones 7/8.
 With one mixer window open on Hyprland, a second window running headless requested
@@ -346,7 +347,11 @@ a reload of the active service. The service reconciled in the same process.
 All 2241 comparable device settings and 20 playback link declarations matched
 the readings before the reload.
 
-As of 2026-12-20 the link of an output or a playback pair, the recorder's pause,
+On 2026-12-24 the Device window set the lock of the interface's keys and took it back; the
+interface reported both values. With 0.12.0 in the place of 0.11.0 the desk in use here
+changed none of the 2241 values.
+
+As of 2026-12-24 the link of an output or a playback pair, the recorder's pause,
 and solo and the control room keys by ear remain untested on the interface. The app is
 tested on x86-64 in GNOME, KDE Plasma and Xfce sessions, and was opened on Hyprland.
 
