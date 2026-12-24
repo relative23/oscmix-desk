@@ -41,6 +41,12 @@ On the tablet, enter this computer's address as the host, 7222 as the port to se
 service knows it by that. If a firewall runs here, open UDP port 7222 for the tablet alone,
 for example with `sudo ufw allow from 192.168.1.20 to any port 7222 proto udp`.
 
+In TouchOSC these belong into `Connections` (the chain link in the toolbar), tab `OSC`:
+tick `Connection 1`, choose `UDP`, and enter host, send port and receive port. The editor
+network, which asks for an address too, is another thing. Give every control of a layout one
+message for one channel. A control with a second message sends that one whenever a report
+moves it, so a read of the interface would write to the second channel.
+
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `enabled` | `true` opens the port. The section needs this line as soon as it has another. | |
@@ -114,6 +120,9 @@ Every client gets what the interface reports: everything after the service has c
 after each desk operation and after `/refresh`, and between them the meters, changes at the
 front panel and link changes. The messages come in bundles of at most 1400 bytes.
 
+If two outputs are linked, the interface moves the other one of the pair itself and reports
+it: a fader for either moves both on the tablet.
+
 The interface does not report a value that a program set. A client's value is therefore
 passed to the other clients from here, but two gaps remain:
 
@@ -131,5 +140,9 @@ address goes out afterwards. The recorder's keys do not wait: they are dropped.
 
 On 2026-12-23 plain OSC packets from this computer were taken to the patched backend with
 simulated MIDI: values, refusals, reports, 48 V, a desk operation in between and `/refresh`
-(`tests/backend_remote.py`). It has not been tried with a tablet, with TouchOSC or on a
-UCX II yet.
+(`tests/backend_remote.py`).
+
+On 2026-12-24 an iPad with TouchOSC worked outputs ADAT 7/8 of a UCX II over Wi-Fi, with up
+to 56 values a second for one channel: volume, mute, phase, the equalizer's switch and a
+band's gain, and `/refresh`. The values arrived at those two outputs alone and none was
+refused. After they were set back, all 2241 values the interface reports were as before.

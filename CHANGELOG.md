@@ -8,8 +8,8 @@
   or a program of your own work the mixer over UDP with oscmix's addresses while
   the service runs. It is off by default, takes commands only from the addresses
   you name, refuses values out of a register's range, and leaves 48 V alone unless
-  you allow it. Reports and meters go back to every client. It has not been tried
-  with a tablet or on a UCX II yet ([guide](docs/OSC-REMOTE.md)).
+  you allow it. Reports and meters go back to every client. Tried with TouchOSC
+  on an iPad at a UCX II ([guide](docs/OSC-REMOTE.md)).
 - The desktop app has a Desk settings window for what a desk file says beside the
   mix: the base, the clock and the hardware options, the pins, the output mirrors,
   the remote control, watching, quiet switches and which interface the service looks
