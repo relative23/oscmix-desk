@@ -67,8 +67,11 @@ def visit(browser):
         app.kill()
         app.communicate(timeout=30)
     # The example runs until its window is closed: the request ends the process.
-    assert (app.returncode, output, errors) == (-signal.SIGTERM, '', ''), (
-        app.returncode, output, errors)
+    ended = (app.returncode, output, errors)
+    assert ended[:2] == (-signal.SIGTERM, ''), ended
+    # Without a graphics card the system's EGL notes that on stderr; a fault
+    # in what a press starts shows there too, and only there.
+    assert 'Traceback' not in errors, ended
     return said
 
 
