@@ -1,5 +1,35 @@
 # Upgrade and recovery
 
+## Upgrading to 0.12.0
+
+Configs, profiles and the profile marker carry over; nothing in them needs to change. The
+backend and its patches are those of 0.11.0. Upgrade the service and the desktop app in one
+step, as their packages need each other's exact version, with the app closed. An upgrade from
+0.10.2 or earlier goes straight to 0.12.0: read the notes of 0.11.0 below too.
+
+- **The OSC remote control is off** until a `[remote]` section of `routing.conf` turns it on.
+  The service then opens a UDP port, on this computer alone unless you name another address
+  ([guide](OSC-REMOTE.md)).
+- **The desktop app writes desk files where you ask it to.** The windows Desk settings, Desk
+  files and the page `Add` change `routing.conf` and the profiles. They keep your comments
+  and change nothing until you save ([guide](DESKTOP-APP.md#the-desks-settings)).
+- **`--status` counts the app's writes.** A playback fader that was moved in the app now makes
+  the playback matrix `unknown`, where 0.11.0 still said `re-established by the desk`. In
+  `--status --json`, still schema 3, `configuration` has a new field `remote`
+  ([field meanings](STATUS.md#json-schema-3)).
+- **`[desk] enforce = watch` starts to watch at a reload.** 0.11.0 needed a restart of the
+  service.
+- On Debian and Ubuntu, a transitional `oscmix-desk-gtk` that is still installed is upgraded
+  with the app. It can be removed as described [below](#native-packages-the-app-in-the-companions-place).
+
+### Rolling back to 0.11.0
+
+Take `name =` and `record =` out of your input and output sections first, and out of `[pin]`:
+0.11.0 does not know them and refuses the whole file, so the service does not start. It
+ignores a `[remote]` section with a warning, but `--check` and `--strict` refuse it. The same
+goes for the profiles. Then install the packages of 0.11.0, service and app in one step, or
+0.11.0 with its own installer.
+
 ## Upgrading to 0.11.0
 
 Configs, profiles and the profile marker carry over; nothing in them needs to change. The

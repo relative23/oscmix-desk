@@ -290,9 +290,9 @@ The releases up to 0.10.2 had the upstream GTK mixer as the companion package
 `oscmix-desk-gtk`. The app's package takes its place and cannot be installed
 beside it: both hold the application's icon. Installing the service's and the
 app's package in one step with `apt`, `dnf`, `zypper` or `pacman` replaces an
-installed companion. For APT, 0.11.0 brings a transitional `oscmix-desk-gtk`
-that needs the app and holds nothing else, so that `apt upgrade` brings the app
-by itself; it can be removed afterwards.
+installed companion. For APT, the releases since 0.11.0 bring a transitional
+`oscmix-desk-gtk` that needs the app and holds nothing else, so that `apt upgrade`
+brings the app by itself; it can be removed afterwards.
 [Upgrading](UPGRADING.md#native-packages-the-app-in-the-companions-place)
 names the commands.
 

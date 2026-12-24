@@ -1,4 +1,4 @@
-"""The transitional DEB of the former GTK companion, for one release.
+"""The transitional DEB of the former GTK companion.
 
 The releases up to 0.10.2 shipped the GTK mixer as ``oscmix-desk-gtk``, which
 needs the service of exactly its own version. With nothing of that name in
@@ -9,6 +9,8 @@ copyright notice and needs the app: ``apt upgrade`` and ``apt full-upgrade``
 then upgrade the service, put this package in the companion's place and
 install the app. It may be removed once it is installed. RPM and pacman need
 no such package: the app's own package obsoletes and replaces the companion.
+Every release after 0.11.0 brings it again: one that is still installed needs
+the app of exactly its own version and would keep a newer app back.
 
 The companion's own scripts set its marker before it is replaced, and only a
 companion that followed would have cleared it: the transitional package's

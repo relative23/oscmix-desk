@@ -16,7 +16,7 @@ and the subscription helper (`oscmix-desk-repository`). The window is the deskto
 app (`oscmix-desk-app`) from 0.11.0 on and the upstream GTK mixer
 (`oscmix-desk-gtk`) up to 0.10.2. A channel keeps its older packages.
 
-For 0.11.0, Debian and Ubuntu also carry a transitional `oscmix-desk-gtk`.
+Since 0.11.0, Debian and Ubuntu also carry a transitional `oscmix-desk-gtk`.
 Its only file is the copyright notice. It requires the exact version of
 `oscmix-desk-app`, so APT installs the app when it upgrades the old mixer.
 The repository verifier checks that the service, app and transitional
