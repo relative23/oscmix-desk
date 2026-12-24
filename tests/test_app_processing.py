@@ -11,7 +11,7 @@ import pytest
 
 from oscmix_desk_app import curves, handles, knobs, processing
 from oscmix_desk_app.mixer import Channel
-from oscmix_desk_app.processing import AutoLevel, Band, Dynamics, Eq, LowCut, Settings
+from oscmix_desk_app.processing import AutoLevel, Band, Dynamics, Eq, LowCut, Play, Settings
 from oscmix_desk_app.values import SILENT
 
 
@@ -20,7 +20,8 @@ def channel():
     return Channel("input", 0, "Vocal", "Mic", gain=0, gain_max=75,
                    settings=Settings(autoset=False, reflevel="+13dBu",
                                      reflevels=("+13dBu", "+19dBu")),
-                   eq=Eq(), lowcut=LowCut(), dynamics=Dynamics(), autolevel=AutoLevel())
+                   eq=Eq(), lowcut=LowCut(), dynamics=Dynamics(), autolevel=AutoLevel(),
+                   play=Play())
 
 
 def test_a_channel_starts_flat_and_with_everything_off(channel):
@@ -41,7 +42,7 @@ def test_a_channel_starts_flat_and_with_everything_off(channel):
     ("dynamics.expthres", "\u221299.0", "+20.0"), ("dynamics.expratio", "1.0:1", "10.0:1"),
     ("autolevel.maxgain", "0.0", "+18.0"), ("autolevel.headroom", "+3.0", "+12.0"),
     ("autolevel.risetime", "0.1", "9.9"), ("eq.band1gain", "\u221220.0", "+20.0"),
-    ("eq.band2freq", "20", "20k"), ("eq.band3q", "0.4", "9.9"),
+    ("eq.band2freq", "20", "20k"), ("eq.band3q", "0.4", "9.9"), ("playchan", "0", "60"),
 ])
 def test_a_knob_runs_from_one_end_of_its_range_to_the_other(channel, path, lowest, highest):
     processing.turn(channel, path, -0.5)
@@ -53,7 +54,7 @@ def test_a_knob_runs_from_one_end_of_its_range_to_the_other(channel, path, lowes
 
 
 def test_every_knob_of_the_panels_has_a_name_and_is_tried_above():
-    assert len(processing.PARAMETERS) == 24
+    assert len(processing.PARAMETERS) == 25
     for path in processing.PARAMETERS:
         assert processing.name(path), path
 

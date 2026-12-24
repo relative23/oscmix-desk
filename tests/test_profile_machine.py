@@ -122,7 +122,9 @@ def test_every_machine_level_field_on_config_is_inherited(tmp_path):
     # `globals` likewise -- an echo send is part of a mix, not part of
     # the box it runs on.
     # `base` too: what the matrix is beneath the routes belongs to the routes.
-    desk = {"routes", "channels", "policies", "globals", "base"}
+    # `colours` as well: a channel section states them, and a profile marks
+    # the channels of its own mix.
+    desk = {"routes", "channels", "policies", "globals", "base", "colours"}
     # Neither: `loaded` records the machine settings the file resolved to,
     # and `overrides` what the command line replaced -- no file's to
     # state, and carried along by `keep_machine_settings` beside the

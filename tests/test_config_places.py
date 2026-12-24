@@ -52,9 +52,9 @@ def test_a_register_s_value_that_cannot_be_read_is_named_with_its_section(refuse
 @pytest.mark.parametrize("section", ["device", "desk", "osc", "route:main", "input:3", "echo",
                                      "eq:input:3"])
 def test_an_option_nobody_knows_is_named_with_its_section(refused, section):
-    said = refused("[%s]\ncolour = red\n" % section)
+    said = refused("[%s]\nflavour = sweet\n" % section)
     assert "[%s]: " % section in said
-    assert "colour" in said
+    assert "flavour" in said
 
 
 def test_a_mirror_that_names_no_output_is_named_with_its_section(refused):
@@ -90,7 +90,7 @@ def test_every_section_the_warning_offers_is_one_a_desk_can_use(refused, tmp_pat
 
 def test_phantom_power_is_explained_where_it_is_asked_for_and_nowhere_else(refused):
     assert "phantom" in refused("[input:1]\n48v = on\n")
-    for text in ("[input:1]\ncolour = red\n", "[output:1]\n48v = on\n"):
+    for text in ("[input:1]\nflavour = sweet\n", "[output:1]\n48v = on\n"):
         said = refused(text)
         assert "phantom" not in said
         assert said.endswith(")"), "nothing follows the list of options"
