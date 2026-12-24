@@ -277,6 +277,9 @@ jobs:
     # still advancing at cancellation. Allow 30 more minutes per shard
     # for runner variability. Individual mutant timeouts stay the same.
     #
+    # 0.12.0: ten shards. Its 19854 mutants took the five shards 120 to 173
+    # minutes (run 51569939642), seven short of the limit.
+    #
     # The tools are pinned together in requirements-mutation.txt: the join
     # reads mutmut 3.7's result files and every shard must name mutants
     # alike, and mutmut 3.7.0 does not run under pytest 9.2, which removed
@@ -284,7 +287,7 @@ jobs:
     # nights of November 8 to 12 stopped after nine minutes ("failed to
     # collect stats") while this job's continue-on-error kept the run green.
     # The Mutation Score job now fails when there is no joined result.
-    name: Mutation Shard ${{ matrix.shard }}/5
+    name: Mutation Shard ${{ matrix.shard }}/10
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     continue-on-error: true
     runs-on: ubuntu-latest
@@ -292,7 +295,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -307,7 +310,7 @@ jobs:
       - run: pip install -r requirements-mutation.txt
       - env:
           SHARD: ${{ matrix.shard }}
-        run: make mutation-shard SHARD="$SHARD" SHARDS=5
+        run: make mutation-shard SHARD="$SHARD" SHARDS=10
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: mutation-shard-${{ matrix.shard }}
@@ -317,7 +320,7 @@ jobs:
 
   mutation-score:
     name: Mutation Score
-    # Judges the five shards as one run: a missing, partial or overlapping
+    # Judges the ten shards as one run: a missing, partial or overlapping
     # shard gives no score instead of a partial one. A night without a joined
     # result is broken tooling, not a score, so the join fails the run. The
     # score itself only reports, as it always has: it moves for reasons other

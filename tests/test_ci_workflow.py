@@ -72,7 +72,7 @@ def test_timeouts_are_bounded_for_their_job_cost():
         "these are long enough to hide a hang: %s" % too_generous)
 
 
-def test_five_mutation_shards_have_time_to_finish():
+def test_the_mutation_shards_have_time_to_finish():
     # Run 50853733016 exhausted 150 minutes twice on shard 2 even though
     # the counter was still advancing. Re-measure if the split changes.
     block = _jobs()["mutation"]

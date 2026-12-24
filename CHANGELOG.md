@@ -75,7 +75,9 @@
   if a dependency download stalls or fails.
 - Each mutation shard now fetches the full Git history needed to check
   the contributor list before testing mutants. CI allows each shard
-  180 minutes after two runs stopped just short of completion at 150.
+  180 minutes after two runs stopped just short of completion at 150, and the
+  run is split into ten shards instead of five: one had come within seven
+  minutes of that limit.
 - The package check in a GNOME session now waits until the shell has opened
   its overview before it leaves it. On a slow runner the check looked at the
   app's window while the overview still showed it small, and failed.

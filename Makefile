@@ -98,7 +98,7 @@ mutation:
 # shards into ./mutants (scripts/mutation-shards.py) and mutation-merge also
 # judges them as one run. Nightly CI fails when the join fails; the score
 # itself only reports there.
-SHARDS ?= 5
+SHARDS ?= 10
 SHARD_OUTPUT ?= build/mutation-shard
 SHARD_RESULTS ?= build/mutation-shards/*
 mutation-shard:

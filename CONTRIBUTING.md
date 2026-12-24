@@ -61,9 +61,9 @@ earlier commits. In a shallow clone, run `git fetch --unshallow` first.
 
 ### Mutation tests
 
-Nightly and manually started CI runs split the work across five jobs.
+Nightly and manually started CI runs split the work across ten jobs.
 Each has up to 180 minutes, including the clean tests before and after
-the fork. The score requires complete results from all five jobs.
+the fork. The score requires complete results from all ten jobs.
 
 The mutation targets need the tools pinned in `requirements-mutation.txt`
 (`.venv/bin/pip install -r requirements-mutation.txt`) and refuse other
