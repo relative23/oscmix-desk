@@ -163,7 +163,6 @@ def _roomeq_registers() -> tuple[Register, ...]:
     return tuple(rows)
 
 
-
 #: Sub-family option tables, as (name, tags, lo, hi, unit) in upstream's
 #: own order. Bounds are upstream's `.min`/`.max` *after* `.scale`:
 #: `setfixed` divides the OSC value by the scale on the way in, so a node
@@ -320,10 +319,12 @@ UCX2 = Device(
         # M/S is a session choice: REMEMBER by default, with PIN available.
         Register("/input/{ch}/msproc", "i", VERIFIABLE, "input", BOOL),
         Register("/input/{ch}/stereo", "i", VERIFIABLE, "input", policy=PIN),
-        # What the recorder records. The mark was written and read back on
-        # inputs 19/20 (durec-commands-ucx2.json), not yet on an output.
-        Register("/input/{ch}/record", "i", VERIFIABLE, "input", BOOL),
-        Register("/output/{ch}/record", "i", VERIFIABLE, "output", BOOL),
+        # What the recorder takes from a channel, and which track of a take it plays
+        # there, 0 for none. Every channel reports both; no play track was written yet.
+        *(row for family in ("input", "output") for row in (
+            Register("/%s/{ch}/record" % family, "i", VERIFIABLE, family, BOOL),
+            Register("/%s/{ch}/playchan" % family, "i", VERIFIABLE, family, NUMBER,
+                     lo=0.0, hi=60.0, unit="track"))),
         # Verifiable, but a cold plug delivers these only for some channels.
         Register("/output/{ch}/mute", "i", VERIFIABLE, "output", BOOL),
         # Settable since the pin moved to f2fdd5e: `ctltoreg` gated
@@ -340,7 +341,6 @@ UCX2 = Device(
         # written and read back on /output/7/crossfeed, 0 through 5 return
         # as written and 6, 10, 99 and -1 all return 5. Six positions,
         # which is Off plus the five TotalMix offers.
-        #
         # `index`, as for `lowcut/slope`: 0 is off and the rest are
         # increasing amounts, but what each step does was not measured, so
         # nothing here claims a scale.

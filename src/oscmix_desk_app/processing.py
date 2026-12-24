@@ -39,6 +39,8 @@ PRESETS = {
 #: as measured on the UCX II (``_LOWCUT_OPTIONS`` in ``oscmix_desk/devices.py``).
 SLOPES = (6, 12, 18, 24)
 CROSSFEEDS = ("off", "1", "2", "3", "4", "5")
+#: How many tracks of a take a channel can be given one of.
+TRACKS = 60
 #: The FX send and return end at -65 dB; at that end they are off.
 FX_FLOOR = -65.0
 
@@ -104,6 +106,28 @@ class Settings:
     reflevels: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class Play:
+    """The tracks of a take the interface's recorder plays on a strip, one
+    for each of its channels; 0 plays none. A single channel has the first."""
+
+    first: int = 0
+    second: int = 0
+
+    def text(self, width: int) -> str:
+        """How the tracks read: "off", "5", and "5/6" for a pair."""
+        said = (self.first, self.second)[:width]
+        if not any(said):
+            return "off"
+        return "/".join(str(track) if track else "-" for track in said)
+
+    def following(self, width: int) -> "Play":
+        """The tracks once a hand has set the first: a pair's second
+        channel plays the one after it."""
+        first = min(self.first, TRACKS + 1 - width)
+        return Play(first, first + 1 if first and width == 2 else 0)
+
+
 class Holder(Protocol):
     """What carries a channel's processing: the mixer's channel."""
 
@@ -112,6 +136,7 @@ class Holder(Protocol):
     lowcut: LowCut | None
     dynamics: Dynamics | None
     autolevel: AutoLevel | None
+    play: Play | None
 
 
 def _table() -> dict[str, Parameter]:
@@ -121,6 +146,7 @@ def _table() -> dict[str, Parameter]:
         "volumecal": Parameter("settings", "volumecal", -24.0, 3.0, 0.05, "dB", 2, 0.0,
                                signed=True),
         "roomdelay": Parameter("settings", "roomdelay", 0.0, 42.0, 0.05, "ms", 2, 0.0),
+        "playchan": Parameter("play", "first", 0, TRACKS, 1, neutral=0),
         "lowcut.freq": Parameter("lowcut", "freq", 20, 500, 1, "Hz"),
         "lowcut.slope": Parameter("lowcut", "slope", 0, 3, 1, "dB/oct",
                                   words=tuple(str(slope) for slope in SLOPES)),
@@ -163,7 +189,7 @@ SWITCHES = {
 #: What each knob and each switch is called: in a step of the history, and
 #: by a screen reader after the channel's name.
 _NAMES = {
-    "volumecal": "volume calibration", "roomdelay": "room delay",
+    "volumecal": "volume calibration", "roomdelay": "room delay", "playchan": "play track",
     "lowcut.freq": "low cut frequency", "lowcut.slope": "low cut slope",
     "dynamics.gain": "dynamics gain", "dynamics.attack": "attack",
     "dynamics.release": "release", "dynamics.compthres": "compressor threshold",

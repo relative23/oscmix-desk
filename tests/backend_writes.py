@@ -129,3 +129,14 @@ def test_a_record_mark_is_the_channels_own_register(midi, desk, path, register):
         assert desk.request(WRITE, payload=encode_osc(path, "i", on))[2] == OK
     wait_for(lambda: len(midi.registers()) == 2)
     assert midi.registers() == [(register, 1), (register, 0)]
+
+
+@pytest.mark.parametrize(("path", "register"), [("/input/1/playchan", 0x0005),
+                                                ("/output/20/playchan", 0x09C7)])
+def test_a_play_track_is_the_channels_own_register_and_nought_goes_out_too(
+        midi, desk, path, register):
+    assert desk.request(BEGIN)[2] == OK
+    for track in (60, 0):
+        assert desk.request(WRITE, payload=encode_osc(path, "i", track))[2] == OK
+    wait_for(lambda: len(midi.registers()) == 2)
+    assert midi.registers() == [(register, 60), (register, 0)]

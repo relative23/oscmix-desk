@@ -59,6 +59,8 @@ def refusal(path, tags="", *args):
     ("/mix/1/input/2", "fi", (-12.0, 100), ("fi", (-12.0, 100))),
     ("/input/19/record", "f", (1.0,), ("i", (1,))),
     ("/output/3/record", "i", (0,), ("i", (0,))),
+    ("/input/19/playchan", "f", (60.0,), ("i", (60,))),
+    ("/output/3/playchan", "i", (0,), ("i", (0,))),
     ("/durec/file", "f", (3.0,), ("i", (3,))),
     ("/controlroom/mainout", "i", (-1,), ("i", (-1,))),
     ("/controlroom/mainout", "s", ("None",), ("i", (-1,))),

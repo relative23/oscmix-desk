@@ -98,6 +98,7 @@ is not read back.
 | `/output/<n>/loopback` | `,i` 0/1 | capture channel n carries output n; never reported |
 | `/input/<n>/name`, `/output/<n>/name` | `,s` | the channel's name, up to 11 bytes in six registers; never reported |
 | `/input/<n>/record`, `/output/<n>/record` | `,i` 0/1 | marks the channel for the recorder |
+| `/input/<n>/playchan`, `/output/<n>/playchan` | `,i` 0-60 | the track of a take the recorder plays on the channel, 0 for none; oscmix passes on any number |
 | `/input/<n>/gain` | `,f` | input gain |
 | `/mix/<out>/input/<in>` | `,fi` | hardware input → output routing |
 | `/durec/status` | `,is` | the recorder's state by number and name; this and the other `/durec/` values are reported when they change, and said again from the backend's cache at a refresh (patch 0021) |

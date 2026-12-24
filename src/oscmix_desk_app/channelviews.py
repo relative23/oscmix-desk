@@ -197,6 +197,7 @@ def settings_views(board: Board, row: str) -> list[dict[str, object]]:
             "has_fx": not playback,
             "fx": knob_view(channel, "fx") if not playback else _no_knob(),
             "fx_caption": processing.name("fx", row),
+            "has_play": channel.play is not None, "play": _play_view(channel),
             "has_output": output,
             "volumecal": knob_view(channel, "volumecal") if output else _no_knob(),
             "balance": _balance_view(channel) if output else _no_knob(),
@@ -238,6 +239,15 @@ def _gain_view(channel: Channel) -> dict[str, object]:
     return {"path": "gain", "name": "%s settings gain" % channel.name,
             "text": str(channel.gain), "value": "%d dB" % channel.gain,
             "position": channel.gain / channel.gain_max if channel.gain_max else 0.0}
+
+
+def _play_view(channel: Channel) -> dict[str, object]:
+    """The track the recorder plays on the channel: a pair's knob reads
+    the tracks of both sides."""
+    if channel.play is None:
+        return _no_knob()
+    said = channel.play.text(channel.width)
+    return {**knob_view(channel, "playchan"), "text": said, "value": said}
 
 
 def _balance_view(channel: Channel) -> dict[str, object]:

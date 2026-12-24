@@ -92,7 +92,7 @@ def test_a_flat_section_offers_neither_nested_options_nor_the_switch():
     """
     flat = settable_options(UCX2, "input")
     assert sorted(flat) == ["autoset", "fx", "gain", "hi-z", "msproc", "mute", "name", "phase",
-                            "record", "reflevel"]
+                            "playchan", "record", "reflevel"]
     assert not [key for key in flat if "/" in key]
     assert "eq" not in flat
     assert ENABLE_OPTION in settable_nested(UCX2, "eq", "input")

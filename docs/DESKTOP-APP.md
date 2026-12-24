@@ -243,7 +243,8 @@ of a section, then `Add`. A send becomes a route of its own, a value becomes a k
 section, and what the file says already stays as it is, comments included. A send that no
 route of this desk can say is counted under the list and not offered, for example one whose
 channels the desk links and the interface does not. A name you gave a channel becomes the
-`name` key of its section, and a recorder mark the `record` key. The file takes no name with
+`name` key of its section, a recorder mark the `record` key and a play track the `playchan`
+key. The file takes no name with
 a `#` or `;` after a space, since a comment begins there.
 
 `Save as profile…` names what the profile leaves out: an input cell of the mix that
@@ -306,6 +307,10 @@ or the View menu) gives every input and output a `REC` key that sets the mark, f
 channels of a pair. With no channel marked a record starts nothing on the interface, so
 the record key stands dimmed. A record first sets the interface's clock to the
 computer's local time.
+
+A channel's settings have a `Play track` knob: the track of a take the recorder plays on
+that input or output, 1 to 60, or `off`. A pair plays two tracks beside each other and reads
+`5/6`. As with a mark, Undo does not take it back.
 
 The key `Files` opens the list of the medium's files. A press on a line chooses that
 file while the recorder stands still.

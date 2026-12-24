@@ -42,6 +42,9 @@ export struct SettingsData {
     has-fx: bool,
     fx: KnobData,
     fx-caption: string,
+    // The track the recorder plays on the channel.
+    has-play: bool,
+    play: KnobData,
     has-output: bool,
     volumecal: KnobData,
     balance: KnobData,
@@ -63,13 +66,13 @@ export struct SettingsData {
 export global SettingsSize {
     // Keys in two columns, then the knobs in as many rows as the height
     // holds, then the fields. `knobs` is how many knobs the row's
-    // channels can have: two on an input, four on an output, none on a
+    // channels can have: three on an input, five on an output, none on a
     // playback channel.
     out property <length> keys: 146px;
     out property <length> fields: 140px;
     out property <length> pitch: 82px;
     pure public function knobs(height: length, count: int) -> length {
-        return count == 0 ? 0px : PanelSize.columns(count, PanelSize.rows(height, PanelSize.knob(height) + 14px, 4)) * self.pitch + 12px;
+        return count == 0 ? 0px : PanelSize.columns(count, PanelSize.rows(height, PanelSize.knob(height) + 14px, 5)) * self.pitch + 12px;
     }
     pure public function width(height: length, count: int) -> length {
         return 18px + self.keys + 12px + self.knobs(height, count) + self.fields;
@@ -119,7 +122,7 @@ export component SettingsPanel inherits Panel {
     in property <int> knobs;
 
     property <length> cell: PanelSize.knob(self.height) + 14px;
-    property <int> rows: PanelSize.rows(self.height, self.cell, 4);
+    property <int> rows: PanelSize.rows(self.height, self.cell, 5);
     property <length> knobs-x: SettingsSize.keys + 12px;
     property <length> fields-x: self.knobs-x + SettingsSize.knobs(self.height, self.knobs);
     // The cell of each key: the keys before it that the channel has.
@@ -132,6 +135,7 @@ export component SettingsPanel inherits Panel {
     property <int> cell-mute: self.cell-roomeq + (root.data.has-roomeq ? 1 : 0);
     // The place of each knob and each field among those the channel has.
     property <int> at-fx: root.data.has-output ? 1 : root.data.has-gain ? 1 : 0;
+    property <int> at-play: root.data.has-output ? 4 : self.at-fx + 1;
     property <int> field-crossfeed: root.data.reflevels.length > 0 ? 1 : 0;
     property <int> field-name: self.field-crossfeed + (root.data.has-crossfeed ? 1 : 0);
     property <string> shown-name: root.data.channel;
@@ -266,6 +270,19 @@ export component SettingsPanel inherits Panel {
         channel: root.data.index;
         size: PanelSize.knob(root.height);
         caption: root.data.fx-caption;
+    }
+    if !root.data.asking && root.data.has-play: LooseKnob {
+        at: root.at-play;
+        rows: root.rows;
+        origin: root.knobs-x;
+        pitch: SettingsSize.pitch;
+        cell: root.cell;
+        data: root.data.play;
+        tray: root.tray;
+        channel: root.data.index;
+        size: PanelSize.knob(root.height);
+        caption: "Play track";
+        arc: Theme.arc-pan;
     }
     if !root.data.asking && root.data.has-output: LooseKnob {
         at: 2;

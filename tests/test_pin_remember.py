@@ -111,6 +111,8 @@ def test_every_settable_option_has_a_deliberate_policy():
         "loopback": REMEMBER,
         # What the recorder takes is chosen for a take, and the device reports it.
         "record": REMEMBER,
+        # What it plays where is chosen for a take too.
+        "playchan": REMEMBER,
         # A name is no part of the sound. The device never reports it, and a reload that wrote
         # the declared one would undo a name typed in the app a minute ago.
         "name": REMEMBER,

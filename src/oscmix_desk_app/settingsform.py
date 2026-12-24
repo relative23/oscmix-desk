@@ -74,7 +74,7 @@ OPTION_WORDS = {
     "mute": "mute", "phase": "phase", "msproc": "M/S processing", "fx": "FX level",
     "stereo": "stereo link", "volume": "volume", "crossfeed": "crossfeed", "pan": "pan",
     "volumecal": "volume calibration", "loopback": "loopback", "name": "name",
-    "record": "mark for the recorder",
+    "record": "mark for the recorder", "playchan": "play track",
 }
 KEEPER_WORDS = {"pin": "Pin", "remember": "Remember"}
 

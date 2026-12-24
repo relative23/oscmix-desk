@@ -9,7 +9,7 @@ values and not for others (measured for an output's volume, mute and
 processing; gain, reference level and phase gave no sign of it). An
 input gain and a phase are each channel's own: the second channel's gain
 is said where the strip's ``gain_offset`` puts it, its phase as
-``phase_right`` has it. A
+``phase_right`` has it. So is the track the recorder plays on it. A
 pair's name is its first channel's, and a pair has one cell in the mix,
 at its first channel, where oscmix keeps it. ``strips`` builds the
 strips an interface has, ``render`` says what the mixer holds in the
@@ -31,7 +31,7 @@ from typing import NamedTuple
 
 from . import effects, monitoring, processing, roomeq
 from .mixer import ROWS, Channel, Mixer, second_gain
-from .processing import AutoLevel, Band, Dynamics, Eq, LowCut, Settings
+from .processing import AutoLevel, Band, Dynamics, Eq, LowCut, Play, Settings
 from .roomeq import RoomEq
 from .values import SILENT
 
@@ -117,7 +117,7 @@ def _strip(row: str, index: int, channel: int, width: int) -> Channel:
         levels = (OUTPUT_REFLEVELS if channel in ANALOG_OUT
                   else PHONES_REFLEVELS if channel in PHONES else ())
         return Channel(row, index, called, kind, width=width, eq=Eq(), lowcut=LowCut(),
-                       dynamics=Dynamics(), autolevel=AutoLevel(), roomeq=RoomEq(),
+                       dynamics=Dynamics(), autolevel=AutoLevel(), roomeq=RoomEq(), play=Play(),
                        settings=Settings(reflevel=levels[0] if levels else "",
                                          reflevels=levels))
     gained = channel in MIC + INST + LINE
@@ -128,7 +128,8 @@ def _strip(row: str, index: int, channel: int, width: int) -> Channel:
     return Channel(row, index, called, kind, width=width, gain=0 if gained else None,
                    gain_max=(MIC_GAIN if channel in MIC else LINE_GAIN) if gained else 0,
                    settings=settings, eq=Eq(), lowcut=LowCut(), dynamics=Dynamics(),
-                   autolevel=AutoLevel(), phantom=False if channel in MIC else None)
+                   autolevel=AutoLevel(), play=Play(),
+                   phantom=False if channel in MIC else None)
 
 
 def _linked(seen: Mapping[str, Args], row: str, channel: int) -> bool:
@@ -206,10 +207,18 @@ def _phase(strip: Channel, second: bool) -> Value:
     return _flag(strip.phase_right if second else strip.phase)
 
 
+def _recorder(out: dict[str, Value], base: str, strip: Channel, second: bool) -> None:
+    """What the recorder takes from a channel and what it plays there."""
+    out[base + "/record"] = _flag(strip.record)
+    if strip.play is not None:
+        out[base + "/playchan"] = Value("i", (strip.play.second if second
+                                              else strip.play.first,))
+
+
 def _input(out: dict[str, Value], base: str, strip: Channel, second: bool) -> None:
     settings = strip.settings
     out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _phase(strip, second)
-    out[base + "/record"] = _flag(strip.record)
+    _recorder(out, base, strip, second)
     out[base + "/fx"] = Value("f", (_db(settings.fx),))
     out[base + "/msproc"] = _flag(settings.msproc)
     out[base + "/name"] = Value("s", (strip.name,))
@@ -230,7 +239,7 @@ def _output(out: dict[str, Value], base: str, strip: Channel, second: bool) -> N
     out[base + "/volume"] = Value("f", (_db(strip.level),))
     out[base + "/pan"] = Value("i", (int(strip.pan),))
     out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _phase(strip, second)
-    out[base + "/record"] = _flag(strip.record)
+    _recorder(out, base, strip, second)
     out[base + "/name"] = Value("s", (strip.name,))
     out[base + "/crossfeed"] = Value("i", (int(settings.crossfeed),))
     out[base + "/volumecal"] = Value("f", (float(settings.volumecal),))

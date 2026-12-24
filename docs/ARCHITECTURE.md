@@ -675,7 +675,11 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   `ui/strip.slint` draws a `REC` key under the strip's keys. That key costs a strip 27
   px of height, which the playback row has no use for: `ui/app.slint` gives the rows of
   inputs and outputs a preferred height that is higher by it, so the layout leaves the
-  three rows' faders one length.
+  three rows' faders one length. The track the recorder plays on a channel (`Channel.play`,
+  `processing.Play`) is kept beside the mark and like it: outside the history and a kept
+  mix, `/input/<n>/playchan` and `/output/<n>/playchan` in the service's table (`playchan =`).
+  Each channel of a pair keeps its own as the interface says it, and a hand that sets the
+  first gives the second the track after it (`Play.following`).
 - **The recorder's files.** A medium may hold more than a thousand files, so their window
   (`ui/fileswindow.slint`) is handed only the lines that show: `recorderfiles.py` says
   which twelve those are (around the chosen file while the list follows it, from

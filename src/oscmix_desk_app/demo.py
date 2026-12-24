@@ -18,7 +18,7 @@ from .deskexample import ExampleDesks
 from .deskops import Took
 from .effects import Echo, Reverb
 from .mixer import Channel, Mixer
-from .processing import AutoLevel, Band, Dynamics, Eq, LowCut, Settings
+from .processing import AutoLevel, Band, Dynamics, Eq, LowCut, Play, Settings
 from .roomeq import RoomEq
 from .values import SILENT
 
@@ -96,7 +96,7 @@ def _input(index: int, name: str, kind: str, gain: int | None, gain_max: int,
         reflevels=("+13dBu", "+19dBu") if kind in ("Inst", "Line") else ())
     return Channel("input", index, name, kind, level=level, gain=gain, gain_max=gain_max,
                    settings=settings, eq=Eq(), lowcut=LowCut(), dynamics=Dynamics(),
-                   autolevel=AutoLevel(), phantom=False if kind == "Mic" else None,
+                   autolevel=AutoLevel(), play=Play(), phantom=False if kind == "Mic" else None,
                    width=1 if kind in _SINGLE else 2)
 
 
@@ -105,7 +105,7 @@ def _output(index: int, name: str, kind: str, level: float) -> Channel:
     settings = Settings(reflevel=levels[0] if levels else "", reflevels=levels)
     return Channel("output", index, name, kind, level=level, settings=settings, eq=Eq(),
                    lowcut=LowCut(freq=40, slope=0), dynamics=Dynamics(),
-                   autolevel=AutoLevel(), roomeq=RoomEq())
+                   autolevel=AutoLevel(), roomeq=RoomEq(), play=Play())
 
 
 def _dress(channels: list[Channel]) -> None:

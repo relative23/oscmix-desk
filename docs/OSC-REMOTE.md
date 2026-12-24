@@ -106,6 +106,7 @@ arrive as floats, as most control surfaces send them, and `T` and `F` count as 1
 | `/controlroom/dim`, `/controlroom/mainmono`, `/controlroom/muteenable` | switch |
 | `/controlroom/dimreduction`, `/controlroom/recallvolume` | −65 to 0 dB |
 | `/input/N/record`, `/output/N/record` | switch; marks a channel for the recorder |
+| `/input/N/playchan`, `/output/N/playchan` | the track of a take the recorder plays on the channel, 1 to 60, or 0 for none |
 | `/durec/play`, `/durec/stop`, `/durec/record` | a key: acts without a value or with 1, not with 0 |
 | `/durec/file` | the number of the file to choose |
 | `/refresh` | a key; reads the whole interface again, at most every ten seconds |

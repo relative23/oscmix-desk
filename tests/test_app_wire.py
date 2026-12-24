@@ -139,6 +139,7 @@ def test_a_channel_goes_out_in_the_interfaces_words(mixer):
              if path.startswith("/input/1/")}
     assert vocal == {
         "mute": flag(False), "phase": flag(False), "record": flag(True),
+        "playchan": Value("i", (0,)),
         "fx": Value("f", (-18.0,)),
         "msproc": flag(False), "name": Value("s", ("Vocal Mic",)), "gain": Value("f", (32.0,)),
         "48v": flag(True), "autoset": flag(True),
@@ -407,7 +408,7 @@ def test_every_path_is_one_of_the_services_registers_with_its_type_and_inside_it
             elif register.lo is not None and register.hi is not None:
                 assert register.lo <= value.args[0] <= register.hi, (path, value)
             seen += 1
-    assert seen == 3 * 2319
+    assert seen == 3 * 2359
 
 
 def test_a_mark_of_the_recorder_goes_out_for_every_channel_of_an_input_and_an_output(mixer):

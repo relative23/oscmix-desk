@@ -19,7 +19,7 @@ from typing import NamedTuple
 from . import knobs, processing, roomeq, values
 from .controlroom import ControlRoom
 from .effects import Echo, Reverb
-from .processing import AutoLevel, Dynamics, Eq, LowCut, Settings
+from .processing import AutoLevel, Dynamics, Eq, LowCut, Play, Settings
 from .roomeq import RoomEq
 from .values import SILENT
 
@@ -86,11 +86,12 @@ class Channel:
     and the pan to the output the mix is made for. Equalizer, low cut,
     dynamics and auto level are None on a channel that has none: the
     playback row; the room correction is an output's. ``phantom`` is
-    None where there is no phantom power; it, the name and ``record``,
-    the mark the interface's recorder takes an input or an output by, are
-    no part of a kept mix. ``width`` is 2 for a linked pair of the interface's
-    channels and 1 for a single one; ``first`` is the channel the strip
-    begins at as the interface counts them, which the mixer says.
+    None where there is no phantom power; it, the name, ``record``, the
+    mark the interface's recorder takes an input or an output by, and
+    ``play``, the tracks it plays there, are no part of a kept mix.
+    ``width`` is 2 for a linked pair of the interface's channels and 1
+    for a single one; ``first`` is the channel the strip begins at as the
+    interface counts them, which the mixer says.
     """
 
     row: str
@@ -114,6 +115,7 @@ class Channel:
     roomeq: RoomEq | None = None
     phantom: bool | None = None
     record: bool = False
+    play: Play | None = None
     width: int = 2
     first: int = field(default=1, init=False, compare=False)
 
@@ -294,6 +296,7 @@ class Mixer:
                 channel.gain = round(place * channel.gain_max)
         elif has_knob(channel, knob):
             knobs.turn(channel, _spec(knob), place)
+            _pair_tracks(channel, knob)
         return channel
 
     def step_knob(self, row: str, index: int, knob: str, steps: int,
@@ -307,6 +310,7 @@ class Mixer:
                 channel.gain = max(0, min(channel.gain_max, channel.gain + steps))
         elif has_knob(channel, knob):
             knobs.step(channel, _spec(knob), steps, fine)
+            _pair_tracks(channel, knob)
         return channel
 
     def put(self, row: str, index: int, knob: str, value: float) -> Channel:
@@ -319,6 +323,7 @@ class Mixer:
                 channel.gain = round(max(0, min(channel.gain_max, value)))
         elif has_knob(channel, knob):
             knobs.write(channel, _spec(knob), value)
+            _pair_tracks(channel, knob)
         return channel
 
     def reset_knob(self, row: str, index: int, knob: str) -> Channel:
@@ -331,6 +336,7 @@ class Mixer:
                 channel.gain, channel.gain_offset = 0, 0
         elif has_knob(channel, knob):
             knobs.reset(channel, _spec(knob))
+            _pair_tracks(channel, knob)
         return channel
 
     def press(self, row: str, index: int, key: str) -> Channel:
@@ -395,9 +401,18 @@ def _spec(knob: str) -> knobs.Parameter:
     return spec
 
 
+def _pair_tracks(channel: Channel, knob: str) -> None:
+    """A pair plays two tracks beside each other: the second channel's
+    goes with the one a hand sets."""
+    if knob == "playchan" and channel.play is not None:
+        channel.play = channel.play.following(channel.width)
+
+
 def typed_value(knob: str, text: str) -> float | None:
     """The value a typed text means for a knob of a channel, or None
     where it names none."""
+    if knob == "playchan" and text.strip().lower() == "off":
+        return 0.0
     if knob == "pan":
         return values.typed_pan(text)
     if knob == "gain":

@@ -84,7 +84,7 @@ The latest release is **0.12.0**.
 
 | | |
 |---|---|
-| `routing.conf` | routes with level and pan, faders, per-channel state, FX send and return, EQ, room EQ, dynamics, low cut, auto level, crossfeed, reverb, echo, control room, clock, output mirrors, loopback, channel names and recorder marks |
+| `routing.conf` | routes with level and pan, faders, per-channel state, FX send and return, EQ, room EQ, dynamics, low cut, auto level, crossfeed, reverb, echo, control room, clock, output mirrors, loopback, channel names, recorder marks and play tracks |
 | `--diff` | what an apply would change, without changing it |
 | `--dump-config` | the reported device state exported as config; `--include-written` adds the playback routes, names and loopback that were written last, marked unconfirmed |
 | `--snapshot` | every register the device reports |
@@ -228,8 +228,9 @@ reports it, so it stays unverified. Room EQ delay is set in milliseconds,
 `[roomeq:output:N] delay = 2.5 ms`, from 0 to 42 ms, the device's range.
 `name = Guitar` in an input or output section names the channel at the interface,
 in up to 11 plain ASCII characters, and `record = true` marks it for the
-interface's recorder. The interface reports the marks and never the names, so a
-name stays unverified as loopback does.
+interface's recorder. `playchan = 5` plays track 5 of a take there, 0 none. The
+interface reports the marks and the tracks, never the names, so a name stays
+unverified as loopback does.
 Room EQ runs on at most 16 output channels and Crossfeed on at most 4 stereo
 outputs: a config that declares more is refused when it loads.
 
@@ -239,7 +240,8 @@ Every setting is either **pinned** -- the config wins and is re-sent if the
 device disagrees -- or **remembered** -- written at the start of a session,
 after which the mixer wins. Routing, channel links, `reflevel`, `gain`,
 `hi-z` and `volumecal` are pinned; `volume`, `mute`, `phase`, `fx`, output
-`pan`, `msproc`, `autoset`, `loopback`, `name` and `record` are remembered.
+`pan`, `msproc`, `autoset`, `loopback`, `name`, `record` and `playchan` are
+remembered.
 Override per option:
 
 ```ini

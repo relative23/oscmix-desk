@@ -139,7 +139,7 @@ def test_the_strips_show_a_reported_send_to_the_output_the_mix_is_made_for(mixer
 UNPLACED = [
     # Nothing the app keeps.
     ("/clock/samplerate", (48000,)), ("/hardware/dspload", (12,)), ("/input/1/level", (0.0,)),
-    ("/input/1/stereo", (1,)), ("/playback/1/record", (1,)), ("/output/1/playchan", (3,)),
+    ("/input/1/stereo", (1,)), ("/playback/1/record", (1,)), ("/playback/1/playchan", (3,)),
     # The name of a pair is its first channel's, and a name is short and plain.
     ("/input/6/name", ("Kick",)), ("/input/1/name", ("",)), ("/input/1/name", (7,)),
     ("/playback/1/name", ("Kick",)),

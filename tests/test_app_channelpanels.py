@@ -333,6 +333,34 @@ def test_a_key_of_the_settings_switches_and_the_strip_follows(window):
     assert value(window, "Guitar DI reference level") == "+19dBu"
 
 
+def test_the_play_track_is_a_knob_of_the_settings_that_stands_in_the_smallest_window():
+    with running(width=960, height=768) as small:
+        for channel, other in (("Vocal Mic", "FX send"), ("Monitors", "room delay")):
+            panel = opened(small, channel, "settings")
+            knob = small.named("%s play track" % channel)
+            assert value(small, "%s play track" % channel) == "off"
+            # In line with the knob above it, one row further down, inside the panel.
+            above = small.named("%s %s" % (channel, other))
+            assert knob.centre[0] == above.centre[0]
+            assert above.bottom < knob.y < knob.bottom < panel.bottom
+            small.click(small.named("%s settings panel" % channel))
+        opened(small, "Monitors", "settings")
+        small.scroll(small.named("Monitors play track"), up=True)
+        assert value(small, "Monitors play track") == "1/2"
+        small.click(small.named("Monitors play track"), double=True)
+        assert value(small, "Monitors play track") == "off"
+
+
+def test_a_tall_settings_panel_holds_an_outputs_five_knobs_in_one_column():
+    with running(width=2400, height=1350) as wide:
+        panel = opened(wide, "Monitors", "settings")
+        knobs = [wide.named("Monitors %s" % name) for name in (
+            "volume calibration", "FX return", "settings balance", "room delay", "play track")]
+        assert len({knob.centre[0] for knob in knobs}) == 1
+        assert [knob.y for knob in knobs] == sorted(knob.y for knob in knobs)
+        assert knobs[-1].bottom < panel.bottom
+
+
 def test_phantom_power_asks_before_it_switches_and_is_no_step_to_undo(window):
     opened(window, "Vocal Mic", "settings")
     question = "Switch 48V phantom power off for Vocal Mic?"

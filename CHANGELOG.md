@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The track of a take the interface's recorder plays on a channel can be set: by the
+  `Play track` knob in a channel's settings, by `playchan = 5` in an input or output
+  section, and over OSC. 0 plays none, and a pair in the app plays two tracks beside each
+  other. A UCX II reports the tracks of all 40 channels; setting one has not been measured
+  there yet.
+
 ## 0.12.0 -- 2026-12-25
 
 ### Added
