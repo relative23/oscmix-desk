@@ -14,6 +14,7 @@ it these tests are skipped, and the plain ones still run.
 """
 
 import base64
+import http.client
 import importlib.util
 import json
 import os
@@ -155,7 +156,11 @@ class Window:
             self._url, data=body, headers={"Content-Type": "application/json",
                                            "Accept": "application/json, text/event-stream"})
         with urllib.request.urlopen(request, timeout=10) as answer:  # noqa: S310
-            reply: dict[str, object] = json.loads(answer.read().decode())
+            try:
+                said = answer.read()
+            except http.client.IncompleteRead as error:
+                raise ConnectionError("the app ended in the middle of an answer") from error
+        reply: dict[str, object] = json.loads(said.decode())
         if "error" in reply:
             raise RuntimeError("%s failed: %s" % (method, reply["error"]))
         return reply

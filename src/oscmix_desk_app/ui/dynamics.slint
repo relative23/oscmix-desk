@@ -95,7 +95,7 @@ export component DynamicsPanel inherits Panel {
     has-switch: true;
     on: root.data.on;
     switched => { Desk.key-pressed(root.tray, root.data.index, "dynamics"); }
-    closed => { Desk.panel-toggled(root.tray, root.data.index, "dynamics"); }
+    closed => { Desk.panel-closed(root.tray, root.data.index, "dynamics"); }
 
     TransferPlot {
         x: 0;

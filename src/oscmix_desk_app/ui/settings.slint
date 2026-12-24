@@ -138,7 +138,7 @@ export component SettingsPanel inherits Panel {
 
     title: "Settings";
     channel: root.data.channel;
-    closed => { Desk.panel-toggled(root.tray, root.data.index, "settings"); }
+    closed => { Desk.panel-closed(root.tray, root.data.index, "settings"); }
 
     // A rename asked for by a key or a menu: once the panel stands, its
     // name field takes the keyboard with the whole name chosen.

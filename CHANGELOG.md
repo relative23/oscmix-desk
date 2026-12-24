@@ -62,6 +62,9 @@
 
 ### Fixed
 
+- The desktop app's keyboard shortcuts work again after a click on a key that goes away: the
+  closing key of a window or a panel, the answer to a question, or a key on a strip when `X`
+  then switched to the matrix. Before, the app heard no key until the next click.
 - Stopping the service while it wrote a log line left the backend running until it was
   killed five seconds later, with a traceback in the journal. The service now ends the
   backend at once. A stop in the first moments of a start is no longer reported as a

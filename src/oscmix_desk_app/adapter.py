@@ -50,6 +50,10 @@ _PANELS: dict[str, tuple[str, Callable[[Board, str], list[dict[str, object]]]]] 
     "eq": ("%s_equalizers", channelviews.eq_views),
     "dynamics": ("%s_dynamics", channelviews.dynamics_views),
 }
+#: The requests of keys that go from the window once they are pressed: a
+#: panel's own closing key, and the answers to a question.
+_LEAVING = ("panel_closed", "phantom_answered", "recorder_answered", "option_answered",
+            "setting_answered", "desk_answered", "capture_answered", "desk_folder_answered")
 #: How often the window takes in what the interface said and sends what a
 #: hand changed.
 FRAME = datetime.timedelta(milliseconds=16)
@@ -156,9 +160,11 @@ class MixerWindow:
         self._commands = Commands(board, leave=slint.quit_event_loop,
                                   read=session.read_again if session is not None else None,
                                   start=session.start_service if session is not None else None)
-        #: Counts the strips that were chosen, so the window can tell, and
-        #: the menus of strips that were asked for.
+        #: Counts up when the window's own keys take the keyboard: a strip was
+        #: chosen, or the part that had it is gone; and with every menu of a
+        #: strip that was asked for. And the view and the windows drawn last.
         self._chosen = 0
+        self._stood = board.view, len(board.windows)
         self._asked = 0
         self.window.volume_scale = quickviews.volume_scale()
         self._values = Values(self.window)
@@ -230,7 +236,8 @@ class MixerWindow:
             "group_edit": board.edit_groups, "group_clear": board.clear_groups,
             "layout_pressed": board.press_layout, "layout_store": board.store_layout,
             "layout_show_all": board.show_all, "option_pressed": board.switch_option,
-            "panel_toggled": board.toggle_panel, "picked": board.pick,
+            "panel_toggled": board.toggle_panel, "panel_closed": board.toggle_panel,
+            "picked": board.pick,
             "handle_moved": board.move_handle, "handle_stepped": board.step_handle,
             "handle_reset": board.reset_handle, "renamed": board.rename,
             "phantom_asked": board.ask_phantom, "phantom_answered": board.answer_phantom,
@@ -270,14 +277,18 @@ class MixerWindow:
             "page_opened": lambda address, started: board.say(about.opened(address, started)),
         }
         for name, request in requests.items():
-            setattr(self.window.Desk, name, self._answering(request))
+            setattr(self.window.Desk, name, self._answering(request, name in _LEAVING))
         self.window.Desk.chosen = self._choosing
         self.window.Desk.menu_asked = self._asking
         self.window.Desk.key_pressed_anywhere = self._pressing
 
-    def _answering(self, request: Callable[..., None]) -> Callable[..., None]:
+    def _answering(self, request: Callable[..., None], leaving: bool) -> Callable[..., None]:
+        board = self._board
+
         def answer(*arguments: object) -> None:
             request(*arguments)
+            if leaving and board.capture_name is None and board.folder_asked is None:
+                self._chosen += 1
             self._draw()
         return answer
 
@@ -369,6 +380,10 @@ class MixerWindow:
         self._values.show("status", panels.status_view(board))
         self._values.show("recorder", panels.recorder_view(board))
         self._values.show("transport", panels.transport_view(board))
+        stands = board.view, len(board.windows)
+        if stands[0] != self._stood[0] or stands[1] < self._stood[1]:
+            self._chosen += 1
+        self._stood = stands
         self._values.show("selection", self._chosen)
         self._values.show("wants_full_screen", self._commands.full_screen)
         shown: dict[str, object] = {

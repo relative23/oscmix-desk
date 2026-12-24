@@ -50,6 +50,8 @@ export global Desk {
     // The panels beside a strip ("settings", "eq", "dynamics"): open one or
     // close it; take one of a list ("preset", "reflevel", "crossfeed").
     callback panel-toggled(row: string, index: int, panel: string);
+    // The key in a panel's own title, which goes with the panel.
+    callback panel-closed(row: string, index: int, panel: string);
     callback picked(row: string, index: int, what: string, choice: int);
     // A handle in a plot ("band1" to "band3", "lowcut", "comp", "exp"): a
     // place of the plot from 0, 0 (top left) to 1, 1; steps along an axis

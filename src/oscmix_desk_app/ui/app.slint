@@ -133,8 +133,9 @@ export component AppWindow inherits Window {
     in property <[MenuData]> menus;
     in property <[KeyLine]> key-lines;
     in property <[KeyLine]> mouse-lines;
-    // A number that changes when a strip is chosen: the keys then go to
-    // the window again, so that the arrow keys move on from that strip.
+    // A number that changes when a strip is chosen, so that the arrow keys
+    // move on from that strip, and when the part that had the keyboard is
+    // gone: the keys then go to the window again.
     in property <int> selection;
     in property <bool> wants-full-screen;
     // The menu of a strip: its lines, the place of the window where it

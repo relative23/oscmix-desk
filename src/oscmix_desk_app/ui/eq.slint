@@ -197,7 +197,7 @@ export component EqPanel inherits Panel {
     choices: root.presets;
     switched => { Desk.key-pressed(root.tray, root.data.index, "eq"); }
     chosen(choice) => { Desk.picked(root.tray, root.data.index, "preset", choice); }
-    closed => { Desk.panel-toggled(root.tray, root.data.index, "eq"); }
+    closed => { Desk.panel-closed(root.tray, root.data.index, "eq"); }
 
     EqPlot {
         x: 0;
