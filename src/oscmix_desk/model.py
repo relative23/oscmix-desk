@@ -290,6 +290,8 @@ class Config:
     peak_safe: bool = False
     #: `[remote]`: OSC over UDP, or None where it is off. routing.conf's, like ``enforce``.
     remote: Remote | None = None
+    #: `colour =`: how the desktop app marks a channel, by family and channel (colours.py).
+    colours: Mapping[tuple[str, int], str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         # A frozen dataclass alone leaves a dict writable. Copy first:
@@ -297,6 +299,7 @@ class Config:
         # a later reconcile pins, after this desk was validated.
         object.__setattr__(self, "policies",
                            MappingProxyType(dict(self.policies)))
+        object.__setattr__(self, "colours", MappingProxyType(dict(self.colours)))
         validate_route_pan(self.routes)
 
 

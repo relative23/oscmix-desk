@@ -5,7 +5,7 @@ Every test starts from the example desk in a window of its own.
 """
 
 import pytest
-from app_window import AVAILABLE, DOWN, ESCAPE, LEFT, REASON, RETURN, RIGHT, running
+from app_window import AVAILABLE, DOWN, ESCAPE, LEFT, REASON, RETURN, RIGHT, UP, running
 
 pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
@@ -15,8 +15,8 @@ ACCENT = (106, 170, 240)
 #: Where the first key of the menu's "Fader group" line begins, counted
 #: from the menu's corner: the line stands at 240, its keys 4 below, the
 #: first of the four 118 from the left with its edge.
-KEY_FROM_CORNER = (118, 245)
-MENU_HEIGHT = 419
+KEY_FROM_CORNER = (134, 245)
+MENU_HEIGHT = 445
 
 
 @pytest.fixture
@@ -161,6 +161,70 @@ def test_a_group_key_of_the_menu_puts_the_channel_into_its_group(window):
     window.click(window.named(MENU + "Mute group 3"))
     assert value(window, "Mic 2 groups") == "F4"
     assert value(window, "Status message") == "Mic 2 leaves mute group 3"
+
+
+def shades(window, name):
+    """The colour of a strip's plate and of its ground beside the plate,
+    each at a place no text and no control stands on."""
+    plate, picture = window.named(name + " select"), window.picture()
+    return (picture.pixel(round(plate.x) + 2, round(plate.centre[1])),
+            picture.pixel(round(plate.x) - 3, round(plate.centre[1])))
+
+
+def test_a_swatch_of_the_menu_marks_the_strip_in_its_colour(window):
+    plain = shades(window, "Mic 2")
+    ask(window, "Mic 2 select")
+    swatches = [window.named(MENU + "Colour " + colour) for colour in (
+        "none", "grey", "red", "orange", "yellow", "green", "blue", "pink")]
+    assert [swatch.checked for swatch in swatches] == [True] + [False] * 7
+    assert [swatch.x for swatch in swatches] == sorted(swatch.x for swatch in swatches)
+    window.click(swatches[2])
+    assert not window.has(RENAME)
+    plate, ground = shades(window, "Mic 2")
+    # Red on both, and far stronger on the plate of the name.
+    assert plate[0] > 150
+    assert max(plate[1:]) < 60
+    assert 80 < ground[0] < 110
+    assert max(ground[1:]) < 60
+    # The strip beside it keeps its grey.
+    assert shades(window, "Inst 4") == plain
+    ask(window, "Mic 2 select")
+    assert window.named(MENU + "Colour red").checked is True
+    # The arrow keys reach the swatches: up from the foot of the menu.
+    for key in (UP,) * 6 + (RIGHT,) * 7 + (LEFT,):
+        window.key(key)
+    window.key(RETURN)
+    plate, ground = shades(window, "Mic 2")
+    assert plate[2] > 150
+    assert plate[0] < 60
+    assert ground[2] > ground[0] + 40
+    choose(window, "Mic 2 select", "Colour none")
+    assert shades(window, "Mic 2") == plain
+    assert window.named("Undo").enabled is False
+
+
+def contrast(one, other):
+    """How far two colours stand apart, as WCAG 2 counts it."""
+    def light(colour):
+        parts = [value / 255 for value in colour]
+        red, green, blue = (value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+                            for value in parts)
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    low, high = sorted((light(one), light(other)))
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_every_colour_leaves_the_texts_of_its_strip_readable(window):
+    strips = {"Vocal Mic": "grey", "Mic 2": "red", "Guitar DI": "orange", "Inst 4": "yellow",
+              "Synth": "green", "Line 7/8": "blue", "Monitors": "pink"}
+    for name, colour in strips.items():
+        choose(window, name + " select", "Colour " + colour)
+    plates, grounds = zip(*(shades(window, name) for name in strips),
+                          strict=True)
+    assert len(set(plates)) == len(set(grounds)) == 7
+    # The name on its plate, and the weakest text of a strip on its ground.
+    assert min(contrast(plate, (0xeb, 0xef, 0xf3)) for plate in plates) >= 4.5
+    assert min(contrast(ground, (0xa9, 0xb1, 0xbb)) for ground in grounds) >= 4.5
 
 
 def test_hiding_copying_pasting_and_resetting_from_the_menu(window):

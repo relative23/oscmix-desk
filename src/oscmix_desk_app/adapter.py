@@ -404,7 +404,9 @@ class MixerWindow:
         told = self._session is not None and self._session.tick()
         # The desk is looked at again while its window is open, by the
         # time that passes: the example's signal may stand at one moment.
-        if self._board.watch_desk(time.monotonic()) or told:
+        now = time.monotonic()
+        coloured = self._board.look_at_colours(now)
+        if self._board.watch_desk(now) or coloured or told:
             self._draw()
 
     def _show_meters(self) -> None:

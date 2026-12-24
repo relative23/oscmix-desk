@@ -4,6 +4,11 @@
 
 ### Added
 
+- A channel can be marked by a colour: grey, red, orange, yellow, green, blue or pink. In
+  the desktop app a right press on a strip opens the menu with its `Colour` line, and the
+  strip wears the colour. In a desk file it is `colour = blue` in an input, playback or
+  output section. The interface has no register for it, so nothing is written there
+  ([guide](docs/DESKTOP-APP.md#colours)).
 - The track of a take the interface's recorder plays on a channel can be set: by the
   `Play track` knob in a channel's settings, by `playchan = 5` in an input or output
   section, and over OSC. 0 plays none, and a pair in the app plays two tracks beside each

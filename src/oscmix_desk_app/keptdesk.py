@@ -1,8 +1,8 @@
 """What the app keeps of an interface's desk between two runs.
 
 The interface does not hold everything the app's desk has: the names given
-to its channels, which channels are hidden and the six layouts that hide
-them, the members of the groups and the snapshots are the app's own. The
+to its channels, their colours, which channels are hidden and the six layouts
+that hide them, the members of the groups and the snapshots are the app's own. The
 preferences file keeps them for each interface beside the control room's
 places (``preferences.py``), and the session gives them back to the desk
 when the interface is first read. A kept name is taken as the
@@ -36,6 +36,7 @@ from dataclasses import fields, is_dataclass
 from typing import NamedTuple
 
 from .board import GROUP_KINDS, GROUPS_PER_KIND, LAYOUT_NAMES, SNAPSHOT_NAMES, Board
+from .colours import CHOICES, Choice
 from .mixer import ROWS, Mixer, State, fitted
 from .wire import strip_name
 
@@ -47,6 +48,9 @@ class Held(NamedTuple):
     """The desk's part that is kept, as plain values to compare."""
 
     names: tuple[tuple[str, int, str], ...]
+    #: A row, a first channel, the colour a hand chose and what the desk's
+    #: file said of the channel then.
+    colours: tuple[tuple[str, int, str, str], ...]
     hidden: frozenset[Place]
     layout: int
     layouts: tuple[frozenset[Place], ...]
@@ -70,7 +74,8 @@ def held(board: Board) -> Held:
                   if strip.name != strip_name(row, strip.first, strip.width))
     groups = tuple(tuple(places(group) for group in board.groups.members[kind])
                    for kind in GROUP_KINDS)
-    return Held(names, places(board.hidden), board.layout_selected,
+    colours = tuple((*place, *choice) for place, choice in sorted(board.chosen.items()))
+    return Held(names, colours, places(board.hidden), board.layout_selected,
                 tuple(places(layout) for layout in board.layouts), groups,
                 tuple(board.snapshots), strips(mixer))
 
@@ -82,6 +87,8 @@ def plain(kept: Held) -> dict[str, object]:
     said: dict[str, object] = {}
     if kept.names:
         said["names"] = [list(name) for name in kept.names]
+    if kept.colours:
+        said["colours"] = [list(colour) for colour in kept.colours]
     if kept.hidden:
         said["hidden"] = listed(kept.hidden)
     if kept.layout:
@@ -107,10 +114,22 @@ def rename(mixer: Mixer, said: object) -> None:
                 mixer.rename(item[0], at, name)
 
 
+def colours(said: object) -> dict[tuple[str, int], Choice]:
+    """The colours that were kept. One of a channel no strip begins at
+    waits until one does again: a colour is not the desk's shape."""
+    found = {}
+    for item in said if isinstance(said, list) else ():
+        if (isinstance(item, list) and len(item) == 4 and item[0] in ROWS and _whole(item[1])
+                and item[2] in CHOICES and item[3] in CHOICES):
+            found[item[0], item[1]] = Choice(item[2], item[3])
+    return found
+
+
 def give(board: Board, said: object) -> None:
     """Give the board what was kept of its desk, part by part; the names
     are given before (``rename``), as somebody may have written others
     since."""
+    board.chosen = colours(said.get("colours") if isinstance(said, dict) else None)
     if not isinstance(said, dict):
         return
     begins = _begins(board.mixer)

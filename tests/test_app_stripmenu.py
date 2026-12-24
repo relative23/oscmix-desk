@@ -23,7 +23,7 @@ def line(menu, name):
 
 
 def words(menu):
-    return [item["label"] if item["kind"] in ("item", "choices") else item["kind"]
+    return [item["label"] if item["kind"] in ("item", "choices", "swatches") else item["kind"]
             for item in menu["items"]]
 
 
@@ -46,13 +46,13 @@ def test_the_menu_of_an_input_has_its_lines_in_their_places(app):
     assert menu["title"] == "Channel"
     assert words(menu) == [
         "Rename\u2026", "separator", "Settings", "EQ", "Dynamics", "separator", "Solo", "Mute",
-        "separator", "Mute group", "Solo group", "Fader group", "Hide channel", "separator",
-        "Copy settings", "Paste settings", "Reset channel", "separator", "Show in matrix",
-        "Monitor on Phones 7/8"]
+        "separator", "Mute group", "Solo group", "Fader group", "Colour", "Hide channel",
+        "separator", "Copy settings", "Paste settings", "Reset channel", "separator",
+        "Show in matrix", "Monitor on Phones 7/8"]
     assert [item["top"] for item in menu["items"]] == [
-        5, 31, 40, 66, 92, 118, 127, 153, 179, 188, 214, 240, 266, 292, 301, 327, 353, 379, 388,
-        414]
-    assert menu["height"] == 445
+        5, 31, 40, 66, 92, 118, 127, 153, 179, 188, 214, 240, 266, 292, 318, 327, 353, 379, 405,
+        414, 440]
+    assert menu["height"] == 471
     assert [(item["label"], item["key"]) for item in menu["items"] if item["key"]] == [
         ("Rename\u2026", "F2"), ("Solo", "S"), ("Mute", "M"), ("Copy settings", "Ctrl+C"),
         ("Paste settings", "Ctrl+V")]
@@ -77,18 +77,18 @@ def test_the_arrow_keys_pass_through_the_group_lines_and_over_what_waits(app):
     menu = ask(app, "input", 2)
     chosen = [place for place, item in enumerate(menu["items"])
               if item["kind"] != "separator"]
-    assert chosen == [0, 2, 3, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 18, 19]
+    assert chosen == [0, 2, 3, 4, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 19, 20]
     # Down from Copy settings passes over Paste settings, which waits.
     assert (line(menu, "Copy settings")["next"], line(menu, "Reset channel")["previous"]) == (
-        16, 14)
-    assert (menu["first"], menu["last"], line(menu, "Monitor on Phones 7/8")["next"]) == (0, 19, 0)
+        17, 15)
+    assert (menu["first"], menu["last"], line(menu, "Monitor on Phones 7/8")["next"]) == (0, 20, 0)
     # Once round by the arrow key down: every line that can be chosen,
-    # the three group lines (9, 10, 11) among them.
+    # the three group lines (9, 10, 11) and the colours (12) among them.
     walk, at = [], menu["first"]
-    for _ in range(14):
+    for _ in range(15):
         walk.append(at)
         at = menu["items"][at]["next"]
-    assert walk == [0, 2, 3, 4, 6, 7, 9, 10, 11, 12, 14, 16, 18, 19]
+    assert walk == [0, 2, 3, 4, 6, 7, 9, 10, 11, 12, 13, 15, 17, 19, 20]
     assert at == 0
 
 
@@ -96,12 +96,12 @@ def test_a_playback_channel_has_its_settings_panel_only_and_nothing_to_copy(app)
     menu = ask(app, "playback", 0)
     assert words(menu) == [
         "Rename\u2026", "separator", "Settings", "separator", "Solo", "Mute", "separator",
-        "Mute group", "Solo group", "Fader group", "Hide channel", "separator",
+        "Mute group", "Solo group", "Fader group", "Colour", "Hide channel", "separator",
         "Copy settings", "Paste settings", "Reset channel", "separator", "Show in matrix"]
     assert [item["label"] for item in menu["items"]
             if item["kind"] == "item" and not item["enabled"]] == [
         "Copy settings", "Paste settings", "Reset channel"]
-    assert menu["height"] == 367
+    assert menu["height"] == 393
 
 
 def test_the_panel_lines_open_and_close_the_panels_and_show_them_open(app):
@@ -153,6 +153,21 @@ def test_a_group_key_puts_the_channel_into_a_group_and_takes_it_out(app):
     ask(app, "input", 2)
     app.run("group", 8)
     assert board.groups.members["fader"][0] == {("input", 0)}
+
+
+def test_the_line_of_the_colours_marks_the_channel(app):
+    menu = ask(app, "output", 1)
+    assert line(menu, "Colour") == {
+        "kind": "swatches", "label": "Colour", "name": "Colour", "key": "", "checked": False,
+        "enabled": True, "command": "colour", "argument": 0,
+        "marks": [True, False, False, False, False, False, False, False],
+        "names": ["none", "grey", "red", "orange", "yellow", "green", "blue", "pink"],
+        "top": 266, "next": 13, "previous": 11}
+    app.run("colour", 6)
+    assert app.board.colour(app.board.mixer.channel("output", 1)) == "blue"
+    assert line(app.strip_menu(), "Colour")["marks"] == [
+        False, False, False, False, False, False, True, False]
+    assert app.board.history.undo_label == ""
 
 
 def test_showing_a_channel_in_the_matrix_chooses_its_send_to_the_mix(app):

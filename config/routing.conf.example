@@ -348,6 +348,12 @@ level = 0.0
 # record = true
 # playchan = 1
 #
+# A colour marks a channel in the desktop app: grey, red, orange, yellow,
+# green, blue or pink, for inputs, playback channels and outputs. Nothing is
+# written to the interface for it.
+# [playback:1]
+# colour = blue
+#
 # Room EQ delay is given in milliseconds, 0 to 42 ms (the device's range,
 # measured to its end). A plain number still means the backend's units of
 # 10 ms. Room EQ runs on at most 16 output channels.

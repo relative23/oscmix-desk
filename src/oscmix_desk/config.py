@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .autogain import validate_autogain
 from .base import base_routes, check_base
+from .colours import parse_colours
 from .constants import (
     CHANNEL_MAX,
     CHANNEL_MIN,
@@ -274,6 +275,8 @@ class _Draft:
     remote: Remote | None = None
     #: `mirror =` declarations, expanded into routes once every section is read.
     mirrors: list[Mirror] = field(default_factory=list)
+    #: `colour =` by family and channel: the desktop app's, planned by nothing.
+    colours: dict[tuple[str, int], str] = field(default_factory=dict)
 
     @property
     def used(self) -> str:
@@ -288,7 +291,8 @@ class _Draft:
                       run.osc_recv_port, tuple(self.routes),
                       tuple(self.channels), tuple(self.globals),
                       dict(self.policies), file, self.overrides, base=self.base,
-                      enforce=self.enforce, peak_safe=self.peak_safe, remote=self.remote)
+                      enforce=self.enforce, peak_safe=self.peak_safe, remote=self.remote,
+                      colours=self.colours)
 
 
 def load_config(path: Path | None, base: Config | None = None,
@@ -383,6 +387,7 @@ def _parse_collected(parser: configparser.ConfigParser, config: _Draft,
                                                                            MIRROR_OPTION):
             config.mirrors.append(parse_mirror(parser.get(section, MIRROR_OPTION), section,
                                                int(section.split(":", 1)[1]), device))
+    config.colours = parse_colours(parser, pending, device)
 
 
 def _desk_wide(config: _Draft, device: Device | None) -> None:

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import configparser
 
+from .colours import COLOUR_OPTION
 from .devices import device_for_name, modelled_names
 from .errors import ConfigError
 from .log import log
@@ -266,8 +267,9 @@ def _parse_channel_section(parser: configparser.ConfigParser, section: str,
             "(modelled: %s)", (section, device_name, family, modelled_names()), strict)
         return []
 
-    # `mirror` is the desk's, not a register's: `config` expands it into routes.
-    desk_options = {MIRROR_OPTION} if family == "output" else set()
+    # These are the desk's, not a register's: `config` expands a mirror into routes and
+    # keeps the colours.
+    desk_options = {COLOUR_OPTION, *([MIRROR_OPTION] if family == "output" else [])}
     unknown = set(parser.options(section)) - set(known) - desk_options
     if unknown:
         extra = ""

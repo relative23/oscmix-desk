@@ -89,6 +89,7 @@ acyclic graph.
 | `journal` | what was last written per register of one interface, beside its device lock (`/run/oscmix-desk/<key>.written.<uid>.json`, one per user in the sticky directory; readers merge the latest write per register): every write the backend acknowledged, stored after each apply and at the end, atomically, under the lock (a write whose arguments do not match its type tags is refused, never stored cut short); read with suspicion, never the reason an operation fails, never proof the hardware holds the value. The desktop app (`.app.`) and `remote` (`.remote.`) keep a file of their own there, without the lock, of what the interface never reports; every reader takes the latest write of all three |
 | `seen` | what desk read that the journal cannot say, beside it (`<key>.seen.<uid>.json`, same rules): the last CC Mode and CC Mix reports a writing operation saw, and the last connect check |
 | `base` | `[desk] base`: the matrix beneath the routes (`clear-inputs`, `clear-submixes`, `straight-playback`, `daw`; `keep` by default). Silent cells for every register no route writes, one per channel where no route declares the pair's link (the backend folds an even channel onto a linked pair), compared only where the device reports them; straight playback as routes of the base, linking only pairs the desk sets alike and never an input. Planning marks both so they are written on an explicit apply and REMEMBERed afterwards |
+| `colours` | `colour =` in an input, playback or output section: the word the desktop app marks the channel by, one of seven, held against the device's channels when the config loads. It is `Config.colours` and nothing else: no register, no setting, so no plan, comparison, dump or capture knows of it |
 | `mirrors` | `mirror =` in an output section: every route of the source output declared again for the mirror, without its output volume, when the config loads (manual 27.3); refuses mismatched widths, chains, shared targets and mirror targets with routes of their own |
 | `limits` | the manual's cross-channel DSP limits (Room EQ on at most 16 outputs, Crossfeed on at most 4 stereo outputs on the UCX II): a config's own declarations at load, and an apply's writes over every other output's observed state before the first write; a plan that switches nothing on is never counted |
 | `autogain` | pure AutoSet/gain ownership by input and stereo pair, typed dependency values and shared declaration validation; no transport or gain-policy change for other inputs |
@@ -594,6 +595,15 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   desk with the same strips and with that digest; reading it checks every value for the
   kind its field names (`_built`). `keep` compares the board's part with the one it wrote
   last, so a flush with nothing new encodes nothing.
+- **The colours of the strips.** `colours.py` holds two maps by row and first channel: what
+  a hand chose in the strip's menu (`Board.chosen`, kept by `keptdesk.py`) and what the desk
+  in effect states (`Board.stated`, `Config.colours`). The file is looked at once a second
+  from the window's tick; while it stays as it is, that is a look at its time and size. A choice is noted with
+  the word the file had then and counts only while the file has it, so another desk wears
+  its own colours and the choice returns with the first. Colours are no part of the mix,
+  the history or a snapshot. `Theme.marked` and `Theme.marked-plate` make the ground of a
+  strip and the plate of its name from the seven tones in `Theme.marks`, dark enough that
+  every text on them keeps a contrast of 4.5 to 1.
 - **What the interface says of itself.** Its clock, the options of the box and its DSP
   are no part of the mixer: `device.py` names them (path, word, how the value reads), the
   session hands the board what the interface reported of them at every look

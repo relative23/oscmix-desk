@@ -44,6 +44,8 @@ def used(shown):
     after a knob with whole steps left a whole number in its value."""
     shown.rename("input", 0, "Vocal")
     shown.rename("playback", 1, "DAW 3/4")
+    shown.choose("output", 3)
+    shown.wear(5)
     shown.press_layout(1)
     shown.choose("input", 3)
     shown.hide_selected()
@@ -71,7 +73,9 @@ def test_the_desk_is_kept_with_what_differs_from_a_desk_as_it_starts(path):
     used(shown)
     kept.keep(shown, NAME)
     held = json.loads(path.read_text())["interfaces"][NAME]["desk"]
-    assert sorted(held) == ["groups", "hidden", "layout", "layouts", "names", "snapshots"]
+    assert sorted(held) == ["colours", "groups", "hidden", "layout", "layouts", "names",
+                            "snapshots"]
+    assert held["colours"] == [["output", 7, "green", ""]]
     assert held["names"] == [["input", 1, "Vocal"], ["playback", 3, "DAW 3/4"]]
     assert held["hidden"] == [["input", 4]]
     assert held["layout"] == 1
@@ -95,6 +99,7 @@ def test_the_next_app_gets_the_desk_back_and_writes_nothing_for_it(path):
     mixer = again.mixer
     assert (mixer.channel("input", 0).name, mixer.channel("playback", 1).name) == (
         "Vocal", "DAW 3/4")
+    assert again.colour(mixer.channel("output", 3)) == "green"
     assert again.hidden == {("input", 3)}
     assert again.layout_selected == 1
     assert again.layouts == [set(), {("input", 3)}, set(), set(), set(), set()]
@@ -170,6 +175,9 @@ def test_what_the_app_could_not_have_written_is_passed_over(path):
         "names": [["input", 1, "Vöcal"], ["input", 2, "Far too long"], ["input", 3, 7],
                   ["input", True, "Mic"], ["nowhere", 1, "Mic"], ["input", 4, " Pad"],
                   ["input", 5.0, "Keys"], ["input", 6, ""]],
+        "colours": [["input", 1, "purple", ""], ["input", 1, "red"], ["input", 1.0, "red", ""],
+                    ["nowhere", 1, "red", ""], ["input", 2, "red", "beige"], "red",
+                    ["input", 3, "red", ""]],
         "hidden": [["input", 1.0], ["input", "1"], ["input", 99], ["input"], "input"],
         "layout": True,
         "layouts": [[["input", 1]]],
@@ -178,6 +186,7 @@ def test_what_the_app_could_not_have_written_is_passed_over(path):
     _, shown = opened(path)
     names = [strip.name for strip in shown.mixer.row("input")]
     assert names == [strip.name for strip in Board(desk(dump())).mixer.row("input")]
+    assert shown.chosen == {("input", 3): ("red", "")}
     assert (shown.hidden, shown.layout_selected) == (set(), 0)
     assert shown.layouts == [set()] * 6
     assert shown.groups.members["fader"] == [set()] * 4

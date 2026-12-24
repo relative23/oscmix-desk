@@ -89,6 +89,12 @@ export global Theme {
     out property <color> section-recorder: #a8443f;
     out property <[color]> group-colours: [#4f8ff7, #e8873a, #3fb27f, #9b6bdf];
 
+    // The colours a hand or the desk marks a channel by, none first. A
+    // strip wears one the same way whichever it is: its ground takes a
+    // little more than half of the darkened colour, the plate of its name
+    // the colour itself, both dark enough for the texts on them.
+    out property <[color]> marks: [#00000000, #737b84, #c4342a, #bd5c17, #94790f, #24824c, #2f6bd6, #b03f97];
+
     // Type: three weights beside the regular one.
     out property <int> weight-label: 600;
     out property <int> weight-value: 700;
@@ -103,5 +109,12 @@ export global Theme {
     // A row's colour over the tray.
     pure public function tinted(row: color) -> color {
         return self.tray.mix(row, 1 - self.tint);
+    }
+    // A strip's ground and the plate of its name under a mark.
+    pure public function marked(ground: color, mark: int) -> color {
+        return mark == 0 ? ground : ground.mix(self.marks[mark].darker(0.8), 0.45);
+    }
+    pure public function marked-plate(mark: int) -> color {
+        return mark == 0 ? self.plate : self.marks[mark].darker(0.2);
     }
 }

@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 from .board import GROUP_KINDS, GROUPS_PER_KIND, LAYOUT_NAMES, PANELS, SNAPSHOT_NAMES, Board
 from .boardparts import WINDOWS
+from .colours import CHOICES
 from .deskeditor import EXPORT
 from .deskview import FILTERS as DESK_FILTERS
 
@@ -100,7 +101,7 @@ def chord(text: str, control: bool, shift: bool) -> str:
 
 #: How high a line of each kind stands in a menu, in pixels, and the
 #: padding above and below the lines.
-LINE_HEIGHTS = {"item": 26, "separator": 9, "heading": 22, "choices": 26}
+LINE_HEIGHTS = {"item": 26, "separator": 9, "heading": 22, "choices": 26, "swatches": 26}
 MENU_PADDING = 5
 
 
@@ -119,6 +120,12 @@ def _choices(label: str, command: str, argument: int, marks: list[bool]) -> dict
     which of them are lit."""
     return {"kind": "choices", "label": label, "name": label, "key": "", "checked": False,
             "enabled": True, "command": command, "argument": argument, "marks": marks}
+
+
+def _swatches(marks: list[bool]) -> dict[str, object]:
+    """The line of the colours: a swatch for each, the first for none."""
+    return {**_choices("Colour", "colour", 0, marks), "kind": "swatches",
+            "names": [colour or "none" for colour in CHOICES]}
 
 
 def _plain(kind: str, label: str = "") -> dict[str, object]:
@@ -203,6 +210,7 @@ class Commands:
             "panel": lambda which: board.toggle_selected_panel(PANELS[which]),
             "group": lambda which: board.toggle_selected_group(
                 GROUP_KINDS[which // GROUPS_PER_KIND], which % GROUPS_PER_KIND),
+            "colour": board.wear,
             "monitor-input": lambda _: self._monitor(),
             "show-in-matrix": lambda _: board.show_in_matrix(),
             "mute": lambda _: self._strip_key("mute"),
@@ -413,6 +421,7 @@ class Commands:
             *[_choices("%s group" % kind.capitalize(), "group", which * GROUPS_PER_KIND,
                        [place in members for members in board.groups.members[kind]])
               for which, kind in enumerate(GROUP_KINDS)],
+            _swatches([board.colour(channel) == colour for colour in CHOICES]),
             _item("Hide channel", "hide-selected"),
             _plain("separator"),
             _item("Copy settings", "copy", enabled=has),
@@ -429,7 +438,7 @@ def _laid_out(title: str, items: list[dict[str, object]]) -> dict[str, object]:
     the arrow keys which line that can be chosen comes before and after
     each one, round and round."""
     ready = [place for place, item in enumerate(items)
-             if item["kind"] in ("item", "choices") and item["enabled"]]
+             if item["kind"] in ("item", "choices", "swatches") and item["enabled"]]
     top = MENU_PADDING
     for place, item in enumerate(items):
         item["top"] = top

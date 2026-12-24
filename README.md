@@ -84,7 +84,7 @@ The latest release is **0.12.0**.
 
 | | |
 |---|---|
-| `routing.conf` | routes with level and pan, faders, per-channel state, FX send and return, EQ, room EQ, dynamics, low cut, auto level, crossfeed, reverb, echo, control room, clock, output mirrors, loopback, channel names, recorder marks and play tracks |
+| `routing.conf` | routes with level and pan, faders, per-channel state, FX send and return, EQ, room EQ, dynamics, low cut, auto level, crossfeed, reverb, echo, control room, clock, output mirrors, loopback, channel names, recorder marks and play tracks, channel colours for the app |
 | `--diff` | what an apply would change, without changing it |
 | `--dump-config` | the reported device state exported as config; `--include-written` adds the playback routes, names and loopback that were written last, marked unconfirmed |
 | `--snapshot` | every register the device reports |
@@ -231,6 +231,11 @@ in up to 11 plain ASCII characters, and `record = true` marks it for the
 interface's recorder. `playchan = 5` plays track 5 of a take there, 0 none. The
 interface reports the marks and the tracks, never the names, so a name stays
 unverified as loopback does.
+
+`colour = blue` in an input, playback or output section marks the channel in the desktop
+app, in grey, red, orange, yellow, green, blue or pink. Nothing is written to the
+interface for it.
+
 Room EQ runs on at most 16 output channels and Crossfeed on at most 4 stereo
 outputs: a config that declares more is refused when it loads.
 

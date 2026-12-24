@@ -24,6 +24,7 @@ from .boardparts import (
     WindowRequests,
     fader_word,
 )
+from .colours import ColourRequests
 from .desksettings import SettingRequests
 from .history import History
 from .mixer import KEYS, SIDES, Channel, Mixer, State
@@ -70,7 +71,7 @@ class Groups:
 
 
 class Board(EffectRequests, RoomRequests, OptionRequests, SettingRequests, LinkRequests,
-            MatrixRequests, TypedRequests, SelectedRequests, WindowRequests):
+            MatrixRequests, TypedRequests, SelectedRequests, ColourRequests, WindowRequests):
     """The mixer with its history, groups, snapshots, layouts and options.
 
     What a hand asks of the effects, the control room, the matrix and the
@@ -114,6 +115,7 @@ class Board(EffectRequests, RoomRequests, OptionRequests, SettingRequests, LinkR
         self.files_first = None
         self.relink = None
         self.start_desk()
+        self.start_colours()
         self.load(mixer)
 
     def load(self, mixer: Mixer) -> None:

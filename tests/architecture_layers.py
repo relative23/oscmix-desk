@@ -34,14 +34,17 @@ ALLOWED_IMPORTS = {
     "playback": {"devices", "errors", "model", "numeric", "registers"},
     # The manual's cross-channel DSP limits, below config and routing like playback.
     "limits": {"devices", "errors", "model", "numeric", "osc"},
-    "config": {"autogain", "base", "constants", "deskconf", "devices", "errors", "limits",
-               "mirrors", "model", "paths", "playback", "registers", "remoteconf", "sections"},
+    "config": {"autogain", "base", "colours", "constants", "deskconf", "devices", "errors",
+               "limits", "mirrors", "model", "paths", "playback", "registers",
+               "remoteconf", "sections"},
     # The `[desk]` section's options, split out of config in 0.9.0.
     "deskconf": {"errors", "sections"},
     # `[remote]` since 0.12.0: where the session takes OSC over UDP, and for whom.
     "remoteconf": {"errors", "model", "sections"},
     # `[desk] base`: the matrix beneath the routes, as cells; below config and reconcile.
     "base": {"constants", "errors", "model", "osc", "registers"},
+    # `colour =`: how the desktop app marks a channel; no register, nothing planned.
+    "colours": {"errors", "registers"},
     # `mirror =`: routes of one output declared again for another, at load time.
     "mirrors": {"errors", "model", "registers"},
     # link_messages/mix_messages moved down into reconcile: they are
@@ -157,7 +160,7 @@ ALLOWED_IMPORTS = {
     # what there is to say about a desk; `config` is the loader on top.
     "model": {"constants", "registers"},
     "paths": {"errors"},
-    "sections": {"devices", "errors", "log", "mirrors", "model", "names", "numeric",
+    "sections": {"colours", "devices", "errors", "log", "mirrors", "model", "names", "numeric",
                  "registers"},
     # What the device keeps of a channel's name, for every writer of one.
     "names": set(),

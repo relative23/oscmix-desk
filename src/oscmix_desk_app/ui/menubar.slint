@@ -9,7 +9,7 @@ import { Desk } from "actions.slint";
 // One line of a menu: a command ("item"), a "separator", a "heading", or
 // "choices": small keys under one word, the first of them the command
 // with the line's argument and each further one with the next, lit as
-// `marks` says. `top` is where the line stands in the list; `next` and
+// `marks` says. "swatches" are such keys as colours, called by `names`. `top` is where the line stands in the list; `next` and
 // `previous` are the lines the arrow keys go to from it.
 export struct MenuLine {
     kind: string,
@@ -22,6 +22,7 @@ export struct MenuLine {
     command: string,
     argument: int,
     marks: [bool],
+    names: [string],
     top: int,
     next: int,
     previous: int,
@@ -79,12 +80,12 @@ export component MenuList inherits Rectangle {
                 self.sub = 0;
                 return accept;
             }
-            if ((event.text == Key.RightArrow || event.text == Key.LeftArrow) && self.at >= 0 && root.menu.items[self.at].kind == "choices") {
+            if ((event.text == Key.RightArrow || event.text == Key.LeftArrow) && self.at >= 0 && root.menu.items[self.at].marks.length > 0) {
                 self.sub = clamp(self.sub + (event.text == Key.RightArrow ? 1 : -1), 0, root.menu.items[self.at].marks.length - 1);
                 return accept;
             }
             if (event.text == Key.Return && self.at >= 0) {
-                Desk.menu-chosen(root.menu.items[self.at].command, root.menu.items[self.at].argument + (root.menu.items[self.at].kind == "choices" ? self.sub : 0));
+                Desk.menu-chosen(root.menu.items[self.at].command, root.menu.items[self.at].argument + (root.menu.items[self.at].marks.length > 0 ? self.sub : 0));
                 root.done();
                 return accept;
             }
@@ -223,6 +224,66 @@ export component MenuList inherits Rectangle {
                     }
 
                     key-touch := TouchArea {
+                        clicked => {
+                            Desk.menu-chosen(line.command, line.argument + place);
+                            root.done();
+                        }
+                    }
+                }
+            }
+            if line.kind == "swatches": Rectangle {
+                Text {
+                    x: 26px;
+                    height: parent.height;
+                    text: line.label;
+                    color: Theme.fg;
+                    font-size: 12.5px;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                for on[place] in line.marks: Rectangle {
+                    // The swatch under the pointer or under the arrow keys.
+                    property <bool> lit: swatch-touch.has-hover || (keys.at == index && keys.sub == place);
+
+                    x: parent.width - 6px - (line.marks.length - place) * 20px;
+                    y: 3px;
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 6px;
+                    border-width: 2px;
+                    border-color: on ? Theme.fg : self.lit ? Theme.accent : transparent;
+                    accessible-role: button;
+                    accessible-label: root.menu.title + " menu: " + line.name + " " + line.names[place];
+                    accessible-checkable: true;
+                    accessible-checked: on;
+                    accessible-action-default => {
+                        Desk.menu-chosen(line.command, line.argument + place);
+                    }
+
+                    Rectangle {
+                        x: 3px;
+                        y: 3px;
+                        width: 14px;
+                        height: 14px;
+                        border-radius: 4px;
+                        background: place == 0 ? Theme.well : Theme.marks[place];
+
+                        // None is a crossed field.
+                        if place == 0: Path {
+                            x: 3px;
+                            y: 3px;
+                            width: 8px;
+                            height: 8px;
+                            viewbox-width: 8;
+                            viewbox-height: 8;
+                            stroke: Theme.fg-2;
+                            stroke-width: 1.5px;
+                            stroke-line-cap: round;
+                            commands: "M 1 1 L 7 7 M 7 1 L 1 7";
+                        }
+                    }
+
+                    swatch-touch := TouchArea {
                         clicked => {
                             Desk.menu-chosen(line.command, line.argument + place);
                             root.done();

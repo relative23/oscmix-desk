@@ -137,6 +137,21 @@ snapshots end there, because they belong to the desk before. A link cannot be ch
 while a solo or one of the app's control room keys is on, and the main out, the phones'
 output and the second pair of speakers stay pairs.
 
+### Colours
+
+A right press on a strip opens its menu. Its line `Colour` marks the channel in grey, red,
+orange, yellow, green, blue or pink; the crossed field takes the mark away. The strip wears
+the colour, its name the strongest. A pair has one colour, that of its first channel.
+
+A desk file can state the same with `colour = blue` in an `[input:N]`, `[playback:N]` or
+`[output:N]` section. The app reads it from the desk in effect and follows it when the file
+is saved or another profile takes over. A colour chosen in the app comes before the file's.
+It counts for the desk it was chosen in: where a profile states another colour, the strip
+wears that one, and your choice is back when the desk is.
+
+The interface knows no colours. A mark is no step for Undo and no part of a snapshot, and a
+desk saved from the interface (`Save as profile…`, `--capture`, `--dump-config`) has none.
+
 ### Direct monitoring
 
 Right-click a single input strip and choose **Monitor on Phones 7/8**. A check
@@ -326,8 +341,8 @@ when something in it changes:
 
 - for the app: the peak hold, the RMS bars, the hidden playback row and the record view;
 - for each interface: the outputs and inputs given to the phones, Speaker B, the external
-  input and talkback with their levels, the names given to channels, the hidden channels
-  and the layouts, the members of the groups, and the snapshots.
+  input and talkback with their levels, the names given to channels and their colours, the
+  hidden channels and the layouts, the members of the groups, and the snapshots.
 
 A channel is kept by where its strip begins, so it follows a link made elsewhere. A snapshot
 comes back only to a desk whose channels are linked as they were. The app writes no name

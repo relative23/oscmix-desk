@@ -47,6 +47,8 @@ export struct StripData {
     record: bool,
     record-shown: bool,
     selected: bool,
+    // The colour the channel is marked by, 0 for none.
+    colour: int,
     // The keys at the strip's side that open its panels: whether the
     // channel has an equalizer and dynamics, what is on, what is open,
     // and the equalizer's curve in a box 40 wide and 20 high.
@@ -186,7 +188,7 @@ export component Strip inherits Rectangle {
     border-radius: 7px;
     border-width: root.data.selected ? 1.5px : 1px;
     border-color: root.data.selected ? Theme.accent : Theme.edge;
-    background: @linear-gradient(180deg, Theme.panel 0%, Theme.panel-low 100%);
+    background: @linear-gradient(180deg, Theme.marked(Theme.panel, root.data.colour) 0%, Theme.marked(Theme.panel-low, root.data.colour) 100%);
     accessible-role: groupbox;
     accessible-label: root.data.name;
 
@@ -211,7 +213,7 @@ export component Strip inherits Rectangle {
 
             height: 20px;
             border-radius: 4px;
-            background: Theme.plate;
+            background: Theme.marked-plate(root.data.colour);
             // The plate is the strip's handle: a click on it chooses the strip.
             accessible-role: button;
             accessible-label: root.data.name + " select";
