@@ -270,7 +270,8 @@ class MixerWindow:
             "cell_knob_stepped": board.step_cell_knob,
             "cell_knob_reset": board.reset_cell_knob, "cell_pressed": board.press_cell,
             "window_toggled": board.toggle_window, "window_raised": board.raise_window,
-            "window_closed": board.close_window, "room_turned": board.turn_room,
+            "window_closed": board.close_window, "playback_answered": board.answer_playback,
+            "room_turned": board.turn_room,
             "room_stepped": board.step_room, "phones_picked": board.pick_phones,
             "hold_picked": board.pick_hold, "room_output_chosen": board.choose_room_output,
             "menu_chosen": self._commands.run, "naming_done": board.naming_done,
@@ -373,6 +374,7 @@ class MixerWindow:
         for card, lines in windowviews.device_facts(board).items():
             self._facts[card].show(lines)
         self._values.show("preferences_window", windowviews.preferences_window(board))
+        self._values.show("playback_window", windowviews.playback_window(board))
         self._values.show("window_order", windowviews.order(board))
         self._values.show("menus", self._commands.menus())
         self._values.show("strip_menu", self._commands.strip_menu())

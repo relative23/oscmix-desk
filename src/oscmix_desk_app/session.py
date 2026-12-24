@@ -172,7 +172,9 @@ class Session:
         self.board.unheard = bool(self._back.waits)
         if now >= self._look and self.state == "ready" and not reshaped:
             self._look = NEVER
-            fresh += [(path, args) for path, args in self._last_written().items()
+            written = self._last_written()
+            told = self.board.meet_playback(written) or told
+            fresh += [(path, args) for path, args in written.items()
                       if self._worth(path, args, now)]
         read = self.state == "reading" and self._read(now)
         if read:
@@ -282,6 +284,7 @@ class Session:
             self._build(words, under)
             if first:
                 self._put_back()
+                self._look = NEVER if self.busy else now + HOLD
             return
         # A link that was not taken leaves its cells what they were.
         self._seen = {**before, **self._seen}
@@ -377,6 +380,7 @@ class Session:
         self._instead = {path: notes.Standin(now.tags, kept.args, now.args)
                          for path, (kept, now) in wire.instead(self.board.mixer).items()}
         self._note({**self._noted, **self._instead})
+        self._sent = self.board.still_held(self._sent)
         self._write_all(wire.render(self.board.mixer))
         for order in orders if not self.busy else ():
             self._line.write(order.path, order.tags, order.args)

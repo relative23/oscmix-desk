@@ -113,9 +113,33 @@ service" in the status bar (or a line of the Device menu) starts it.
   loopback.** The app shows what was written last, by the service, the app or a program
   that uses the [OSC remote control](OSC-REMOTE.md). They note it until the computer is
   switched off. Where nobody noted a value, the app assumes one (playback sends silent) and
-  writes it only when a hand changes it.
+  writes it only when a hand changes it. About the playback mix it asks first (see
+  below).
 - **A change made elsewhere ends the steps Undo could take back**, because taking one
   back would undo what the interface or another program did.
+
+### The playback channels at a new interface
+
+When the app has read an interface and nobody has noted a playback send, it asks what the
+playback channels shall do. Until then the faders show them as off, whatever the interface
+plays, and nothing is written.
+
+- `Leave as it is` writes nothing.
+- `Playback 1:1` plays each playback channel on the output of the same number at 0 dB and
+  switches every other playback send off.
+- `All off` switches every playback send off.
+
+The last two write every playback send, 400 cells at most, and leave the inputs and the
+outputs' volumes alone. Undo takes them back only where the sends were known before.
+
+The app asks once for each interface and keeps the answer. Closed without an answer, the
+window comes again at the next start. A line of the Device menu, `Playback channels`, opens
+it at any time. When the service sets playback sends while the question stands, the
+question goes away.
+
+To have playback 1:1 at every start, let the desk say it: choose `Playback 1:1` as the
+`Base` in the [desk's settings](#the-desks-settings), or write `base = straight-playback`
+in the `[desk]` section of its file.
 
 ### Pairs
 

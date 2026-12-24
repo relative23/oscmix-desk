@@ -93,7 +93,7 @@ def test_the_menu_bar_has_eight_menus_with_their_lines(app):
     assert labels(app, "Mixer")[:4] == ["Clear solo", "separator", "heading", "Tracking"]
     assert labels(app, "Mixer")[-3:] == ["separator", "Effects\u2026", "Room EQ\u2026"]
     assert len(labels(app, "Mixer")) == 25
-    assert labels(app, "Device") == ["Control room settings\u2026",
+    assert labels(app, "Device") == ["Control room settings\u2026", "Playback channels\u2026",
                                      "Recorder files\u2026", "separator",
                                      "Read the interface again", "Start oscmix.service"]
     assert labels(app, "Window") == ["No open windows", "separator", "Close all windows"]

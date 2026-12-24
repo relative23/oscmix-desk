@@ -381,12 +381,25 @@ def running(width: int = 1440, height: int = 900, moment: float = 1.0
                     "--size", "%dx%d" % (width, height)])
 
 
+#: The interface of a scripted peer and of the simulated MIDI, by the name it is kept under.
+INTERFACE = "Fireface UCX II (00000000)"
+
+
 def live(endpoint: Path, holder: int, width: int = 1440, height: int = 900,
-         environment: dict[str, str] | None = None) -> AbstractContextManager[Window]:
+         environment: dict[str, str] | None = None, met: bool = True
+         ) -> AbstractContextManager[Window]:
     """The app behind a control socket: the backend there belongs to the
-    process ``holder``."""
+    process ``holder``. The interface is one the app has ``met`` before: it
+    asked then what the playback channels shall do, and was told to leave
+    them, so its question does not stand over the mixer."""
+    own = {"XDG_CONFIG_HOME": str(short_directory()), **(environment or {})}
+    kept = Path(own["XDG_CONFIG_HOME"], "oscmix-desk", "app", "preferences.json")
+    if met and not kept.exists():
+        kept.parent.mkdir(parents=True)
+        kept.write_text(json.dumps({"version": 1, "view": {}, "interfaces": {
+            INTERFACE: {"desk": {"playback": "keep"}}}}))
     return started([str(PROJECT_ROOT / "tests" / "app_live.py"), str(endpoint), str(holder),
-                    "%dx%d" % (width, height)], environment)
+                    "%dx%d" % (width, height)], own)
 
 
 @contextmanager

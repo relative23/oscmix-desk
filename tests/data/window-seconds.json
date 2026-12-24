@@ -1,5 +1,5 @@
 {
- "measured": "2026-12-11, seconds per file: the whole suite on Python 3.12 in a bare Ubuntu 24.04 container limited to 4 CPUs; test_app_serviceui.py alone, on the same day; test_app_deskwindowui.py alone on a developer's machine on 2026-12-12 (70 s), test_app_deskswitchui.py the same way and day (20 s), test_app_deskpagesui.py the same way and day (55 s), test_app_desklineui.py the same way and day (40 s), test_app_deskcaptureui.py the same way and day (50 s), test_app_deskfilesui.py the same way and day (115 s), test_app_sizesui.py the same way on 2026-12-13 (95 s), test_app_rowsui.py the same way and day (350 s), test_app_settingsui.py the same way on 2026-12-23 (160 s), test_app_optionsui.py the same way and day (40 s), test_app_deskextrasui.py the same way and day (55 s), test_app_deskfolderui.py the same way and day (140 s), test_app_keyboardui.py the same way on 2026-12-24 (90 s, beside other work), test_app_coloursui.py the same way and day (25 s)",
+ "measured": "2026-12-11, seconds per file: the whole suite on Python 3.12 in a bare Ubuntu 24.04 container limited to 4 CPUs; test_app_serviceui.py alone, on the same day; test_app_deskwindowui.py alone on a developer's machine on 2026-12-12 (70 s), test_app_deskswitchui.py the same way and day (20 s), test_app_deskpagesui.py the same way and day (55 s), test_app_desklineui.py the same way and day (40 s), test_app_deskcaptureui.py the same way and day (50 s), test_app_deskfilesui.py the same way and day (115 s), test_app_sizesui.py the same way on 2026-12-13 (95 s), test_app_rowsui.py the same way and day (350 s), test_app_settingsui.py the same way on 2026-12-23 (160 s), test_app_optionsui.py the same way and day (40 s), test_app_deskextrasui.py the same way and day (55 s), test_app_deskfolderui.py the same way and day (140 s), test_app_keyboardui.py the same way on 2026-12-24 (90 s, beside other work), test_app_coloursui.py the same way and day (25 s), test_app_playbackmixui.py the same way and day (125 s, beside other work)",
  "seconds": {
   "test_app_architecture.py": 2,
   "test_app_channelpanels.py": 230,
@@ -22,6 +22,7 @@
   "test_app_optionsui.py": 40,
   "test_app_pairsui.py": 92,
   "test_app_panels.py": 76,
+  "test_app_playbackmixui.py": 125,
   "test_app_quickpanels.py": 350,
   "test_app_recorderkeysui.py": 120,
   "test_app_recorderui.py": 11,

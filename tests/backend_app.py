@@ -59,6 +59,10 @@ MARK_IN_19, MARK_IN_20, MARK_OUT_3, MARK_OUT_4 = 0x0483, 0x04C3, 0x0585, 0x05C5
 RECORD_VIEW = "Record view: a REC key on every input and output"
 #: The link and the phase of the inputs 5 and 6.
 LINK_IN_5, LINK_IN_6, PHASE_IN_5, PHASE_IN_6 = 0x0102, 0x0142, 0x0107, 0x0147
+#: The link of the first output, and the first coefficient of the mix: 0x40 for each output,
+#: the playback channels from 0x20. 0 dB is 0x8000 of a level's 0x10000, kept in eighths
+#: with the top bit set; half of +6 dB is 0.02 dB below that.
+LINK_OUT_1, COEFFICIENT, ZERO_DB, HALF_OF_6_DB = 0x0504, 0x4000, 0x9000, 0x8FF6
 #: The clock source and the lock of the keys at the interface's front.
 CLOCK_SOURCE, LOCK_KEYS = 0x3064, 0x307E
 #: The fifth output's volume, -30 dB as a profile of the desk sets it.
@@ -368,6 +372,24 @@ def test_an_option_of_the_device_window_ends_as_its_register_and_is_asked_for_ag
         window.click(window.named("Set the option"))
         wait_for(lambda: words(spoken, CLOCK_SOURCE) == [4])
         assert reads(window, "Clock source", "Optical")
+
+
+def test_playback_1_to_1_ends_as_every_coefficient_of_the_playback_mix(spoken):
+    with live(spoken.path, spoken.child.pid, met=False) as window:
+        wait_for(lambda: spoken.registers() == REFRESH, timeout=20)
+        # The interface links its outputs in pairs, but for the first two.
+        spoken.inject(*((LINK_OUT_1 + 0x40 * output, int(output > 1)) for output in range(20)))
+        wait_for(lambda: window.has("Analog 1") and window.has("Playback channels"), timeout=20)
+        assert spoken.registers() == REFRESH
+        window.click(window.named("Playback 1:1"))
+        wait_for(lambda: len(dict(spoken.registers())) == len(REFRESH) + 20 * 20, timeout=20)
+        sent = dict(spoken.registers()[len(REFRESH):])
+    # Output n carries playback channel n at 0 dB and nothing of the others. The two single
+    # outputs take a side each of the pair 1/2, at half of the +6 dB a send goes up to.
+    assert sent == {
+        COEFFICIENT + 0x40 * output + 0x20 + playback:
+            0 if output != playback else HALF_OF_6_DB if output < 2 else ZERO_DB
+        for output in range(20) for playback in range(20)}
 
 
 def test_the_desk_window_s_switch_is_the_service_s_operation():

@@ -1,0 +1,117 @@
+// The question what the playback channels shall do. The interface never
+// says what they send, so the app asks once when nobody has noted it; the
+// window opens from the Device menu too. Three answers, each a key with
+// what it does beside it.
+
+import { Desk } from "actions.slint";
+import { ActionKey } from "key.slint";
+import { Theme } from "tokens.slint";
+import { Card } from "window.slint";
+
+// Why it is asked, what Undo can do about an answer, and whether one can
+// be taken now.
+export struct PlaybackData { why: string, undo: string, ready: bool }
+
+component Lines inherits Text {
+    color: Theme.fg-2;
+    font-size: 11.5px;
+    font-weight: Theme.weight-label;
+    wrap: word-wrap;
+}
+
+component Answer inherits Rectangle {
+    in property <string> text;
+    in property <string> says;
+    in property <string> answer;
+    in property <bool> ready;
+
+    height: 34px;
+
+    ActionKey {
+        x: 0;
+        y: (parent.height - self.height) / 2;
+        width: 116px;
+        text: root.text;
+        enabled: root.ready;
+        pressed => { Desk.playback-answered(root.answer); }
+    }
+    Lines {
+        x: 130px;
+        width: root.width - self.x;
+        height: root.height;
+        text: root.says;
+        vertical-alignment: center;
+    }
+}
+
+export component PlaybackContent inherits Rectangle {
+    in property <PlaybackData> data;
+
+    out property <length> wide: 520px;
+    out property <length> high: later.y + later.height + 12px;
+
+    question := Card {
+        x: 12px;
+        y: 12px;
+        width: root.wide - 24px;
+        height: keep.y + 3 * keep.height + 2 * 8px + 48px;
+        title: "What shall the playback channels do?";
+
+        why := Lines {
+            x: 0;
+            y: 0;
+            width: question.inner;
+            height: 48px;
+            text: root.data.why;
+        }
+        keep := Answer {
+            x: 0;
+            y: why.height + 8px;
+            width: question.inner;
+            text: "Leave as it is";
+            says: "Writes nothing. The interface plays on as it does.";
+            answer: "keep";
+            ready: root.data.ready;
+        }
+        Answer {
+            x: 0;
+            y: keep.y + keep.height + 8px;
+            width: question.inner;
+            text: "Playback 1:1";
+            says: "Each playback channel plays on the output of the same number at 0 dB. Every other playback send is off.";
+            answer: "straight";
+            ready: root.data.ready;
+        }
+        Answer {
+            x: 0;
+            y: keep.y + 2 * (keep.height + 8px);
+            width: question.inner;
+            text: "All off";
+            says: "No playback channel is sent to an output, until you raise a send.";
+            answer: "off";
+            ready: root.data.ready;
+        }
+    }
+    later := Card {
+        x: 12px;
+        y: question.y + question.height + 12px;
+        width: root.wide - 24px;
+        height: 98px;
+        title: "Afterwards";
+
+        Lines {
+            x: 0;
+            y: 0;
+            width: later.inner;
+            height: 16px;
+            text: root.data.undo;
+        }
+        Lines {
+            x: 0;
+            y: 18px;
+            width: later.inner;
+            height: 32px;
+            text: "To have Playback 1:1 at every start, choose it as the Base in the desk settings, or write base\u{a0}=\u{a0}straight-playback into the desk's file.";
+        }
+    }
+}

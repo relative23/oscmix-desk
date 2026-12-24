@@ -29,6 +29,7 @@ from .desksettings import SettingRequests
 from .history import History
 from .mixer import KEYS, SIDES, Channel, Mixer, State
 from .optionkeys import OptionRequests
+from .playbackmix import PlaybackRequests
 from .typed import TypedRequests
 from .values import SILENT
 
@@ -71,7 +72,8 @@ class Groups:
 
 
 class Board(EffectRequests, RoomRequests, OptionRequests, SettingRequests, LinkRequests,
-            MatrixRequests, TypedRequests, SelectedRequests, ColourRequests, WindowRequests):
+            MatrixRequests, TypedRequests, SelectedRequests, ColourRequests, PlaybackRequests,
+            WindowRequests):
     """The mixer with its history, groups, snapshots, layouts and options.
 
     What a hand asks of the effects, the control room, the matrix and the
@@ -116,6 +118,7 @@ class Board(EffectRequests, RoomRequests, OptionRequests, SettingRequests, LinkR
         self.relink = None
         self.start_desk()
         self.start_colours()
+        self.start_playback()
         self.load(mixer)
 
     def load(self, mixer: Mixer) -> None:

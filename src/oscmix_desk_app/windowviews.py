@@ -1,6 +1,7 @@
 """What the windows over the mixer show: which of them are open, the
 effects with every value, the device's settings of the control room,
-the preferences, and the files on the recorder's medium.
+the preferences, the files on the recorder's medium, and the question what
+the playback channels shall do.
 
 Each function returns plain values for one window; the window draws
 them. Nothing here knows the toolkit.
@@ -131,6 +132,22 @@ def preferences_window(board: Board) -> dict[str, object]:
         "show_rms": board.show_rms,
         "phones_name": _named(channel),
         "phones_at": channel.index if channel is not None else len(outputs),
+    }
+
+
+def playback_window(board: Board) -> dict[str, object]:
+    """The question about the playback channels: why it is asked, whether an
+    answer can be taken now, and what Undo can do about it."""
+    known = board.example or board.playback_known
+    return {
+        "why": "Sets every send of the playback channels at once. The inputs and the volumes "
+               "of the outputs stay as they are." if known else
+               "The interface does not say what its playback channels send, and nobody has "
+               "noted it since the computer was started. The faders show them as off, and "
+               "nothing is written before you choose.",
+        "undo": "Undo brings the sends back as the faders show them now." if known else
+                "What plays now is not known, so Undo cannot bring it back.",
+        "ready": board.example or board.presence == "ready",
     }
 
 

@@ -571,8 +571,8 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   one list, line after line, and one area takes the pointer for all of them, so a cell stays
   the same element while its value changes.
 - **The windows.** The effects, the room correction, the device, the preferences, the
-  recorder's files, the desk, its settings and its files, the list of keys and About open
-  as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over
+  recorder's files, the desk, its settings and its files, the question about the playback
+  channels, the list of keys and About open as windows inside the main window (`ui/window.slint`, `ui/windows.slint`), over
   everything between the toolbar and the status bar.
   The board keeps which of them are open and in what order; where a window stands is the
   window's own business. `windowviews.py` says what each shows. A control that stands in a
@@ -595,6 +595,16 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   desk with the same strips and with that digest; reading it checks every value for the
   kind its field names (`_built`). `keep` compares the board's part with the one it wrote
   last, so a flush with nothing new encodes nothing.
+- **The playback mix nobody knows.** `playbackmix.py` asks what the playback channels shall
+  do. The session looks at the notes of who wrote what half a second after the first read
+  and again when a desk operation is over, and hands their paths to `meet_playback`: with no
+  playback send among them the board opens the window, once in a run and only where no
+  answer is kept for the interface (`keptdesk.py`); with one, a question still open is taken
+  back. The half second leaves the service its turn, which sets its desk at the same moment.
+  `lay` sets every send from an answer. `Session.flush` then takes what it believed the
+  interface to hold of them out of its view (`still_held`), so each one is written, also one
+  the app showed that way already. The answer is a step of the history only where the sends
+  were known; elsewhere the history ends, as a step back would write a guess.
 - **The colours of the strips.** `colours.py` holds two maps by row and first channel: what
   a hand chose in the strip's menu (`Board.chosen`, kept by `keptdesk.py`) and what the desk
   in effect states (`Board.stated`, `Config.colours`). The file is looked at once a second

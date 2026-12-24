@@ -38,6 +38,7 @@ from typing import NamedTuple
 from .board import GROUP_KINDS, GROUPS_PER_KIND, LAYOUT_NAMES, SNAPSHOT_NAMES, Board
 from .colours import CHOICES, Choice
 from .mixer import ROWS, Mixer, State, fitted
+from .playbackmix import ANSWERS
 from .wire import strip_name
 
 #: A channel as it is kept: its row and the channel its strip begins at.
@@ -57,6 +58,8 @@ class Held(NamedTuple):
     groups: tuple[tuple[frozenset[Place], ...], ...]
     snapshots: tuple[State | None, ...]
     strips: dict[str, list[list[int]]]
+    #: How the question about the playback channels was answered, or nothing.
+    playback: str
 
 
 def strips(mixer: Mixer) -> dict[str, list[list[int]]]:
@@ -77,7 +80,7 @@ def held(board: Board) -> Held:
     colours = tuple((*place, *choice) for place, choice in sorted(board.chosen.items()))
     return Held(names, colours, places(board.hidden), board.layout_selected,
                 tuple(places(layout) for layout in board.layouts), groups,
-                tuple(board.snapshots), strips(mixer))
+                tuple(board.snapshots), strips(mixer), board.playback_answer)
 
 
 def plain(kept: Held) -> dict[str, object]:
@@ -89,6 +92,8 @@ def plain(kept: Held) -> dict[str, object]:
         said["names"] = [list(name) for name in kept.names]
     if kept.colours:
         said["colours"] = [list(colour) for colour in kept.colours]
+    if kept.playback:
+        said["playback"] = kept.playback
     if kept.hidden:
         said["hidden"] = listed(kept.hidden)
     if kept.layout:
@@ -132,6 +137,8 @@ def give(board: Board, said: object) -> None:
     board.chosen = colours(said.get("colours") if isinstance(said, dict) else None)
     if not isinstance(said, dict):
         return
+    if said.get("playback") in ANSWERS:
+        board.playback_answer = str(said["playback"])
     begins = _begins(board.mixer)
 
     def members(listed: object) -> set[tuple[str, int]]:

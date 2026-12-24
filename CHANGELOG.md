@@ -4,6 +4,11 @@
 
 ### Added
 
+- At an interface whose playback mix nobody has noted, the desktop app asks once what the
+  playback channels shall do: stay as they are, play 1:1 or be off. A UCX II never reports
+  that mix, so the app used to show every playback send as off without a word. Nothing is
+  written before you answer, and the Device menu opens the question again
+  ([guide](docs/DESKTOP-APP.md#the-playback-channels-at-a-new-interface)).
 - A channel can be marked by a colour: grey, red, orange, yellow, green, blue or pink. In
   the desktop app a right press on a strip opens the menu with its `Colour` line, and the
   strip wears the colour. In a desk file it is `colour = blue` in an input, playback or

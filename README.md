@@ -358,9 +358,9 @@ profile, and writes a value set by hand into the desk's file. What the file does
 yet, such as a new send, can be added to it from a list. A second window edits
 `routing.conf` and the profiles as text and refuses an edit that would not load.
 
-The [guide to the desktop app](docs/DESKTOP-APP.md) covers the window, what the app keeps
-and what to know before using it on a real interface. The app is built for x86-64. The
-service and the command line do not need it.
+The [guide to the desktop app](docs/DESKTOP-APP.md) covers the window, what the app asks at a
+new interface, what it keeps and what to know before using it on a real interface. The app
+is built for x86-64. The service and the command line do not need it.
 
 ## Other Fireface models
 

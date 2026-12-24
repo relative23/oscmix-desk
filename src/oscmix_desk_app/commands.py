@@ -29,7 +29,7 @@ WINDOW_TITLES = {
     "preferences": "Preferences", "keys": "Keyboard and mouse",
     "files": "Recorder files", "about": "About oscmix-desk", "desk": "Desk",
     "deskfiles": "Desk files",
-    "desksettings": "Desk settings",
+    "desksettings": "Desk settings", "playback": "Playback channels",
 }
 
 #: The line that starts the interface's stopped service.
@@ -371,6 +371,7 @@ class Commands:
 
     def _device(self) -> list[dict[str, object]]:
         return [_item("Control room settings\u2026", "window", WINDOWS.index("device")),
+                _item("Playback channels\u2026", "window", WINDOWS.index("playback")),
                 _item("Recorder files\u2026", "window", WINDOWS.index("files")),
                 _plain("separator"),
                 _item("Read the interface again", "read-again", enabled=self._read is not None),

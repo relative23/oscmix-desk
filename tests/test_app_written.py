@@ -208,6 +208,8 @@ def test_a_name_set_during_an_operation_stands_over_an_older_one(path):
 def test_a_read_anew_shows_what_a_client_wrote_over_osc(path):
     scene = scene_of(path)
     scene.connect()
+    # The notes are looked at once more half a second after the first read.
+    scene.pass_time(0.5)
     noted(path, REMOTE, {"/input/3/name": ("s", ("Bass",), LATE)})
     assert scene.pass_time(5.0) is False
     scene.session.read_again()

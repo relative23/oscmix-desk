@@ -22,7 +22,7 @@ import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } f
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
 import { RoomEqData, RoomOutput, RoomMarks, KeyLine, FactLine } from "windows.slint";
 import { FilesData, FileLine, AboutData, DeskData, DeskLine } from "windows.slint";
-import { DeskFilesData, DeskFileLine, DeskSettingsData, SettingLine } from "windows.slint";
+import { DeskFilesData, DeskFileLine, DeskSettingsData, SettingLine, PlaybackData } from "windows.slint";
 import { MenuBar, MenuList, MenuData, MenuLine } from "menubar.slint";
 import { StatusBar, StatusData } from "statusbar.slint";
 
@@ -33,7 +33,7 @@ export { MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob }
 export { WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData }
 export { RoomEqData, RoomOutput, RoomMarks, KeyLine, MenuData, MenuLine, StatusData }
 export { FactLine, RecorderData, TransportData, FilesData, FileLine, DeskData, DeskLine }
-export { DeskFilesData, DeskFileLine, DeskSettingsData, SettingLine }
+export { DeskFilesData, DeskFileLine, DeskSettingsData, SettingLine, PlaybackData }
 
 export component AppWindow inherits Window {
     in property <[StripData]> inputs;
@@ -120,6 +120,8 @@ export component AppWindow inherits Window {
     in property <DeskSettingsData> settings-window;
     in property <[SettingLine]> setting-lines;
     in property <[string]> settings-files;
+    // The question what the playback channels shall do.
+    in property <PlaybackData> playback-window;
     // The inputs a list of the device window offers, and none as the last.
     in property <[string]> input-choices;
     in property <PreferencesData> preferences-window;
@@ -384,6 +386,7 @@ export component AppWindow inherits Window {
             settings: root.settings-window;
             setting-lines: root.setting-lines;
             settings-files: root.settings-files;
+            playback: root.playback-window;
         }
     }
 

@@ -416,7 +416,7 @@ def test_what_the_preferences_were_set_to_is_there_at_the_next_start():
             window.click(window.named("Preferences window"))
             assert window.named("Peak hold 2 s").checked is True
             assert window.named("Phones output").value == "None"
-            assert kept.exists() is False
+            assert "hold_seconds" not in kept.read_text()
             window.click(window.named(RECORD_VIEW))
             window.click(window.named("Peak hold 10 s"))
             window.click(window.named("Show the RMS level with the peak"))
@@ -432,7 +432,7 @@ def test_what_the_preferences_were_set_to_is_there_at_the_next_start():
                  "hold_seconds": 10.0},
         "interfaces": {"Fireface UCX II (00000000)": {
             "phones": 7, "speakerbout": None, "extsource": None, "talksource": None,
-            "extgain": 0.0, "talkdim": 0.0}}}
+            "extgain": 0.0, "talkdim": 0.0, "desk": {"playback": "keep"}}}}
     second = Desk(short_directory() / "control")
     try:
         with live(second.path, os.getpid(), environment=environment) as window:
