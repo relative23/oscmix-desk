@@ -1,6 +1,7 @@
 """The About window's words: the notices the GNU General Public License asks
 an interactive program to show, and where the licence texts are."""
 
+import hashlib
 import re
 import subprocess
 from pathlib import Path
@@ -15,6 +16,8 @@ CHECKOUT = repo_file('LICENSE').parent
 #: The names one person's commits carry, as the window names that person.
 NAMES = dict.fromkeys(('simon', 'relative23', 'Simon Buttadauro'),
                       'Simon Buttadauro (relative23)')
+#: The relative23 logo for a dark ground, as its owner's brand files hold it.
+LOGO = '1ac41326b8c728b0e2c035c8f727c30867808a2c3782572b7ecbf92922485d44'
 #: Who commits without being a person; GitHub commits a merge made on its site.
 BOTS = ('GitHub', 'dependabot', 'github-actions', 'renovate')
 
@@ -58,6 +61,28 @@ def test_the_window_says_the_licence_the_warranty_and_every_part(monkeypatch):
     where = ' '.join(shown['where'])
     assert str(CHECKOUT) in where
     assert 'https://www.gnu.org/licenses/' in where
+
+
+def test_the_window_names_the_project_s_page_and_where_to_ask_for_support(tmp_path):
+    shown = about.about_window('0.11.0', tmp_path)
+    assert shown['links'] == [
+        {'label': 'GitHub', 'text': 'github.com/relative23/oscmix-desk',
+         'address': 'https://github.com/relative23/oscmix-desk'},
+        {'label': 'Support', 'text': 'github.com/relative23/oscmix-desk/issues',
+         'address': 'https://github.com/relative23/oscmix-desk/issues'}]
+
+
+def test_a_press_on_an_address_says_whether_there_was_a_browser():
+    assert about.opened('https://example.invalid/a', True) == (
+        'Opening https://example.invalid/a in the browser')
+    assert about.opened('https://example.invalid/a', False) == (
+        'No browser was found to open https://example.invalid/a')
+
+
+def test_the_logo_is_the_owner_s_file_and_the_notice_names_it():
+    logo = 'src/oscmix_desk_app/ui/img/relative23.svg'
+    assert hashlib.sha256(repo_file(logo).read_bytes()).hexdigest() == LOGO
+    assert logo in repo_file('COPYRIGHT').read_text()
 
 
 def test_every_line_fits_the_window_s_cards():

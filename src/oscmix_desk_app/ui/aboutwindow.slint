@@ -1,25 +1,91 @@
 // The About window: the app, its version and its toolkit's, whose work it
-// is, the licence it is offered under and that it comes with no warranty,
-// the parts under other licences, and where the texts are. These are the
+// is and who made it, where the project and its support are on the web,
+// the licence it is offered under and that it comes with no warranty, the
+// parts under other licences, and where the texts are. Among them are the
 // notices the GNU General Public License asks an interactive program to
-// show. Lines only: the app breaks them.
+// show. The app breaks the lines.
 
+import { Desk } from "actions.slint";
 import { Theme } from "tokens.slint";
 import { Card } from "window.slint";
 
-export struct AboutData { app: [string], terms: [string], parts: [string], where: [string] }
+// An address: the word before it, how it reads, and what is opened.
+export struct AboutLink { label: string, text: string, address: string }
+export struct AboutData { app: [string], links: [AboutLink], terms: [string], parts: [string], where: [string] }
+
+component Link inherits Rectangle {
+    in property <AboutLink> data;
+
+    function open() {
+        Desk.page-opened(root.data.address, Platform.open-url(root.data.address));
+    }
+
+    height: 18px;
+    accessible-role: button;
+    accessible-label: root.data.label + ": " + root.data.text;
+    accessible-action-default => { root.open(); }
+
+    word := Text {
+        x: 0;
+        height: parent.height;
+        text: root.data.label + ":";
+        color: Theme.fg-2;
+        font-size: 11.5px;
+        font-weight: Theme.weight-label;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    scope := FocusScope {
+        x: word.width + 4px;
+        width: address.width;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.open();
+                return accept;
+            }
+            return reject;
+        }
+
+        address := Text {
+            x: 0;
+            height: parent.height;
+            text: root.data.text;
+            color: Theme.accent;
+            font-size: 11.5px;
+            font-weight: Theme.weight-label;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        // Under the address while a hand is over it or it has the keyboard.
+        if touch.has-hover || scope.has-focus: Rectangle {
+            y: parent.height - 2px;
+            height: 1px;
+            background: Theme.accent;
+        }
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                scope.focus();
+                root.open();
+            }
+        }
+    }
+}
 
 component Lines inherits Card {
     in property <[string]> lines;
+    in property <[AboutLink]> links;
     // Whether the first line is the one to read first.
     in property <bool> lead;
+    // The room at the right that the lines leave free.
+    in property <length> aside;
 
-    height: 58px + root.lines.length * 16px;
+    height: 58px + root.lines.length * 16px + root.links.length * 18px;
 
     for line[index] in root.lines: Text {
         x: 0;
         y: index * 16px;
-        width: root.inner;
+        width: root.inner - root.aside;
         height: 16px;
         text: line;
         color: root.lead && index == 0 ? Theme.fg : Theme.fg-2;
@@ -27,6 +93,38 @@ component Lines inherits Card {
         font-weight: root.lead && index == 0 ? Theme.weight-value : Theme.weight-label;
         vertical-alignment: center;
         overflow: elide;
+    }
+    for link[index] in root.links: Link {
+        x: 0;
+        y: root.lines.length * 16px + index * 18px;
+        width: root.inner - root.aside;
+        data: link;
+    }
+}
+
+// Who made it: "by" and the relative23 logo, as its own file draws it.
+component Maker inherits Rectangle {
+    width: 180px;
+    height: 40px;
+
+    Text {
+        x: 0;
+        height: parent.height;
+        text: "by";
+        color: Theme.fg-3;
+        font-size: 13px;
+        font-weight: Theme.weight-label;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    Image {
+        x: parent.width - self.width;
+        width: 156px;
+        height: parent.height;
+        source: @image-url("img/relative23.svg");
+        image-fit: contain;
+        accessible-role: image;
+        accessible-label: "by relative23";
     }
 }
 
@@ -42,7 +140,14 @@ export component AboutContent inherits Rectangle {
         width: root.wide - 24px;
         title: "oscmix-desk";
         lines: root.data.app;
+        links: root.data.links;
         lead: true;
+        aside: maker.width + 12px;
+
+        maker := Maker {
+            x: app.inner - self.width;
+            y: 0;
+        }
     }
     terms := Lines {
         x: 12px;

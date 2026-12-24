@@ -1,7 +1,8 @@
 """What the About window says: the app, its version and its toolkit's,
-whose work it is and who made it and its backend, that it comes with no
-warranty, the licence it is offered under, and where the licence texts
-and the notices of the parts under other licences are.
+whose work it is and who made it and its backend, where the project and
+its support are on the web, that it comes with no warranty, the licence
+it is offered under, and where the licence texts and the notices of the
+parts under other licences are.
 
 These are the notices the GNU General Public License asks an interactive
 program to show. The words follow the project's notice, COPYRIGHT, which
@@ -40,6 +41,12 @@ PARTS = (
      "GNU General Public License, version 3, Copyright (C) SixtyFPS GmbH"),
     ("Archivo (the font)",
      "SIL Open Font License 1.1, Copyright 2020 The Archivo Project Authors"),
+)
+#: The project's page, and where to ask for support: each with the word
+#: before it. The window shows an address without its scheme and opens it whole.
+LINKS = (
+    ("GitHub", "https://github.com/relative23/oscmix-desk"),
+    ("Support", "https://github.com/relative23/oscmix-desk/issues"),
 )
 #: Where the licences are on the web.
 WEB = "https://www.gnu.org/licenses/"
@@ -86,6 +93,14 @@ def lines(paragraphs: tuple[str, ...], gap: bool = True) -> list[str]:
     return shown
 
 
+def opened(address: str, started: bool) -> str:
+    """What the status bar says after a press on an address: whether the
+    desktop had a browser to hand it to."""
+    if started:
+        return "Opening %s in the browser" % address
+    return "No browser was found to open %s" % address
+
+
 def about_window(version: str, package: Path) -> dict[str, object]:
     """What the window shows, as plain values: the cards' lines."""
     folder = licences(package)
@@ -94,7 +109,9 @@ def about_window(version: str, package: Path) -> dict[str, object]:
     return {
         "app": ["Version %s" % version, "Toolkit: %s" % toolkit(toolkit_version()), COPYRIGHT,
                 "Contributors: %s" % ", ".join(CONTRIBUTORS)],
+        "links": [{"label": label, "text": address.removeprefix("https://"), "address": address}
+                  for label, address in LINKS],
         "terms": lines(TERMS),
         "parts": lines(tuple("%s: %s." % part for part in PARTS), gap=False),
-        "where": lines((where, "The licenses are also at %s." % WEB)),
+        "where": lines((where, "The licenses are also at %s." % WEB), gap=False),
     }

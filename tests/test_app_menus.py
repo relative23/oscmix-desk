@@ -175,6 +175,53 @@ def test_the_help_menu_shows_the_notices_of_the_app_and_its_license():
         assert warranty.bottom < small.inside(frame, "Parts under other licenses").y
 
 
+def test_the_about_window_shows_the_maker_and_opens_the_project_s_addresses():
+    with running(width=960, height=768) as small:
+        choose(small, "Help", "About oscmix-desk")
+        card = small.inside(small.named("About oscmix-desk"), "oscmix-desk")
+        maker = small.named("by relative23")
+        page = small.named("GitHub: github.com/relative23/oscmix-desk")
+        support = small.named("Support: github.com/relative23/oscmix-desk/issues")
+        # The logo stands beside the lines, not over them, and is drawn: the
+        # ground of its tile, the red bar in the tile and the one behind the word.
+        assert small.inside(card, "Contributors: Simon Buttadauro (relative23)").right <= maker.x
+        assert support.right <= maker.x
+        assert maker.right < card.right
+        assert maker.bottom < page.y
+        picture = small.picture()
+        place = [(x, y) for x in range(round(maker.x), round(maker.right))
+                 for y in range(round(maker.y), round(maker.bottom))]
+        red = [x for x, y in place
+               if picture.pixel(x, y)[0] - picture.pixel(x, y)[2] > 80]
+        assert sum(picture.pixel(x, y) == (0xe8, 0xe6, 0xe3) for x, y in place) > 700
+        assert sum(x < maker.x + 40 for x in red) > 35
+        assert sum(x > maker.x + 105 for x in red) > 45
+        assert page.bottom <= support.y
+        assert support.bottom < card.bottom
+        # An address is underlined under the pointer, and a press opens it.
+        def underlined(link):
+            shown = small.picture()
+            return sum(shown.pixel(x, round(link.bottom) - 2) == (0x6a, 0xaa, 0xf0)
+                       for x in range(round(link.x), round(link.right)))
+        assert underlined(support) < 20
+        small.point(support.x + 100, support.y + 9)
+        assert underlined(support) > 200
+        opened = "Opening https://github.com/relative23/oscmix-desk%s in the browser"
+        def said():
+            return small.named("Status message").value
+        small.click(support)
+        assert said() == opened % "/issues"
+        small.click(page)
+        assert said() == opened % ""
+        # The address that has the keyboard opens with Return and the space
+        # bar, and an assistive tool opens one by its action.
+        for step in (lambda: small.key(RETURN), lambda: small.key(" ")):
+            small.act(support)
+            assert said() == opened % "/issues"
+            step()
+            assert said() == opened % ""
+
+
 def test_an_open_menu_takes_the_arrow_keys_return_and_escape(window):
     window.click(window.named("View menu"))
     window.key(DOWN)

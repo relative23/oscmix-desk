@@ -147,6 +147,9 @@ export global Desk {
     // chose, by its place, and the answer to what is asked before it.
     callback option-picked(path: string, place: int);
     callback option-answered(yes: bool);
+    // An address of the About window was pressed, and whether the desktop
+    // had a browser to open it with.
+    callback page-opened(address: string, started: bool);
     // The control room's settings in the device window ("dimreduction",
     // "recallvolume", "extgain", "talkdim"), and the lists of the
     // preferences: the output of

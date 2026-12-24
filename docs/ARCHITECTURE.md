@@ -704,8 +704,16 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   test holds that revision to the pin, so another pin asks for the names again. The
   toolkit is named by Slint's release, with the Python package's own version after it
   (`Slint 1.19.1 (Python package 1.19.1b1)`); `--version` keeps the package's version
-  alone. `about.py` breaks the lines itself, so the window has no text to wrap. The version is the service's: the entry point hands it to
-  the window, because only `link.py` imports the service.
+  alone. `about.py` breaks the lines itself, so the window has no text to wrap. The
+  version is the service's: the entry point hands it to the window, because only `link.py`
+  imports the service. Beside the lines stands who made it, with the relative23 logo
+  (`ui/img/relative23.svg`, the owner's file unchanged; `COPYRIGHT` says what it may be
+  used for). The project's page and its issues are the two addresses the app opens:
+  the toolkit hands them to the desktop's browser (`Platform.open-url`: `$BROWSER`, then
+  `xdg-open`), and the status bar says whether there was one. The window tests' backend
+  only notes an address, so the package lifecycle check presses both in the installed app
+  with a browser that writes down what it is given, and without any
+  (`tests/package_app_about.py`).
 - **A strip's menu.** It is one more menu of the same table (`Commands.strip_menu`), made
   for the selected channel and drawn by the list the menu bar uses (`MenuList` in
   `ui/menubar.slint`); a line of small keys is one kind of line more. A touch area takes

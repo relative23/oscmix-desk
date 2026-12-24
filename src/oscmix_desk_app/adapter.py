@@ -267,6 +267,7 @@ class MixerWindow:
             "room_stepped": board.step_room, "phones_picked": board.pick_phones,
             "hold_picked": board.pick_hold, "room_output_chosen": board.choose_room_output,
             "menu_chosen": self._commands.run, "naming_done": board.naming_done,
+            "page_opened": lambda address, started: board.say(about.opened(address, started)),
         }
         for name, request in requests.items():
             setattr(self.window.Desk, name, self._answering(request))

@@ -327,6 +327,10 @@ run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-
 run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-a', '-s',
      '-screen 0 1440x900x24', 'dbus-run-session', '--', '/usr/bin/python3',
      'tests/package_app_late.py'], timeout=420)
+# The About window hands the project's addresses to the desktop's browser.
+run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-a', '-s',
+     '-screen 0 1440x900x24', 'dbus-run-session', '--', '/usr/bin/python3',
+     'tests/package_app_about.py'], timeout=420)
 # The installed app and the installed command line before the installed backend:
 # only the MIDI is simulated.
 run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-a', '-s',

@@ -35,6 +35,8 @@
   Desk window compares, adds and saves them like every other value, and a capture or export
   now holds the marks. The interface never reports a name. The names and the outputs' marks
   have not been measured on a UCX II yet.
+- The About window names who made oscmix-desk, with the relative23 logo, and opens the
+  project's GitHub page and its issues, where to ask for support, in the browser.
 - The README plays a captioned mixer tour of 1:47 on GitHub, from the first
   headphone mix to desk files and reconnecting the interface, with music that
   follows the faders, keys and clicks on screen. It also has a

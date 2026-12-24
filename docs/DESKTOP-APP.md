@@ -53,7 +53,8 @@ standard library.
   six layouts that hide channels, view options and the interface's recorder.
 - **Windows.** Desk, Effects, Room EQ, Device and Preferences open by keys in the
   toolbar, the rest by the menus: the desk's settings and files, the recorder's files, the
-  list of keys and the About window.
+  list of keys and the About window. About says the version, who made the app and the
+  licenses, and opens the project's GitHub page and its issues, where to ask for support.
 
 Knobs and faders take a drag, the wheel, the arrow keys (on a knob with Shift in fine
 steps) and a double-click, which resets them. A value can be typed: a click on the level below a

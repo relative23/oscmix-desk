@@ -16,6 +16,10 @@ it is also at <https://www.gnu.org/licenses/>.
 Releases of oscmix-desk up to 0.10.2 were published under the MIT license and
 stay under it.
 
+The relative23 logo, src/oscmix_desk_app/ui/img/relative23.svg, is relative23's
+mark and names the maker of oscmix-desk. As section 7(e) of the license allows,
+no right is granted to use it as a mark for anything else.
+
 Parts under other licenses:
 
 - The backend (oscmix, alsaseqio) is built from oscmix, Copyright (C)
