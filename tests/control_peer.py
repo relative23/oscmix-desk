@@ -44,7 +44,9 @@ DESK, GUI, READER = Role
 DEVICE, DERIVED, METERS = Source.DEVICE, Source.DERIVED, Source.METERS
 
 
-def wait_for(predicate, timeout=3):
+def wait_for(predicate, timeout=10):
+    """``timeout`` is a bound for a hang, not a measure of speed: one picture of the app's
+    window takes more than a second on a busy machine, and a test may need several."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         result = predicate()
