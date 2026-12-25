@@ -9,13 +9,13 @@
   "min_score": 0.91,
   "tolerance": 0.01,
   "measured": {
-    "recorded": "2026-12-23",
-    "total": 17876,
-    "killed": 16323,
-    "survived": 1509,
-    "timeout": 44,
+    "recorded": "2026-12-25",
+    "total": 19854,
+    "killed": 18168,
+    "survived": 1652,
+    "timeout": 34,
     "not_covered": 0,
-    "score": 0.9153768506056528,
-    "commit": "81405efbf3c21bcec5bca4f21e16d0776567571d"
+    "score": 0.9166498486377397,
+    "commit": "112c6cbead4ebf3df5a44b855bd8f8af364ad222"
   }
 }

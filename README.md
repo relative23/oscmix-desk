@@ -78,7 +78,7 @@ In the UCX II power-cycle test cited at the end of the tour, the service
 started automatically and all 2,241 comparable device values matched their
 pre-disconnect readings.
 
-The latest release is **0.11.0**.
+The latest release is **0.12.0**.
 
 ## Features
 
