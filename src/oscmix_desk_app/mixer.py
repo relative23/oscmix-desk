@@ -402,10 +402,10 @@ def _spec(knob: str) -> knobs.Parameter:
 
 
 def _pair_tracks(channel: Channel, knob: str) -> None:
-    """A pair plays two tracks beside each other: the second channel's
-    goes with the one a hand sets."""
+    """A pair plays two tracks beside each other, so a hand stops one
+    before the last."""
     if knob == "playchan" and channel.play is not None:
-        channel.play = channel.play.following(channel.width)
+        channel.play = channel.play.fitting(channel.width)
 
 
 def typed_value(knob: str, text: str) -> float | None:

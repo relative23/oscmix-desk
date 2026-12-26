@@ -108,24 +108,25 @@ class Settings:
 
 @dataclass(frozen=True)
 class Play:
-    """The tracks of a take the interface's recorder plays on a strip, one
-    for each of its channels; 0 plays none. A single channel has the first."""
+    """The track of a take the interface's recorder plays on a strip; 0
+    plays none. A linked pair has one value for both channels: the first
+    plays that track and the second the one after it."""
 
-    first: int = 0
-    second: int = 0
+    track: int = 0
 
     def text(self, width: int) -> str:
-        """How the tracks read: "off", "5", and "5/6" for a pair."""
-        said = (self.first, self.second)[:width]
-        if not any(said):
+        """How the track reads: "off", "5", and "5/6" for a pair. The last
+        track has none after it."""
+        if not self.track:
             return "off"
-        return "/".join(str(track) if track else "-" for track in said)
+        said = str(self.track)
+        if width == 2:
+            said += "/%d" % (self.track + 1) if self.track < TRACKS else "/-"
+        return said
 
-    def following(self, width: int) -> "Play":
-        """The tracks once a hand has set the first: a pair's second
-        channel plays the one after it."""
-        first = min(self.first, TRACKS + 1 - width)
-        return Play(first, first + 1 if first and width == 2 else 0)
+    def fitting(self, width: int) -> "Play":
+        """The track a hand may set: a pair needs room for its second."""
+        return Play(min(self.track, TRACKS + 1 - width))
 
 
 class Holder(Protocol):
@@ -146,7 +147,7 @@ def _table() -> dict[str, Parameter]:
         "volumecal": Parameter("settings", "volumecal", -24.0, 3.0, 0.05, "dB", 2, 0.0,
                                signed=True),
         "roomdelay": Parameter("settings", "roomdelay", 0.0, 42.0, 0.05, "ms", 2, 0.0),
-        "playchan": Parameter("play", "first", 0, TRACKS, 1, neutral=0),
+        "playchan": Parameter("play", "track", 0, TRACKS, 1, neutral=0),
         "lowcut.freq": Parameter("lowcut", "freq", 20, 500, 1, "Hz"),
         "lowcut.slope": Parameter("lowcut", "slope", 0, 3, 1, "dB/oct",
                                   words=tuple(str(slope) for slope in SLOPES)),

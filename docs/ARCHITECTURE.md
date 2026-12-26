@@ -704,8 +704,9 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   three rows' faders one length. The track the recorder plays on a channel (`Channel.play`,
   `processing.Play`) is kept beside the mark and like it: outside the history and a kept
   mix, `/input/<n>/playchan` and `/output/<n>/playchan` in the service's table (`playchan =`).
-  Each channel of a pair keeps its own as the interface says it, and a hand that sets the
-  first gives the second the track after it (`Play.following`).
+  A linked pair holds one value at the interface: written to either channel, both report it,
+  and the pair plays that track and the next. So both channels are written with the same
+  number, and two different ones in a row end as either of them.
 - **The recorder's files.** A medium may hold more than a thousand files, so their window
   (`ui/fileswindow.slint`) is handed only the lines that show: `recorderfiles.py` says
   which twelve those are (around the chosen file while the list follows it, from

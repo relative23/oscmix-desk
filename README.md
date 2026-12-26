@@ -228,9 +228,10 @@ reports it, so it stays unverified. Room EQ delay is set in milliseconds,
 `[roomeq:output:N] delay = 2.5 ms`, from 0 to 42 ms, the device's range.
 `name = Guitar` in an input or output section names the channel at the interface,
 in up to 11 plain ASCII characters, and `record = true` marks it for the
-interface's recorder. `playchan = 5` plays track 5 of a take there, 0 none. The
-interface reports the marks and the tracks, never the names, so a name stays
-unverified as loopback does.
+interface's recorder. `playchan = 5` plays track 5 of a take there, 0 none; on
+a linked pair one line on either channel is enough, and the pair plays tracks 5
+and 6. The interface reports the marks and the tracks, never the names, so a name
+stays unverified as loopback does.
 
 `colour = blue` in an input, playback or output section marks the channel in the desktop
 app, in grey, red, orange, yellow, green, blue or pink. Nothing is written to the

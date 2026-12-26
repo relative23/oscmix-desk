@@ -207,18 +207,18 @@ def _phase(strip: Channel, second: bool) -> Value:
     return _flag(strip.phase_right if second else strip.phase)
 
 
-def _recorder(out: dict[str, Value], base: str, strip: Channel, second: bool) -> None:
-    """What the recorder takes from a channel and what it plays there."""
+def _recorder(out: dict[str, Value], base: str, strip: Channel) -> None:
+    """What the recorder takes from a channel and what it plays there. A
+    linked pair holds one play track, whichever channel it is written to."""
     out[base + "/record"] = _flag(strip.record)
     if strip.play is not None:
-        out[base + "/playchan"] = Value("i", (strip.play.second if second
-                                              else strip.play.first,))
+        out[base + "/playchan"] = Value("i", (strip.play.track,))
 
 
 def _input(out: dict[str, Value], base: str, strip: Channel, second: bool) -> None:
     settings = strip.settings
     out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _phase(strip, second)
-    _recorder(out, base, strip, second)
+    _recorder(out, base, strip)
     out[base + "/fx"] = Value("f", (_db(settings.fx),))
     out[base + "/msproc"] = _flag(settings.msproc)
     out[base + "/name"] = Value("s", (strip.name,))
@@ -239,7 +239,7 @@ def _output(out: dict[str, Value], base: str, strip: Channel, second: bool) -> N
     out[base + "/volume"] = Value("f", (_db(strip.level),))
     out[base + "/pan"] = Value("i", (int(strip.pan),))
     out[base + "/mute"], out[base + "/phase"] = _flag(strip.mute), _phase(strip, second)
-    _recorder(out, base, strip, second)
+    _recorder(out, base, strip)
     out[base + "/name"] = Value("s", (strip.name,))
     out[base + "/crossfeed"] = Value("i", (int(settings.crossfeed),))
     out[base + "/volumecal"] = Value("f", (float(settings.volumecal),))

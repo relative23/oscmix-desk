@@ -319,8 +319,8 @@ UCX2 = Device(
         # M/S is a session choice: REMEMBER by default, with PIN available.
         Register("/input/{ch}/msproc", "i", VERIFIABLE, "input", BOOL),
         Register("/input/{ch}/stereo", "i", VERIFIABLE, "input", policy=PIN),
-        # What the recorder takes from a channel, and which track of a take it plays
-        # there, 0 for none. Every channel reports both; no play track was written yet.
+        # What the recorder takes from a channel, and the track of a take it plays there, 0
+        # for none. A linked pair holds one track and plays the next too (2026-12-26).
         *(row for family in ("input", "output") for row in (
             Register("/%s/{ch}/record" % family, "i", VERIFIABLE, family, BOOL),
             Register("/%s/{ch}/playchan" % family, "i", VERIFIABLE, family, NUMBER,

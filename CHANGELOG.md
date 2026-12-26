@@ -16,9 +16,9 @@
   ([guide](docs/DESKTOP-APP.md#colours)).
 - The track of a take the interface's recorder plays on a channel can be set: by the
   `Play track` knob in a channel's settings, by `playchan = 5` in an input or output
-  section, and over OSC. 0 plays none, and a pair in the app plays two tracks beside each
-  other. A UCX II reports the tracks of all 40 channels; setting one has not been measured
-  there yet.
+  section, and over OSC. 0 plays none. A linked pair holds one track and plays it and the
+  one after it. Measured on a UCX II: the outputs ADAT 7/8 played the tracks 1 and 2 of a
+  take at their recorded levels. What an input plays has not been measured yet.
 
 ### Changed
 

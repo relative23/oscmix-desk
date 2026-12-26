@@ -355,8 +355,10 @@ the record key stands dimmed. A record first sets the interface's clock to the
 computer's local time.
 
 A channel's settings have a `Play track` knob: the track of a take the recorder plays on
-that input or output, 1 to 60, or `off`. A pair plays two tracks beside each other and reads
-`5/6`. As with a mark, Undo does not take it back.
+that input or output, 1 to 60, or `off`. A linked pair holds one track, plays it and the
+one after it, and reads `5/6`. As with a mark, Undo does not take it back. The outputs
+ADAT 7/8 of a UCX II played a take this way in a measurement on 26 December 2026. What an
+input plays has not been measured: ADAT 7/8 had no signal, and its meters stayed silent.
 
 The key `Files` opens the list of the medium's files. A press on a line chooses that
 file while the recorder stands still.

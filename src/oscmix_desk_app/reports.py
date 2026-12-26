@@ -10,7 +10,7 @@ nothing. What the interface never says is taken in the same way, from
 whoever wrote it last (``written``). A report of either channel of a pair is the strip's (the
 interface tells a change of a pair by its partner channel); where the
 two say different things at once, ``fill`` lets the first channel speak.
-An input gain, a phase and the recorder's play track are the exception:
+An input gain and a phase are the exception:
 each channel of a pair keeps its own. ``same`` tells a report that says what is known already.
 The paths and their values are those ``wire.py`` writes. Nothing here
 knows the toolkit.
@@ -274,7 +274,7 @@ def _channel(strip: Channel, what: list[str], args: Args, second: bool) -> bool:
     elif head == "record":
         strip.record = bool(_whole(value))
     elif head == "playchan" and strip.play is not None:
-        strip.play = replace(strip.play, **{"second" if second else "first": _whole(value)})
+        strip.play = processing.Play(_whole(value))
     elif head == "name":
         # A pair's name is its first channel's.
         if second or not isinstance(value, str) or not fitted(value):
