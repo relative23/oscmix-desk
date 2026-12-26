@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Release or draft containing the reviewed complete site archive
+        description: Release or draft the packages come from; it holds the archive unless this is a renewal
         required: true
         type: string
       source_commit:
@@ -24,6 +24,11 @@ on:
         required: true
         default: none
         type: string
+      renewal:
+        description: The archive is in the release repositories-SNAPSHOT, because the package release is published
+        required: true
+        default: false
+        type: boolean
       deploy:
         description: Deploy the verified archive after creating its public provenance
         required: true
@@ -64,11 +69,12 @@ jobs:
           SNAPSHOT: ${{ inputs.snapshot }}
           ARCHIVE_SHA256: ${{ inputs.archive_sha256 }}
           PREVIOUS_SHA256: ${{ inputs.previous_publication_sha256 }}
+          RENEWAL: ${{ inputs.renewal && '--renewal' || '' }}
         run: |
           python3 scripts/repository-publication.py prepare \
             --release-tag "$RELEASE_TAG" --expected-commit "$SOURCE_COMMIT" \
             --snapshot "$SNAPSHOT" --sha256 "$ARCHIVE_SHA256" \
-            --previous-sha256 "$PREVIOUS_SHA256" \
+            --previous-sha256 "$PREVIOUS_SHA256" $RENEWAL \
             --public-key packaging/keys/oscmix-desk-archive.asc \
             --output build/repository-publication
       - name: Attest the final signed archive and each recoverable channel manifest
@@ -82,13 +88,13 @@ jobs:
       - name: Retain the independent public recovery proof
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          HOLDER: ${{ inputs.renewal && format('repositories-{0}', inputs.snapshot) || inputs.release_tag }}
           SNAPSHOT: ${{ inputs.snapshot }}
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: |
           proof="build/repository-publication/oscmix-repositories-$SNAPSHOT-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.attestation.jsonl"
           cp "$BUNDLE" "$proof"
-          gh release upload "$RELEASE_TAG" "$proof" --repo "$GITHUB_REPOSITORY"
+          gh release upload "$HOLDER" "$proof" --repo "$GITHUB_REPOSITORY"
       - name: Prepare one complete Pages artifact
         if: inputs.deploy
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

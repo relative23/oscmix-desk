@@ -5,6 +5,7 @@ import importlib.util
 import json
 import urllib.error
 from email.utils import formatdate
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -213,3 +214,46 @@ def test_a_channel_of_the_previous_publication_cannot_disappear(publisher, promo
     digest = hashlib.sha256(promotion.remote['publication.json']).hexdigest()
     with pytest.raises(ValueError, match='unknown previous publication'):
         publisher.transition(promotion.site, digest)
+
+
+@pytest.mark.parametrize(('renewal', 'held_by'), [
+    ([], 'v0.12.1'), (['--renewal'], 'repositories-0.12.1-2')])
+def test_the_archive_of_a_renewal_comes_from_a_release_of_its_own(
+        publisher, tmp_path, monkeypatch, renewal, held_by):
+    """A published release takes no more files; the packages' manifest stays there."""
+    archive = 'oscmix-repositories-0.12.1-2.tar.gz'
+    asked = []
+
+    def run(command):
+        asked.append((command[2], command[3], *command[command.index('--repo') + 2:][:2]))
+        return json.dumps(dict(tagName=held_by, assets=[dict(name=archive, size=1)]))
+
+    class Reached(Exception):
+        pass
+
+    def authenticated(_manifest, tag, commit, _gh):
+        raise Reached(tag, commit)
+
+    monkeypatch.setattr(publisher.SITE.BUILDER, 'run', run)
+    monkeypatch.setattr(publisher.SITE, 'authenticate_manifest', authenticated)
+    monkeypatch.setattr('sys.argv', [
+        'repository-publication.py', 'prepare', '--release-tag', 'v0.12.1',
+        '--expected-commit', 'a' * 40, '--snapshot', '0.12.1-2', '--sha256', 'b' * 64,
+        '--previous-sha256', 'c' * 64, '--public-key', 'key.asc',
+        '--output', str(tmp_path / 'out'), *renewal])
+    with pytest.raises(Reached, match=r'v0\.12\.1'):
+        publisher.main()
+    assert asked == [
+        ('view', held_by, '--json', 'tagName,assets'),
+        ('download', held_by, '--pattern', archive),
+        ('download', 'v0.12.1', '--pattern', 'release-manifest.json')]
+
+
+def test_the_workflow_looks_for_a_renewal_where_the_script_does(publisher):
+    text = Path(repo_file('.github', 'workflows', 'repository-publication.yml')).read_text()
+    assert publisher.holder('v0.12.1', '0.12.1-2', True) == 'repositories-0.12.1-2'
+    assert publisher.holder('v0.12.1', '0.12.1-1', False) == 'v0.12.1'
+    assert ("HOLDER: ${{ inputs.renewal && format('repositories-{0}', inputs.snapshot)"
+            ' || inputs.release_tag }}') in text
+    assert "RENEWAL: ${{ inputs.renewal && '--renewal' || '' }}" in text
+    assert 'gh release upload "$HOLDER" "$proof"' in text

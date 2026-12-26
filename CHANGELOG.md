@@ -24,6 +24,8 @@
 - Each release carries signatures of its checksum lists, made with the key of the package
   repositories: `SHA256SUMS.asc` for all files and `SHA256SUMS-arch.asc` for the Arch
   packages ([how to check them](docs/RELEASE-ARTIFACTS.md#check-the-projects-signature)).
+- A published release is locked on GitHub from this version on: its files and its tag cannot
+  be exchanged afterwards ([release files](docs/RELEASE-ARTIFACTS.md)).
 - A channel can be marked by a colour: grey, red, orange, yellow, green, blue or pink. In
   the desktop app a right press on a strip opens the menu with its `Colour` line, and the
   strip wears the colour. In a desk file it is `colour = blue` in an input, playback or

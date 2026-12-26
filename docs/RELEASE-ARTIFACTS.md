@@ -21,8 +21,13 @@ Each release on GitHub carries:
 - `SHA256SUMS` over all of these, and `attestation.jsonl`, GitHub's signed
   statement that the release workflow of this repository produced them.
 
+From 0.12.1 on, GitHub locks a release when it is published: its files cannot be changed,
+added or taken away any more, and its tag stays on the commit it names.
+
 `oscmix-repositories-<snapshot>.tar.gz`, the signed repository site, is
-attached after that workflow and is not listed in `SHA256SUMS`. The
+attached after that workflow and is not listed in `SHA256SUMS`. When the repositories'
+metadata is renewed between two releases, the new site is in a pre-release of its own,
+`repositories-<snapshot>`, which holds no new version of the program. The
 repository publication workflow attests it and attaches that attestation as
 `oscmix-repositories-<snapshot>-<run>-<attempt>.attestation.jsonl`; check it
 with `gh attestation verify` and `--signer-workflow

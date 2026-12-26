@@ -125,6 +125,12 @@ def freshness(site, now):
                 raise ValueError('APT metadata has expired or has no unambiguous expiry')
 
 
+def holder(release_tag, snapshot, renewal):
+    """The GitHub release that holds the archive. A published release takes no
+    more files, so the archive of a renewal has a release of its own."""
+    return 'repositories-' + snapshot if renewal else release_tag
+
+
 def prepare(args):
     if (not re.fullmatch(r'v\d+\.\d+\.\d+', args.release_tag)
             or not re.fullmatch('[0-9a-f]{40}', args.expected_commit)
@@ -133,15 +139,16 @@ def prepare(args):
             or not re.fullmatch(r'none|[0-9a-f]{64}', args.previous_sha256)):
         raise ValueError('exact release, source, snapshot and publication digests are required')
     name = 'oscmix-repositories-' + args.snapshot + '.tar.gz'
+    held_by = holder(args.release_tag, args.snapshot, args.renewal)
     release = json.loads(SITE.BUILDER.run([
-        args.gh, 'release', 'view', args.release_tag, '--repo', SITE.PROJECT,
+        args.gh, 'release', 'view', held_by, '--repo', SITE.PROJECT,
         '--json', 'tagName,assets']))
     assets = [row for row in release['assets'] if row['name'] == name]
-    if (release['tagName'] != args.release_tag or len(assets) != 1
+    if (release['tagName'] != held_by or len(assets) != 1
             or not 0 < assets[0]['size'] <= SITE.MAX_BYTES):
         raise ValueError('release lacks the selected bounded repository archive')
     args.output.mkdir(parents=True, exist_ok=False)
-    SITE.BUILDER.run([args.gh, 'release', 'download', args.release_tag, '--repo', SITE.PROJECT,
+    SITE.BUILDER.run([args.gh, 'release', 'download', held_by, '--repo', SITE.PROJECT,
                       '--pattern', name, '--dir', args.output])
     SITE.BUILDER.run([args.gh, 'release', 'download', args.release_tag, '--repo', SITE.PROJECT,
                       '--pattern', 'release-manifest.json', '--dir', args.output])
@@ -159,7 +166,7 @@ def prepare(args):
     verified = SITE.verify_archive(options)
     freshness(options.output, time.time())
     previous = transition(options.output, args.previous_sha256)
-    result = dict(schema=1, archive=name, release_tag=args.release_tag,
+    result = dict(schema=1, archive=name, release_tag=args.release_tag, held_by=held_by,
                   verified=verified, transition=previous, deployed=False)
     (args.output / 'prepared.json').write_text(json.dumps(result, indent=2) + '\n')
     return result
@@ -213,6 +220,8 @@ def main():
     check.add_argument('--sha256', required=True)
     check.add_argument('--previous-sha256', required=True,
                        help='selected publication.json or none')
+    check.add_argument('--renewal', action='store_true',
+                       help='the archive is in the release repositories-SNAPSHOT')
     check.add_argument('--public-key', required=True, type=Path)
     check.add_argument('--gh', default='gh')
     check.add_argument('--output', required=True, type=Path)
