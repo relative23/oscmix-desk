@@ -27,6 +27,8 @@
   took its width from the window, and the panels at the right took what the strips left over,
   so both got thicker and thinner with the window. The smallest window is 840 x 672 pixels
   instead of 960 x 768 ([guide](docs/DESKTOP-APP.md#size)).
+- The three rows of the mixer have colours of their own: a soft red for the inputs, blue for
+  the playback channels and green for the outputs.
 
 ## 0.12.0 -- 2026-12-25
 

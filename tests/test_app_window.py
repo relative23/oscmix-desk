@@ -13,11 +13,10 @@ from app_window import AVAILABLE, DOWN, REASON, UP, running
 
 pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
-# The colours the design specifies for the three rows: each row's colour at
-# one eighth over the tray (#282c30). Measured in the design prototype on
-# 2026-11-29 and 2026-11-30 (rows-pixels: 3a2d2f, 293a40, 27342e).
-ROW_COLOURS = {"Inputs": (0x3A, 0x2D, 0x2F), "Playback": (0x29, 0x3A, 0x40),
-               "Outputs": (0x27, 0x34, 0x2E)}
+# The colours the design specifies for the three rows, each at one eighth over
+# the tray (#282c30): red #af2934, blue #2e75b7 and green #4b934f.
+ROW_COLOURS = {"Inputs": (0x39, 0x2C, 0x31), "Playback": (0x29, 0x35, 0x41),
+               "Outputs": (0x2C, 0x39, 0x34)}
 
 
 @pytest.fixture(scope="module")
