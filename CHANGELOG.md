@@ -46,6 +46,8 @@
   instead of 960 x 768 ([guide](docs/DESKTOP-APP.md#size)).
 - The three rows of the mixer have colours of their own: a soft red for the inputs, blue for
   the playback channels and green for the outputs.
+- The README's film and pictures show the mixer as it looks now, with channels marked by
+  colour. The film is 1:55 long and has a chapter on the colours.
 
 ## 0.12.0 -- 2026-12-25
 

@@ -7,20 +7,20 @@
 and headphone mixes, adjust the hardware DSP and have the service recall your
 saved mix at boot or whenever you reconnect the interface.
 
-**[Watch the tour (1:47)](#mixer-tour)** ·
+**[Watch the tour (1:55)](#mixer-tour)** ·
 **[Try it without hardware](#try-it-without-hardware)** ·
 [Install for the UCX II](#install)
 
-![Monitor mix at 48 kHz with 32 compact channel strips, active meters and a green Fireface UCX II connection indicator](docs/img/oscmix-desk-app.png)
+![Monitor mix at 48 kHz with 32 compact channel strips, those that belong together marked in one colour, active meters and a green Fireface UCX II connection indicator](docs/img/oscmix-desk-app.png)
 
 ## Mixer tour
 
 https://github.com/user-attachments/assets/c6662ef2-6720-4174-a911-68bcd56d98e6
 
 The tour runs the real app on a simulated UCX II with example signals. It covers
-separate headphone and monitor mixes, fader groups, the routing matrix, channel
-DSP, effects, Room EQ, the control room keys, snapshots, the USB recorder,
-desk files and reconnecting the interface.
+separate headphone and monitor mixes, fader groups, channel colours, the routing
+matrix, channel DSP, effects, Room EQ, the control room keys, snapshots, the USB
+recorder, desk files and reconnecting the interface.
 
 GitHub starts the video muted, so turn on its sound. The music follows what the desk
 does on screen. It was produced for the film and is not a recording of the interface.
@@ -65,7 +65,7 @@ while the monitor send stays at −6 dB.
 Drag the green point to move the middle EQ band, then lower the compressor
 threshold and watch the curve change.
 
-![Vocal Mic equalizer and dynamics panels with the middle band at 1.41 kHz and compressor threshold at −28 dB](docs/img/oscmix-desk-dsp.png)
+![Vocal Mic, marked in orange, and its equalizer and dynamics panels with the middle band at 1.41 kHz and compressor threshold at −28 dB](docs/img/oscmix-desk-dsp.png)
 
 ## Automatic recall on reconnect
 

@@ -5,9 +5,9 @@
 open while the desk works. Until 0.10.2 the releases shipped the GTK mixer of oscmix
 in its place ([upgrading](UPGRADING.md#upgrading-to-0110)).
 
-![The mixer connected to a simulated Fireface UCX II at 48 kHz with all 32 channel strips visible](img/oscmix-desk-app.png)
+![The mixer connected to a simulated Fireface UCX II at 48 kHz with all 32 channel strips visible and some marked by a colour](img/oscmix-desk-app.png)
 
-[Watch the tour (1:47)](../README.md#mixer-tour) or
+[Watch the tour (1:55)](../README.md#mixer-tour) or
 [follow the steps in the demo](../README.md#try-it-without-hardware).
 The tour shows the app on a simulated interface with example signals. Its music
 was produced for the film and is not a recording of the interface. The
