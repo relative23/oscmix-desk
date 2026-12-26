@@ -108,6 +108,18 @@ def test_the_lines_for_a_terminal_stand_one_below_the_other(monkeypatch):
     assert (view["how"], view["commands"]) == ("Do this.", "a\nb")
 
 
+@pytest.mark.parametrize(("check", "labels"), [
+    (True, ["What is new", "Before you update", "Check files"]),
+    (False, ["What is new", "Before you update"])])
+def test_files_taken_by_hand_come_with_the_way_to_check_them(monkeypatch, check, labels):
+    monkeypatch.setattr(updatekeys, "way", signed(updates.way, updates.Way("Do.", check=check)))
+    links = board(latest=(0, 13, 0)).updates_view()["links"]
+    assert [link["label"] for link in links] == labels
+    if check:
+        assert links[2]["address"] == (
+            "https://github.com/relative23/oscmix-desk/blob/v0.13.0/docs/RELEASE-ARTIFACTS.md")
+
+
 @pytest.mark.parametrize(("latest", "failed", "headline", "said"), [
     ((0, 12, 1), False, "You have the latest version", SENTENCE),
     ((0, 12, 1), True, "GitHub could not be asked", SENTENCE),

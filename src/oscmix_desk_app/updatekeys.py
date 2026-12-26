@@ -130,11 +130,13 @@ class UpdateRequests(Part):
                 return {**view, "headline": "Version %s is installed" % done,
                         "links": [_new_in(done)]}
             return {**view, "headline": _known(lookout)}
-        guide = "%s/blob/v%s/docs/UPGRADING.md" % (PROJECT, written(newer))
+        guides = "%s/blob/v%s/docs/" % (PROJECT, written(newer))
         how = way(self.package, newer)
+        links = [_new_in(written(newer)), _link("Before you update", guides + "UPGRADING.md")]
+        if how.check:
+            links.append(_link("Check files", guides + "RELEASE-ARTIFACTS.md"))
         view.update(newer=True, headline="Version %s is available" % written(newer),
-                    links=[_new_in(written(newer)), _link("Before you update", guide)],
-                    how=how.words, commands="\n".join(how.commands))
+                    links=links, how=how.words, commands="\n".join(how.commands))
         if self.installer is not None and possible(how):
             view.update(press=True, busy=self.installer.busy)
             failed = self._failed(self.installer)

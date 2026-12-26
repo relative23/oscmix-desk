@@ -117,18 +117,21 @@ def test_the_package_s_own_record_says_that_pacman_put_it_there(tmp_path, record
     (tmp_path / "usr/share/oscmix-desk/app-package.json").write_text(record)
     way = updates.way(tmp_path / INSTALLED, (0, 13, 0), tmp_path)
     assert way.tool == (updates.PACMAN if pacman else "")
-    command = ("sudo pacman -U ./oscmix-desk-0.13.0-*.pkg.tar.zst "
-               "./oscmix-desk-app-0.13.0-*.pkg.tar.zst")
+    # Never "pacman -U" itself, which takes a file nobody signed.
+    command = 'echo go | sudo /usr/lib/oscmix-desk/app-update 0.13.0 --folder "$PWD"'
     assert way.commands == ((STOP, command, START) if pacman else ())
+    assert ("Files the project did not sign are refused." in way.words) is pacman
+    # The other files of that page go through no check but the reader's own.
+    assert way.check is not pacman
 
 
-@pytest.mark.parametrize(("package", "there", "words"), [
-    (INSTALLED, "", "Take the new packages from the release's page"),
-    (INSTALLED, "run/ostree-booted", "rpm-ostree"),
-    ("nix/store/abc-oscmix-desk/lib/oscmix_desk_app", "", "Nix configuration"),
+@pytest.mark.parametrize(("package", "there", "words", "check"), [
+    (INSTALLED, "", "Take the new packages from the release's page", True),
+    (INSTALLED, "run/ostree-booted", "rpm-ostree", True),
+    ("nix/store/abc-oscmix-desk/lib/oscmix_desk_app", "", "Nix configuration", False),
     ("home/me/oscmix-desk/src/oscmix_desk_app", "etc/yum.repos.d/oscmix-desk.repo",
-     "check out v0.13.0")])
-def test_where_no_command_fits_the_words_say_what_to_do(tmp_path, package, there, words):
+     "check out v0.13.0", False)])
+def test_where_no_command_fits_the_words_say_what_to_do(tmp_path, package, there, words, check):
     # An image of Silverblue can hold the repository's file: dnf changes nothing there.
     (tmp_path / "etc/yum.repos.d").mkdir(parents=True)
     if there:
@@ -137,8 +140,10 @@ def test_where_no_command_fits_the_words_say_what_to_do(tmp_path, package, there
     if there == "run/ostree-booted":
         (tmp_path / "etc/yum.repos.d/oscmix-desk.repo").touch()
     way = updates.way(tmp_path / package, (0, 13, 0), tmp_path)
-    assert (way.commands, way.tool) == ((), "")
+    assert (way.commands, way.tool, way.check) == ((), "", check)
     assert words in way.words
+    # Who takes files by hand is told that they are to be checked.
+    assert ("check that the project signed them" in way.words) is check
 
 
 # -- when it looks ----------------------------------------------------------

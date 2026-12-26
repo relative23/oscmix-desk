@@ -75,13 +75,35 @@ app with nothing but the wish for a version:
   root can enter and checks the copies: the project's repository key must have
   signed the list, with a subkey that is neither expired nor revoked, and each
   package must have the hash the list gives it. The key is the one in the
-  installed package. A file that was exchanged on GitHub is refused.
+  installed package. A file that was exchanged on GitHub is refused, and the
+  commands the window shows for a terminal go through the same program and the
+  same check.
 - A system that is not subscribed to the project's repository gets no key.
 
 The packages' own guard still refuses a change while a mixer runs. The app is
 ended by its process handle, not by a number another process could have taken
 over, and it starts again whatever came of the change. The service has no part
 in any of this.
+
+### If GitHub or the download is in the wrong hands
+
+The releases, their pages and the package repositories are all served by GitHub.
+The key that signs them is not there: signing is done on the maintainer's own
+computer, and no workflow has the key. Somebody who takes over the GitHub account
+or sends a download elsewhere
+
+- cannot have a package installed by `Update now`: it would lack the project's
+  signature, and the key it is checked against came with the version already
+  installed;
+- cannot have an older version installed, even one the project signed;
+- can hold a new version back, or name one that does not exist. The app then says
+  nothing, or the update ends without a change;
+- can change the pages and guides a browser opens. Take no key and no command from
+  there: [check files you download yourself](RELEASE-ARTIFACTS.md#check-the-projects-signature)
+  against the key an installed app brings.
+
+What the check cannot notice is a package the project itself signed: a stolen
+signing key, or a build that was tampered with before it was signed.
 
 ## What the service is allowed to do
 

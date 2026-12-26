@@ -30,16 +30,29 @@ relative23/oscmix-desk/.github/workflows/repository-publication.yml`.
 Installing from the [package repositories](PACKAGE-REPOSITORIES.md) does not
 use it.
 
-From the release after 0.12.0 on, `SHA256SUMS-arch.asc` is attached the same way. It is the
-signature of the Arch packages' checksum list, made with the key of the package
-repositories ([its fingerprint](../packaging/keys/README.md)). The desktop app's
-key `Update now` installs the Arch packages only with it. To check it by hand:
+From the release after 0.12.0 on, two signatures are attached the same way, made with
+the key of the package repositories ([its fingerprint](../packaging/keys/README.md)):
+`SHA256SUMS.asc` for all the files above, and `SHA256SUMS-arch.asc` for the Arch packages
+alone, without which the desktop app's key `Update now` installs none.
+
+## Check the project's signature
+
+The attestation below says that this repository's workflow on GitHub built a file. The
+signature does not depend on GitHub: the key is not kept there. Use the key an installed
+desktop app brings, `/usr/lib/oscmix-desk/archive-key.asc` from the first release after
+0.12.0 on; it came with the version you already run and not with the download. Without one,
+take `packaging/keys/oscmix-desk-archive.asc` and compare its fingerprint.
 
 ```sh
-gpg --import packaging/keys/oscmix-desk-archive.asc
-gpg --verify SHA256SUMS-arch.asc SHA256SUMS-arch
-sha256sum --check --ignore-missing SHA256SUMS-arch
+gpg --import /usr/lib/oscmix-desk/archive-key.asc
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
 ```
+
+`gpg` has to say `Good signature` and the primary key fingerprint
+`3C2F 6FF8 D8E2 DFB4 A048  D23E 8755 2FB2 7943 AE1F`, and say nothing of an expired or
+revoked key. Its warning that nobody has certified the key only means that you have not
+marked it as trusted. Do not install a file that fails here.
 
 ## Verify before installing
 

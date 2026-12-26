@@ -137,7 +137,8 @@ class Pacman:
             take(self.folder / name, self.room / name)
             with open(self.room / name, 'rb') as file:
                 if hashlib.file_digest(file, 'sha256').hexdigest() != digest:
-                    raise ValueError(name + ' is not the file the project signed')
+                    raise ValueError(name + ' is not the file the project signed, '
+                                     'do not install it')
             packages.append(str(self.room / name))
         self.change = ('pacman', '--upgrade', '--noconfirm', *packages)
 
@@ -184,7 +185,12 @@ def vouched(signature, source):
             ['gpgv', '--homedir', home, '--keyring', str(keyring), '--status-fd', '1',
              str(signature), str(source)],
             check=False, capture_output=True, text=True, timeout=15, env=ENVIRONMENT)
-    check(told.stdout, PRIMARY, int(time.time()))
+    try:
+        check(told.stdout, PRIMARY, int(time.time()))
+    except ValueError as exc:
+        # The window shows this, and the files are for everybody to take.
+        raise ValueError("the project's key did not sign these files, do not install them (%s)"
+                         % exc) from None
 
 
 def tool(version, folder, room):

@@ -9,7 +9,9 @@ the tag stands hours before the packages can be had.
 
 How a release gets here depends on the installation. Where the system's
 package tool can take it, a press does (``installing``); for the others the
-window says what to do, with the commands where there are any that fit.
+window says what to do, with the commands where there are any that fit. No
+way goes round the project's signature: the lines for pacman run the check
+of a press, and who has to take files by hand is told how to check them.
 
 A look happens when the app starts and once a day while it runs, unless
 the last one was less than a day ago (a note in the user's state folder
@@ -89,12 +91,13 @@ def ask() -> Release:
 
 class Way(NamedTuple):
     """How a new release is installed here: what to know, the lines for a
-    terminal, none where there is no command that fits, and the package
-    tool that can do it at a press."""
+    terminal, none where there is no command that fits, the package tool
+    that can do it at a press, and whether a hand has to check the files."""
 
     words: str
     commands: tuple[str, ...] = ()
     tool: str = ""
+    check: bool = False
 
 
 #: The package tools a press can use: one that has the project's signed
@@ -115,12 +118,18 @@ REPOSITORIES = (
 )
 BY_REPOSITORY = ("Close this app, then run these lines in a terminal. The service stops for the "
                  "update and applies your desk again when it starts.")
-BY_PACKAGE = ("Take the new packages from the release's page, the service's and the app's. Close "
-              "this app and stop oscmix.service, then install both in one step.")
-BY_PACMAN = ("Take the two packages from the release's page, the service's and the app's, and "
-             "close this app. Then run these lines in the folder they are in.")
-BY_IMAGE = ("Take the new packages from the release's page, put them in place of the old ones "
-            "with rpm-ostree and start the computer again.")
+BY_PACKAGE = ("Take the new packages from the release's page, the service's and the app's, and "
+              "check that the project signed them. Close this app and stop oscmix.service, then "
+              "install both in one step.")
+BY_PACMAN = ("Take the two packages from the release's page, the service's and the app's, with "
+             "SHA256SUMS-arch and SHA256SUMS-arch.asc, and close this app. Then run these lines "
+             "in their folder. Files the project did not sign are refused.")
+#: What checks and installs a release's files for pacman, by hand as at a
+#: press. Its question, once all is checked, has its answer beforehand.
+CHECKED = 'echo go | sudo /usr/lib/oscmix-desk/app-update %s --folder "$PWD"'
+BY_IMAGE = ("Take the new packages from the release's page and check that the project signed "
+            "them. Put them in place of the old ones with rpm-ostree and start the computer "
+            "again.")
 BY_NIX = "Take the new release into your Nix configuration and build it again."
 BY_SOURCE = ("This is a source installation. Close this app, stop oscmix.service, check out v%s "
              "and run its install.sh as you did before.")
@@ -142,16 +151,15 @@ def way(package: Path, newer: Release, root: Path = Path("/")) -> Way:
     if not package.is_relative_to(root / "usr/lib/oscmix-desk"):
         return Way(BY_SOURCE % written(newer))
     if (root / "run/ostree-booted").exists():
-        return Way(BY_IMAGE)
+        return Way(BY_IMAGE, check=True)
     for file, command in REPOSITORIES:
         if (root / file).exists():
             return Way(BY_REPOSITORY, (STOP, command, START), REPOSITORY)
     if _format(root) == "arch":
-        # No repository of the project has packages for pacman.
-        files = " ".join("./%s-%s-*.pkg.tar.zst" % (name, written(newer))
-                         for name in PACKAGES.split())
-        return Way(BY_PACMAN, (STOP, "sudo pacman -U %s" % files, START), PACMAN)
-    return Way(BY_PACKAGE)
+        # No repository of the project has packages for pacman, and by
+        # itself pacman takes a file nobody signed.
+        return Way(BY_PACMAN, (STOP, CHECKED % written(newer), START), PACMAN)
+    return Way(BY_PACKAGE, check=True)
 
 
 class Look(NamedTuple):

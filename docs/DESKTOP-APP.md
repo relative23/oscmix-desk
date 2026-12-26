@@ -382,7 +382,8 @@ menu opens the same window and checks at once.
 | --- | --- |
 | the project's package repository | `Update now`; it takes the packages from that repository with `apt`, `dnf` or `zypper` |
 | Arch packages | `Update now`; it takes the two packages from the release's page |
-| a downloaded DEB or RPM, Silverblue, Nix, source | what to do, in words |
+| a downloaded DEB or RPM, Silverblue | what to do, in words, and how to check the files you download |
+| Nix, source | what to do, in words |
 
 `Update now` fetches and checks the new version while the mixer still works. Your system
 asks for your password. Then the app closes, the mixer service stops, the packages are
@@ -394,7 +395,9 @@ package tool said. A service that was stopped before the update stays stopped.
 
 The key needs systemd and polkit (`pkexec`), which the desktops of these systems bring;
 without them the window shows the commands instead, and `Copy the commands` puts them on the
-clipboard. What is checked before a package is installed is in the
+clipboard. On Arch they run the same check as the key: put the two packages,
+`SHA256SUMS-arch` and `SHA256SUMS-arch.asc` in one folder, and only files the project
+signed are installed. What is checked before a package is installed is in the
 [security model](SECURITY-MODEL.md#installing-a-newer-release).
 
 Nothing is installed without that press. The question whether there is a newer version is

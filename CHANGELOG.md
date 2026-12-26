@@ -18,9 +18,12 @@
   is sent about you or your interface. `Check for updates…` in the Help menu checks at once.
   The daily check is on as shipped; the Preferences or `[app]` with `updates = off` in
   routing.conf turn it off ([guide](docs/DESKTOP-APP.md#a-newer-version)).
-- Each release carries a signature of the Arch packages' checksum list, made with the key of
-  the package repositories: `SHA256SUMS-arch.asc`
-  ([how to check it](docs/RELEASE-ARTIFACTS.md)).
+- An update installs only what the project signed. The key is not kept on GitHub, so
+  somebody who takes over the project's page there cannot have a package installed by the
+  app ([what is checked](docs/SECURITY-MODEL.md#installing-a-newer-release)).
+- Each release carries signatures of its checksum lists, made with the key of the package
+  repositories: `SHA256SUMS.asc` for all files and `SHA256SUMS-arch.asc` for the Arch
+  packages ([how to check them](docs/RELEASE-ARTIFACTS.md#check-the-projects-signature)).
 - A channel can be marked by a colour: grey, red, orange, yellow, green, blue or pink. In
   the desktop app a right press on a strip opens the menu with its `Colour` line, and the
   strip wears the colour. In a desk file it is `colour = blue` in an input, playback or

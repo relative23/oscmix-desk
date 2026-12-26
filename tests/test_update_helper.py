@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -205,11 +206,11 @@ class Key:
         self.primary = self.fingerprints()[0]
         self.gpg("--quick-add-key", self.primary, "rsa2048", "sign", "1y")
 
-    def gpg(self, *words):
+    def gpg(self, *words, said=None):
         return subprocess.run(
             ["gpg", "--batch", "--no-options", "--homedir", str(self.home), "--pinentry-mode",
              "loopback", "--passphrase", "", *words],
-            check=True, capture_output=True, text=True, timeout=60).stdout
+            check=True, capture_output=True, text=True, timeout=60, input=said).stdout
 
     def fingerprints(self):
         return [line.split(":")[9] for line in self.gpg("--with-colons", "--list-keys").split("\n")
@@ -326,6 +327,36 @@ def test_another_key_is_refused_even_where_the_certificate_holds_it(arch, keys, 
     refused(arch, "does not match the project key")
 
 
+def test_a_signature_of_a_revoked_part_of_the_key_is_refused(arch, keys):
+    """A stolen signing key is worth nothing once the installed certificate
+    knows of it, whatever was signed before."""
+    copy = Key.__new__(Key)
+    copy.home = arch.folder / "revoked"
+    shutil.copytree(keys[0].home, copy.home, ignore=shutil.ignore_patterns("S.*"))
+    copy.gpg("--command-fd", "0", "--edit-key", keys[0].primary,
+             said="key 1\nrevkey\ny\n1\n\ny\nsave\n")
+    refused_by(arch, copy.gpg("--armor", "--export", keys[0].primary))
+
+
+def test_a_signature_after_the_key_s_end_is_refused(arch):
+    past = "--faked-system-time", str(int(time.time()) - 3 * 86400)
+    old = Key.__new__(Key)
+    old.home = arch.folder / "old"
+    old.home.mkdir(mode=0o700)
+    old.gpg(*past, "--quick-generate-key", "test@example.invalid", "rsa2048", "cert", "1y")
+    primary = old.fingerprints()[0]
+    old.gpg(*past, "--quick-add-key", primary, "rsa2048", "sign", "1d")
+    old.gpg(*past, "--yes", "--armor", "--digest-algo", "SHA256", "--output",
+            str(arch.files / SIGNATURE), "--detach-sign", str(arch.files / LIST))
+    arch.helper.PRIMARY = primary
+    refused_by(arch, old.gpg("--armor", "--export", primary))
+
+
+def refused_by(system, certificate):
+    system.helper.CERTIFICATE.write_text(certificate)
+    refused(system, r"did not sign these files, do not install them \(.*no single current")
+
+
 def test_a_list_changed_after_the_signature_is_refused(arch):
     with open(arch.files / LIST, "a") as file:
         file.write("more\n")
@@ -335,7 +366,7 @@ def test_a_list_changed_after_the_signature_is_refused(arch):
 def test_a_package_changed_after_the_signature_is_refused(arch):
     with open(arch.files / arch.names[1], "a") as file:
         file.write("more")
-    refused(arch, "is not the file the project signed")
+    refused(arch, "is not the file the project signed, do not install it")
 
 
 def test_a_list_without_the_wanted_release_is_refused(arch, keys):
