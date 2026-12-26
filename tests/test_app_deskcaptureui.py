@@ -23,7 +23,11 @@ pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
 CAPTURE, FIELD = "Save the interface as a profile", "Profile name"
 SAVE, CANCEL, CHOOSER = "Save the profile", "Leave the interface unsaved", "Desk to switch to"
-TODAY = "captured-%s" % date.today().isoformat()
+
+
+def today():
+    """The name the app proposes on the day this is asked."""
+    return "captured-%s" % date.today().isoformat()
 
 
 def typed(window, text):
@@ -37,12 +41,12 @@ def test_the_key_asks_a_name_and_keeps_the_example_s_interface_as_a_profile():
         assert window.has(FIELD) is False
         assert ink(window, CAPTURE) > INKED
         window.click(window.named(CAPTURE))
-        assert window.named(FIELD).value == TODAY
+        assert window.named(FIELD).value == today()
         assert window.named(OPERATION).value == (
             "Save what the interface holds as profiles/%s.conf: every value it reports, the "
             "playback sends and names written last, AutoSet's gains as comments. No file is "
             "replaced."
-            % TODAY)
+            % today())
         assert window.has("Switch to the chosen desk") is False
         # The proposed name is chosen: what is typed takes its place.
         typed(window, "evening")

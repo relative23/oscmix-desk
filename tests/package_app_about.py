@@ -39,8 +39,7 @@ def wait(what, answer, seconds=60):
 def press(name):
     """Press a control once it is there: an open menu and a window come a
     moment after the press that asked for them."""
-    wait('no control named ' + name, lambda: any(
-        item.get_name() == name for item in access.below(access.window())))
+    wait('no control named ' + name, lambda: access.called(name))
     access.press(name)
 
 
@@ -63,6 +62,9 @@ def visit(browser):
                 text for text in access.bar() or () if address in text.split()]))
         app.send_signal(signal.SIGTERM)
         output, errors = app.communicate(timeout=30)
+    except AssertionError as failed:
+        raise AssertionError(*failed.args, 'the app %s' % (
+            'runs' if app.poll() is None else 'ended with %d' % app.returncode)) from failed
     finally:
         app.kill()
         app.communicate(timeout=30)

@@ -16,9 +16,20 @@ from oscmix_desk_app.deskcapture import proposed
 from oscmix_desk_app.deskkeys import NoDesks
 from oscmix_desk_app.deskops import Done, Heard, ServiceDesks
 
-TODAY = "captured-%s" % date.today().isoformat()
+TODAY = "captured-2026-12-12"
 NAME = "Fireface UCX II (00000000)"
 UNKNOWN = ". No playback send is in it: none was written that the app knows of"
+
+
+@pytest.fixture(autouse=True)
+def one_day(monkeypatch):
+    """The app's day. The computer's own changes at midnight, in the middle
+    of a long run of the tests."""
+    class Day(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, 12)
+    monkeypatch.setattr(deskcapture, "date", Day)
 
 
 def _board():

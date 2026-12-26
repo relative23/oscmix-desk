@@ -98,12 +98,24 @@ def bar():
     return None
 
 
+def called(name):
+    """Everything in the app's window that has this name. An entry that goes
+    away while the window is read, as a line of a menu that closes, is
+    passed over."""
+    found = []
+    for item in below(window()):
+        try:
+            if item.get_name() == name:
+                found.append(item)
+        except GLib.Error:
+            continue
+    return found
+
+
 def named(name):
     """The control of this name in the app's window."""
-    frame = window()
-    assert frame is not None, 'no window of the app on the accessibility bus'
-    found = [item for item in below(frame) if item.get_name() == name]
-    assert len(found) == 1, (name, len(found))
+    found = called(name)
+    assert len(found) == 1, (name, len(found), 'window' if window() else 'no window')
     return found[0]
 
 
