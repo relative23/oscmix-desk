@@ -52,7 +52,7 @@ def test_a_new_interface_is_asked_about_and_1_to_1_goes_out_whole(desk):
 
 
 def test_the_question_can_be_closed_and_opened_from_the_menu_on_a_small_window(desk):
-    with live(desk.path, os.getpid(), 960, 768, met=False) as window:
+    with live(desk.path, os.getpid(), 840, 672, met=False) as window:
         shown = asked(window)
         # The whole of it stands between the toolbar and the status bar.
         assert shown.y > 60

@@ -111,7 +111,7 @@ def test_the_payload_is_the_app_the_pinned_toolkit_the_command_and_the_desktop_e
     assert (destination / LIBRARY / 'vendor/slint/__init__.py').stat().st_mode & 0o777 == 0o644
     app = {path for path in staged if path.startswith(LIBRARY + '/oscmix_desk_app/')}
     for name in ('__init__.py', '__main__.py', 'adapter.py', 'ui/app.slint', 'ui/typein.slint',
-                 'ui/slint-project.json', 'ui/img/segments.svg', 'ui/fonts/Archivo.ttf'):
+                 'ui/slint-project.json', 'ui/img/segments-3.svg', 'ui/fonts/Archivo.ttf'):
         assert (destination / LIBRARY / 'oscmix_desk_app' / name).read_bytes() == (
             PROJECT / 'src/oscmix_desk_app' / name).read_bytes()
     source = PROJECT / 'src/oscmix_desk_app'

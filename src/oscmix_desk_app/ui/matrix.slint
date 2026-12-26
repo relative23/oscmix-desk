@@ -31,13 +31,13 @@ component Heading inherits Rectangle {
     background: Theme.panel-2;
 
     Text {
-        x: 9px;
+        x: 9rem;
         height: parent.height;
         text: root.text;
         color: Theme.fg-3;
-        font-size: 10px;
+        font-size: 10rem;
         font-weight: Theme.weight-label;
-        letter-spacing: 0.8px;
+        letter-spacing: 0.8rem;
         vertical-alignment: center;
     }
 }
@@ -54,14 +54,14 @@ export component MatrixView inherits Rectangle {
 
     property <int> columns: max(1, self.heads.length);
     property <int> count: self.lines.length;
-    property <length> bar-height: 62px;
-    property <length> head: 34px;
-    property <length> group: 22px;
+    property <length> bar-height: 62rem;
+    property <length> head: 34rem;
+    property <length> group: 22rem;
     // The lines share the height that is left, between a line that still
     // holds a number and its bar and one as high as the design's.
-    property <length> line: clamp(Math.floor((self.height - self.bar-height - 10px - self.head - 2 * self.group) / max(1, self.count) / 1px) * 1px, 22px, 34px);
-    property <length> names: clamp(Math.round(self.width * 0.16 / 1px) * 1px, 132px, 200px);
-    property <length> column: (self.width - 2px - self.names) / self.columns;
+    property <length> line: clamp(Math.floor((self.height - self.bar-height - 10rem - self.head - 2 * self.group) / max(1, self.count) / 1phx) * 1phx, 22rem, 34rem);
+    property <length> names: clamp(Math.round(self.width * 0.16 / 1phx) * 1phx, 132rem, 200rem);
+    property <length> column: (self.width - 2rem - self.names) / self.columns;
     property <length> body-height: 2 * self.group + self.count * self.line;
 
     // Where a line begins below the head: the inputs under their
@@ -93,11 +93,11 @@ export component MatrixView inherits Rectangle {
 
     Rectangle {
         x: 0;
-        y: root.bar-height + 8px;
+        y: root.bar-height + 8rem;
         width: root.width;
-        height: root.head + root.body-height + 2px;
-        border-radius: 7px;
-        border-width: 1px;
+        height: root.head + root.body-height + 2rem;
+        border-radius: 7rem;
+        border-width: 1rem;
         border-color: Theme.edge;
         background: Theme.panel;
         clip: true;
@@ -105,18 +105,18 @@ export component MatrixView inherits Rectangle {
         // The columns' heads. A click on one makes the mix for its
         // output and shows it in the mixer.
         heads := Rectangle {
-            x: 1px;
-            y: 1px;
-            width: parent.width - 2px;
+            x: 1rem;
+            y: 1rem;
+            width: parent.width - 2rem;
             height: root.head;
             background: Theme.panel-2;
 
             Text {
-                x: 9px;
+                x: 9rem;
                 height: parent.height;
                 text: "Source \u{2193} \u{00b7} Output \u{2192}";
                 color: Theme.fg-3;
-                font-size: 10.5px;
+                font-size: 10.5rem;
                 font-weight: Theme.weight-value;
                 vertical-alignment: center;
                 accessible-role: none;
@@ -137,17 +137,17 @@ export component MatrixView inherits Rectangle {
                 full := Text {
                     visible: false;
                     text: head.name;
-                    font-size: 11.5px;
+                    font-size: 11.5rem;
                     font-weight: Theme.weight-value;
                 }
                 Text {
-                    x: 3px;
-                    y: 4px;
-                    width: parent.width - 6px;
-                    height: 15px;
+                    x: 3rem;
+                    y: 4rem;
+                    width: parent.width - 6rem;
+                    height: 15rem;
                     text: head.name;
                     color: Theme.fg;
-                    font-size: max(9px, 11.5px * min(1, self.width / full.preferred-width));
+                    font-size: max(9rem, 11.5rem * min(1, self.width / full.preferred-width));
                     font-weight: Theme.weight-value;
                     horizontal-alignment: center;
                     vertical-alignment: center;
@@ -156,23 +156,23 @@ export component MatrixView inherits Rectangle {
                 }
                 Rectangle {
                     x: 0;
-                    width: 1px;
+                    width: 1rem;
                     background: Theme.edge;
                 }
                 Text {
-                    x: 3px;
-                    y: 19px;
-                    width: parent.width - 6px;
+                    x: 3rem;
+                    y: 19rem;
+                    width: parent.width - 6rem;
                     text: head.pair;
                     color: Theme.fg-3;
-                    font-size: 10px;
+                    font-size: 10rem;
                     font-weight: Theme.weight-label;
                     horizontal-alignment: center;
                     accessible-role: none;
                 }
                 if head.target: Rectangle {
-                    y: parent.height - 3px;
-                    height: 3px;
+                    y: parent.height - 3rem;
+                    height: 3rem;
                     background: Theme.accent;
                 }
 
@@ -183,9 +183,9 @@ export component MatrixView inherits Rectangle {
         }
 
         Rectangle {
-            x: 1px;
-            y: 1px + root.head;
-            width: parent.width - 2px;
+            x: 1rem;
+            y: 1rem + root.head;
+            width: parent.width - 2rem;
             height: root.body-height;
 
             Heading {
@@ -228,26 +228,26 @@ export component MatrixView inherits Rectangle {
                     accessible-action-decrement => { Desk.cell-stepped(self.at-line, self.at-column, -1); }
 
                     if cell.on: Text {
-                        y: (parent.height - self.height) / 2 - 2px;
+                        y: (parent.height - self.height) / 2 - 2rem;
                         text: cell.text;
                         color: Theme.fg;
-                        font-size: 11.5px;
+                        font-size: 11.5rem;
                         font-weight: Theme.weight-value;
                         horizontal-alignment: center;
                         accessible-role: none;
                     }
                     if cell.on: Rectangle {
-                        x: 6px;
-                        y: parent.height - 6px;
-                        width: parent.width - 12px;
-                        height: 3px;
-                        border-radius: 1.5px;
+                        x: 6rem;
+                        y: parent.height - 6rem;
+                        width: parent.width - 12rem;
+                        height: 3rem;
+                        border-radius: 1.5rem;
                         background: Theme.lamp-off;
 
                         Rectangle {
                             x: 0;
                             width: parent.width * cell.position;
-                            border-radius: 1.5px;
+                            border-radius: 1.5rem;
                             background: Theme.accent;
                         }
                     }
@@ -264,7 +264,7 @@ export component MatrixView inherits Rectangle {
 
                 for line[index] in root.lines: source := Rectangle {
                     property <Level> level: index < root.inputs ? root.input-levels[index] : root.playback-levels[index - root.inputs];
-                    property <bool> two-lines: root.line >= 28px;
+                    property <bool> two-lines: root.line >= 28rem;
 
                     y: root.top(index);
                     height: root.line;
@@ -273,11 +273,11 @@ export component MatrixView inherits Rectangle {
                     accessible-value: line.detail;
 
                     Rectangle {
-                        x: 9px;
+                        x: 9rem;
                         y: (parent.height - self.height) / 2;
-                        width: 20px;
-                        height: 5px;
-                        border-radius: 2.5px;
+                        width: 20rem;
+                        height: 5rem;
+                        border-radius: 2.5rem;
                         background: Theme.meter-ground;
                         clip: true;
 
@@ -288,23 +288,23 @@ export component MatrixView inherits Rectangle {
                         }
                     }
                     Text {
-                        x: 36px;
-                        y: source.two-lines ? 3px : (parent.height - self.height) / 2;
-                        width: parent.width - 42px;
+                        x: 36rem;
+                        y: source.two-lines ? 3rem : (parent.height - self.height) / 2;
+                        width: parent.width - 42rem;
                         text: line.name;
                         color: Theme.fg;
-                        font-size: 11.5px;
+                        font-size: 11.5rem;
                         font-weight: Theme.weight-value;
                         overflow: elide;
                         accessible-role: none;
                     }
                     if source.two-lines: Text {
-                        x: 36px;
-                        y: parent.height - self.height - 3px;
-                        width: parent.width - 42px;
+                        x: 36rem;
+                        y: parent.height - self.height - 3rem;
+                        width: parent.width - 42rem;
                         text: line.detail;
                         color: Theme.fg-3;
-                        font-size: 10px;
+                        font-size: 10rem;
                         font-weight: Theme.weight-label;
                         overflow: elide;
                         accessible-role: none;
@@ -315,28 +315,28 @@ export component MatrixView inherits Rectangle {
             // The grid's lines, and the column the mix is made for
             // between two soft ones.
             for line[index] in root.lines: Rectangle {
-                y: root.top(index) + root.line - 1px;
-                height: 1px;
+                y: root.top(index) + root.line - 1rem;
+                height: 1rem;
                 background: Theme.edge;
             }
             for head[index] in root.heads: Rectangle {
                 x: root.names + index * root.column;
-                width: 1px;
+                width: 1rem;
                 background: Theme.edge;
             }
             for head[index] in root.heads: Rectangle {
                 visible: head.target;
-                x: root.names + index * root.column + 1px;
-                width: root.column - 1px;
+                x: root.names + index * root.column + 1rem;
+                width: root.column - 1rem;
 
                 Rectangle {
                     x: 0;
-                    width: 2px;
+                    width: 2rem;
                     background: Theme.accent-soft;
                 }
                 Rectangle {
-                    x: parent.width - 2px;
-                    width: 2px;
+                    x: parent.width - 2rem;
+                    width: 2rem;
                     background: Theme.accent-soft;
                 }
             }
@@ -404,10 +404,10 @@ export component MatrixView inherits Rectangle {
                 }
                 if root.bar.has-cell: Rectangle {
                     x: root.bar.column * root.column;
-                    y: root.top(root.bar.line) - 1px;
-                    width: root.column + 1px;
-                    height: root.line + 1px;
-                    border-width: 2px;
+                    y: root.top(root.bar.line) - 1rem;
+                    width: root.column + 1rem;
+                    height: root.line + 1rem;
+                    border-width: 2rem;
                     border-color: scope.has-focus ? Theme.accent : Theme.fg;
                 }
             }

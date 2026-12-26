@@ -86,11 +86,11 @@ def test_a_line_of_the_device_menu_opens_the_window():
 
 
 def test_the_window_stands_wholly_in_the_smallest_window():
-    with running(960, 768) as window:
+    with running(840, 672) as window:
         window.click(window.named(KEY))
         frame = window.named(TITLE)
         assert frame.x >= 0
-        assert frame.right <= 960
+        assert frame.right <= 840
         assert frame.y >= window.named("Toolbar").bottom
         assert frame.bottom <= window.named("Status bar").y
 

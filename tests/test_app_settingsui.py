@@ -219,12 +219,12 @@ def test_a_list_opens_where_it_has_room(line, below):
 
 
 def test_the_window_fits_the_smallest_one():
-    with running(width=960, height=768) as window:
+    with running(width=840, height=672) as window:
         opened(window, "Remote control")
         window.click(window.named("Send the meters"))
         frame, status = window.named(TITLE), window.named(STATUS)
         assert frame.x >= 0
-        assert frame.right <= 960
+        assert frame.right <= 840
         assert frame.bottom <= status.y
         names = (*("Settings page " + page for page in PAGES), FILE, NOTE, "UDP port", "Clients",
                  STATE, CHECK, SAVE, REVERT, RELOAD, TEXT)

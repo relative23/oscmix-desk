@@ -12,17 +12,17 @@ export component NameField inherits Rectangle {
 
     height: Theme.key-height;
     border-radius: Theme.key-radius;
-    border-width: 1px;
+    border-width: 1rem;
     border-color: input.has-focus ? Theme.accent : Theme.edge;
     background: Theme.lcd;
     clip: true;
 
     input := TextInput {
-        x: 8px;
-        width: parent.width - 16px;
+        x: 8rem;
+        width: parent.width - 16rem;
         vertical-alignment: center;
         color: Theme.fg;
-        font-size: 12px;
+        font-size: 12rem;
         font-weight: Theme.weight-value;
         accessible-role: text-input;
         accessible-label: "Profile name";

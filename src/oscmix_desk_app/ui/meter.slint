@@ -26,6 +26,7 @@ component Bar inherits Rectangle {
     in property <bool> over;
     in property <bool> show-rms;
 
+    property <[image]> segments: [@image-url("img/segments-3.svg"), @image-url("img/segments-4.svg"), @image-url("img/segments-5.svg"), @image-url("img/segments-6.svg")];
     property <brush> scale: @linear-gradient(0deg, Theme.meter-low 0%, Theme.meter-low 78%, Theme.meter-mid 90%, Theme.meter-high 100%);
 
     // The whole scale, dimmed, so the range a signal can reach is visible.
@@ -61,11 +62,13 @@ component Bar inherits Rectangle {
         }
     }
 
-    // Segments: a dark line every three pixels over everything lit.
+    // Segments: a dark line every three pixels of the design over everything
+    // lit. A picture that repeats keeps its own size, so there is one for
+    // each size the window's scale asks for.
     Image {
         width: parent.width;
         height: parent.height;
-        source: @image-url("img/segments.svg");
+        source: root.segments[clamp(Math.round(3rem / 1px), 3, 6) - 3];
         vertical-tiling: repeat;
         horizontal-tiling: repeat;
     }
@@ -73,7 +76,7 @@ component Bar inherits Rectangle {
     // The held peak.
     if root.hold > 0: Rectangle {
         y: root.height * (1 - clamp(root.hold, 0, 1));
-        height: 2px;
+        height: 2rem;
         background: root.over ? Theme.meter-high : Theme.meter-mid;
     }
 }
@@ -84,13 +87,13 @@ export component Meter inherits Rectangle {
     in property <bool> show-rms: true;
 
     // Between the two bars of a pair the meter's ground shows.
-    property <length> gap: 2px;
-    property <length> bar: root.level.pair ? (self.width - 4px - self.gap) / 2 : self.width - 4px;
+    property <length> gap: 2rem;
+    property <length> bar: root.level.pair ? (self.width - 4rem - self.gap) / 2 : self.width - 4rem;
 
-    width: 20px;
-    border-radius: 3px;
+    width: 20rem;
+    border-radius: 3rem;
     background: Theme.meter-ground;
-    border-width: 1px;
+    border-width: 1rem;
     border-color: Theme.edge;
     clip: true;
     accessible-role: progress-indicator;
@@ -101,10 +104,10 @@ export component Meter inherits Rectangle {
     accessible-value: root.level.pair ? max(root.level.peak, root.level.peak-right) : root.level.peak;
 
     Bar {
-        x: 2px;
-        y: 2px;
+        x: 2rem;
+        y: 2rem;
         width: root.bar;
-        height: root.height - 4px;
+        height: root.height - 4rem;
         peak: root.level.peak;
         rms: root.level.rms;
         hold: root.level.hold;
@@ -113,10 +116,10 @@ export component Meter inherits Rectangle {
     }
 
     if root.level.pair: Bar {
-        x: 2px + root.bar + root.gap;
-        y: 2px;
+        x: 2rem + root.bar + root.gap;
+        y: 2rem;
         width: root.bar;
-        height: root.height - 4px;
+        height: root.height - 4rem;
         peak: root.level.peak-right;
         rms: root.level.rms-right;
         hold: root.level.hold;
@@ -137,12 +140,12 @@ export component MeterColumn inherits Rectangle {
     in property <bool> show-rms: true;
 
     VerticalLayout {
-        spacing: 2px;
+        spacing: 2rem;
 
         // As high as a line of the number.
         room := Text {
             text: " ";
-            font-size: 9.5px;
+            font-size: 9.5rem;
             font-weight: Theme.weight-value;
             accessible-role: none;
         }
@@ -156,14 +159,14 @@ export component MeterColumn inherits Rectangle {
     }
 
     Text {
-        x: 0px;
-        y: 0px;
+        x: 0rem;
+        y: 0rem;
         // Four digits, a sign and a point.
-        width: 36px;
+        width: 36rem;
         height: room.height;
         text: root.level.text;
         color: Theme.fg-2;
-        font-size: 9.5px;
+        font-size: 9.5rem;
         font-weight: Theme.weight-value;
     }
 }

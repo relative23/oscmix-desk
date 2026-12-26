@@ -28,15 +28,15 @@ component FactRow inherits Rectangle {
     // Where the value begins, after the word.
     in property <length> lead;
 
-    height: 22px;
+    height: 22rem;
 
     Text {
         x: 0;
-        width: root.lead - 8px;
+        width: root.lead - 8rem;
         height: parent.height;
         text: root.line.label;
         color: Theme.fg-2;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-label;
         vertical-alignment: center;
         overflow: elide;
@@ -48,7 +48,7 @@ component FactRow inherits Rectangle {
         height: parent.height;
         text: root.line.text;
         color: Theme.fg;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-value;
         vertical-alignment: center;
         overflow: elide;
@@ -57,11 +57,11 @@ component FactRow inherits Rectangle {
         accessible-value: root.line.text;
     }
     if root.line.kind == "choice": Chooser {
-        x: root.lead - 8px;
-        y: 1px;
-        width: parent.width - root.lead + 8px;
-        height: 20px;
-        text-size: 11.5px;
+        x: root.lead - 8rem;
+        y: 1rem;
+        width: parent.width - root.lead + 8rem;
+        height: 20rem;
+        text-size: 11.5rem;
         ground: Theme.lcd;
         name: root.line.name;
         text: root.line.text;
@@ -82,13 +82,13 @@ component FactRow inherits Rectangle {
 component FactCard inherits Card {
     in property <[FactLine]> lines;
 
-    height: 58px + root.lines.length * 22px;
+    height: 58rem + root.lines.length * 22rem;
 
     for line[index] in root.lines: FactRow {
-        y: index * 22px;
+        y: index * 22rem;
         width: root.inner;
         line: line;
-        lead: 164px;
+        lead: 164rem;
     }
 }
 
@@ -97,7 +97,7 @@ export component DeviceFactsColumn inherits Rectangle {
     in property <[FactLine]> hardware-lines;
     in property <[FactLine]> dsp-lines;
 
-    out property <length> high: clock.height + hardware.height + dsp.height + 20px;
+    out property <length> high: clock.height + hardware.height + dsp.height + 20rem;
 
     height: self.high;
 
@@ -110,14 +110,14 @@ export component DeviceFactsColumn inherits Rectangle {
     }
     hardware := FactCard {
         x: 0;
-        y: clock.height + 10px;
+        y: clock.height + 10rem;
         width: root.width;
         title: "Hardware options";
         lines: root.hardware-lines;
     }
     dsp := FactCard {
         x: 0;
-        y: clock.height + hardware.height + 20px;
+        y: clock.height + hardware.height + 20rem;
         width: root.width;
         title: "DSP";
         lines: root.dsp-lines;
@@ -128,7 +128,7 @@ export component DeviceFactsColumn inherits Rectangle {
 export component OptionNote inherits Rectangle {
     in property <string> question;
 
-    height: 110px;
+    height: 110rem;
 
     if root.question == "": Text {
         x: 0;
@@ -136,36 +136,36 @@ export component OptionNote inherits Rectangle {
         width: parent.width;
         text: "The clock and the hardware options act at once, and Undo does not take them back. What the desk's file sets in [clock] and [hardware] comes back when the service applies the desk again: the window Desk settings changes it there.";
         color: Theme.fg-3;
-        font-size: 11px;
+        font-size: 11rem;
         wrap: word-wrap;
         accessible-role: none;
     }
     if root.question != "": Rectangle {
-        height: 100px;
-        border-radius: 7px;
-        border-width: 1px;
+        height: 100rem;
+        border-radius: 7rem;
+        border-width: 1rem;
         border-color: Theme.bad;
         background: Theme.well;
         accessible-role: groupbox;
         accessible-label: root.question;
 
         Text {
-            x: 12px;
-            y: 10px;
-            width: parent.width - 24px;
+            x: 12rem;
+            y: 10rem;
+            width: parent.width - 24rem;
             text: root.question;
             color: Theme.fg;
-            font-size: 11.5px;
+            font-size: 11.5rem;
             font-weight: Theme.weight-value;
             wrap: word-wrap;
             accessible-role: none;
         }
         HorizontalLayout {
-            x: 12px;
-            y: parent.height - self.height - 10px;
-            width: parent.width - 24px;
+            x: 12rem;
+            y: parent.height - self.height - 10rem;
+            width: parent.width - 24rem;
             height: Theme.key-height;
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             ActionKey {

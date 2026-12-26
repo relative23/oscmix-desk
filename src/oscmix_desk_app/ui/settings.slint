@@ -68,14 +68,14 @@ export global SettingsSize {
     // holds, then the fields. `knobs` is how many knobs the row's
     // channels can have: three on an input, five on an output, none on a
     // playback channel.
-    out property <length> keys: 146px;
-    out property <length> fields: 140px;
-    out property <length> pitch: 82px;
-    pure public function knobs(height: length, count: int) -> length {
-        return count == 0 ? 0px : PanelSize.columns(count, PanelSize.rows(height, PanelSize.knob(height) + 14px, 5)) * self.pitch + 12px;
+    out property <relative-font-size> keys: 146rem;
+    out property <relative-font-size> fields: 140rem;
+    out property <relative-font-size> pitch: 82rem;
+    pure public function knobs(height: relative-font-size, count: int) -> relative-font-size {
+        return count == 0 ? 0rem : PanelSize.columns(count, PanelSize.rows(height, PanelSize.knob(height) + 14rem, 5)) * self.pitch + 12rem;
     }
-    pure public function width(height: length, count: int) -> length {
-        return 18px + self.keys + 12px + self.knobs(height, count) + self.fields;
+    pure public function width(height: relative-font-size, count: int) -> relative-font-size {
+        return 18rem + self.keys + 12rem + self.knobs(height, count) + self.fields;
     }
 }
 
@@ -84,10 +84,10 @@ export global SettingsSize {
 component CellKey inherits ActionKey {
     in property <int> cell;
 
-    x: Math.mod(root.cell, 2) * 75px;
-    y: Math.floor(root.cell / 2) * 28px;
-    width: 71px;
-    height: 24px;
+    x: Math.mod(root.cell, 2) * 75rem;
+    y: Math.floor(root.cell / 2) * 28rem;
+    width: 71rem;
+    height: 24rem;
 }
 
 // A field: its label above what it holds.
@@ -95,21 +95,21 @@ component Field inherits Rectangle {
     in property <string> label;
     in property <int> cell;
 
-    y: root.cell * 44px;
-    height: 38px;
+    y: root.cell * 44rem;
+    height: 38rem;
 
     Text {
         x: 0;
         y: 0;
         text: root.label;
         color: Theme.fg-3;
-        font-size: 10px;
+        font-size: 10rem;
         font-weight: Theme.weight-label;
         accessible-role: none;
     }
     Rectangle {
-        y: 14px;
-        height: 24px;
+        y: 14rem;
+        height: 24rem;
 
         @children
     }
@@ -121,9 +121,9 @@ export component SettingsPanel inherits Panel {
     // How many knobs the channels of this row can have.
     in property <int> knobs;
 
-    property <length> cell: PanelSize.knob(self.height) + 14px;
+    property <length> cell: PanelSize.knob(self.height) + 14rem;
     property <int> rows: PanelSize.rows(self.height, self.cell, 5);
-    property <length> knobs-x: SettingsSize.keys + 12px;
+    property <length> knobs-x: SettingsSize.keys + 12rem;
     property <length> fields-x: self.knobs-x + SettingsSize.knobs(self.height, self.knobs);
     // The cell of each key: the keys before it that the channel has.
     property <int> cell-autoset: root.data.has-phantom ? 2 : 1;
@@ -349,19 +349,19 @@ export component SettingsPanel inherits Panel {
 
             Rectangle {
                 border-radius: Theme.key-radius;
-                border-width: 1px;
+                border-width: 1rem;
                 border-color: name.has-focus ? Theme.accent : Theme.edge;
                 background: Theme.lcd;
 
                 // The name is taken when Return is pressed or the field is
                 // left; what the device cannot hold is dropped then.
                 name := TextInput {
-                    x: 7px;
-                    width: parent.width - 14px;
+                    x: 7rem;
+                    width: parent.width - 14rem;
                     vertical-alignment: center;
                     text: root.data.channel;
                     color: Theme.fg;
-                    font-size: 12px;
+                    font-size: 12rem;
                     font-weight: Theme.weight-label;
                     accessible-role: text-input;
                     accessible-label: root.data.channel + " name";
@@ -385,23 +385,23 @@ export component SettingsPanel inherits Panel {
         x: root.knobs-x;
         y: 0;
         // The room right of the keys, inside the panel's padding.
-        width: root.width - 18px - self.x;
-        border-radius: 6px;
-        border-width: 1px;
+        width: root.width - 18rem - self.x;
+        border-radius: 6rem;
+        border-width: 1rem;
         border-color: Theme.bad;
         background: Theme.well;
         accessible-role: groupbox;
         accessible-label: root.data.question;
 
         VerticalLayout {
-            padding: 8px;
-            spacing: 6px;
+            padding: 8rem;
+            spacing: 6rem;
             alignment: start;
 
             Text {
                 text: root.data.question;
                 color: Theme.fg;
-                font-size: 11.5px;
+                font-size: 11.5rem;
                 font-weight: Theme.weight-value;
                 wrap: word-wrap;
                 accessible-role: none;
@@ -409,11 +409,11 @@ export component SettingsPanel inherits Panel {
             Text {
                 text: "Which channel a 48V write reaches is not yet proven on this hardware; a wrong channel can damage a microphone.";
                 color: Theme.fg-2;
-                font-size: 10.5px;
+                font-size: 10.5rem;
                 wrap: word-wrap;
             }
             HorizontalLayout {
-                spacing: 6px;
+                spacing: 6rem;
                 alignment: start;
 
                 ActionKey {

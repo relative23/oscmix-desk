@@ -11,7 +11,7 @@ export component Handle inherits Rectangle {
     in property <string> value;
     in property <bool> faint;
     in property <bool> hovered;
-    in property <length> size: 18px;
+    in property <length> size: 18rem;
     // Where its centre stands in the plot.
     in property <length> at-x;
     in property <length> at-y;
@@ -30,7 +30,7 @@ export component Handle inherits Rectangle {
     width: self.size;
     height: self.size;
     border-radius: self.size / 2;
-    border-width: 2px;
+    border-width: 2rem;
     border-color: scope.has-focus || root.hovered ? Theme.fg : Theme.lcd;
     background: root.colour;
     opacity: root.faint ? 0.45 : 1;
@@ -60,7 +60,7 @@ export component Handle inherits Rectangle {
         Text {
             text: root.sign;
             color: Theme.on-light;
-            font-size: 10px;
+            font-size: 10rem;
             font-weight: Theme.weight-head;
             horizontal-alignment: center;
             vertical-alignment: center;

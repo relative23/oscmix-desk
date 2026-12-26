@@ -16,7 +16,7 @@ export component TypeIn inherits Rectangle {
     in property <string> initial;
     in property <bool> chosen: true;
     in property <string> name;
-    in property <length> font: 11.5px;
+    in property <length> font: 11.5rem;
 
     callback done(string);
     // Escape: the control takes the keyboard back.
@@ -24,18 +24,18 @@ export component TypeIn inherits Rectangle {
     // The keyboard went elsewhere: it stays there.
     callback left();
 
-    height: 20px;
-    border-radius: 4px;
-    border-width: 1px;
+    height: 20rem;
+    border-radius: 4rem;
+    border-width: 1rem;
     border-color: Theme.accent;
     background: Theme.lcd;
     drop-shadow-color: Theme.shadow;
-    drop-shadow-offset-y: 1px;
-    drop-shadow-blur: 4px;
+    drop-shadow-offset-y: 1rem;
+    drop-shadow-blur: 4rem;
 
     input := TextInput {
-        x: 3px;
-        width: parent.width - 6px;
+        x: 3rem;
+        width: parent.width - 6rem;
         vertical-alignment: center;
         horizontal-alignment: center;
         color: Theme.fg;

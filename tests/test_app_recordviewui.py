@@ -82,8 +82,8 @@ def test_a_rec_key_is_the_line_under_the_keys_of_its_strip(window):
         mute, phase, rec, gear = (window.named("%s %s" % (strip, key)) for key in (
             "mute", "phase", "record", "settings panel"))
         assert (rec.x, rec.right) == (mute.x, pytest.approx(phase.right, abs=0.01))
-        assert (rec.y, rec.height) == (mute.bottom + 5, 22)
-        assert gear.y == rec.bottom + 5
+        assert (rec.y, rec.height) == (mute.bottom + 4, 22)
+        assert gear.y == rec.bottom + 4
 
 
 def test_a_press_marks_the_channel_and_lights_its_key(window):
@@ -127,25 +127,27 @@ def test_the_record_key_stands_dimmed_until_a_channel_is_marked(window):
     assert window.named("Recorder state").value == "Recording"
 
 
-# The window's size and whether a strip shows its knobs in the record view.
-SIZES = [(960, 768, False), (1440, 768, False), (1440, 900, False), (1920, 1080, True),
-         (2400, 1350, True)]
+# The window's size, the scale it draws at in the record view, and whether a strip shows
+# its knobs there.
+SIZES = [(840, 672, 0.875, False), (1440, 768, 0.875, False), (1440, 900, 0.92, True),
+         (1920, 1080, 1, True), (2400, 1350, 1.072, True)]
 
 
-@pytest.mark.parametrize(("width", "height", "knobs"), SIZES)
-def test_the_faders_of_all_three_rows_keep_their_way_and_one_length(width, height, knobs):
+@pytest.mark.parametrize(("width", "height", "scale", "knobs"), SIZES)
+def test_the_faders_of_all_three_rows_keep_their_way_and_one_length(
+        width, height, scale, knobs):
     with running(width=width, height=height) as window:
         window.click(window.named(SWITCH))
         faders = [window.named(name) for name in (
             "Vocal Mic send", "DAW · main-out send", "Monitors volume")]
         # The way of the cap's centre: the fader less half a cap and 1 px at each end.
-        assert all(fader.height - CAP - 2 >= CAP for fader in faders)
+        assert all(fader.height >= (CAP + 2 + CAP) * scale for fader in faders)
         assert ("Vocal Mic gain" in {knob.label for knob in window.of_kind("Knob")}) is knobs
         # The rows of inputs and outputs are a line of keys higher than the
         # playback row, which has none: the faders stay one length.
         rows = three_rows(window)
         more = [row.height - rows[1].height for row in rows]
-        assert more == pytest.approx([27, 0, 27], abs=0.01)
+        assert more == pytest.approx([26 * scale, 0, 26 * scale], abs=0.05)
         assert faders[0].height == pytest.approx(faders[2].height, abs=0.01)
         if not knobs:
             assert faders[1].height == pytest.approx(faders[0].height, abs=0.01)
@@ -163,7 +165,7 @@ def test_with_two_rows_both_are_one_height_in_the_view():
         assert rows[0].height == pytest.approx(rows[1].height, abs=0.01)
         faders = [window.named(name) for name in ("Vocal Mic send", "Monitors volume")]
         assert faders[0].height == pytest.approx(faders[1].height, abs=0.01)
-        assert faders[0].height - CAP - 2 >= CAP
+        assert faders[0].height >= (CAP + 2 + CAP) * 0.98
 
 
 def test_without_the_view_the_three_rows_are_one_height():

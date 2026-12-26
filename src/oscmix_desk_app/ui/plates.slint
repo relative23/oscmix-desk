@@ -10,18 +10,17 @@ export component Plates inherits HorizontalLayout {
     // plays nothing now is silent.
     in property <string> role;
     in property <bool> silent;
-    in property <bool> tight;
-    // So that a role and a kind stand side by side on the narrowest strip.
-    property <length> inset: root.tight ? 3px : 5px;
+    // So that the longest role and kind stand side by side on a strip.
+    property <length> inset: 4rem;
 
     alignment: start;
-    spacing: 3px;
+    spacing: 3rem;
 
     // The pair that plays wears its role filled, the silent one only its
     // outline.
     if root.role != "": Rectangle {
-        border-radius: 3px;
-        border-width: 1px;
+        border-radius: 3rem;
+        border-width: 1rem;
         border-color: Theme.accent;
         background: root.silent ? transparent : Theme.accent;
 
@@ -32,7 +31,7 @@ export component Plates inherits HorizontalLayout {
             Text {
                 text: root.role;
                 color: root.silent ? Theme.accent : Theme.on-light;
-                font-size: 9px;
+                font-size: 9rem;
                 font-weight: Theme.weight-head;
                 vertical-alignment: center;
                 accessible-label: root.name + " role";
@@ -42,7 +41,7 @@ export component Plates inherits HorizontalLayout {
         }
     }
     Rectangle {
-        border-radius: 3px;
+        border-radius: 3rem;
         background: Theme.plate;
 
         HorizontalLayout {
@@ -52,7 +51,7 @@ export component Plates inherits HorizontalLayout {
             Text {
                 text: root.kind;
                 color: Theme.fg-2;
-                font-size: 9.5px;
+                font-size: 9.5rem;
                 font-weight: Theme.weight-label;
                 vertical-alignment: center;
             }

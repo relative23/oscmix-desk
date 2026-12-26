@@ -56,8 +56,8 @@ component FileLine inherits Rectangle {
     in property <DeskFileLine> line;
     in property <int> place;
 
-    height: 24px;
-    border-radius: 4px;
+    height: 24rem;
+    border-radius: 4rem;
     background: root.line.chosen ? Theme.accent-soft : touch.has-hover ? Theme.highlight : transparent;
     accessible-role: button;
     accessible-label: root.line.name;
@@ -68,21 +68,21 @@ component FileLine inherits Rectangle {
 
     // The desk in effect, as the status bar's lamp shows what is ready.
     if root.line.effect: Rectangle {
-        x: 5px;
-        y: 8px;
-        width: 8px;
-        height: 8px;
-        border-radius: 4px;
+        x: 5rem;
+        y: 8rem;
+        width: 8rem;
+        height: 8rem;
+        border-radius: 4rem;
         background: Theme.ok;
     }
     Text {
-        x: 18px;
+        x: 18rem;
         y: 0;
-        width: parent.width - 18px - (root.line.edited ? 46px : 6px);
+        width: parent.width - 18rem - (root.line.edited ? 46rem : 6rem);
         height: parent.height;
         text: root.line.name;
         color: root.line.export ? Theme.fg-2 : Theme.fg;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-value;
         font-italic: root.line.export;
         vertical-alignment: center;
@@ -90,8 +90,8 @@ component FileLine inherits Rectangle {
         accessible-role: none;
     }
     if root.line.edited: Text {
-        x: parent.width - 44px;
-        width: 40px;
+        x: parent.width - 44rem;
+        width: 40rem;
         height: parent.height;
         text: "edited";
         color: Theme.wait;
@@ -110,35 +110,35 @@ export component DeskFilesContent inherits Rectangle {
     in property <DeskFilesData> data;
     in property <[DeskFileLine]> lines;
 
-    property <length> room: 484px;
+    property <length> room: 484rem;
     // Three lines of what the service said of a text.
-    property <length> said: 46px;
+    property <length> said: 46rem;
 
-    out property <length> wide: 12px + list.width + 12px + shown.width + 12px;
-    out property <length> high: 12px + shown.height + 12px;
+    out property <length> wide: 12rem + list.width + 12rem + shown.width + 12rem;
+    out property <length> high: 12rem + shown.height + 12rem;
 
     list := Card {
         // The first line the list shows.
-        property <length> from-y: 0px;
+        property <length> from-y: 0rem;
         // The room of the keys under it, or of a question with its answers.
         property <length> foot: root.data.asking == "" ? Theme.key-height
-            : 96px + (root.data.asking == "rename" ? 2 : 1) * (6px + Theme.key-height);
-        property <length> high: root.room - self.foot - 8px;
+            : 96rem + (root.data.asking == "rename" ? 2 : 1) * (6rem + Theme.key-height);
+        property <length> high: root.room - self.foot - 8rem;
 
-        x: 12px;
-        y: 12px;
-        width: 206px;
-        height: 58px + root.room;
+        x: 12rem;
+        y: 12rem;
+        width: 206rem;
+        height: 58rem + root.room;
         title: "Files";
 
         TouchArea {
-            x: -6px;
+            x: -6rem;
             y: 0;
-            width: list.inner + 12px;
+            width: list.inner + 12rem;
             height: list.high;
 
             scroll-event(event) => {
-                list.from-y = min(0px, max(list.high - root.lines.length * 24px, list.from-y + event.delta-y));
+                list.from-y = min(0rem, max(list.high - root.lines.length * 24rem, list.from-y + event.delta-y));
                 return accept;
             }
 
@@ -147,7 +147,7 @@ export component DeskFilesContent inherits Rectangle {
 
                 for line[index] in root.lines: FileLine {
                     x: 0;
-                    y: list.from-y + index * 24px;
+                    y: list.from-y + index * 24rem;
                     width: parent.width;
                     line: line;
                     place: index;
@@ -159,7 +159,7 @@ export component DeskFilesContent inherits Rectangle {
             y: root.room - list.foot;
             width: list.inner;
             height: Theme.key-height;
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             ActionKey {
@@ -186,10 +186,10 @@ export component DeskFilesContent inherits Rectangle {
             x: 0;
             y: root.room - list.foot;
             width: list.inner;
-            height: 96px;
+            height: 96rem;
             text: root.data.question;
             color: root.data.refused ? Theme.bad : Theme.fg;
-            font-size: 11.5px;
+            font-size: 11.5rem;
             font-weight: Theme.weight-value;
             wrap: word-wrap;
             vertical-alignment: bottom;
@@ -200,7 +200,7 @@ export component DeskFilesContent inherits Rectangle {
         }
         if root.data.asking == "rename": NameField {
             x: 0;
-            y: root.room - 2 * Theme.key-height - 6px;
+            y: root.room - 2 * Theme.key-height - 6rem;
             width: list.inner;
             initial: root.data.new-name;
             typed(text) => { Desk.desk-folder-named(text); }
@@ -211,7 +211,7 @@ export component DeskFilesContent inherits Rectangle {
             y: root.room - Theme.key-height;
             width: list.inner;
             height: Theme.key-height;
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             ActionKey {
@@ -228,17 +228,17 @@ export component DeskFilesContent inherits Rectangle {
         }
     }
     shown := Card {
-        x: 24px + list.width;
-        y: 12px;
-        width: 530px;
-        height: 58px + root.room;
+        x: 24rem + list.width;
+        y: 12rem;
+        width: 530rem;
+        height: 58rem + root.room;
         title: root.data.title;
 
         Text {
             x: 0;
             y: 0;
             width: shown.inner;
-            height: 18px;
+            height: 18rem;
             text: root.data.where;
             color: Theme.fg-3;
             font-size: Theme.text-small;
@@ -251,9 +251,9 @@ export component DeskFilesContent inherits Rectangle {
         }
         pane := TextPane {
             x: 0;
-            y: 22px;
+            y: 22rem;
             width: shown.inner;
-            height: root.room - 22px - 6px - root.said - 6px - Theme.key-height;
+            height: root.room - 22rem - 6rem - root.said - 6rem - Theme.key-height;
             name: "Text of " + root.data.title;
             text: root.data.text;
             turn: root.data.turn;
@@ -265,13 +265,13 @@ export component DeskFilesContent inherits Rectangle {
         // word, whatever does not fit.
         Text {
             x: 0;
-            y: root.room - Theme.key-height - 6px - root.said;
+            y: root.room - Theme.key-height - 6rem - root.said;
             width: shown.inner;
             height: root.said;
             text: root.data.state;
             color: root.data.tone == "ok" ? Theme.ok : root.data.tone == "wait" ? Theme.wait
                 : root.data.tone == "bad" ? Theme.bad : Theme.fg-3;
-            font-size: 11.5px;
+            font-size: 11.5rem;
             font-weight: Theme.weight-value;
             wrap: word-wrap;
             overflow: elide;
@@ -284,7 +284,7 @@ export component DeskFilesContent inherits Rectangle {
             y: root.room - Theme.key-height;
             width: shown.inner;
             height: Theme.key-height;
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             ActionKey {
@@ -319,11 +319,11 @@ export component DeskFilesContent inherits Rectangle {
             y: root.room - Theme.key-height;
             width: shown.inner;
             height: Theme.key-height;
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             Segments {
-                width: 240px;
+                width: 240rem;
                 height: Theme.key-height;
                 name: "What the config holds";
                 choices: ["Reported values", "With the writes"];

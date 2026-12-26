@@ -14,7 +14,7 @@ export struct PlaybackData { why: string, undo: string, ready: bool }
 
 component Lines inherits Text {
     color: Theme.fg-2;
-    font-size: 11.5px;
+    font-size: 11.5rem;
     font-weight: Theme.weight-label;
     wrap: word-wrap;
 }
@@ -25,18 +25,18 @@ component Answer inherits Rectangle {
     in property <string> answer;
     in property <bool> ready;
 
-    height: 34px;
+    height: 34rem;
 
     ActionKey {
         x: 0;
         y: (parent.height - self.height) / 2;
-        width: 116px;
+        width: 116rem;
         text: root.text;
         enabled: root.ready;
         pressed => { Desk.playback-answered(root.answer); }
     }
     Lines {
-        x: 130px;
+        x: 130rem;
         width: root.width - self.x;
         height: root.height;
         text: root.says;
@@ -47,26 +47,26 @@ component Answer inherits Rectangle {
 export component PlaybackContent inherits Rectangle {
     in property <PlaybackData> data;
 
-    out property <length> wide: 520px;
-    out property <length> high: later.y + later.height + 12px;
+    out property <length> wide: 520rem;
+    out property <length> high: later.y + later.height + 12rem;
 
     question := Card {
-        x: 12px;
-        y: 12px;
-        width: root.wide - 24px;
-        height: keep.y + 3 * keep.height + 2 * 8px + 48px;
+        x: 12rem;
+        y: 12rem;
+        width: root.wide - 24rem;
+        height: keep.y + 3 * keep.height + 2 * 8rem + 48rem;
         title: "What shall the playback channels do?";
 
         why := Lines {
             x: 0;
             y: 0;
             width: question.inner;
-            height: 48px;
+            height: 48rem;
             text: root.data.why;
         }
         keep := Answer {
             x: 0;
-            y: why.height + 8px;
+            y: why.height + 8rem;
             width: question.inner;
             text: "Leave as it is";
             says: "Writes nothing. The interface plays on as it does.";
@@ -75,7 +75,7 @@ export component PlaybackContent inherits Rectangle {
         }
         Answer {
             x: 0;
-            y: keep.y + keep.height + 8px;
+            y: keep.y + keep.height + 8rem;
             width: question.inner;
             text: "Playback 1:1";
             says: "Each playback channel plays on the output of the same number at 0 dB. Every other playback send is off.";
@@ -84,7 +84,7 @@ export component PlaybackContent inherits Rectangle {
         }
         Answer {
             x: 0;
-            y: keep.y + 2 * (keep.height + 8px);
+            y: keep.y + 2 * (keep.height + 8rem);
             width: question.inner;
             text: "All off";
             says: "No playback channel is sent to an output, until you raise a send.";
@@ -93,24 +93,24 @@ export component PlaybackContent inherits Rectangle {
         }
     }
     later := Card {
-        x: 12px;
-        y: question.y + question.height + 12px;
-        width: root.wide - 24px;
-        height: 98px;
+        x: 12rem;
+        y: question.y + question.height + 12rem;
+        width: root.wide - 24rem;
+        height: 98rem;
         title: "Afterwards";
 
         Lines {
             x: 0;
             y: 0;
             width: later.inner;
-            height: 16px;
+            height: 16rem;
             text: root.data.undo;
         }
         Lines {
             x: 0;
-            y: 18px;
+            y: 18rem;
             width: later.inner;
-            height: 32px;
+            height: 32rem;
             text: "To have Playback 1:1 at every start, choose it as the Base in the desk settings, or write base\u{a0}=\u{a0}straight-playback into the desk's file.";
         }
     }

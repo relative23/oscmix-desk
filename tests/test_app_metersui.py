@@ -45,8 +45,9 @@ def lit(window, meter, place, strength=100):
 
 
 @pytest.mark.parametrize(("width", "height", "single", "pair"), [
-    (1440, 900, [(2, 13)], [(2, 6), (9, 13)]),
-    (2400, 1350, [(2, 17)], [(2, 8), (11, 17)]),
+    (1600, 1000, [(2, 13)], [(2, 6), (9, 13)]),
+    # Twice as high as the largest window at full size: all is twice as large.
+    (2000, 2518, [(4, 27)], [(4, 13), (18, 27)]),
 ])
 def test_a_single_channel_has_one_bar_and_a_pair_one_for_each_channel(
         width, height, single, pair):

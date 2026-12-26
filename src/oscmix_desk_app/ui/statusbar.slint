@@ -39,7 +39,7 @@ export component StatusBar inherits Rectangle {
         }
     }
 
-    height: 24px;
+    height: 24rem;
     background: Theme.chrome-low;
     accessible-role: groupbox;
     accessible-label: "Status bar";
@@ -55,18 +55,18 @@ export component StatusBar inherits Rectangle {
 
     Rectangle {
         y: 0;
-        height: 1px;
+        height: 1rem;
         background: Theme.edge;
     }
 
     HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
-        spacing: 10px;
+        padding-left: 10rem;
+        padding-right: 10rem;
+        spacing: 10rem;
 
         // The interface and its lamp.
         Rectangle {
-            width: 13px + interface.preferred-width;
+            width: 13rem + interface.preferred-width;
             accessible-role: text;
             accessible-label: "Interface";
             accessible-value: root.data.interface;
@@ -74,34 +74,34 @@ export component StatusBar inherits Rectangle {
             Rectangle {
                 x: 0;
                 y: (parent.height - self.height) / 2;
-                width: 7px;
-                height: 7px;
-                border-radius: 3.5px;
+                width: 7rem;
+                height: 7rem;
+                border-radius: 3.5rem;
                 background: root.lamp;
                 drop-shadow-color: root.lamp;
-                drop-shadow-blur: 5px;
+                drop-shadow-blur: 5rem;
             }
             interface := Text {
-                x: 13px;
+                x: 13rem;
                 height: parent.height;
                 text: root.data.interface;
                 color: Theme.fg-2;
-                font-size: 11.5px;
+                font-size: 11.5rem;
                 vertical-alignment: center;
                 accessible-role: none;
             }
         }
         if root.data.startable: Rectangle {
-            width: start.preferred-width + 16px;
+            width: start.preferred-width + 16rem;
             accessible-role: button;
             accessible-label: "Start oscmix.service";
             accessible-action-default => { Desk.menu-chosen("start-service", 0); }
 
             Rectangle {
-                y: 3px;
-                height: parent.height - 6px;
-                border-radius: 4px;
-                border-width: 1px;
+                y: 3rem;
+                height: parent.height - 6rem;
+                border-radius: 4rem;
+                border-width: 1rem;
                 border-color: Theme.accent;
                 background: touch.has-hover ? Theme.accent-soft : transparent;
             }
@@ -110,7 +110,7 @@ export component StatusBar inherits Rectangle {
                 height: parent.height;
                 text: "Start service";
                 color: Theme.fg;
-                font-size: 11px;
+                font-size: 11rem;
                 font-weight: Theme.weight-label;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -121,11 +121,11 @@ export component StatusBar inherits Rectangle {
             }
         }
         Rectangle {
-            width: 1px;
+            width: 1rem;
 
             Rectangle {
-                y: 5px;
-                height: parent.height - 10px;
+                y: 5rem;
+                height: parent.height - 10rem;
                 background: Theme.edge;
             }
         }
@@ -141,23 +141,23 @@ export component StatusBar inherits Rectangle {
                 height: parent.height;
                 text: root.data.message;
                 color: root.fresh ? Theme.accent : Theme.fg;
-                font-size: 11.5px;
+                font-size: 11.5rem;
                 vertical-alignment: center;
                 overflow: elide;
                 accessible-role: none;
             }
         }
         if root.data.notice != "": Rectangle {
-            width: notice.preferred-width + 12px;
+            width: notice.preferred-width + 12rem;
             accessible-role: text;
             accessible-label: "Kind of data";
             accessible-value: root.data.notice;
 
             Rectangle {
-                y: 3px;
-                height: parent.height - 6px;
-                border-radius: 4px;
-                border-width: 1px;
+                y: 3rem;
+                height: parent.height - 6rem;
+                border-radius: 4rem;
+                border-width: 1rem;
                 border-color: Theme.edge;
             }
             notice := Text {
@@ -165,7 +165,7 @@ export component StatusBar inherits Rectangle {
                 height: parent.height;
                 text: root.data.notice;
                 color: Theme.fg-3;
-                font-size: 11px;
+                font-size: 11rem;
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 accessible-role: none;

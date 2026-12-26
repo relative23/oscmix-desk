@@ -140,7 +140,7 @@ def test_a_send_is_saved_into_the_route_that_makes_it():
 
 
 def test_the_keys_and_the_question_fit_the_smallest_window():
-    with running(width=960, height=768) as window:
+    with running(width=840, height=672) as window:
         window.click(window.named(KEY))
         frame = window.named(TITLE)
         window.click(window.named("/mix/7/input/1"))

@@ -14,26 +14,26 @@ export global DynamicsSize {
     // The plot is square and as high as the panel allows. Beside it stand
     // the grid of the two thresholds, then the three loose knobs and the
     // auto level, each in as many rows as the height holds.
-    pure public function screen(height: length) -> length {
-        return clamp(PanelSize.room(height) - 14px, 80px, 300px);
+    pure public function screen(height: relative-font-size) -> relative-font-size {
+        return clamp(PanelSize.room(height) - 14rem, 80rem, 300rem);
     }
-    pure public function column(height: length) -> length {
-        return Math.round(PanelSize.knob(height) * 1.4 / 1px) * 1px;
+    pure public function column(height: relative-font-size) -> relative-font-size {
+        return Math.round(PanelSize.knob(height) * 1.4 / 1rem) * 1rem;
     }
-    pure public function grid(height: length) -> length {
-        return 76px + 2 * (self.column(height) + 5px);
+    pure public function grid(height: relative-font-size) -> relative-font-size {
+        return 76rem + 2 * (self.column(height) + 5rem);
     }
-    pure public function cell(height: length) -> length {
-        return PanelSize.knob(height) + 14px;
+    pure public function cell(height: relative-font-size) -> relative-font-size {
+        return PanelSize.knob(height) + 14rem;
     }
-    pure public function loose(height: length) -> length {
-        return PanelSize.columns(3, PanelSize.rows(height, self.cell(height), 3)) * 62px;
+    pure public function loose(height: relative-font-size) -> relative-font-size {
+        return PanelSize.columns(3, PanelSize.rows(height, self.cell(height), 3)) * 62rem;
     }
-    pure public function auto(height: length) -> length {
-        return PanelSize.columns(4, PanelSize.rows(height, self.cell(height), 4)) * 70px;
+    pure public function auto(height: relative-font-size) -> relative-font-size {
+        return PanelSize.columns(4, PanelSize.rows(height, self.cell(height), 4)) * 70rem;
     }
-    pure public function width(height: length) -> length {
-        return 18px + 24px + self.screen(height) + 12px + self.grid(height) + 21px + self.loose(height) + 21px + self.auto(height);
+    pure public function width(height: relative-font-size) -> relative-font-size {
+        return 18rem + 24rem + self.screen(height) + 12rem + self.grid(height) + 21rem + self.loose(height) + 21rem + self.auto(height);
     }
 }
 
@@ -44,18 +44,18 @@ component ColumnHead inherits Rectangle {
     in property <color> colour;
 
     y: 0;
-    height: 18px;
+    height: 18rem;
 
     Rectangle {
-        x: (parent.width - 22px - name.preferred-width) / 2;
-        width: 18px;
-        border-radius: 9px;
+        x: (parent.width - 22rem - name.preferred-width) / 2;
+        width: 18rem;
+        border-radius: 9rem;
         background: root.colour;
 
         Text {
             text: root.sign;
             color: Theme.on-light;
-            font-size: 10px;
+            font-size: 10rem;
             font-weight: Theme.weight-head;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -63,11 +63,11 @@ component ColumnHead inherits Rectangle {
         }
     }
     name := Text {
-        x: (parent.width - 22px - self.preferred-width) / 2 + 22px;
+        x: (parent.width - 22rem - self.preferred-width) / 2 + 22rem;
         height: parent.height;
         text: root.text;
         color: Theme.fg;
-        font-size: 10.5px;
+        font-size: 10.5rem;
         font-weight: Theme.weight-value;
         vertical-alignment: center;
         accessible-role: none;
@@ -86,9 +86,9 @@ export component DynamicsPanel inherits Panel {
     property <length> cell: DynamicsSize.cell(self.height);
     property <int> loose-rows: PanelSize.rows(self.height, self.cell, 3);
     property <int> auto-rows: PanelSize.rows(self.height, self.cell, 4);
-    property <length> grid-x: 24px + self.screen + 12px;
-    property <length> loose-x: self.grid-x + DynamicsSize.grid(self.height) + 21px;
-    property <length> auto-x: self.loose-x + DynamicsSize.loose(self.height) + 21px;
+    property <length> grid-x: 24rem + self.screen + 12rem;
+    property <length> loose-x: self.grid-x + DynamicsSize.grid(self.height) + 21rem;
+    property <length> auto-x: self.loose-x + DynamicsSize.loose(self.height) + 21rem;
 
     title: "Dynamics";
     channel: root.data.channel;
@@ -100,8 +100,8 @@ export component DynamicsPanel inherits Panel {
     TransferPlot {
         x: 0;
         y: 0;
-        width: 24px + root.screen;
-        height: root.screen + 14px;
+        width: 24rem + root.screen;
+        height: root.screen + 14rem;
         data: root.data;
         tray: root.tray;
         marks: root.marks;
@@ -115,32 +115,32 @@ export component DynamicsPanel inherits Panel {
         width: DynamicsSize.grid(root.height);
 
         RowLabel {
-            y: 23px;
+            y: 23rem;
             height: root.knob;
             text: "Threshold dB";
         }
         RowLabel {
-            y: 28px + root.knob;
+            y: 28rem + root.knob;
             height: root.knob;
             text: "Ratio";
         }
         ColumnHead {
-            x: 76px;
+            x: 76rem;
             width: root.column;
             sign: "C";
             text: "Comp.";
             colour: Theme.compressor;
         }
         ColumnHead {
-            x: 81px + root.column;
+            x: 81rem + root.column;
             width: root.column;
             sign: "E";
             text: "Exp.";
             colour: Theme.expander;
         }
         ParamKnob {
-            x: 76px + (root.column - self.width) / 2;
-            y: 23px;
+            x: 76rem + (root.column - self.width) / 2;
+            y: 23rem;
             data: root.data.compthres;
             tray: root.tray;
             channel: root.data.index;
@@ -148,8 +148,8 @@ export component DynamicsPanel inherits Panel {
             arc: Theme.compressor;
         }
         ParamKnob {
-            x: 76px + (root.column - self.width) / 2;
-            y: 28px + root.knob;
+            x: 76rem + (root.column - self.width) / 2;
+            y: 28rem + root.knob;
             data: root.data.compratio;
             tray: root.tray;
             channel: root.data.index;
@@ -157,8 +157,8 @@ export component DynamicsPanel inherits Panel {
             arc: Theme.compressor;
         }
         ParamKnob {
-            x: 81px + root.column + (root.column - self.width) / 2;
-            y: 23px;
+            x: 81rem + root.column + (root.column - self.width) / 2;
+            y: 23rem;
             data: root.data.expthres;
             tray: root.tray;
             channel: root.data.index;
@@ -166,8 +166,8 @@ export component DynamicsPanel inherits Panel {
             arc: Theme.expander;
         }
         ParamKnob {
-            x: 81px + root.column + (root.column - self.width) / 2;
-            y: 28px + root.knob;
+            x: 81rem + root.column + (root.column - self.width) / 2;
+            y: 28rem + root.knob;
             data: root.data.expratio;
             tray: root.tray;
             channel: root.data.index;
@@ -177,8 +177,8 @@ export component DynamicsPanel inherits Panel {
     }
 
     Rectangle {
-        x: root.loose-x - 11px;
-        width: 1px;
+        x: root.loose-x - 11rem;
+        width: 1rem;
         background: Theme.edge;
         opacity: 0.7;
     }
@@ -187,7 +187,7 @@ export component DynamicsPanel inherits Panel {
         at: 0;
         rows: root.loose-rows;
         origin: root.loose-x;
-        pitch: 62px;
+        pitch: 62rem;
         cell: root.cell;
         data: root.data.gain;
         tray: root.tray;
@@ -200,7 +200,7 @@ export component DynamicsPanel inherits Panel {
         at: 1;
         rows: root.loose-rows;
         origin: root.loose-x;
-        pitch: 62px;
+        pitch: 62rem;
         cell: root.cell;
         data: root.data.attack;
         tray: root.tray;
@@ -213,7 +213,7 @@ export component DynamicsPanel inherits Panel {
         at: 2;
         rows: root.loose-rows;
         origin: root.loose-x;
-        pitch: 62px;
+        pitch: 62rem;
         cell: root.cell;
         data: root.data.release;
         tray: root.tray;
@@ -224,8 +224,8 @@ export component DynamicsPanel inherits Panel {
     }
 
     Rectangle {
-        x: root.auto-x - 11px;
-        width: 1px;
+        x: root.auto-x - 11rem;
+        width: 1rem;
         background: Theme.edge;
         opacity: 0.7;
     }
@@ -233,23 +233,23 @@ export component DynamicsPanel inherits Panel {
     Rectangle {
         x: root.auto-x;
         y: 0;
-        width: 70px;
+        width: 70rem;
         height: root.cell;
 
         Switch {
             x: (parent.width - self.width) / 2;
-            y: (parent.height - 34px) / 2;
+            y: (parent.height - 34rem) / 2;
             on: root.data.autolevel;
             lit: Theme.auto-level;
             name: root.data.channel + " auto level on";
             pressed => { Desk.key-pressed(root.tray, root.data.index, "autolevel"); }
         }
         Text {
-            y: (parent.height - 34px) / 2 + 21px;
+            y: (parent.height - 34rem) / 2 + 21rem;
             width: parent.width;
             text: "Auto level";
             color: Theme.fg;
-            font-size: 10.5px;
+            font-size: 10.5rem;
             font-weight: Theme.weight-value;
             horizontal-alignment: center;
             accessible-role: none;
@@ -259,7 +259,7 @@ export component DynamicsPanel inherits Panel {
         at: 1;
         rows: root.auto-rows;
         origin: root.auto-x;
-        pitch: 70px;
+        pitch: 70rem;
         cell: root.cell;
         data: root.data.maxgain;
         tray: root.tray;
@@ -272,7 +272,7 @@ export component DynamicsPanel inherits Panel {
         at: 2;
         rows: root.auto-rows;
         origin: root.auto-x;
-        pitch: 70px;
+        pitch: 70rem;
         cell: root.cell;
         data: root.data.headroom;
         tray: root.tray;
@@ -285,7 +285,7 @@ export component DynamicsPanel inherits Panel {
         at: 3;
         rows: root.auto-rows;
         origin: root.auto-x;
-        pitch: 70px;
+        pitch: 70rem;
         cell: root.cell;
         data: root.data.risetime;
         tray: root.tray;

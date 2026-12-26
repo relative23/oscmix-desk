@@ -90,19 +90,21 @@ def test_a_digit_or_a_sign_on_a_knob_begins_a_new_value(window):
 
 
 def test_the_field_lies_on_the_knobs_disc_with_the_accent_around_it():
-    for width, height, size in ((1440, 900, 38), (2400, 1350, 44)):
+    for width, height, scale in ((1600, 1000, 1), (2400, 1350, 1.0723)):
         with running(width, height) as window:
-            knob = window.named("Guitar DI pan")
-            assert knob.width == size
+            knob, size = window.named("Guitar DI pan"), 42 * scale
+            assert knob.width == pytest.approx(size, abs=0.01)
             window.click(knob)
             window.key(RETURN)
             field = window.named("Guitar DI pan typed")
-            assert field.height == 20
-            assert field.centre == (knob.centre[0], knob.y + size / 2)
-            # The text's room is 3 px inside the field, never narrower than 42 px.
-            assert field.width == max(size, 42) - 6
-            picture = window.picture()
-            assert picture.pixel(round(field.centre[0]), round(field.y)) == ACCENT
+            assert field.height == pytest.approx(20 * scale, abs=0.01)
+            assert field.centre == pytest.approx((knob.centre[0], knob.y + size / 2), abs=0.01)
+            # The text's room is 3 px inside the field.
+            assert field.width == pytest.approx(36 * scale, abs=0.01)
+            if scale == 1:
+                # Elsewhere the line around the field lies across two rows of pixels.
+                picture = window.picture()
+                assert picture.pixel(round(field.centre[0]), round(field.y)) == ACCENT
 
 
 def test_escape_keeps_the_value_and_the_knob_keeps_the_keyboard(window):

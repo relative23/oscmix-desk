@@ -320,8 +320,9 @@ if kind == 'deb':
                                    'desktop app'})
 install(app)
 assert not APP_FENCE.exists()
+# A small laptop's screen: the window opens there with a smaller picture.
 run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-a', '-s',
-     '-screen 0 1440x900x24', 'dbus-run-session', '--', '/usr/bin/python3',
+     '-screen 0 1366x768x24', 'dbus-run-session', '--', '/usr/bin/python3',
      'tests/package_app_window.py', kind], timeout=420)
 # A text that changes while the window stands is laid out as one it starts with.
 run(['runuser', '-u', 'tester', '--', 'env', 'HOME=/home/tester', 'xvfb-run', '-a', '-s',

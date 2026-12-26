@@ -45,13 +45,13 @@ export component MenuList inherits Rectangle {
     callback done();
 
     Rectangle {
-        border-radius: 8px;
-        border-width: 1px;
+        border-radius: 8rem;
+        border-width: 1rem;
         border-color: Theme.edge;
         background: Theme.panel;
         drop-shadow-color: Theme.shadow;
-        drop-shadow-offset-y: 8px;
-        drop-shadow-blur: 20px;
+        drop-shadow-offset-y: 8rem;
+        drop-shadow-blur: 20rem;
     }
 
     // A press on the list that chooses nothing: the list goes, as it does
@@ -97,26 +97,26 @@ export component MenuList inherits Rectangle {
         }
 
         for line[index] in root.menu.items: Rectangle {
-            x: 5px;
-            y: line.top * 1px;
-            width: parent.width - 10px;
-            height: line.kind == "separator" ? 9px : line.kind == "heading" ? 22px : 26px;
+            x: 5rem;
+            y: line.top * 1rem;
+            width: parent.width - 10rem;
+            height: line.kind == "separator" ? 9rem : line.kind == "heading" ? 22rem : 26rem;
 
             if line.kind == "separator": Rectangle {
-                x: 2px;
-                y: 4px;
-                width: parent.width - 4px;
-                height: 1px;
+                x: 2rem;
+                y: 4rem;
+                width: parent.width - 4rem;
+                height: 1rem;
                 background: Theme.edge;
             }
             if line.kind == "heading": Text {
-                x: 8px;
+                x: 8rem;
                 height: parent.height;
                 text: line.label.to-uppercase();
                 color: Theme.fg-3;
-                font-size: 10px;
+                font-size: 10rem;
                 font-weight: Theme.weight-label;
-                letter-spacing: 0.6px;
+                letter-spacing: 0.6rem;
                 vertical-alignment: center;
                 accessible-role: none;
             }
@@ -124,7 +124,7 @@ export component MenuList inherits Rectangle {
                 // The line under the pointer or under the arrow keys.
                 property <bool> lit: line.enabled && (line-touch.has-hover || keys.at == index);
 
-                border-radius: 4px;
+                border-radius: 4rem;
                 background: self.lit ? Theme.accent : transparent;
                 accessible-role: button;
                 accessible-label: root.menu.title + " menu: " + line.name;
@@ -139,37 +139,37 @@ export component MenuList inherits Rectangle {
                 }
 
                 if line.checked: Path {
-                    x: 7px;
+                    x: 7rem;
                     y: (parent.height - self.height) / 2;
-                    width: 11px;
-                    height: 11px;
+                    width: 11rem;
+                    height: 11rem;
                     viewbox-width: 24;
                     viewbox-height: 24;
                     stroke: parent.lit ? Theme.on-light : Theme.fg;
-                    stroke-width: 2.4px;
+                    stroke-width: 2.4rem;
                     stroke-line-cap: round;
                     stroke-line-join: round;
                     commands: "M 4 13 L 10 19 L 20 6";
                 }
                 Text {
-                    x: 26px;
-                    width: parent.width - 34px - key.preferred-width;
+                    x: 26rem;
+                    width: parent.width - 34rem - key.preferred-width;
                     height: parent.height;
                     text: line.label;
                     color: !line.enabled ? Theme.fg-3 : parent.lit ? Theme.on-light : Theme.fg;
                     opacity: line.enabled ? 1 : 0.6;
-                    font-size: 12.5px;
+                    font-size: 12.5rem;
                     vertical-alignment: center;
                     overflow: elide;
                     accessible-role: none;
                 }
                 key := Text {
-                    x: parent.width - self.width - 8px;
+                    x: parent.width - self.width - 8rem;
                     height: parent.height;
                     text: line.key;
                     color: parent.lit ? Theme.on-light : Theme.fg-3;
                     opacity: line.enabled ? 1 : 0.6;
-                    font-size: 11px;
+                    font-size: 11rem;
                     font-weight: Theme.weight-label;
                     vertical-alignment: center;
                     accessible-role: none;
@@ -185,11 +185,11 @@ export component MenuList inherits Rectangle {
             }
             if line.kind == "choices": Rectangle {
                 Text {
-                    x: 26px;
+                    x: 26rem;
                     height: parent.height;
                     text: line.label;
                     color: Theme.fg;
-                    font-size: 12.5px;
+                    font-size: 12.5rem;
                     vertical-alignment: center;
                     accessible-role: none;
                 }
@@ -197,12 +197,12 @@ export component MenuList inherits Rectangle {
                     // The key under the pointer or under the arrow keys.
                     property <bool> lit: key-touch.has-hover || (keys.at == index && keys.sub == place);
 
-                    x: parent.width - 6px - (line.marks.length - place) * 27px;
-                    y: 4px;
-                    width: 24px;
-                    height: 18px;
-                    border-radius: 4px;
-                    border-width: 1px;
+                    x: parent.width - 6rem - (line.marks.length - place) * 27rem;
+                    y: 4rem;
+                    width: 24rem;
+                    height: 18rem;
+                    border-radius: 4rem;
+                    border-width: 1rem;
                     border-color: self.lit ? Theme.accent : Theme.edge;
                     background: on ? Theme.accent : Theme.well;
                     accessible-role: button;
@@ -216,7 +216,7 @@ export component MenuList inherits Rectangle {
                     Text {
                         text: place + 1;
                         color: on ? Theme.on-light : Theme.fg-2;
-                        font-size: 11px;
+                        font-size: 11rem;
                         font-weight: Theme.weight-value;
                         horizontal-alignment: center;
                         vertical-alignment: center;
@@ -233,11 +233,11 @@ export component MenuList inherits Rectangle {
             }
             if line.kind == "swatches": Rectangle {
                 Text {
-                    x: 26px;
+                    x: 26rem;
                     height: parent.height;
                     text: line.label;
                     color: Theme.fg;
-                    font-size: 12.5px;
+                    font-size: 12.5rem;
                     vertical-alignment: center;
                     accessible-role: none;
                 }
@@ -245,12 +245,12 @@ export component MenuList inherits Rectangle {
                     // The swatch under the pointer or under the arrow keys.
                     property <bool> lit: swatch-touch.has-hover || (keys.at == index && keys.sub == place);
 
-                    x: parent.width - 6px - (line.marks.length - place) * 20px;
-                    y: 3px;
-                    width: 20px;
-                    height: 20px;
-                    border-radius: 6px;
-                    border-width: 2px;
+                    x: parent.width - 6rem - (line.marks.length - place) * 20rem;
+                    y: 3rem;
+                    width: 20rem;
+                    height: 20rem;
+                    border-radius: 6rem;
+                    border-width: 2rem;
                     border-color: on ? Theme.fg : self.lit ? Theme.accent : transparent;
                     accessible-role: button;
                     accessible-label: root.menu.title + " menu: " + line.name + " " + line.names[place];
@@ -261,23 +261,23 @@ export component MenuList inherits Rectangle {
                     }
 
                     Rectangle {
-                        x: 3px;
-                        y: 3px;
-                        width: 14px;
-                        height: 14px;
-                        border-radius: 4px;
+                        x: 3rem;
+                        y: 3rem;
+                        width: 14rem;
+                        height: 14rem;
+                        border-radius: 4rem;
                         background: place == 0 ? Theme.well : Theme.marks[place];
 
                         // None is a crossed field.
                         if place == 0: Path {
-                            x: 3px;
-                            y: 3px;
-                            width: 8px;
-                            height: 8px;
+                            x: 3rem;
+                            y: 3rem;
+                            width: 8rem;
+                            height: 8rem;
                             viewbox-width: 8;
                             viewbox-height: 8;
                             stroke: Theme.fg-2;
-                            stroke-width: 1.5px;
+                            stroke-width: 1.5rem;
                             stroke-line-cap: round;
                             commands: "M 1 1 L 7 7 M 7 1 L 1 7";
                         }
@@ -298,8 +298,8 @@ export component MenuList inherits Rectangle {
 component Menu inherits Rectangle {
     in property <MenuData> menu;
 
-    width: title.preferred-width + 18px;
-    border-radius: 5px;
+    width: title.preferred-width + 18rem;
+    border-radius: 5rem;
     background: touch.has-hover || scope.has-focus ? Theme.panel-2 : transparent;
     accessible-role: button;
     accessible-label: root.menu.title + " menu";
@@ -317,7 +317,7 @@ component Menu inherits Rectangle {
         title := Text {
             text: root.menu.title;
             color: Theme.fg;
-            font-size: 12.5px;
+            font-size: 12.5rem;
             horizontal-alignment: center;
             vertical-alignment: center;
             accessible-role: none;
@@ -330,9 +330,9 @@ component Menu inherits Rectangle {
 
     list := PopupWindow {
         x: 0;
-        y: root.height + 2px;
-        width: 290px;
-        height: root.menu.height * 1px;
+        y: root.height + 2rem;
+        width: 290rem;
+        height: root.menu.height * 1rem;
 
         MenuList {
             menu: root.menu;
@@ -344,16 +344,16 @@ component Menu inherits Rectangle {
 export component MenuBar inherits Rectangle {
     in property <[MenuData]> menus;
 
-    height: 26px;
+    height: 26rem;
     background: Theme.chrome;
     accessible-role: groupbox;
     accessible-label: "Menu bar";
 
     HorizontalLayout {
-        padding-left: 6px;
-        padding-top: 2px;
-        padding-bottom: 2px;
-        spacing: 1px;
+        padding-left: 6rem;
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+        spacing: 1rem;
         alignment: start;
 
         for menu in root.menus: Menu {

@@ -93,6 +93,7 @@ def room_view(board: Board) -> dict[str, object]:
         "has_main": main is not None,
         "main": _volume(main, "Control room main volume"),
         "main_name": _named(main) if main is not None else "None",
+        "main_short": main.name if main is not None else "None",
         "main_at": main.index if main is not None else len(mixer.row("output")),
         "has_phones": phones is not None,
         "phones": _volume(phones, "Control room phones volume"),

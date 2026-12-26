@@ -17,7 +17,8 @@ import { EqData, BandData } from "eq.slint";
 import { DynamicsData } from "dynamics.slint";
 import { EffectsData, EffectKnobData } from "effects.slint";
 import { RoomData, VolumeData, KnobScale } from "room.slint";
-import { Row, PanelCount, PlotMarks, LastPanel } from "row.slint";
+import { Row, PanelCount, PlotMarks } from "row.slint";
+import { Scale } from "scale.slint";
 import { MatrixView, MatrixHead, MatrixLine, MatrixCell, MatrixBar, CellKnob } from "matrix.slint";
 import { WindowLayer, WindowOrder, EffectsWindowData, FxLevel, DeviceData, PreferencesData } from "windows.slint";
 import { RoomEqData, RoomOutput, RoomMarks, KeyLine, FactLine } from "windows.slint";
@@ -155,18 +156,8 @@ export component AppWindow inherits Window {
     // The size the window opens with, and the smallest it can have.
     in property <length> start-width: 1700px;
     in property <length> start-height: 1000px;
-    in property <length> least-width: 960px;
-    in property <length> least-height: 768px;
-
-    // The room a strip gets, with the gap to its neighbour, where a row
-    // of so many strips has this width to share. The panel a row ends in
-    // counts as two strips, or as its least width where two strips are
-    // narrower than that.
-    pure function share(lane: length, strips: int, last: bool) -> length {
-        return !last ? (lane + 6px) / max(1, strips)
-            : (lane + 6px) / (strips + 2) * 2 >= LastPanel.least + 6px ? (lane + 6px) / (strips + 2)
-            : (lane - LastPanel.least) / max(1, strips);
-    }
+    in property <length> least-width: 840px;
+    in property <length> least-height: 672px;
 
     title: "oscmix-desk";
     // The font's name hangs on the window's width so that every text is
@@ -177,6 +168,8 @@ export component AppWindow inherits Window {
     // The width does change then: until the surface is there the window is
     // as small as it can be, which is less than the width it opens with.
     default-font-family: self.width > 0px ? "Archivo" : "Archivo";
+    // The size of one rem, the unit of every measure in here.
+    default-font-size: Scale.of(self.width, self.height, root.two-rows ? 2 : 3, root.record-view) * 1px;
     full-screen: self.wants-full-screen;
     forward-focus: keys;
     changed selection => {
@@ -189,8 +182,8 @@ export component AppWindow inherits Window {
     }
     preferred-width: self.start-width;
     preferred-height: self.start-height;
-    // Three rows of the smallest height still hold a panel's grid of knobs,
-    // between the toolbar and the status bar.
+    // Three rows of the smallest height still hold a panel's grid of knobs
+    // at the smallest scale, between the toolbar and the status bar.
     min-width: self.least-width;
     min-height: self.least-height;
     background: Theme.ground;
@@ -216,36 +209,18 @@ export component AppWindow inherits Window {
                 vertical-stretch: 1;
 
                 if root.view != "matrix": rows := VerticalLayout {
-                    // One width for every strip of the window: as wide as the
-                    // fullest row allows, between a strip that still holds its
-                    // controls and the design's widest. Below that the row
-                    // scrolls sideways.
-                    property <length> fullest: min(root.share(first.lane, root.inputs-shown, false), min(root.two-rows ? 1000px : root.share(first.lane, root.playback-shown, true), root.share(first.lane, root.outputs-shown, true)));
-                    property <length> strip-width: clamp(Math.floor(self.fullest / 1px) * 1px - 6px, 88px, 128px);
-                    // The panels two rows end in stand at the window's right
-                    // and take what the strips leave over, up to a strip's
-                    // width more than their own.
-                    property <length> last-own: LastPanel.width(self.strip-width);
-                    property <length> beside: first.lane - (root.two-rows ? root.outputs-shown : max(root.playback-shown, root.outputs-shown)) * (self.strip-width + 6px);
-                    property <length> last-width: clamp(self.beside - self.spare, self.last-own, self.last-own + self.strip-width);
-                    // A strip is a whole number of pixels wide, so the inputs
-                    // end up to a pixel a strip before the window's right. The
-                    // two panels end there with them, where they have the room.
-                    property <length> rest: first.lane + 6px - root.inputs-shown * (self.strip-width + 6px);
-                    property <length> spare: self.rest >= 0px && self.rest < root.inputs-shown * 1px && self.beside - self.rest >= self.last-own ? self.rest : 0px;
                     // In the record view an input and an output have a line of
                     // keys more than a playback channel: their rows are higher
                     // by it, so the faders of all three rows stay one length.
-                    property <length> key-line: root.record-view ? 27px : 0px;
+                    property <length> key-line: root.record-view ? 26rem : 0rem;
 
-                    padding: 8px;
-                    spacing: 6px;
+                    padding: 8rem;
+                    spacing: 6rem;
                     horizontal-stretch: 1;
 
                     first := Row {
-                        preferred-height: 170px + rows.key-line;
+                        preferred-height: 170rem + rows.key-line;
                         title: "Inputs";
-                        strip-width: rows.strip-width;
                         at <=> root.inputs-at;
                         id: "input";
                         colour: Theme.row-input;
@@ -263,9 +238,8 @@ export component AppWindow inherits Window {
                         settings-knobs: 3;
                     }
                     if !root.two-rows: second := Row {
-                        preferred-height: 170px;
+                        preferred-height: 170rem;
                         title: "Playback";
-                        strip-width: rows.strip-width;
                         at <=> root.playback-at;
                         id: "playback";
                         colour: Theme.row-playback;
@@ -277,17 +251,14 @@ export component AppWindow inherits Window {
                         settings: root.playback-settings;
                         open: root.playback-open;
                         last: "effects";
-                        last-width: rows.last-width;
-                        spare: rows.spare;
                         effects: root.effects;
                         reverb-types: root.reverb-types;
                         echo-types: root.echo-types;
                         effects-window-open: root.window-order.effects > 0;
                     }
                     third := Row {
-                        preferred-height: 170px + rows.key-line;
+                        preferred-height: 170rem + rows.key-line;
                         title: "Outputs";
-                        strip-width: rows.strip-width;
                         at <=> root.outputs-at;
                         id: "output";
                         colour: Theme.row-output;
@@ -305,15 +276,13 @@ export component AppWindow inherits Window {
                         presets: root.presets;
                         settings-knobs: 5;
                         last: "room";
-                        last-width: rows.last-width;
-                        spare: rows.spare;
                         room: root.room;
                         main-choices: root.main-choices;
                         volume-scale: root.volume-scale;
                     }
                 }
                 if root.view == "matrix": VerticalLayout {
-                    padding: 8px;
+                    padding: 8rem;
                     horizontal-stretch: 1;
 
                     matrix := MatrixView {
@@ -396,8 +365,8 @@ export component AppWindow inherits Window {
     strip-list := PopupWindow {
         x: root.strip-menu-x;
         y: root.strip-menu-y;
-        width: 252px;
-        height: root.strip-menu.height * 1px;
+        width: 252rem;
+        height: root.strip-menu.height * 1rem;
         close-policy: close-on-click-outside;
 
         MenuList {

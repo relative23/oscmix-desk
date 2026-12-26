@@ -30,26 +30,26 @@ export component TextPane inherits Rectangle {
         input.focus();
     }
 
-    property <length> line: 16px;
-    property <length> room-width: root.width - 26px;
-    property <length> room-height: root.height - 12px;
+    property <length> line: 16rem;
+    property <length> room-width: root.width - 26rem;
+    property <length> room-height: root.height - 12rem;
     property <length> text-height: max(root.room-height, input.preferred-height);
     // Where the text begins, seen from the room's top: never below it.
-    property <length> from-y: 0px;
+    property <length> from-y: 0rem;
 
     function put(y: length) {
-        root.from-y = min(0px, max(root.room-height - root.text-height, y));
+        root.from-y = min(0rem, max(root.room-height - root.text-height, y));
     }
     function take() {
         input.text = root.text;
-        root.from-y = 0px;
+        root.from-y = 0rem;
     }
 
     init => { root.take(); }
     changed turn => { root.take(); }
 
     border-radius: Theme.key-radius;
-    border-width: 1px;
+    border-width: 1rem;
     border-color: input.has-focus ? Theme.accent : Theme.edge;
     background: Theme.lcd;
     clip: true;
@@ -92,8 +92,8 @@ export component TextPane inherits Rectangle {
             }
 
             Rectangle {
-                x: 8px;
-                y: 6px;
+                x: 8rem;
+                y: 6rem;
                 width: root.room-width;
                 height: root.room-height;
                 clip: true;
@@ -108,7 +108,7 @@ export component TextPane inherits Rectangle {
                     read-only: !root.editable;
                     page-height: root.room-height;
                     color: Theme.fg;
-                    font-size: 12px;
+                    font-size: 12rem;
                     font-weight: Theme.weight-value;
                     selection-background-color: Theme.accent-soft;
                     selection-foreground-color: Theme.fg;
@@ -116,7 +116,7 @@ export component TextPane inherits Rectangle {
 
                     edited => { root.edited(self.text); }
                     cursor-position-changed(at) => {
-                        if (at.y + root.from-y < 0px) {
+                        if (at.y + root.from-y < 0rem) {
                             root.put(-at.y);
                         } else if (at.y + root.from-y > root.room-height - root.line) {
                             root.put(root.room-height - root.line - at.y);
@@ -128,11 +128,11 @@ export component TextPane inherits Rectangle {
     }
     // The bar of a long text: where the shown part lies, and a grip.
     if root.text-height > root.room-height: Rectangle {
-        x: root.width - 12px;
-        y: 6px;
-        width: 6px;
+        x: root.width - 12rem;
+        y: 6rem;
+        width: 6rem;
         height: root.room-height;
-        border-radius: 3px;
+        border-radius: 3rem;
         background: Theme.well;
         accessible-role: slider;
         accessible-label: root.name + ", position";
@@ -143,11 +143,11 @@ export component TextPane inherits Rectangle {
         accessible-action-decrement => { root.put(root.from-y + root.line); }
 
         Rectangle {
-            x: 1px;
+            x: 1rem;
             y: -root.from-y / root.text-height * parent.height;
-            width: 4px;
-            height: max(12px, root.room-height / root.text-height * parent.height);
-            border-radius: 2px;
+            width: 4rem;
+            height: max(12rem, root.room-height / root.text-height * parent.height);
+            border-radius: 2rem;
             background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
             opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
         }

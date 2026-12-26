@@ -21,7 +21,7 @@ export component CompareHead inherits Rectangle {
     Chooser {
         x: 0;
         y: 0;
-        width: 180px;
+        width: 180rem;
         height: Theme.key-height;
         name: "First desk to compare";
         text: root.first;
@@ -30,8 +30,8 @@ export component CompareHead inherits Rectangle {
         chosen(place) => { Desk.desk-compared(0, place); }
     }
     Cell {
-        x: 186px;
-        width: 48px;
+        x: 186rem;
+        width: 48rem;
         height: Theme.key-height;
         text: "against";
         color: Theme.fg-2;
@@ -39,9 +39,9 @@ export component CompareHead inherits Rectangle {
         horizontal-alignment: center;
     }
     Chooser {
-        x: 240px;
+        x: 240rem;
         y: 0;
-        width: 180px;
+        width: 180rem;
         height: Theme.key-height;
         name: "Second desk to compare";
         text: root.second;
@@ -50,8 +50,8 @@ export component CompareHead inherits Rectangle {
         chosen(place) => { Desk.desk-compared(1, place); }
     }
     Cell {
-        x: 432px;
-        width: root.width - 432px;
+        x: 432rem;
+        width: root.width - 432rem;
         height: Theme.key-height;
         text: root.sum;
         color: Theme.fg-2;
@@ -75,17 +75,17 @@ export component CheckHead inherits Rectangle {
 
     Rectangle {
         x: 0;
-        y: (parent.height - 8px) / 2;
-        width: 8px;
-        height: 8px;
-        border-radius: 4px;
-        border-width: 1px;
+        y: (parent.height - 8rem) / 2;
+        width: 8rem;
+        height: 8rem;
+        border-radius: 4rem;
+        border-width: 1rem;
         border-color: Theme.edge;
         background: Tones.of(root.tone == "ok" ? "matches" : "missing");
     }
     Cell {
-        x: 14px;
-        width: root.width - 14px;
+        x: 14rem;
+        width: root.width - 14rem;
         height: Theme.key-height;
         text: root.sum;
         color: root.tone == "ok" ? Theme.fg : Theme.bad;

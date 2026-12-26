@@ -374,7 +374,7 @@ def _element(handle: dict[str, str], found: dict[str, object]) -> Element:
                    width=float(size.get("width", 0.0)), height=float(size.get("height", 0.0)))
 
 
-def running(width: int = 1440, height: int = 900, moment: float = 1.0
+def running(width: int = 1600, height: int = 1000, moment: float = 1.0
             ) -> AbstractContextManager[Window]:
     """The app with its example desk, its signal held at one moment."""
     return started(["-m", "oscmix_desk_app", "--demo", "--demo-time", str(moment),
@@ -385,7 +385,7 @@ def running(width: int = 1440, height: int = 900, moment: float = 1.0
 INTERFACE = "Fireface UCX II (00000000)"
 
 
-def live(endpoint: Path, holder: int, width: int = 1440, height: int = 900,
+def live(endpoint: Path, holder: int, width: int = 1600, height: int = 1000,
          environment: dict[str, str] | None = None, met: bool = True
          ) -> AbstractContextManager[Window]:
     """The app behind a control socket: the backend there belongs to the

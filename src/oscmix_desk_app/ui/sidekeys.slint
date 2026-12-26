@@ -13,18 +13,17 @@ export component SideKey inherits Rectangle {
     in property <bool> has-lamp;
     in property <bool> lit;
     in property <color> lamp: Theme.accent;
-    // The equalizer's curve, shown where the key is tall enough for it.
+    // The equalizer's curve, drawn below the text.
     in property <string> curve;
 
     callback pressed();
     // A right press, at a place of the window: the strip's menu is asked for.
     callback context(length, length);
 
-    property <bool> low: root.height < 26px;
-    property <bool> drawn: root.curve != "" && !root.low;
+    property <bool> drawn: root.curve != "";
 
-    border-radius: 4px;
-    border-width: 1px;
+    border-radius: 4rem;
+    border-width: 1rem;
     border-color: root.open || scope.has-focus ? Theme.accent : Theme.edge;
     background: root.open
         ? Theme.accent-soft
@@ -48,49 +47,49 @@ export component SideKey inherits Rectangle {
         if root.sign != "": Path {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            width: 14px;
-            height: 14px;
+            width: 14rem;
+            height: 14rem;
             viewbox-width: 24;
             viewbox-height: 24;
             stroke: root.open ? Theme.fg : Theme.fg-2;
-            stroke-width: 1.1px;
+            stroke-width: 1.1rem;
             stroke-line-cap: round;
             stroke-line-join: round;
             commands: root.sign;
         }
         if root.sign == "": Text {
-            x: root.drawn ? 4px : 0px;
-            y: root.drawn ? 3px : (parent.height - self.height) / 2;
+            x: root.drawn ? 3rem : 0rem;
+            y: root.drawn ? 3rem : (parent.height - self.height) / 2;
             width: root.drawn ? self.preferred-width : parent.width;
             text: root.text;
             color: root.lit || root.open ? Theme.fg : Theme.fg-3;
-            font-size: root.drawn ? 9px : 10px;
+            font-size: root.drawn ? 9rem : 10rem;
             font-weight: Theme.weight-head;
             horizontal-alignment: center;
             accessible-role: none;
         }
         if root.drawn: Path {
-            x: 3px;
-            y: parent.height - self.height - 3px;
-            width: parent.width - 6px;
-            height: (parent.width - 6px) / 2;
+            x: 3rem;
+            y: parent.height - self.height - 3rem;
+            width: parent.width - 6rem;
+            height: (parent.width - 6rem) / 2;
             viewbox-width: 40;
             viewbox-height: 20;
             clip: true;
             stroke: root.lamp;
-            stroke-width: 1.4px;
+            stroke-width: 1.4rem;
             commands: root.curve;
         }
         if root.has-lamp: Rectangle {
-            // In the corner: on a low key it keeps clear of the letters.
-            x: parent.width - self.width - (root.low ? 2px : 3px);
-            y: root.low ? 2px : 3px;
-            width: root.low ? 4px : 5px;
+            // In the corner, where it keeps clear of the letters.
+            x: parent.width - self.width - 2rem;
+            y: 2rem;
+            width: 4rem;
             height: self.width;
             border-radius: self.width / 2;
             background: root.lit ? root.lamp : Theme.lamp-off;
             drop-shadow-color: root.lit ? root.lamp : transparent;
-            drop-shadow-blur: root.lit ? (root.low ? 3px : 5px) : 0px;
+            drop-shadow-blur: root.lit ? 3rem : 0rem;
         }
 
         touch := TouchArea {

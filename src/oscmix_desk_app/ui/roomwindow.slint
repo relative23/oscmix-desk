@@ -40,9 +40,9 @@ component OutputKey inherits Rectangle {
 
     callback pressed();
 
-    height: 24px;
+    height: 24rem;
     border-radius: Theme.key-radius;
-    border-width: 1px;
+    border-width: 1rem;
     border-color: root.chosen || scope.has-focus ? Theme.accent : Theme.edge;
     background: root.chosen
         ? Theme.accent-soft
@@ -67,27 +67,27 @@ component OutputKey inherits Rectangle {
         full := Text {
             visible: false;
             text: root.output.name;
-            font-size: 11px;
+            font-size: 11rem;
             font-weight: Theme.weight-value;
         }
         Text {
-            x: 5px;
-            width: parent.width - 18px;
+            x: 5rem;
+            width: parent.width - 18rem;
             height: parent.height;
             text: root.output.name;
             color: Theme.fg;
-            font-size: max(9px, 11px * min(1, self.width / full.preferred-width));
+            font-size: max(9rem, 11rem * min(1, self.width / full.preferred-width));
             font-weight: Theme.weight-value;
             vertical-alignment: center;
             overflow: elide;
             accessible-role: none;
         }
         Rectangle {
-            x: parent.width - 10px;
+            x: parent.width - 10rem;
             y: (parent.height - self.height) / 2;
-            width: 5px;
-            height: 5px;
-            border-radius: 2.5px;
+            width: 5rem;
+            height: 5rem;
+            border-radius: 2.5rem;
             background: root.output.on ? Theme.lamp-dynamics : Theme.lamp-off;
         }
 
@@ -108,53 +108,53 @@ component RoomPlot inherits Rectangle {
     in property <[BandData]> bands;
     in property <RoomMarks> marks;
 
-    property <length> across: 840px;
-    property <length> down: 180px;
+    property <length> across: 840rem;
+    property <length> down: 180rem;
 
-    width: self.across + 24px;
-    height: self.down + 14px;
+    width: self.across + 24rem;
+    height: self.down + 14rem;
 
     for mark in root.marks.levels: Text {
         x: 0;
         y: mark.place * root.down - self.height / 2;
-        width: 19px;
+        width: 19rem;
         text: mark.label;
         color: Theme.fg-2;
-        font-size: 10px;
+        font-size: 10rem;
         font-weight: Theme.weight-label;
         horizontal-alignment: right;
         accessible-role: none;
     }
     for mark in root.marks.frequencies: Text {
-        x: 24px + mark.place * root.across - self.width / 2;
-        y: root.down + 3px;
+        x: 24rem + mark.place * root.across - self.width / 2;
+        y: root.down + 3rem;
         text: mark.label;
         color: Theme.fg-2;
-        font-size: 10px;
+        font-size: 10rem;
         font-weight: Theme.weight-label;
         accessible-role: none;
     }
 
     Rectangle {
-        x: 24px;
+        x: 24rem;
         y: 0;
         width: root.across;
         height: root.down;
         background: Theme.lcd;
-        border-width: 1px;
+        border-width: 1rem;
         border-color: Theme.edge;
         clip: true;
         accessible-role: groupbox;
         accessible-label: root.data.channel + " Room EQ response";
 
         for mark in root.marks.frequencies: Rectangle {
-            x: Math.round(mark.place * root.across / 1px) * 1px;
-            width: 1px;
+            x: Math.round(mark.place * root.across / 1phx) * 1phx;
+            width: 1rem;
             background: Theme.plot-line;
         }
         for mark in root.marks.levels: Rectangle {
-            y: Math.round(mark.place * root.down / 1px) * 1px;
-            height: 1px;
+            y: Math.round(mark.place * root.down / 1phx) * 1phx;
+            height: 1rem;
             background: mark.place == 0.5 ? Theme.plot-zero : Theme.plot-line;
         }
         Path {
@@ -167,7 +167,7 @@ component RoomPlot inherits Rectangle {
             viewbox-width: 840;
             viewbox-height: 180;
             stroke: Theme.fg;
-            stroke-width: 2px;
+            stroke-width: 2rem;
             stroke-line-cap: round;
             stroke-line-join: round;
             opacity: root.data.on ? 1 : 0.5;
@@ -176,23 +176,23 @@ component RoomPlot inherits Rectangle {
 
         for band[index] in root.bands: Rectangle {
             // A handle stays whole on the screen at the ends of its way.
-            property <length> at-x: clamp(band.x * root.across, 9px, root.across - 9px);
-            property <length> at-y: clamp(band.y * root.down, 9px, root.down - 9px);
+            property <length> at-x: clamp(band.x * root.across, 9rem, root.across - 9rem);
+            property <length> at-y: clamp(band.y * root.down, 9rem, root.down - 9rem);
             property <string> handle: "room" + (index + 1);
 
-            x: self.at-x - 10px;
-            y: self.at-y - 10px;
-            width: 20px;
-            height: 20px;
+            x: self.at-x - 10rem;
+            y: self.at-y - 10rem;
+            width: 20rem;
+            height: 20rem;
 
             // The width of a peak, as whiskers of its handle.
             Rectangle {
                 visible: band.whisker > 0;
-                x: 10px - band.whisker * root.across;
-                y: 9px;
+                x: 10rem - band.whisker * root.across;
+                y: 9rem;
                 width: band.whisker * root.across * 2;
-                height: 2px;
-                border-radius: 1px;
+                height: 2rem;
+                border-radius: 1rem;
                 background: Theme.accent;
                 opacity: root.data.on ? 0.85 : 0.4;
             }
@@ -203,8 +203,8 @@ component RoomPlot inherits Rectangle {
                 value: band.value;
                 faint: !root.data.on;
                 hovered: hand.has-hover;
-                at-x: 10px;
-                at-y: 10px;
+                at-x: 10rem;
+                at-y: 10rem;
                 stepped(axis, steps, fine) => { Desk.handle-stepped("output", root.data.index, parent.handle, axis, steps, fine); }
             }
             hand := TouchArea {
@@ -215,8 +215,8 @@ component RoomPlot inherits Rectangle {
 
                 pointer-event(event) => {
                     if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
-                        self.grip-x = self.mouse-x - 10px;
-                        self.grip-y = self.mouse-y - 10px;
+                        self.grip-x = self.mouse-x - 10rem;
+                        self.grip-y = self.mouse-y - 10rem;
                         disc.take-keys();
                         Desk.held(true);
                     }
@@ -253,32 +253,32 @@ export component RoomEqContent inherits Rectangle {
     in property <[BandData]> bands;
     in property <RoomMarks> marks;
 
-    out property <length> wide: 940px;
-    out property <length> high: 492px;
+    out property <length> wide: 940rem;
+    out property <length> high: 492rem;
 
-    property <length> knob: 38px;
-    property <length> column: 84px;
+    property <length> knob: 38rem;
+    property <length> column: 84rem;
 
     for output[index] in root.outputs: OutputKey {
-        x: 12px + index * 77px;
-        y: 12px;
-        width: 74px;
+        x: 12rem + index * 77rem;
+        y: 12rem;
+        width: 74rem;
         output: output;
         chosen: root.data.has-output && index == root.data.index;
         pressed => { Desk.room-output-chosen(index); }
     }
     Rectangle {
-        x: root.width - self.width - 12px;
-        y: 12px;
-        width: used.preferred-width + 18px;
-        height: 24px;
-        border-radius: 12px;
+        x: root.width - self.width - 12rem;
+        y: 12rem;
+        width: used.preferred-width + 18rem;
+        height: 24rem;
+        border-radius: 12rem;
         background: root.data.full ? Theme.wait-soft : Theme.well;
 
         used := Text {
             text: root.data.used;
             color: root.data.full ? Theme.wait : Theme.fg-2;
-            font-size: 11px;
+            font-size: 11rem;
             font-weight: Theme.weight-label;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -288,10 +288,10 @@ export component RoomEqContent inherits Rectangle {
     }
 
     card := Card {
-        x: 12px;
-        y: 46px;
-        width: root.width - 24px;
-        height: 434px;
+        x: 12rem;
+        y: 46rem;
+        width: root.width - 24rem;
+        height: 434rem;
         title: root.data.channel;
         has-switch: root.data.has-output;
         on: root.data.on;
@@ -310,34 +310,34 @@ export component RoomEqContent inherits Rectangle {
         // The grid: a label per row, a column per band, and the delay.
         Rectangle {
             x: 0;
-            y: 204px;
+            y: 204rem;
             width: card.inner;
-            height: 58px + root.knob * 3;
+            height: 58rem + root.knob * 3;
 
             RowLabel {
-                y: 23px;
-                height: 20px;
+                y: 23rem;
+                height: 20rem;
                 text: "Type";
             }
             RowLabel {
-                y: 48px;
+                y: 48rem;
                 height: root.knob;
                 text: "Gain dB";
             }
             RowLabel {
-                y: 53px + root.knob;
+                y: 53rem + root.knob;
                 height: root.knob;
                 text: "Freq Hz";
             }
             RowLabel {
-                y: 58px + root.knob * 2;
+                y: 58rem + root.knob * 2;
                 height: root.knob;
                 text: "Q";
             }
             for band[index] in root.bands: BandColumn {
-                x: 52px + index * root.column;
+                x: 52rem + index * root.column;
                 y: 0;
-                width: root.column - 4px;
+                width: root.column - 4rem;
                 band: band;
                 number: index + 1;
                 tray: "output";
@@ -349,21 +349,21 @@ export component RoomEqContent inherits Rectangle {
                 colour: Theme.accent;
             }
             Text {
-                x: 52px + 9 * root.column;
+                x: 52rem + 9 * root.column;
                 y: 0;
-                width: root.column - 4px;
-                height: 18px;
+                width: root.column - 4rem;
+                height: 18rem;
                 text: "Delay";
                 color: Theme.fg-2;
-                font-size: 10.5px;
+                font-size: 10.5rem;
                 font-weight: Theme.weight-label;
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 accessible-role: none;
             }
             if root.data.has-output: ParamKnob {
-                x: 52px + 9 * root.column + (root.column - 4px - self.width) / 2;
-                y: 48px;
+                x: 52rem + 9 * root.column + (root.column - 4rem - self.width) / 2;
+                y: 48rem;
                 data: root.data.delay;
                 tray: "output";
                 channel: root.data.index;

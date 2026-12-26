@@ -46,7 +46,7 @@ def test_the_toolbar_key_opens_the_window_with_the_example_desk_and_closes_it():
 
 
 def test_the_window_fits_the_smallest_window_with_its_list_whole():
-    with running(width=960, height=768) as window:
+    with running(width=840, height=672) as window:
         window.click(window.named(KEY))
         frame = window.named(TITLE)
         assert frame.x >= 0

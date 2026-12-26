@@ -94,7 +94,7 @@ def test_the_key_says_why_it_cannot_ask_while_a_solo_is_on():
 
 
 def test_the_field_and_its_keys_fit_the_smallest_window():
-    with running(width=960, height=768) as window:
+    with running(width=840, height=672) as window:
         window.click(window.named(KEY))
         frame = window.named(TITLE)
         window.click(window.named(CAPTURE))

@@ -71,49 +71,49 @@ export component DeviceContent inherits Rectangle {
     in property <[string]> outputs;
     in property <[string]> inputs;
 
-    out property <length> wide: 736px;
-    out property <length> high: 24px + said.high;
+    out property <length> wide: 736rem;
+    out property <length> high: 24rem + said.high;
 
     room := Card {
-        x: 12px;
-        y: 12px;
-        width: 400px;
-        height: 166px;
+        x: 12rem;
+        y: 12rem;
+        width: 400rem;
+        height: 166rem;
         title: "Control room";
 
         FieldLabel {
             x: 0;
             y: 0;
-            height: 22px;
+            height: 22rem;
             text: "Main out";
         }
         Chooser {
-            x: 70px;
+            x: 70rem;
             y: 0;
-            width: room.inner - 70px;
-            height: 22px;
+            width: room.inner - 70rem;
+            height: 22rem;
             name: "Main out";
             text: root.data.main-name;
             choices: root.outputs;
             selected: root.data.main-at;
-            text-size: 11.5px;
+            text-size: 11.5rem;
             ground: Theme.lcd;
             chosen(choice) => { Desk.room-picked(choice); }
         }
         RoomSetting {
-            x: 8px;
-            y: 36px;
+            x: 8rem;
+            y: 36rem;
             data: root.data.dimreduction;
         }
         RoomSetting {
-            x: 110px;
-            y: 36px;
+            x: 110rem;
+            y: 36rem;
             data: root.data.recallvolume;
         }
         SwitchRow {
-            x: 226px;
-            y: 34px;
-            width: room.inner - 226px;
+            x: 226rem;
+            y: 34rem;
+            width: room.inner - 226rem;
             text: "Dim";
             name: "Dim the main out";
             on: root.data.dim;
@@ -121,9 +121,9 @@ export component DeviceContent inherits Rectangle {
             pressed => { Desk.room-pressed("dim"); }
         }
         SwitchRow {
-            x: 226px;
-            y: 58px;
-            width: room.inner - 226px;
+            x: 226rem;
+            y: 58rem;
+            width: room.inner - 226rem;
             text: "Mono";
             name: "Main out in mono";
             on: root.data.mono;
@@ -131,9 +131,9 @@ export component DeviceContent inherits Rectangle {
             pressed => { Desk.room-pressed("mono"); }
         }
         SwitchRow {
-            x: 226px;
-            y: 82px;
-            width: room.inner - 226px;
+            x: 226rem;
+            y: 82rem;
+            width: room.inner - 226rem;
             text: "Mute enable";
             on: root.data.muteenable;
             pressed => { Desk.room-pressed("muteenable"); }
@@ -143,101 +143,101 @@ export component DeviceContent inherits Rectangle {
     // What the interface does not have and the app does through the
     // mixer: each of the three that needs a place is given it here.
     own := Card {
-        x: 12px;
-        y: 188px;
-        width: 400px;
-        height: 222px;
+        x: 12rem;
+        y: 188rem;
+        width: 400rem;
+        height: 222rem;
         title: "Done by this app";
 
         FieldLabel {
             x: 0;
             y: 0;
-            height: 22px;
+            height: 22rem;
             text: "Speaker B";
         }
         Chooser {
-            x: 70px;
+            x: 70rem;
             y: 0;
-            width: own.inner - 70px;
-            height: 22px;
+            width: own.inner - 70rem;
+            height: 22rem;
             name: "Speaker B output";
             text: root.data.speakerb-name;
             choices: root.outputs;
             selected: root.data.speakerb-at;
-            text-size: 11.5px;
+            text-size: 11.5rem;
             ground: Theme.lcd;
             chosen(choice) => { Desk.room-assigned("speakerbout", choice); }
         }
         FieldLabel {
             x: 0;
-            y: 28px;
-            height: 22px;
+            y: 28rem;
+            height: 22rem;
             text: "Ext. input";
         }
         Chooser {
-            x: 70px;
-            y: 28px;
-            width: own.inner - 70px;
-            height: 22px;
+            x: 70rem;
+            y: 28rem;
+            width: own.inner - 70rem;
+            height: 22rem;
             name: "Ext. input source";
             text: root.data.ext-name;
             choices: root.inputs;
             selected: root.data.ext-at;
-            text-size: 11.5px;
+            text-size: 11.5rem;
             ground: Theme.lcd;
             chosen(choice) => { Desk.room-assigned("extsource", choice); }
         }
         FieldLabel {
             x: 0;
-            y: 56px;
-            height: 22px;
+            y: 56rem;
+            height: 22rem;
             text: "Talkback";
         }
         Chooser {
-            x: 70px;
-            y: 56px;
-            width: own.inner - 70px;
-            height: 22px;
+            x: 70rem;
+            y: 56rem;
+            width: own.inner - 70rem;
+            height: 22rem;
             name: "Talkback input";
             text: root.data.talk-name;
             choices: root.inputs;
             selected: root.data.talk-at;
-            text-size: 11.5px;
+            text-size: 11.5rem;
             ground: Theme.lcd;
             chosen(choice) => { Desk.room-assigned("talksource", choice); }
         }
         RoomSetting {
-            x: 8px;
-            y: 92px;
+            x: 8rem;
+            y: 92rem;
             data: root.data.extgain;
         }
         RoomSetting {
-            x: 110px;
-            y: 92px;
+            x: 110rem;
+            y: 92rem;
             data: root.data.talkdim;
         }
         Text {
-            x: 226px;
-            y: 92px;
-            width: own.inner - 226px;
+            x: 226rem;
+            y: 92rem;
+            width: own.inner - 226rem;
             text: "Talkback speaks to the output of the phones, which the preferences name.";
             color: Theme.fg-3;
-            font-size: 11px;
+            font-size: 11rem;
             wrap: word-wrap;
             accessible-role: none;
         }
     }
 
     OptionNote {
-        x: 12px;
-        y: 422px;
-        width: 400px;
+        x: 12rem;
+        y: 422rem;
+        width: 400rem;
         question: root.data.question;
     }
     said := DeviceFactsColumn {
-        x: 424px;
-        y: 12px;
-        width: 300px;
+        x: 424rem;
+        y: 12rem;
+        width: 300rem;
         clock-lines: root.clock-lines;
         hardware-lines: root.hardware-lines;
         dsp-lines: root.dsp-lines;
@@ -249,26 +249,26 @@ export component PreferencesContent inherits Rectangle {
     in property <[string]> outputs;
     in property <[string]> hold-choices;
 
-    out property <length> wide: 440px;
-    out property <length> high: 264px;
+    out property <length> wide: 440rem;
+    out property <length> high: 264rem;
 
     meters := Card {
-        x: 12px;
-        y: 12px;
-        width: 416px;
-        height: 112px;
+        x: 12rem;
+        y: 12rem;
+        width: 416rem;
+        height: 112rem;
         title: "Meters";
 
         FieldLabel {
             x: 0;
             y: 0;
-            height: 24px;
+            height: 24rem;
             text: "Peak hold";
         }
         Segments {
             x: meters.inner - self.width;
             y: 0;
-            width: 232px;
+            width: 232rem;
             name: "Peak hold";
             choices: root.hold-choices;
             selected: root.data.hold-at;
@@ -276,7 +276,7 @@ export component PreferencesContent inherits Rectangle {
         }
         SwitchRow {
             x: 0;
-            y: 34px;
+            y: 34rem;
             width: meters.inner;
             text: "Show the RMS level with the peak";
             name: "Show the RMS level with the peak";
@@ -286,38 +286,38 @@ export component PreferencesContent inherits Rectangle {
     }
 
     phones := Card {
-        x: 12px;
-        y: 136px;
-        width: 416px;
-        height: 116px;
+        x: 12rem;
+        y: 136rem;
+        width: 416rem;
+        height: 116rem;
         title: "Control room";
 
         FieldLabel {
             x: 0;
             y: 0;
-            height: 22px;
+            height: 22rem;
             text: "Phones output";
         }
         Chooser {
             x: phones.inner - self.width;
             y: 0;
-            width: 232px;
-            height: 22px;
+            width: 232rem;
+            height: 22rem;
             name: "Phones output";
             text: root.data.phones-name;
             choices: root.outputs;
             selected: root.data.phones-at;
-            text-size: 11.5px;
+            text-size: 11.5rem;
             ground: Theme.lcd;
             chosen(choice) => { Desk.phones-picked(choice); }
         }
         Text {
             x: 0;
-            y: 30px;
+            y: 30rem;
             width: phones.inner;
             text: "The interface has no setting for the phones. This app keeps which output carries them.";
             color: Theme.fg-3;
-            font-size: 10.5px;
+            font-size: 10.5rem;
             wrap: word-wrap;
         }
     }
@@ -335,25 +335,25 @@ component KeyRow inherits Rectangle {
 
     // Sixteen pixels a line: both lists stand in the smallest window,
     // between the toolbar and the status bar.
-    height: 16px;
+    height: 16rem;
     accessible-role: text;
     accessible-label: root.line.keys;
     accessible-value: root.line.text;
 
     if root.plated: Rectangle {
         x: 0;
-        y: 1px;
-        width: plate.preferred-width + 12px;
-        height: 14px;
-        border-radius: 4px;
-        border-width: 1px;
+        y: 1rem;
+        width: plate.preferred-width + 12rem;
+        height: 14rem;
+        border-radius: 4rem;
+        border-width: 1rem;
         border-color: Theme.edge;
         background: Theme.well;
 
         plate := Text {
             text: root.line.keys;
             color: Theme.fg;
-            font-size: 10.5px;
+            font-size: 10.5rem;
             font-weight: Theme.weight-value;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -362,11 +362,11 @@ component KeyRow inherits Rectangle {
     }
     if !root.plated: Text {
         x: 0;
-        width: root.lead - 8px;
+        width: root.lead - 8rem;
         height: parent.height;
         text: root.line.keys;
         color: Theme.fg;
-        font-size: 11px;
+        font-size: 11rem;
         font-weight: Theme.weight-label;
         vertical-alignment: center;
         overflow: elide;
@@ -378,7 +378,7 @@ component KeyRow inherits Rectangle {
         height: parent.height;
         text: root.line.text;
         color: Theme.fg-2;
-        font-size: 11px;
+        font-size: 11rem;
         vertical-alignment: center;
         overflow: elide;
         accessible-role: none;
@@ -389,36 +389,36 @@ export component KeysContent inherits Rectangle {
     in property <[KeyLine]> keys;
     in property <[KeyLine]> gestures;
 
-    out property <length> wide: 600px;
-    out property <length> high: 12px + keyboard.height + 12px + pointer.height + 12px;
+    out property <length> wide: 600rem;
+    out property <length> high: 12rem + keyboard.height + 12rem + pointer.height + 12rem;
 
     keyboard := Card {
-        x: 12px;
-        y: 12px;
-        width: root.wide - 24px;
-        height: 58px + root.keys.length * 16px;
+        x: 12rem;
+        y: 12rem;
+        width: root.wide - 24rem;
+        height: 58rem + root.keys.length * 16rem;
         title: "Keyboard";
 
         for line[index] in root.keys: KeyRow {
-            y: index * 16px;
+            y: index * 16rem;
             width: keyboard.inner;
             line: line;
             plated: true;
-            lead: 154px;
+            lead: 154rem;
         }
     }
     pointer := Card {
-        x: 12px;
-        y: 24px + keyboard.height;
-        width: root.wide - 24px;
-        height: 58px + root.gestures.length * 16px;
+        x: 12rem;
+        y: 24rem + keyboard.height;
+        width: root.wide - 24rem;
+        height: 58rem + root.gestures.length * 16rem;
         title: "Pointer";
 
         for line[index] in root.gestures: KeyRow {
-            y: index * 16px;
+            y: index * 16rem;
             width: pointer.inner;
             line: line;
-            lead: 214px;
+            lead: 214rem;
         }
     }
 }

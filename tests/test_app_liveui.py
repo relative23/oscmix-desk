@@ -34,8 +34,7 @@ def dump(*more):
     said += [("/input/1/gain", "f", (30.0,)), ("/output/1/volume", "f", (-12.0,)),
              ("/output/2/volume", "f", (-12.0,)), ("/mix/1/input/1", "fi", (-6.0, 0)),
              ("/controlroom/mainout", "is", (0, "1/2")), ("/clock/samplerate", "i", (48000,))]
-    said += list(more)
-    return osc_bundle([encode_osc(path, tags, *args) for path, tags, args in said])
+    return osc_bundle([encode_osc(path, tags, *args) for path, tags, args in [*said, *more]])
 
 
 class Desk:
@@ -415,21 +414,21 @@ def test_what_the_preferences_were_set_to_is_there_at_the_next_start():
             assert window.named(RECORD_VIEW).checked is False
             window.click(window.named("Preferences window"))
             assert window.named("Peak hold 2 s").checked is True
-            assert window.named("Phones output").value == "None"
+            phones = window.inside(window.named("Preferences"), "Phones output")
+            assert phones.value == "None"
             assert "hold_seconds" not in kept.read_text()
             window.click(window.named(RECORD_VIEW))
             window.click(window.named("Peak hold 10 s"))
             window.click(window.named("Show the RMS level with the peak"))
-            window.click(window.named("Phones output"))
+            window.click(phones)
             window.click(window.named("Phones output Phones 7/8 (7/8)"))
-            assert window.named("Phones output").value == "Phones 7/8 (7/8)"
+            assert window.element(phones.handle).value == "Phones 7/8 (7/8)"
             assert leave(window) == 0
     finally:
         first.close()
     assert json.loads(kept.read_text()) == {
         "version": 1,
-        "view": {"show_rms": False, "two_rows": False, "record_view": True,
-                 "hold_seconds": 10.0},
+        "view": {"show_rms": False, "two_rows": False, "record_view": True, "hold_seconds": 10.0},
         "interfaces": {"Fireface UCX II (00000000)": {
             "phones": 7, "speakerbout": None, "extsource": None, "talksource": None,
             "extgain": 0.0, "talkdim": 0.0, "desk": {"playback": "keep"}}}}
@@ -442,7 +441,8 @@ def test_what_the_preferences_were_set_to_is_there_at_the_next_start():
             window.click(window.named("Preferences window"))
             assert window.named("Peak hold 10 s").checked is True
             assert window.named("Show the RMS level with the peak").checked is False
-            assert window.named("Phones output").value == "Phones 7/8 (7/8)"
+            phones = window.inside(window.named("Preferences"), "Phones output")
+            assert phones.value == "Phones 7/8 (7/8)"
             assert leave(window) == 0
     finally:
         second.close()

@@ -23,8 +23,8 @@ component CellControl inherits Knob {
     in property <CellKnob> data;
     in property <string> knob;
 
-    y: 5px;
-    size: 40px;
+    y: 5rem;
+    size: 40rem;
     position: root.data.position;
     text: root.data.text;
     value: root.data.value;
@@ -40,18 +40,18 @@ component CellControl inherits Knob {
 export component CellBar inherits Rectangle {
     in property <MatrixBar> data;
 
-    border-radius: 7px;
-    border-width: 1px;
+    border-radius: 7rem;
+    border-width: 1rem;
     border-color: Theme.edge;
     background: @linear-gradient(180deg, Theme.panel 0%, Theme.panel-low 100%);
 
     Text {
-        x: 12px;
-        width: 208px;
+        x: 12rem;
+        width: 208rem;
         height: root.height;
         text: root.data.title;
         color: Theme.fg;
-        font-size: 12.5px;
+        font-size: 12.5rem;
         font-weight: Theme.weight-head;
         vertical-alignment: center;
         overflow: elide;
@@ -59,14 +59,14 @@ export component CellBar inherits Rectangle {
         accessible-value: self.text;
     }
     CellControl {
-        x: 232px;
+        x: 232rem;
         data: root.data.level;
         knob: "level";
         caption: "Level dB";
         enabled: root.data.has-cell;
     }
     CellControl {
-        x: 294px;
+        x: 294rem;
         data: root.data.pan;
         knob: "pan";
         caption: "Pan";
@@ -75,39 +75,39 @@ export component CellBar inherits Rectangle {
         enabled: root.data.has-cell;
     }
     ActionKey {
-        x: 356px;
+        x: 356rem;
         y: (root.height - self.height) / 2;
-        width: 48px;
+        width: 48rem;
         text: "0 dB";
         name: "Set the cell to 0 dB";
         enabled: root.data.has-cell;
         pressed => { Desk.cell-pressed("zero"); }
     }
     ActionKey {
-        x: 409px;
+        x: 409rem;
         y: (root.height - self.height) / 2;
-        width: 42px;
+        width: 42rem;
         text: "Off";
         name: "Switch the cell off";
         enabled: root.data.has-cell;
         pressed => { Desk.cell-pressed("off"); }
     }
     ActionKey {
-        x: 456px;
+        x: 456rem;
         y: (root.height - self.height) / 2;
-        width: 190px;
+        width: 190rem;
         text: "Same level to every output";
         name: "Send the same level to every output";
         enabled: root.data.has-cell;
         pressed => { Desk.cell-pressed("all"); }
     }
-    if root.width >= 1220px: Text {
-        x: 664px;
-        width: root.width - self.x - 14px;
+    if root.width >= 1220rem: Text {
+        x: 664rem;
+        width: root.width - self.x - 14rem;
         height: root.height;
         text: "Wheel on a cell: 0.5 dB \u{00b7} double-click: 0 dB or off \u{00b7} an output's name: mix for it in the mixer";
         color: Theme.fg-3;
-        font-size: 10.5px;
+        font-size: 10.5rem;
         font-weight: Theme.weight-label;
         horizontal-alignment: right;
         vertical-alignment: center;

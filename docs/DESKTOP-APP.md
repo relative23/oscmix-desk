@@ -71,12 +71,19 @@ snapshots.
 The window opens in a size that fits the screen. The app asks the desktop how much room
 there is beside its bars, on Wayland and on X11, and takes about 1700 x 1000 pixels on
 Full HD and up to 1940 x 1300 on a larger screen. On a small laptop it takes nearly the
-whole screen and draws the picture a little smaller (12 % on 1366 x 768), so that
-nothing is cut off. By hand the window can be as small as 960 x 768. In a low window the
-fader comes first: a strip leaves out its knobs before its fader loses its way, and the
-scale keeps only the numbers that have room. A row that is wider than the window moves
-by a sideways wheel, by Shift and the wheel, and by the bar at its foot. Two rows (View
-menu) give every strip more height.
+whole screen, and draws the picture a little smaller where that shows a desk of stereo
+pairs from end to end (on 1366 x 768 and 1440 x 900).
+
+The height of the window sets the size of everything in it; its width only shows more
+strips or fewer. A strip, the panels at the right and the side column so keep their shape
+in every window. From 926 to 1259 pixels of height everything has its full size, and the
+faders take what the window adds. A higher window draws everything larger, a lower one
+everything smaller, down to seven eighths. Below that the fader comes first: a strip
+leaves out its knobs before its fader loses its way, and the scale keeps only the numbers
+that have room. By hand the window can be as small as 840 x 672.
+
+A row that is wider than the window moves by a sideways wheel, by Shift and the wheel, and
+by the bar at its foot. Two rows (View menu) give the faders more length.
 
 On X11, monitor dimensions can lag behind a screen resize. The app ignores
 monitors that extend beyond the root window and uses the X screen size if

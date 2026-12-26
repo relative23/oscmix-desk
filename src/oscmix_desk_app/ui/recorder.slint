@@ -49,14 +49,14 @@ component RecorderLine inherits Rectangle {
     in property <string> more;
     in property <color> more-colour: Theme.fg-2;
 
-    height: 12px;
+    height: 12rem;
     accessible-role: text;
     accessible-label: root.name;
     accessible-value: root.words + (root.words != "" && root.more != "" ? ", " : "") + root.more;
 
     Text {
         x: 0;
-        width: parent.width - end.width - 6px;
+        width: parent.width - end.width - 6rem;
         height: parent.height;
         text: root.words;
         color: Theme.fg;
@@ -91,34 +91,34 @@ component RecorderFacts inherits Rectangle {
         : root.data.tone == "play" ? Theme.ok
         : root.data.tone == "wait" ? Theme.wait : Theme.track;
 
-    height: 61px;
+    height: 61rem;
 
     Rectangle {
         x: 0;
         y: 0;
         width: parent.width;
-        height: 18px;
+        height: 18rem;
         accessible-role: text;
         accessible-label: "Recorder state";
         accessible-value: root.data.status;
 
         Rectangle {
             x: 0;
-            y: 5px;
-            width: 8px;
-            height: 8px;
-            border-radius: 4px;
-            border-width: 1px;
+            y: 5rem;
+            width: 8rem;
+            height: 8rem;
+            border-radius: 4rem;
+            border-width: 1rem;
             border-color: Theme.edge;
             background: root.lamp;
         }
         Text {
-            x: 14px;
-            width: parent.width - 14px - time.width - 6px;
+            x: 14rem;
+            width: parent.width - 14rem - time.width - 6rem;
             height: parent.height;
             text: root.data.status;
             color: root.data.known ? Theme.fg : Theme.fg-3;
-            font-size: 11.5px;
+            font-size: 11.5rem;
             font-weight: Theme.weight-value;
             font-italic: !root.data.known;
             vertical-alignment: center;
@@ -130,10 +130,10 @@ component RecorderFacts inherits Rectangle {
         x: parent.width - self.width;
         y: 0;
         width: self.preferred-width;
-        height: 18px;
+        height: 18rem;
         text: root.data.time;
         color: Theme.fg;
-        font-size: 15px;
+        font-size: 15rem;
         font-weight: Theme.weight-value;
         vertical-alignment: center;
         accessible-role: text;
@@ -143,10 +143,10 @@ component RecorderFacts inherits Rectangle {
     // How far the file that plays has come.
     Rectangle {
         x: 0;
-        y: 23px;
+        y: 23rem;
         width: parent.width;
-        height: 4px;
-        border-radius: 2px;
+        height: 4rem;
+        border-radius: 2rem;
         background: Theme.track;
         accessible-role: text;
         accessible-label: "Recorder position";
@@ -156,13 +156,13 @@ component RecorderFacts inherits Rectangle {
             x: 0;
             width: parent.width * root.data.position;
             height: parent.height;
-            border-radius: 2px;
+            border-radius: 2rem;
             background: root.lamp;
         }
     }
     RecorderLine {
         x: 0;
-        y: 32px;
+        y: 32rem;
         width: parent.width;
         name: "Recorder file";
         words: root.data.file;
@@ -170,7 +170,7 @@ component RecorderFacts inherits Rectangle {
     }
     RecorderLine {
         x: 0;
-        y: 49px;
+        y: 49rem;
         width: parent.width;
         name: "Recorder medium";
         words: root.data.medium;
@@ -189,8 +189,8 @@ component TransportKey inherits ActionKey {
     Path {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        width: 14px;
-        height: 14px;
+        width: 14rem;
+        height: 14rem;
         viewbox-width: 24;
         viewbox-height: 24;
         // A key that shows a state keeps its ink while it can do nothing more.
@@ -208,8 +208,8 @@ component RecorderKeys inherits Rectangle {
     in property <TransportData> data;
     in property <string> tone;
 
-    property <length> pitch: (root.width + 4px) / 6;
-    property <length> key: root.pitch - 4px;
+    property <length> pitch: (root.width + 4rem) / 6;
+    property <length> key: root.pitch - 4rem;
 
     height: Theme.key-height;
 
@@ -274,30 +274,30 @@ component RecorderKeys inherits Rectangle {
 component RecorderQuestion inherits Rectangle {
     in property <TransportData> data;
 
-    border-radius: 6px;
-    border-width: 1px;
+    border-radius: 6rem;
+    border-width: 1rem;
     border-color: Theme.bad;
     background: Theme.well;
     accessible-role: groupbox;
     accessible-label: root.data.question;
 
     Text {
-        x: 8px;
-        y: 7px;
-        width: parent.width - 16px;
+        x: 8rem;
+        y: 7rem;
+        width: parent.width - 16rem;
         text: root.data.question;
         color: Theme.fg;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-value;
         wrap: word-wrap;
         accessible-role: none;
     }
     HorizontalLayout {
-        x: 8px;
-        y: parent.height - self.height - 8px;
-        width: parent.width - 16px;
+        x: 8rem;
+        y: parent.height - self.height - 8rem;
+        width: parent.width - 16rem;
         height: Theme.key-height;
-        spacing: 6px;
+        spacing: 6rem;
         alignment: start;
 
         ActionKey {
@@ -322,7 +322,7 @@ export component Recorder inherits Rectangle {
 
     property <bool> asking: root.keys.question != "";
 
-    height: 88px;
+    height: 88rem;
 
     if !root.asking: RecorderFacts {
         x: 0;

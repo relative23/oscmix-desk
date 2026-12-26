@@ -59,7 +59,7 @@ def test_the_control_room_shows_both_volumes_and_its_keys(board):
         "has_main": True,
         "main": {"index": 0, "name": "Control room main volume", "text": "\u221212.0",
                  "value": "\u221212.0 dB", "position": pytest.approx(0.5008, abs=0.0001)},
-        "main_name": "Monitors (1/2)", "main_at": 0,
+        "main_name": "Monitors (1/2)", "main_short": "Monitors", "main_at": 0,
         "has_phones": True,
         "phones": {"index": 3, "name": "Control room phones volume", "text": "\u221218.0",
                    "value": "\u221218.0 dB", "position": pytest.approx(0.3978, abs=0.0001)},

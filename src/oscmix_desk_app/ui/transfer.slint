@@ -66,10 +66,10 @@ export component TransferPlot inherits Rectangle {
     }
     // A handle stays whole on the screen at the ends of its way.
     pure function spot(part: float) -> length {
-        return clamp(part * root.side, 8px, root.side - 8px);
+        return clamp(part * root.side, 8rem, root.side - 8rem);
     }
     pure function away(hx: float, hy: float, x: length, y: length) -> float {
-        return Math.sqrt(Math.pow((x - root.spot(hx)) / 1px, 2) + Math.pow((y - root.spot(hy)) / 1px, 2));
+        return Math.sqrt(Math.pow((x - root.spot(hx)) / 1rem, 2) + Math.pow((y - root.spot(hy)) / 1rem, 2));
     }
     // 0 the compressor's handle, 1 the expander's, -1 none.
     pure function nearest(x: length, y: length) -> int {
@@ -85,44 +85,44 @@ export component TransferPlot inherits Rectangle {
     for mark in root.marks: Text {
         x: 0;
         y: mark.place * root.side - self.height / 2;
-        width: 19px;
+        width: 19rem;
         text: mark.label;
         color: Theme.fg-2;
-        font-size: 10px;
+        font-size: 10rem;
         font-weight: Theme.weight-label;
         horizontal-alignment: right;
         accessible-role: none;
     }
     for mark in root.marks: Text {
-        x: 24px + (1 - mark.place) * root.side - self.width / 2;
-        y: root.side + 3px;
+        x: 24rem + (1 - mark.place) * root.side - self.width / 2;
+        y: root.side + 3rem;
         text: mark.label;
         color: Theme.fg-2;
-        font-size: 10px;
+        font-size: 10rem;
         font-weight: Theme.weight-label;
         accessible-role: none;
     }
 
     screen := Rectangle {
-        x: 24px;
+        x: 24rem;
         y: 0;
-        width: parent.height - 14px;
+        width: parent.height - 14rem;
         height: self.width;
         background: Theme.lcd;
-        border-width: 1px;
+        border-width: 1rem;
         border-color: Theme.edge;
         clip: true;
         accessible-role: groupbox;
         accessible-label: root.data.channel + " transfer curve";
 
         for mark in root.marks: Rectangle {
-            x: Math.round((1 - mark.place) * root.side / 1px) * 1px;
-            width: 1px;
+            x: Math.round((1 - mark.place) * root.side / 1phx) * 1phx;
+            width: 1rem;
             background: Theme.plot-line;
         }
         for mark in root.marks: Rectangle {
-            y: Math.round(mark.place * root.side / 1px) * 1px;
-            height: 1px;
+            y: Math.round(mark.place * root.side / 1phx) * 1phx;
+            height: 1rem;
             background: Theme.plot-line;
         }
         // Where the expander and the compressor work.
@@ -141,26 +141,26 @@ export component TransferPlot inherits Rectangle {
             viewbox-width: 100;
             viewbox-height: 100;
             stroke: Theme.plot-zero;
-            stroke-width: 1px;
+            stroke-width: 1rem;
             commands: "M 0 100 L 100 0";
         }
         Path {
             viewbox-width: 100;
             viewbox-height: 100;
             stroke: Theme.fg;
-            stroke-width: 2px;
+            stroke-width: 2rem;
             stroke-line-join: round;
             opacity: root.data.on ? 1 : 0.5;
             commands: "M 0 " + root.data.start-y * 100 + " L " + root.data.knee1-x * 100 + " " + root.data.knee1-y * 100 + " L " + root.data.knee2-x * 100 + " " + root.data.knee2-y * 100 + " L 100 " + root.data.end-y * 100;
         }
         // The signal, where it stands on the line right now.
         if root.level.rms > 0: Rectangle {
-            x: root.level.rms * root.side - 4.5px;
-            y: clamp(root.line-y(root.level.rms), 0, 1) * root.side - 4.5px;
-            width: 9px;
-            height: 9px;
-            border-radius: 4.5px;
-            border-width: 1.5px;
+            x: root.level.rms * root.side - 4.5rem;
+            y: clamp(root.line-y(root.level.rms), 0, 1) * root.side - 4.5rem;
+            width: 9rem;
+            height: 9rem;
+            border-radius: 4.5rem;
+            border-width: 1.5rem;
             border-color: Theme.lcd;
             background: Theme.wait;
         }
@@ -171,7 +171,7 @@ export component TransferPlot inherits Rectangle {
             value: root.data.exp-value;
             faint: !root.data.on;
             hovered: root.near == 1;
-            size: 16px;
+            size: 16rem;
             at-x: root.spot(root.data.exp-x);
             at-y: root.spot(root.data.exp-y);
             stepped(axis, steps, fine) => { Desk.handle-stepped(root.tray, root.data.index, "exp", axis, steps, fine); }
@@ -183,7 +183,7 @@ export component TransferPlot inherits Rectangle {
             value: root.data.comp-value;
             faint: !root.data.on;
             hovered: root.near == 0;
-            size: 16px;
+            size: 16rem;
             at-x: root.spot(root.data.comp-x);
             at-y: root.spot(root.data.comp-y);
             stepped(axis, steps, fine) => { Desk.handle-stepped(root.tray, root.data.index, "comp", axis, steps, fine); }

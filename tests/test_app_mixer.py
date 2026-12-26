@@ -241,8 +241,8 @@ def test_the_scale_runs_from_plus_six_at_the_top_to_silence_at_the_bottom():
     # 0.2063 of the way from the top, -12 at 0.4992, -48 at 0.8742).
     assert [(mark["label"], pytest.approx(mark["room"], abs=0.05)) for mark in marks
             if mark["label"]] == [
-        ("+6", 53.53), ("0", 0.0), ("\u22126", 170.0), ("\u221212", 37.55),
-        ("\u221224", 170.0), ("\u221248", 87.45), ("\u2212\u221e", 13.86)]
+        ("+6", 53.53), ("0", 0.0), ("\u22126", 120.0), ("\u221212", 37.55),
+        ("\u221224", 120.0), ("\u221248", 87.45), ("\u2212\u221e", 13.86)]
     assert [mark["room"] for mark in marks if not mark["label"]] == [0.0] * 5
 
 
@@ -261,9 +261,9 @@ def test_the_numbers_of_a_scale_never_touch_however_short_the_fader():
     assert numbers(34) == ["0", "\u2212\u221e"]
     assert numbers(40) == ["0", "\u221212", "\u2212\u221e"]
     assert numbers(60) == ["+6", "0", "\u221212", "\u2212\u221e"]
-    assert numbers(96) == numbers(169) == [
+    assert numbers(96) == numbers(119) == [
         "+6", "0", "\u221212", "\u221248", "\u2212\u221e"]
-    assert numbers(170) == ["+6", "0", "\u22126", "\u221212", "\u221224", "\u221248",
+    assert numbers(120) == ["+6", "0", "\u22126", "\u221212", "\u221224", "\u221248",
                             "\u2212\u221e"]
 
 

@@ -140,7 +140,7 @@ def test_the_help_menu_opens_the_list_of_keys(window):
 
 
 def test_the_list_of_keys_fits_the_smallest_window():
-    with running(width=960, height=768) as small:
+    with running(width=840, height=672) as small:
         choose(small, "Help", "Keyboard and mouse")
         frame = small.named("Keyboard and mouse")
         assert frame.x >= 0
@@ -152,7 +152,7 @@ def test_the_list_of_keys_fits_the_smallest_window():
 
 def test_the_help_menu_shows_the_notices_of_the_app_and_its_license():
     # The smallest window: the notices must be read whole there too.
-    with running(width=960, height=768) as small:
+    with running(width=840, height=672) as small:
         choose(small, "Help", "About oscmix-desk")
         frame = small.named("About oscmix-desk")
         assert frame.y >= small.named("Toolbar").bottom
@@ -176,14 +176,15 @@ def test_the_help_menu_shows_the_notices_of_the_app_and_its_license():
 
 
 def test_the_about_window_shows_the_maker_and_opens_the_project_s_addresses():
-    with running(width=960, height=768) as small:
+    with running(width=840, height=672) as small:
         choose(small, "Help", "About oscmix-desk")
         card = small.inside(small.named("About oscmix-desk"), "oscmix-desk")
         maker = small.named("by relative23")
         page = small.named("GitHub: github.com/relative23/oscmix-desk")
         support = small.named("Support: github.com/relative23/oscmix-desk/issues")
         # The logo stands beside the lines, not over them, and is drawn: the
-        # ground of its tile, the red bar in the tile and the one behind the word.
+        # ground of its tile, the red bar in the tile and the one behind the word,
+        # at seven eighths of their size as everything in the smallest window.
         assert small.inside(card, "Contributors: Simon Buttadauro (relative23)").right <= maker.x
         assert support.right <= maker.x
         assert maker.right < card.right
@@ -195,17 +196,17 @@ def test_the_about_window_shows_the_maker_and_opens_the_project_s_addresses():
                if picture.pixel(x, y)[0] - picture.pixel(x, y)[2] > 80]
         assert sum(picture.pixel(x, y) == (0xe8, 0xe6, 0xe3) for x, y in place) > 700
         assert sum(x < maker.x + 40 for x in red) > 35
-        assert sum(x > maker.x + 105 for x in red) > 45
+        assert sum(x > maker.x + 92 for x in red) > 45
         assert page.bottom <= support.y
         assert support.bottom < card.bottom
         # An address is underlined under the pointer, and a press opens it.
         def underlined(link):
             shown = small.picture()
-            return sum(shown.pixel(x, round(link.bottom) - 2) == (0x6a, 0xaa, 0xf0)
-                       for x in range(round(link.x), round(link.right)))
+            return max(sum(shown.pixel(x, round(link.bottom) - up) == (0x6a, 0xaa, 0xf0)
+                           for x in range(round(link.x), round(link.right))) for up in (1, 2))
         assert underlined(support) < 20
         small.point(support.x + 100, support.y + 9)
-        assert underlined(support) > 200
+        assert underlined(support) > 175
         opened = "Opening https://github.com/relative23/oscmix-desk%s in the browser"
         def said():
             return small.named("Status message").value

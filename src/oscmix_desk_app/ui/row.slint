@@ -5,10 +5,10 @@
 // room than it leaves them.
 
 import { Theme } from "tokens.slint";
-import { Strip, StripData } from "strip.slint";
+import { Strip, StripData, StripSize } from "strip.slint";
 import { ScaleMark } from "fader.slint";
 import { Level } from "meter.slint";
-import { PlotMark } from "panel.slint";
+import { PlotMark, PanelSize } from "panel.slint";
 import { SettingsPanel, SettingsData, SettingsSize } from "settings.slint";
 import { EqPanel, EqData, EqSize } from "eq.slint";
 import { DynamicsPanel, DynamicsData, DynamicsSize } from "dynamics.slint";
@@ -25,16 +25,6 @@ export struct PlotMarks {
     dynamics-levels: [PlotMark],
 }
 
-// The panel a row ends in: the least width it takes, and the width it has
-// beside strips of a width. It is as wide as two of them, so a row of ten
-// strips with it is as wide as twelve.
-export global LastPanel {
-    out property <length> least: 212px;
-    pure public function width(strip: length) -> length {
-        return max(2 * strip + 6px, self.least);
-    }
-}
-
 // One row of strips on its tinted tray, with its name down the left edge.
 export component Row inherits Rectangle {
     in property <string> title;
@@ -46,7 +36,6 @@ export component Row inherits Rectangle {
     in property <int> shown;
     in property <bool> show-rms;
     in property <brush> fader-line: Theme.cap-light;
-    in property <length> strip-width: 104px;
     // The panels that stand open beside their strips, and how many there
     // are of each kind.
     in property <[SettingsData]> settings;
@@ -59,9 +48,6 @@ export component Row inherits Rectangle {
     in property <int> settings-knobs;
     // The panel the row ends in: "effects", "room" or none.
     in property <string> last;
-    in property <length> last-width: LastPanel.width(root.strip-width);
-    // What stays empty at the right of that panel.
-    in property <length> spare;
     in property <EffectsData> effects;
     in property <[string]> reverb-types;
     in property <[string]> echo-types;
@@ -69,9 +55,6 @@ export component Row inherits Rectangle {
     in property <RoomData> room;
     in property <[string]> main-choices;
     in property <KnobScale> volume-scale;
-    // The width the strips of this row and the panel at its end share.
-    out property <length> lane: ground.width;
-    property <length> reach: root.lane - root.spare;
     // How far the row is moved to the left. Whoever places the row keeps
     // this, so that a row which is built anew stands where it stood.
     in-out property <length> at;
@@ -79,24 +62,33 @@ export component Row inherits Rectangle {
     // hand and is brought into view.
     property <bool> built;
 
+    // The way from one strip to the next is a whole number of the screen's
+    // pixels, so that every strip is drawn as the one beside it; rounded
+    // down, so that a row never needs more room than its strips.
+    property <length> pitch: Math.floor((StripSize.width + StripSize.gap) / 1phx + 0.01) * 1phx;
+    property <length> gap: Math.round(StripSize.gap / 1phx) * 1phx;
+    property <length> strip-width: root.pitch - root.gap;
     // The width of each kind of panel at the row's height, with the gap
-    // to its neighbour.
-    property <length> pitch: root.strip-width + 6px;
-    property <length> settings-pitch: SettingsSize.width(ground.height, root.settings-knobs) + 6px;
-    property <length> eq-pitch: EqSize.width(ground.height) + 6px;
-    property <length> dynamics-pitch: DynamicsSize.width(ground.height) + 6px;
-    property <length> last-pitch: root.last == "" ? 0px : root.last-width + 6px;
+    // to its neighbour, in whole pixels too: strips stand to its right.
+    // The one at the row's end has one width.
+    property <length> settings-pitch: Math.round(SettingsSize.width(ground.height, root.settings-knobs) / 1phx) * 1phx + root.gap;
+    property <length> eq-pitch: Math.round(EqSize.width(ground.height) / 1phx) * 1phx + root.gap;
+    property <length> dynamics-pitch: Math.round(DynamicsSize.width(ground.height) / 1phx) * 1phx + root.gap;
+    property <length> last-pitch: root.last == "" ? 0px : PanelSize.last + root.gap;
     // The widest panel that stands open beside a strip.
-    property <length> widest: max(root.open.settings > 0 ? root.settings-pitch : 0px, max(root.open.eq > 0 ? root.eq-pitch : 0px, root.open.dynamics > 0 ? root.dynamics-pitch : 0px));
+    property <length> widest: max(root.open.settings > 0 ? root.settings-pitch : 0rem, max(root.open.eq > 0 ? root.eq-pitch : 0rem, root.open.dynamics > 0 ? root.dynamics-pitch : 0rem));
     // The panel at the row's end keeps its place there while the strips
     // move. Only in a window so narrow that a panel beside a strip would
     // not be seen whole next to it does it move with the strips, behind
     // the last of them.
-    property <bool> fixed-end: root.reach - root.last-pitch >= root.widest - 6px;
+    property <bool> fixed-end: ground.width - root.last-pitch >= root.widest - root.gap;
+    // How wide the strips are with the panels beside them, and with the one
+    // at the row's end where that moves with them.
+    property <length> content: root.end - root.gap + (root.fixed-end ? 0px : root.last-pitch);
     // Where the strips and the panels beside them end.
     property <length> end: root.place(root.shown, root.open.settings, root.open.eq, root.open.dynamics);
     // Where the panel at the row's end begins.
-    property <length> last-at: root.fixed-end ? root.reach - root.last-width : root.end + flick.content-x;
+    property <length> last-at: root.fixed-end ? ground.width - root.last-pitch + root.gap : root.end + flick.content-x;
 
     // Where a strip or a panel begins: after the strips before it and
     // after the panels that stand open to its left.
@@ -105,10 +97,10 @@ export component Row inherits Rectangle {
     }
     // How far the row can be moved to the left, and the move itself.
     pure function furthest() -> length {
-        return max(0px, flick.content-width - flick.width);
+        return max(0px, root.content - flick.width);
     }
     function move-to(left: length) {
-        flick.content-x = -clamp(left, 0px, root.furthest());
+        flick.content-x = -clamp(left, 0rem, root.furthest());
     }
     // Bring a panel that has just opened into view, its strip with it
     // where both fit.
@@ -121,13 +113,13 @@ export component Row inherits Rectangle {
         if (start + width > flick.width - flick.content-x) {
             root.move-to(start + width - flick.width);
         }
-        if (start - (root.pitch + width <= flick.width ? root.pitch : 0px) < -flick.content-x) {
-            root.move-to(start - (root.pitch + width <= flick.width ? root.pitch : 0px));
+        if (start - (root.pitch + width <= flick.width ? root.pitch : 0rem) < -flick.content-x) {
+            root.move-to(start - (root.pitch + width <= flick.width ? root.pitch : 0rem));
         }
     }
 
-    min-height: 170px;
-    border-radius: 9px;
+    min-height: 170rem;
+    border-radius: 9rem;
     background: Theme.tinted(root.colour);
     init => {
         flick.content-x = -root.at;
@@ -145,12 +137,12 @@ export component Row inherits Rectangle {
     accessible-label: root.title;
 
     HorizontalLayout {
-        padding: 6px;
-        padding-left: 4px;
-        spacing: 6px;
+        padding: 6rem;
+        padding-left: 4rem;
+        spacing: 6rem;
 
         Rectangle {
-            width: 16px;
+            width: 16rem;
 
             Text {
                 // The row's name is its accessible name already; this is its print.
@@ -159,7 +151,7 @@ export component Row inherits Rectangle {
                 color: root.colour.mix(Theme.fg, 0.45);
                 font-size: Theme.text-small;
                 font-weight: Theme.weight-head;
-                letter-spacing: 1.2px;
+                letter-spacing: 1.2rem;
                 transform-rotation: -90deg;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -186,7 +178,7 @@ export component Row inherits Rectangle {
                     interactive: false;
                     x: 0;
                     y: 0;
-                    width: root.fixed-end ? root.reach - root.last-pitch : root.reach;
+                    width: root.fixed-end ? ground.width - root.last-pitch : ground.width;
                     height: parent.height;
                     changed content-width => {
                         root.move-to(-self.content-x);
@@ -194,7 +186,7 @@ export component Row inherits Rectangle {
                     changed content-x => {
                         root.at = -self.content-x;
                     }
-                    content-width: max(self.width, root.end - 6px + (root.fixed-end ? 0px : root.last-pitch));
+                    content-width: max(self.width, root.content);
                     content-height: self.height;
 
                     for strip[index] in root.strips: strip-of-row := Strip {
@@ -216,7 +208,7 @@ export component Row inherits Rectangle {
                         init => {
                             root.reveal(self.x, self.width);
                         }
-                        width: root.settings-pitch - 6px;
+                        width: root.settings-pitch - root.gap;
                         height: flick.height;
                         data: panel;
                         tray: root.id;
@@ -228,7 +220,7 @@ export component Row inherits Rectangle {
                         init => {
                             root.reveal(self.x, self.width);
                         }
-                        width: root.eq-pitch - 6px;
+                        width: root.eq-pitch - root.gap;
                         height: flick.height;
                         data: panel;
                         tray: root.id;
@@ -242,7 +234,7 @@ export component Row inherits Rectangle {
                         init => {
                             root.reveal(self.x, self.width);
                         }
-                        width: root.dynamics-pitch - 6px;
+                        width: root.dynamics-pitch - root.gap;
                         height: flick.height;
                         data: panel;
                         tray: root.id;
@@ -254,7 +246,7 @@ export component Row inherits Rectangle {
                     cache-rendering-hint: true;
                     x: root.last-at;
                     y: 0;
-                    width: root.last-width;
+                    width: PanelSize.last;
                     height: parent.height;
                     data: root.effects;
                     reverb-types: root.reverb-types;
@@ -265,7 +257,7 @@ export component Row inherits Rectangle {
                     cache-rendering-hint: true;
                     x: root.last-at;
                     y: 0;
-                    width: root.last-width;
+                    width: PanelSize.last;
                     height: parent.height;
                     data: root.room;
                     outputs: root.main-choices;
@@ -278,11 +270,11 @@ export component Row inherits Rectangle {
     // The bar of a row that is wider than its room: where the shown part
     // lies, and a grip to move it by. It is faint until the pointer is over
     // the row.
-    if root.furthest() > 0: Rectangle {
+    if root.furthest() >= 1px: Rectangle {
         x: over.x;
-        y: root.height - 6px;
+        y: root.height - 6rem;
         width: flick.width;
-        height: 6px;
+        height: 6rem;
         accessible-role: slider;
         accessible-label: root.title + " row position";
         accessible-value-minimum: 0;
@@ -293,10 +285,10 @@ export component Row inherits Rectangle {
 
         Rectangle {
             x: -flick.content-x / flick.content-width * parent.width;
-            y: 1px;
+            y: 1rem;
             width: flick.width / flick.content-width * parent.width;
-            height: 4px;
-            border-radius: 2px;
+            height: 4rem;
+            border-radius: 2rem;
             background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
             opacity: grip.has-hover || grip.pressed ? 0.9 : over.has-hover ? 0.5 : 0.2;
         }

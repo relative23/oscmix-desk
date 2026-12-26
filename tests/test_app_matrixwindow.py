@@ -210,9 +210,9 @@ def test_the_matrix_draws_what_is_chosen_what_sends_and_what_sounds(window):
     assert window.picture().pixel(int(chosen.x) + 1, int(chosen.y + chosen.height / 2)) == ACCENT
 
 
-@pytest.mark.parametrize(("width", "height"), [(960, 768), (1440, 900), (1920, 1080),
-                                               (2400, 1350)])
-def test_the_matrix_holds_every_line_and_every_column_at_every_size(width, height):
+@pytest.mark.parametrize(("width", "height", "scale"), [
+    (840, 672, 0.875), (1440, 900, 0.971), (1920, 1080, 1), (2400, 1350, 1.072)])
+def test_the_matrix_holds_every_line_and_every_column_at_every_size(width, height, scale):
     with running(width=width, height=height) as shown:
         shown.click(shown.named("Show the matrix"))
         frame, side = shown.named("Matrix"), shown.named("Side column")
@@ -221,8 +221,8 @@ def test_the_matrix_holds_every_line_and_every_column_at_every_size(width, heigh
         assert last.bottom <= shown.height
         assert last.right <= frame.right + 0.5 <= side.x + 0.5
         first = shown.named("Vocal Mic to Monitors")
-        assert first.height >= 22
-        assert first.width >= 46
+        assert first.height >= 22 * scale
+        assert first.width >= 46 * scale
         assert first.x >= shown.named("Vocal Mic line").right - 0.5
         for name in ("Cell level", "Cell pan", "Set the cell to 0 dB", "Switch the cell off",
                      "Send the same level to every output"):

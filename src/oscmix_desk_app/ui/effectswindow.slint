@@ -46,11 +46,9 @@ export struct EffectsWindowData {
 // A channel that sends to the effects or takes them back, and how much.
 export struct FxLevel { name: string, text: string, position: float }
 
-// A knob of the window: larger cells than the panel's, the unit always
-// in the caption.
+// A knob of the window: larger cells than the panel's.
 component WindowKnob inherits EffectKnob {
-    pitch: 66px;
-    with-unit: true;
+    pitch: 66rem;
 }
 
 // The channels whose send or return is on, in two columns of six.
@@ -65,51 +63,51 @@ component LevelList inherits Rectangle {
         y: 0;
         text: root.empty;
         color: Theme.fg-3;
-        font-size: 11px;
+        font-size: 11rem;
     }
     for level[index] in root.levels: Rectangle {
         x: Math.floor(index / 6) * root.column;
-        y: Math.mod(index, 6) * 16px;
-        width: root.column - 12px;
-        height: 16px;
+        y: Math.mod(index, 6) * 16rem;
+        width: root.column - 12rem;
+        height: 16rem;
         accessible-role: text;
         accessible-label: level.name;
         accessible-value: level.text + " dB";
 
         Text {
             x: 0;
-            width: parent.width - 108px;
+            width: parent.width - 108rem;
             height: parent.height;
             text: level.name;
             color: Theme.fg;
-            font-size: 11px;
+            font-size: 11rem;
             font-weight: Theme.weight-label;
             vertical-alignment: center;
             overflow: elide;
             accessible-role: none;
         }
         Rectangle {
-            x: parent.width - 102px;
+            x: parent.width - 102rem;
             y: (parent.height - self.height) / 2;
-            width: 56px;
-            height: 4px;
-            border-radius: 2px;
+            width: 56rem;
+            height: 4rem;
+            border-radius: 2rem;
             background: Theme.lamp-off;
 
             Rectangle {
                 x: 0;
                 width: parent.width * level.position;
-                border-radius: 2px;
+                border-radius: 2rem;
                 background: Theme.arc;
             }
         }
         Text {
-            x: parent.width - 40px;
-            width: 40px;
+            x: parent.width - 40rem;
+            width: 40rem;
             height: parent.height;
             text: level.text;
             color: Theme.fg-2;
-            font-size: 11px;
+            font-size: 11rem;
             font-weight: Theme.weight-value;
             horizontal-alignment: right;
             vertical-alignment: center;
@@ -126,14 +124,14 @@ export component EffectsContent inherits Rectangle {
     in property <[FxLevel]> sends;
     in property <[FxLevel]> returns;
 
-    out property <length> wide: 880px;
-    out property <length> high: 420px;
+    out property <length> wide: 880rem;
+    out property <length> high: 420rem;
 
     reverb := Card {
-        x: 12px;
-        y: 12px;
-        width: 520px;
-        height: 234px;
+        x: 12rem;
+        y: 12rem;
+        width: 520rem;
+        height: 234rem;
         title: "Reverb";
         has-switch: true;
         on: root.data.reverb-on;
@@ -142,27 +140,27 @@ export component EffectsContent inherits Rectangle {
         FieldLabel {
             x: 0;
             y: 0;
-            height: 22px;
+            height: 22rem;
             text: "Type";
         }
         Chooser {
-            x: 40px;
+            x: 40rem;
             y: 0;
-            width: 190px;
-            height: 22px;
+            width: 190rem;
+            height: 22rem;
             name: "Reverb type";
             text: root.data.reverb-type;
             choices: root.reverb-types;
             selected: root.data.reverb-at;
-            text-size: 11.5px;
+            text-size: 11.5rem;
             ground: Theme.lcd;
             chosen(choice) => { Desk.effect-picked("reverb.type", choice); }
         }
         Rectangle {
             x: 0;
-            y: 34px;
+            y: 34rem;
             width: reverb.inner;
-            height: 124px;
+            height: 124rem;
             opacity: root.data.reverb-on ? 1 : 0.5;
 
             WindowKnob {
@@ -246,19 +244,19 @@ export component EffectsContent inherits Rectangle {
         }
         Text {
             x: 0;
-            y: 160px;
+            y: 160rem;
             width: reverb.inner;
             text: "A value the type does not use waits dimmed.";
             color: Theme.fg-3;
-            font-size: 10.5px;
+            font-size: 10.5rem;
         }
     }
 
     echo := Card {
-        x: 544px;
-        y: 12px;
-        width: 324px;
-        height: 234px;
+        x: 544rem;
+        y: 12rem;
+        width: 324rem;
+        height: 234rem;
         title: "Echo";
         has-switch: true;
         on: root.data.echo-on;
@@ -267,46 +265,46 @@ export component EffectsContent inherits Rectangle {
         FieldLabel {
             x: 0;
             y: 0;
-            height: 22px;
+            height: 22rem;
             text: "Type";
         }
         Chooser {
-            x: 36px;
+            x: 36rem;
             y: 0;
-            width: 122px;
-            height: 22px;
+            width: 122rem;
+            height: 22rem;
             name: "Echo type";
             text: root.data.echo-type;
             choices: root.echo-types;
             selected: root.data.echo-at;
-            text-size: 11.5px;
+            text-size: 11.5rem;
             ground: Theme.lcd;
             chosen(choice) => { Desk.effect-picked("echo.type", choice); }
         }
         FieldLabel {
-            x: 168px;
+            x: 168rem;
             y: 0;
-            height: 22px;
+            height: 22rem;
             text: "High cut";
         }
         Chooser {
-            x: 222px;
+            x: 222rem;
             y: 0;
-            width: echo.inner - 222px;
-            height: 22px;
+            width: echo.inner - 222rem;
+            height: 22rem;
             name: "Echo high cut";
             text: root.data.echo-highcut;
             choices: root.echo-highcuts;
             selected: root.data.echo-highcut-at;
-            text-size: 11.5px;
+            text-size: 11.5rem;
             ground: Theme.lcd;
             chosen(choice) => { Desk.effect-picked("echo.highcut", choice); }
         }
         Rectangle {
             x: 0;
-            y: 34px;
+            y: 34rem;
             width: echo.inner;
-            height: 58px;
+            height: 58rem;
             opacity: root.data.echo-on ? 1 : 0.5;
 
             WindowKnob {
@@ -337,10 +335,10 @@ export component EffectsContent inherits Rectangle {
     }
 
     sends := Card {
-        x: 12px;
-        y: 258px;
-        width: 428px;
-        height: 150px;
+        x: 12rem;
+        y: 258rem;
+        width: 428rem;
+        height: 150rem;
         title: "FX sends of the inputs";
 
         LevelList {
@@ -352,10 +350,10 @@ export component EffectsContent inherits Rectangle {
         }
     }
     returns := Card {
-        x: 452px;
-        y: 258px;
-        width: 416px;
-        height: 150px;
+        x: 452rem;
+        y: 258rem;
+        width: 416rem;
+        height: 150rem;
         title: "FX returns of the outputs";
 
         LevelList {

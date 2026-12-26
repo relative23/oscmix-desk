@@ -71,7 +71,7 @@ def test_a_reload_cancelled_asks_nothing_and_one_answered_says_what_came_of_it()
 
 
 def test_the_question_fits_the_smallest_window():
-    with running(width=960, height=768) as window:
+    with running(width=840, height=672) as window:
         window.click(window.named(KEY))
         window.click(window.named(SWITCH))
         frame, words = window.named(TITLE), window.named(OPERATION)

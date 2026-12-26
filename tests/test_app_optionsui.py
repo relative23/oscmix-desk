@@ -27,7 +27,7 @@ def option(window, name):
 
 
 def test_a_switch_and_a_list_set_an_option_and_undo_has_no_part_in_it():
-    with running(960, 768) as window:
+    with running(840, 672) as window:
         window.click(window.named("Device window"))
         assert option(window, "Word clock out").checked is False
         window.click(option(window, "Word clock out"))
@@ -45,7 +45,7 @@ def test_a_switch_and_a_list_set_an_option_and_undo_has_no_part_in_it():
 
 
 def test_a_new_clock_source_is_asked_about_where_there_is_room_for_it():
-    with running(960, 768) as window:
+    with running(840, 672) as window:
         window.click(window.named("Device window"))
         frame = window.named("Device")
         for answer, source in (("Leave the option as it is", "Internal"),

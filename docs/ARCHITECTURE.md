@@ -419,23 +419,29 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   the scale stands (11 px from every number before it in the order unity, the two ends,
   the rest), and the fader only compares that with its own way; what depends on the
   window's own measures is decided in the window: a strip (`ui/strip.slint`) shows its
-  knobs only where they leave the fader a way as long as its cap, and on a wide strip
-  the height of the three panel keys beside it. Those keys stand beside the fader where
-  the strip is as wide as the sum of what stands there (`abreast`, with `FaderSize.least`
-  of the fader), and in a row of their own where it is not: a width written down beside
-  the parts instead of counted from them let the keys stand outside the strip.
-  `tests/test_app_sizesui.py` looks at every width a strip can have.
-  A row (`ui/row.slint`) is wider than its room where strips of 88 px do not fit, or
-  where panels stand open beside them. Its strips then move under a Flickable that takes
-  no drag; the panel at the row's end lies outside it and stands at the right, as wide
-  as two strips and what the strips leave over, up to one strip more (`last-width` in
-  `ui/app.slint`, one width for both rows). A strip is a whole number of pixels wide, so
-  twelve inputs that fill the window end up to 11 px before its right: there the two
-  panels end with them (`spare`), and the three rows have one edge. It moves with the
-  strips only while a panel stands open that has no room beside it. A wheel that turns
+  knobs only where they leave the fader the height of the three panel keys beside it.
+  A row (`ui/row.slint`) is wider than its room where its strips do not fit, or where
+  panels stand open beside them. Its strips then move under a Flickable that takes no
+  drag; the panel at the row's end lies outside it and stands at the right. It moves with
+  the strips only while a panel stands open that has no room beside it. A wheel that turns
   sideways moves the row whatever lies under it: every control that takes the wheel for
   its value asks `Wheel.sideways` (`ui/wheel.slint`) and leaves such a turn to the row,
   as a fader does with Shift held. A knob takes Shift and the wheel as its fine step.
+- **One scale for the window.** Every measure in `ui/*.slint` is told in `rem`, a pixel of
+  the design, and `ui/scale.slint` says how many pixels of the window that is. It goes by
+  the window's height, so a strip (100 rem), the panels at the rows' ends and the side
+  column (220 rem each) keep their shape in every window and the width only shows more
+  strips or fewer. Before, a strip took its width from the window's and was 88 to 128 px
+  wide at a height of 205 to 669. Three facts of the toolkit stand behind the unit:
+  `transform-scale` enlarges the pictures `cache-rendering-hint` keeps and blurs them, the
+  toolkit's own scale is read once at its start, and texts, lists and inner windows follow
+  `default-font-size` by themselves. A global cannot turn a rem into a length, so globals
+  type their measures `relative-font-size`. What must stand on whole pixels of the screen
+  is rounded with `1phx`: the way from strip to strip, the lines of a plot. A picture that
+  repeats keeps its own size, so the meters have a tile for each size of their segments
+  (`ui/img/segments-*.svg`). `tests/test_app_scaleui.py` holds the sizes,
+  `tests/test_app_sizesui.py` looks into the strips over the whole range, and
+  `tests/test_app_architecture.py` refuses a measure written in `px`.
 - **The desk in the window.** `deskstate.py` finds routing.conf as the service's command
   line does from the same session, asks `profiles.effective_config` which desk is in
   effect, and reads the files again only when one of them (routing.conf, the profiles'
@@ -692,8 +698,8 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   bars and the two rows (`switch_option("record-view")`, a line of the View menu, the
   key in the recorder's heading, kept by `preferences.py`); while it is on,
   `panels.strip_views` gives every input and output `record_shown`, and
-  `ui/strip.slint` draws a `REC` key under the strip's keys. That key costs a strip 27
-  px of height, which the playback row has no use for: `ui/app.slint` gives the rows of
+  `ui/strip.slint` draws a `REC` key under the strip's keys. That key costs a strip 26
+  rem of height, which the playback row has no use for: `ui/app.slint` gives the rows of
   inputs and outputs a preferred height that is higher by it, so the layout leaves the
   three rows' faders one length. The track the recorder plays on a channel (`Channel.play`,
   `processing.Play`) is kept beside the mark and like it: outside the history and a kept
@@ -787,10 +793,11 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   the monitor under the pointer, the window manager's work area and the scale by the rules
   the toolkit uses. No answer within half a second (or a fixed `SLINT_SCALE_FACTOR`, a
   backend that is not a window) leaves 1700 x 1000. Where even the smallest window is too
-  large, the picture is made smaller through `SLINT_SCALE_FACTOR`, which the toolkit reads
-  once at its start. A desktop's own rule for new windows would still shrink the window, so
-  for its first second the size is its smallest one too (`Opening.held`), and then it is
-  let go to 960 x 768 (`adapter.STANDS`). The width is held one pixel short: the toolkit
+  large, or a little less shows whole rows, the picture is made smaller through
+  `SLINT_SCALE_FACTOR`, which the toolkit reads once at its start. A desktop's own rule
+  for new windows would still shrink the window, so for its first second the size is its
+  smallest one too (`Opening.held`), and then it is let go to 840 x 672
+  (`adapter.STANDS`). The width is held one pixel short: the toolkit
   makes the window as small as it can be before it can draw, and the texts are measured
   anew only when the width changes after that (see the app's font, below). A window that is
   first shown later than its first second, on a hidden workspace, opens as the desktop says.
@@ -906,7 +913,7 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
 - **The font.** The window names one font for every text, Archivo, and brings the file
   (`ui/fonts/Archivo.ttf`, imported by `ui/app.slint`, with its licence `OFL.txt`
   beside it). A text is then as wide on any system as it was measured here, which the
-  narrow strips and the tests of the window rely on. Slint draws a family it does not
+  strips and the tests of the window rely on. Slint draws a family it does not
   find with the system's font and says nothing, so `tests/test_app_font.py` holds the
   widths of the menu bar's words as Archivo sets them. A character Archivo lacks
   still comes from a font of the system. How the letters stand inside a text's width

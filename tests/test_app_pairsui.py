@@ -160,8 +160,8 @@ def test_a_playback_pair_and_an_output_are_parted_the_same_way(window):
     assert window.named("Monitors stereo link").checked is True
 
 
-@pytest.mark.parametrize(("width", "height"), [(960, 768), (2400, 1350)])
-def test_three_lines_of_keys_fit_the_settings_of_a_pair(width, height):
+@pytest.mark.parametrize(("width", "height", "scale"), [(840, 672, 0.875), (2400, 1350, 1.072)])
+def test_three_lines_of_keys_fit_the_settings_of_a_pair(width, height, scale):
     with running(width=width, height=height) as window:
         frame = opened(window, "Vocal Mic")
         window.click(window.named("Vocal Mic stereo link"))
@@ -173,4 +173,5 @@ def test_three_lines_of_keys_fit_the_settings_of_a_pair(width, height):
             for key in window.of_kind("CellKey"):
                 if key.label.startswith(channel + " "):
                     assert frame.x < key.x < key.right < frame.right, key.label
-                    assert frame.y + 25 <= key.y < key.bottom <= frame.bottom - 6, key.label
+                    assert frame.y + 25 * scale <= key.y, key.label
+                    assert key.bottom <= frame.bottom - 6 * scale, key.label

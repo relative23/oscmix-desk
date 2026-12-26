@@ -261,7 +261,7 @@ def test_the_window_is_made_of_the_expected_files():
         "key.slint", "knob.slint", "matrix.slint", "menubar.slint", "meter.slint",
         "namefield.slint",
         "panel.slint", "plates.slint", "playbackwindow.slint", "plot.slint", "recorder.slint",
-        "room.slint", "roomwindow.slint", "row.slint", "settings.slint",
+        "room.slint", "roomwindow.slint", "row.slint", "scale.slint", "settings.slint",
         "settingswindows.slint", "sidebar.slint", "sidekeys.slint", "statusbar.slint",
         "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint", "typein.slint",
         "wheel.slint", "window.slint", "windows.slint"]
@@ -275,6 +275,20 @@ def test_a_component_writes_no_colour_of_its_own(path):
     literals = re.findall(r"#[0-9a-fA-F]{3,8}\b", path.read_text())
     assert literals == [], "%s holds the colours %s; they belong in tokens.slint" % (
         path.name, literals)
+
+
+#: The measures in pixels of the screen: the sizes a window may have, the rule that
+#: draws everything by them, and the way a hand goes to turn a knob.
+IN_PIXELS = {"app.slint": {"1700", "1000", "840", "672"}, "scale.slint": {"960", "52"},
+             "knob.slint": {"200"}}
+
+
+@pytest.mark.parametrize("path", slint_files(), ids=lambda path: path.stem)
+def test_a_part_of_the_window_is_measured_in_rem(path):
+    # A part in px would keep its size while everything beside it grows with the window.
+    code = re.sub(r"//.*", "", path.read_text())
+    written = set(re.findall(r"([\d.]+)px\b", code)) - {"0", "1"}
+    assert written == IN_PIXELS.get(path.name, set())
 
 
 @pytest.mark.parametrize("path", slint_files(), ids=lambda path: path.stem)

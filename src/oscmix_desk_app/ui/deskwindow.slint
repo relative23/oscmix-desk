@@ -31,20 +31,20 @@ export component DeskContent inherits Rectangle {
 
     // The height of a line, and of the room the lines have: always as many
     // as show at once, so that a filter does not change the window's size.
-    property <length> pitch: 20px;
+    property <length> pitch: 20rem;
     property <length> shown: root.data.rows * root.pitch;
     // Whether the list is longer than what shows.
     property <bool> long: root.data.count > root.data.rows;
 
     // Wide enough for the columns and, right of them, a long list's bar.
-    out property <length> wide: 12px + 24px + Columns.wide + 12px + 12px;
-    out property <length> high: 12px + facts.height + 12px + list.height + 12px;
+    out property <length> wide: 12rem + 24rem + Columns.wide + 12rem + 12rem;
+    out property <length> high: 12rem + facts.height + 12rem + list.height + 12rem;
 
     facts := Card {
-        x: 12px;
-        y: 12px;
-        width: root.wide - 24px;
-        height: 58px + 4 * 18px + 6px + Theme.key-height + 6px + 34px;
+        x: 12rem;
+        y: 12rem;
+        width: root.wide - 24rem;
+        height: 58rem + 4 * 18rem + 6rem + Theme.key-height + 6rem + 34rem;
         title: "Desk in effect";
 
         Fact {
@@ -55,7 +55,7 @@ export component DeskContent inherits Rectangle {
             words: root.data.name != "" ? root.data.name : "None";
         }
         Fact {
-            y: 18px;
+            y: 18rem;
             width: facts.inner;
             name: "Desk file";
             label: "File";
@@ -63,14 +63,14 @@ export component DeskContent inherits Rectangle {
             ink: Theme.fg-2;
         }
         Fact {
-            y: 36px;
+            y: 36rem;
             width: facts.inner;
             name: "Desk against the interface";
             label: "Interface";
             words: root.data.sum;
         }
         if root.data.note != "": Fact {
-            y: 54px;
+            y: 54rem;
             width: facts.inner;
             name: "Desk note";
             label: "Note";
@@ -80,8 +80,8 @@ export component DeskContent inherits Rectangle {
         // The key that keeps the interface as a profile, in the card's title line.
         ActionKey {
             x: facts.inner - self.width;
-            y: -39px;
-            width: 118px;
+            y: -39rem;
+            width: 118rem;
             text: "Save as profile\u{2026}";
             name: "Save the interface as a profile";
             dimmed: !root.data.capture-ok;
@@ -90,25 +90,25 @@ export component DeskContent inherits Rectangle {
         }
         DeskActs {
             x: 0;
-            y: 78px;
+            y: 78rem;
             width: facts.inner;
-            height: Theme.key-height + 6px + 34px;
+            height: Theme.key-height + 6rem + 34rem;
             data: root.data;
             names: root.names;
         }
     }
     list := Card {
-        x: 12px;
-        y: 24px + facts.height;
-        width: root.wide - 24px;
-        height: 58px + 32px + 18px + root.shown + 2px + Theme.key-height;
+        x: 12rem;
+        y: 24rem + facts.height;
+        width: root.wide - 24rem;
+        height: 58rem + 32rem + 18rem + root.shown + 2rem + Theme.key-height;
         title: root.data.title;
 
         // The page keys stand in the card's title line.
         Segments {
             x: list.inner - self.width;
-            y: -40px;
-            width: 4 * 78px + 2px;
+            y: -40rem;
+            width: 4 * 78rem + 2rem;
             name: "Desk page";
             choices: ["Interface", "Compare", "Check", "Add"];
             selected: root.data.page;
@@ -154,9 +154,9 @@ export component DeskContent inherits Rectangle {
         // cells show.
         Rectangle {
             x: 0;
-            y: 32px;
+            y: 32rem;
             width: Columns.wide;
-            height: 16px;
+            height: 16rem;
             accessible-role: text;
             accessible-label: "Columns";
             accessible-value: path-head.text
@@ -167,7 +167,7 @@ export component DeskContent inherits Rectangle {
             path-head := Cell {
                 x: Columns.path;
                 width: Columns.path-width;
-                height: 16px;
+                height: 16rem;
                 text: root.data.head-path;
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
@@ -176,7 +176,7 @@ export component DeskContent inherits Rectangle {
             desk-head := Cell {
                 x: Columns.desk;
                 width: Columns.desk-width;
-                height: 16px;
+                height: 16rem;
                 text: root.data.head-desk;
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
@@ -186,7 +186,7 @@ export component DeskContent inherits Rectangle {
             device-head := Cell {
                 x: Columns.device;
                 width: Columns.device-width;
-                height: 16px;
+                height: 16rem;
                 text: root.data.head-device;
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
@@ -194,9 +194,9 @@ export component DeskContent inherits Rectangle {
                 horizontal-alignment: right;
             }
             state-head := Cell {
-                x: Columns.state + 14px;
-                width: Columns.state-width - 14px;
-                height: 16px;
+                x: Columns.state + 14rem;
+                width: Columns.state-width - 14rem;
+                height: 16rem;
                 text: root.data.head-state;
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
@@ -211,7 +211,7 @@ export component DeskContent inherits Rectangle {
             property <int> under: self.has-hover ? Math.floor(self.mouse-y / root.pitch) : -1;
 
             x: 0;
-            y: 50px;
+            y: 50rem;
             width: Columns.wide;
             height: root.shown;
             clicked => {
@@ -226,9 +226,9 @@ export component DeskContent inherits Rectangle {
                     return accept;
                 }
                 self.rest += event.delta-y;
-                if (Math.abs(self.rest / 1px) >= root.pitch / 1px) {
+                if (Math.abs(self.rest / 1rem) >= root.pitch / 1rem) {
                     Desk.desk-moved(self.rest > 0 ? -Math.floor(self.rest / root.pitch) : Math.floor(-self.rest / root.pitch));
-                    self.rest = 0px;
+                    self.rest = 0rem;
                 }
                 return accept;
             }
@@ -256,7 +256,7 @@ export component DeskContent inherits Rectangle {
                 height: parent.height;
                 text: root.data.empty;
                 color: root.data.empty-tone == "bad" ? Theme.bad : Theme.fg-3;
-                font-size: 11.5px;
+                font-size: 11.5rem;
                 font-weight: Theme.weight-value;
                 font-italic: root.data.empty-tone != "bad";
                 horizontal-alignment: center;
@@ -270,11 +270,11 @@ export component DeskContent inherits Rectangle {
         // The bar of a long list: where the shown part lies, and a grip
         // to move it by.
         if root.long: Rectangle {
-            x: list.inner - 6px;
-            y: 50px;
-            width: 6px;
+            x: list.inner - 6rem;
+            y: 50rem;
+            width: 6rem;
             height: root.shown;
-            border-radius: 3px;
+            border-radius: 3rem;
             background: Theme.well;
             accessible-role: slider;
             accessible-label: root.data.title + ", position";
@@ -285,11 +285,11 @@ export component DeskContent inherits Rectangle {
             accessible-action-decrement => { Desk.desk-moved(-1); }
 
             Rectangle {
-                x: 1px;
+                x: 1rem;
                 y: root.data.first / root.data.count * parent.height;
-                width: 4px;
-                height: max(12px, root.data.rows / root.data.count * parent.height);
-                border-radius: 2px;
+                width: 4rem;
+                height: max(12rem, root.data.rows / root.data.count * parent.height);
+                border-radius: 2rem;
                 background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
                 opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
             }
@@ -318,7 +318,7 @@ export component DeskContent inherits Rectangle {
         // the chosen one, and the chosen line's keys.
         DeskFoot {
             x: Columns.path;
-            y: 54px + root.shown;
+            y: 54rem + root.shown;
             width: Columns.wide - Columns.path;
             words: wheel.under >= 0 && wheel.under < root.lines.length && !root.lines[wheel.under].head
                 ? root.lines[wheel.under].effect

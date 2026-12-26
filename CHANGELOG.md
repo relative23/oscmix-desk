@@ -20,6 +20,14 @@
   other. A UCX II reports the tracks of all 40 channels; setting one has not been measured
   there yet.
 
+### Changed
+
+- The desktop app keeps one shape in every window. The window's height sets the size of
+  everything in it, and its width only shows more channel strips or fewer. Until now a strip
+  took its width from the window, and the panels at the right took what the strips left over,
+  so both got thicker and thinner with the window. The smallest window is 840 x 672 pixels
+  instead of 960 x 768 ([guide](docs/DESKTOP-APP.md#size)).
+
 ## 0.12.0 -- 2026-12-25
 
 ### Added

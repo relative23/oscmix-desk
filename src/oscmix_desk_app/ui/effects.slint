@@ -48,8 +48,6 @@ export component EffectKnob inherits Knob {
     in property <int> columns: 3;
     in property <length> column;
     in property <length> pitch;
-    // The caption names the unit where the column has room for it.
-    in property <bool> with-unit;
 
     x: Math.mod(root.cell, root.columns) * root.column + (root.column - self.width) / 2;
     y: Math.floor(root.cell / root.columns) * root.pitch;
@@ -57,7 +55,7 @@ export component EffectKnob inherits Knob {
     text: root.data.text;
     value: root.data.value;
     name: root.data.name;
-    caption: root.with-unit && root.data.unit != "" ? root.data.caption + " " + root.data.unit : root.data.caption;
+    caption: root.data.unit != "" ? root.data.caption + " " + root.data.unit : root.data.caption;
     arc: Theme.arc-pan;
     turned(place) => { Desk.effect-turned(root.data.path, place); }
     stepped(steps, fine) => { Desk.effect-stepped(root.data.path, steps, fine); }
@@ -66,20 +64,18 @@ export component EffectKnob inherits Knob {
     released => { Desk.held(false); }
 }
 
-// The head of an effect: its switch, its name and its type. A narrow
-// panel gives the name's room to the type.
+// The head of an effect: its switch, its name and its type.
 component EffectHead inherits Rectangle {
     in property <string> name;
     in property <bool> on;
     in property <string> kind;
     in property <[string]> kinds;
     in property <int> at;
-    in property <bool> named;
 
     callback switched();
     callback chosen(int);
 
-    height: 20px;
+    height: 20rem;
 
     Switch {
         x: 0;
@@ -88,26 +84,26 @@ component EffectHead inherits Rectangle {
         name: root.name + " on";
         pressed => { root.switched(); }
     }
-    if root.named: Text {
-        x: 37px;
+    Text {
+        x: 37rem;
         height: parent.height;
         text: root.name;
         color: Theme.fg;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-value;
         vertical-alignment: center;
         accessible-role: none;
     }
     Chooser {
-        x: root.named ? 84px : 37px;
+        x: 84rem;
         y: 0;
         width: parent.width - self.x;
-        height: 20px;
+        height: 20rem;
         name: root.name + " type";
         text: root.kind;
         choices: root.kinds;
         selected: root.at;
-        text-size: 11px;
+        text-size: 11rem;
         ground: Theme.lcd;
         chosen(choice) => { root.chosen(choice); }
     }
@@ -121,18 +117,16 @@ export component EffectsPanel inherits Panel {
     in property <bool> window-open;
 
     property <length> room: PanelSize.room(self.height);
-    property <length> inner: self.width - 18px;
+    property <length> inner: self.width - 18rem;
     // A second row of the reverb's knobs where the panel is high enough;
     // below that the knobs shrink before anything is left out.
-    property <bool> tall: self.room >= 289px;
-    property <length> knob: self.tall ? 44px : clamp(Math.floor((self.room - 87px) / 2px) * 1px, 34px, 44px);
-    property <length> pitch: self.knob + 18px;
+    property <bool> tall: self.room >= 289rem;
+    property <length> knob: self.tall ? 44rem : clamp(Math.floor((self.room - 87rem) / 2rem) * 1rem, 34rem, 44rem);
+    property <length> pitch: self.knob + 18rem;
     property <length> column: self.inner / 3;
-    property <bool> named: self.inner >= 190px;
-    property <bool> with-unit: self.column >= 74px;
     // The reverb's head and knobs, and where the echo begins below them.
-    property <length> reverb-height: 24px + (self.tall ? 2 * self.pitch : self.pitch) - 5px;
-    property <length> echo-y: self.reverb-height + 13px;
+    property <length> reverb-height: 24rem + (self.tall ? 2 * self.pitch : self.pitch) - 5rem;
+    property <length> echo-y: self.reverb-height + 13rem;
 
     title: "Effects";
     fixed: true;
@@ -150,21 +144,19 @@ export component EffectsPanel inherits Panel {
         kind: root.data.reverb-type;
         kinds: root.reverb-types;
         at: root.data.reverb-at;
-        named: root.named;
         switched => { Desk.effect-switched("reverb"); }
         chosen(choice) => { Desk.effect-picked("reverb.type", choice); }
     }
     Rectangle {
         x: 0;
-        y: 24px;
+        y: 24rem;
         width: root.inner;
-        height: root.reverb-height - 24px;
+        height: root.reverb-height - 24rem;
         opacity: root.data.reverb-on ? 1 : 0.5;
 
         EffectKnob {
             column: root.column;
             pitch: root.pitch;
-            with-unit: root.with-unit;
             size: root.knob;
             data: root.data.reverb1;
         }
@@ -172,7 +164,6 @@ export component EffectsPanel inherits Panel {
             cell: 1;
             column: root.column;
             pitch: root.pitch;
-            with-unit: root.with-unit;
             size: root.knob;
             data: root.data.reverb2;
         }
@@ -180,7 +171,6 @@ export component EffectsPanel inherits Panel {
             cell: 2;
             column: root.column;
             pitch: root.pitch;
-            with-unit: root.with-unit;
             size: root.knob;
             data: root.data.reverb3;
         }
@@ -188,7 +178,6 @@ export component EffectsPanel inherits Panel {
             cell: 3;
             column: root.column;
             pitch: root.pitch;
-            with-unit: root.with-unit;
             size: root.knob;
             data: root.data.reverb4;
         }
@@ -196,7 +185,6 @@ export component EffectsPanel inherits Panel {
             cell: 4;
             column: root.column;
             pitch: root.pitch;
-            with-unit: root.with-unit;
             size: root.knob;
             data: root.data.reverb5;
         }
@@ -204,7 +192,6 @@ export component EffectsPanel inherits Panel {
             cell: root.tall ? 5 : 2;
             column: root.column;
             pitch: root.pitch;
-            with-unit: root.with-unit;
             size: root.knob;
             data: root.data.reverb-volume;
             arc: Theme.arc;
@@ -212,9 +199,9 @@ export component EffectsPanel inherits Panel {
     }
     Rectangle {
         x: 0;
-        y: root.reverb-height + 6px;
+        y: root.reverb-height + 6rem;
         width: root.inner;
-        height: 1px;
+        height: 1rem;
         background: Theme.edge;
     }
     EffectHead {
@@ -226,21 +213,19 @@ export component EffectsPanel inherits Panel {
         kind: root.data.echo-type;
         kinds: root.echo-types;
         at: root.data.echo-at;
-        named: root.named;
         switched => { Desk.effect-switched("echo"); }
         chosen(choice) => { Desk.effect-picked("echo.type", choice); }
     }
     Rectangle {
         x: 0;
-        y: root.echo-y + 24px;
+        y: root.echo-y + 24rem;
         width: root.inner;
-        height: root.pitch - 5px;
+        height: root.pitch - 5rem;
         opacity: root.data.echo-on ? 1 : 0.5;
 
         EffectKnob {
             column: root.column;
             pitch: root.pitch;
-            with-unit: root.with-unit;
             size: root.knob;
             data: root.data.echo-delay;
         }
@@ -248,7 +233,6 @@ export component EffectsPanel inherits Panel {
             cell: 1;
             column: root.column;
             pitch: root.pitch;
-            with-unit: root.with-unit;
             size: root.knob;
             data: root.data.echo-feedback;
         }
@@ -256,7 +240,6 @@ export component EffectsPanel inherits Panel {
             cell: 2;
             column: root.column;
             pitch: root.pitch;
-            with-unit: root.with-unit;
             size: root.knob;
             data: root.data.echo-volume;
             arc: Theme.arc;

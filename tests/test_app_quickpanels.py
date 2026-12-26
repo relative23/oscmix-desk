@@ -44,34 +44,26 @@ def row(window, title):
 def test_each_panel_stands_at_the_right_of_its_row_beside_its_strips(wide):
     effects, room = wide.named("Effects"), wide.named("Control room")
     last = wide.named("Playback 19/20")
-    assert effects.x == last.right + GAP
+    assert last.right < effects.x
     assert effects.right == row(wide, "Playback").right - GAP
-    # As wide as two strips, and the 34 px the strips leave over with it.
-    assert (last.width, effects.width) == (128, 2 * 128 + GAP + 34)
+    assert (last.width, effects.width) == (100, 220)
     assert (effects.y, effects.height) == (last.y, last.height)
     assert (room.x, room.width) == (effects.x, effects.width)
     assert row(wide, "Outputs").y < room.y < room.bottom <= row(wide, "Outputs").bottom
-    # Ten strips and a panel are as wide as the twelve inputs: nothing moves.
-    assert effects.x == wide.in_row("Inputs", "ADAT 5/6").x
     for title in ("Inputs", "Playback", "Outputs"):
         assert not wide.has("%s row position" % title)
 
 
-def test_a_panel_keeps_its_least_width_where_the_strips_are_narrow(window):
-    effects, room = window.named("Effects"), window.named("Control room")
-    strip = window.named("Playback 19/20")
-    assert strip.width < 107
-    # Its least width is 212 px, and 4 px are left over beside ten strips.
-    assert (effects.width, room.width) == (216, 216)
-    assert effects.x == strip.right + GAP
-    # The strips give the panel its room: the rows still fit the window.
-    assert effects.right <= row(window, "Playback").right
-    for title in ("Inputs", "Playback", "Outputs"):
-        assert not window.has("%s row position" % title)
-    # Two volumes side by side would cut the name of the main out: a
-    # panel this narrow shows the main out alone.
-    assert not window.has("Control room phones volume")
-    assert window.named("Main out").width == effects.width - 18
+def test_the_control_room_shows_both_volumes_where_the_strips_have_no_room():
+    with running(width=1100, height=1000) as narrow:
+        assert narrow.has("Outputs row position")
+        room, main, phones = (narrow.named(name) for name in (
+            "Control room", "Main out", "Phones output"))
+        assert (room.width, main.width, phones.width) == (220, 97, 97)
+        assert (main.x, phones.right) == (room.x + 9, room.right - 9)
+        assert phones.x - main.right == 8
+        # The field is too narrow for "Monitors (1/2)": it shows the name, and says both.
+        assert main.value == "Monitors (1/2)"
 
 
 def test_a_switch_turns_its_effect_off_and_undo_turns_it_on_again(window):
@@ -271,6 +263,8 @@ def test_the_main_out_is_chosen_from_the_outputs_and_the_strips_show_it(wide):
     assert value(wide, "Main out") == "Monitors (1/2)"
     assert (value(wide, "Monitors role"), value(wide, "Phones role")) == ("MAIN", "PH")
     wide.click(wide.named("Main out"))
+    # The list is wider than its field: the longest name takes 98 px between 19 and 7.
+    assert wide.named("Main out ADAT 7/8 (19/20)").width >= 124
     wide.click(wide.named("Main out Phones (7/8)"))
     assert value(wide, "Main out") == "Phones (7/8)"
     assert value(wide, "Phones role") == "MAIN"
@@ -294,9 +288,9 @@ def test_without_a_main_out_its_knob_and_its_keys_wait(wide):
     assert not wide.has("Monitors role")
 
 
-@pytest.mark.parametrize(("width", "height"), [(960, 768), (1440, 900), (1920, 1080),
-                                               (2400, 1350)])
-def test_the_panels_hold_their_parts_at_every_size(width, height):
+@pytest.mark.parametrize(("width", "height", "scale"), [
+    (840, 672, 0.875), (1440, 900, 0.971), (1920, 1080, 1), (2400, 1350, 1.072)])
+def test_the_panels_hold_their_parts_at_every_size(width, height, scale):
     with running(width=width, height=height) as shown:
         for title, kinds in (("Effects", ("EffectKnob", "Switch", "Chooser")),
                              ("Control room", ("Knob", "RoomKey", "Chooser"))):
@@ -306,10 +300,10 @@ def test_the_panels_hold_their_parts_at_every_size(width, height):
                      if frame.x <= element.x < frame.right and frame.y <= element.y < frame.bottom]
             assert len(parts) >= 9, title
             for part in parts:
-                assert frame.x + 9 <= part.x, part.label
-                assert part.right <= frame.right - 9 + 0.5, part.label
-                assert frame.y + 25 <= part.y, part.label
-                assert part.bottom <= frame.bottom - 8 + 0.5, part.label
+                assert frame.x + 9 * scale <= part.x + 0.1, part.label
+                assert part.right <= frame.right - 9 * scale + 0.5, part.label
+                assert frame.y + 25 * scale <= part.y + 0.1, part.label
+                assert part.bottom <= frame.bottom - 8 * scale + 0.5, part.label
         # The echo begins below the reverb's knobs, the keys below the volumes.
         assert shown.named("Reverb volume").bottom <= shown.named("Echo on").y
         assert shown.named("Main out").bottom <= shown.named("Dim the main out").y
@@ -319,7 +313,7 @@ def test_the_panels_hold_their_parts_at_every_size(width, height):
 def test_a_long_list_stands_in_two_columns_and_opens_away_from_the_lower_edge():
     # An element of an open list tells its place within the list, not in
     # the window: where the list stands is read from the picture.
-    with running(width=960, height=768) as small:
+    with running(width=840, height=672) as small:
         types = small.named("Reverb type")
         small.click(types)
         first, second = small.named("Reverb type Small Room"), small.named("Reverb type Echoistic")
@@ -342,7 +336,7 @@ def test_a_long_list_stands_in_two_columns_and_opens_away_from_the_lower_edge():
 
 
 def test_the_wheel_moves_a_row_from_its_bar():
-    with running(width=960, height=768) as small:
+    with running(width=840, height=672) as small:
         assert value(small, "Playback row position") == "0"
         small.scroll(small.named("Playback row position"), up=False)
         assert value(small, "Playback row position") == "120"
@@ -350,15 +344,15 @@ def test_the_wheel_moves_a_row_from_its_bar():
         assert value(small, "Playback row position") == "0"
 
 
-def test_a_panel_beside_a_strip_leaves_the_effects_where_they_stand(wide):
-    before = wide.named("Effects")
-    wide.click(wide.named("out-34 settings panel"))
+def test_a_panel_beside_a_strip_leaves_the_effects_where_they_stand(window):
+    before = window.named("Effects")
+    window.click(window.named("out-34 settings panel"))
     for _ in range(8):
-        wide.scroll(wide.named("Playback row position"), up=False)
-    effects = wide.named("Effects")
+        window.scroll(window.named("Playback row position"), up=False)
+    effects = window.named("Effects")
     assert (effects.x, effects.width) == (before.x, before.width)
-    assert wide.named("out-34 Settings").right < wide.named("Playback 19/20").x
-    assert wide.named("Playback 19/20").right + GAP == effects.x
+    assert window.named("out-34 Settings").right < window.named("Playback 19/20").x
+    assert window.named("Playback 19/20").right + GAP == effects.x
 
 
 def test_a_renamed_output_is_renamed_in_the_lists_that_offer_it(wide):

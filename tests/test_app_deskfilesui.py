@@ -230,14 +230,14 @@ def test_a_file_of_the_check_opens_by_a_press():
 
 
 def test_the_window_fits_the_smallest_one():
-    with running(width=960, height=768) as window:
+    with running(width=840, height=672) as window:
         opened(window)
         window.click(window.named(PANE))
         typed(window, "#")
         frame = window.named(TITLE)
         status = window.named(STATUS)
         assert frame.x >= 0
-        assert frame.right <= 960
+        assert frame.right <= 840
         assert frame.bottom <= status.y
         parts = {name: window.named(name) for name in (WHERE, PANE, STATE, CHECK, SAVE, REVERT)}
         parts |= {name: listed(window, name) for name in (MAIN, LATE, EXPORT)}

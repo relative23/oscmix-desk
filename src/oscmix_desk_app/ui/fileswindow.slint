@@ -39,8 +39,8 @@ export struct FilesData {
 // A word of a line or of the head above the lines.
 component Cell inherits Text {
     y: 0;
-    height: 20px;
-    font-size: 11.5px;
+    height: 20rem;
+    font-size: 11.5rem;
     font-weight: Theme.weight-value;
     vertical-alignment: center;
     overflow: elide;
@@ -49,17 +49,17 @@ component Cell inherits Text {
 
 // The columns: where each begins and how wide it is.
 global Columns {
-    out property <length> number: 18px;
-    out property <length> number-width: 30px;
-    out property <length> name: 58px;
-    out property <length> name-width: 126px;
-    out property <length> length: 190px;
-    out property <length> length-width: 60px;
-    out property <length> rate: 256px;
-    out property <length> rate-width: 54px;
-    out property <length> channels: 316px;
-    out property <length> channels-width: 40px;
-    out property <length> wide: 362px;
+    out property <relative-font-size> number: 18rem;
+    out property <relative-font-size> number-width: 30rem;
+    out property <relative-font-size> name: 58rem;
+    out property <relative-font-size> name-width: 126rem;
+    out property <relative-font-size> length: 190rem;
+    out property <relative-font-size> length-width: 60rem;
+    out property <relative-font-size> rate: 256rem;
+    out property <relative-font-size> rate-width: 54rem;
+    out property <relative-font-size> channels: 316rem;
+    out property <relative-font-size> channels-width: 40rem;
+    out property <relative-font-size> wide: 362rem;
 }
 
 component FileRow inherits Rectangle {
@@ -69,8 +69,8 @@ component FileRow inherits Rectangle {
 
     property <color> ink: root.can || root.line.chosen ? Theme.fg : Theme.fg-3;
 
-    height: 20px;
-    border-radius: 4px;
+    height: 20rem;
+    border-radius: 4rem;
     background: root.line.chosen ? Theme.accent-soft : touch.has-hover ? Theme.highlight : transparent;
     accessible-role: button;
     accessible-label: root.line.name + ".wav";
@@ -80,12 +80,12 @@ component FileRow inherits Rectangle {
     accessible-action-default => { Desk.recorder-file-chosen(root.line.place); }
 
     Rectangle {
-        x: 5px;
-        y: 6px;
-        width: 8px;
-        height: 8px;
-        border-radius: 4px;
-        border-width: 1px;
+        x: 5rem;
+        y: 6rem;
+        width: 8rem;
+        height: 8rem;
+        border-radius: 4rem;
+        border-width: 1rem;
         border-color: Theme.edge;
         background: root.line.chosen ? Theme.accent : Theme.lamp-off;
     }
@@ -135,23 +135,23 @@ component Said inherits Rectangle {
     in property <string> label;
     in property <string> words;
 
-    height: 18px;
+    height: 18rem;
     accessible-role: text;
     accessible-label: root.name;
     accessible-value: root.words;
 
     Cell {
         x: 0;
-        width: 110px;
-        height: 18px;
+        width: 110rem;
+        height: 18rem;
         text: root.label;
         color: Theme.fg-2;
         font-weight: Theme.weight-label;
     }
     Cell {
-        x: 118px;
-        width: parent.width - 118px;
-        height: 18px;
+        x: 118rem;
+        width: parent.width - 118rem;
+        height: 18rem;
         text: root.words;
         color: Theme.fg;
     }
@@ -163,31 +163,31 @@ export component FilesContent inherits Rectangle {
 
     // The height of a line, and of the room the lines have: as many as
     // the list holds, at least four and at most those that show at once.
-    property <length> pitch: 20px;
+    property <length> pitch: 20rem;
     property <length> shown: max(4, min(root.data.count, root.data.rows)) * root.pitch;
     // Whether the list is longer than what shows.
     property <bool> long: root.data.count > root.data.rows;
 
     // Wide enough for the columns and, right of them, a long list's bar.
-    out property <length> wide: 420px;
-    out property <length> high: 12px + list.height + 12px + order.height + 12px;
+    out property <length> wide: 420rem;
+    out property <length> high: 12rem + list.height + 12rem + order.height + 12rem;
 
     list := Card {
-        x: 12px;
-        y: 12px;
-        width: root.wide - 24px;
-        height: 58px + 18px + root.shown + 18px;
+        x: 12rem;
+        y: 12rem;
+        width: root.wide - 24rem;
+        height: 58rem + 18rem + root.shown + 18rem;
         title: "Files on the medium";
 
         // How many there are, at the head's right end.
         Text {
             x: list.inner - self.width;
-            y: -46px;
+            y: -46rem;
             width: self.preferred-width;
-            height: 36px;
+            height: 36rem;
             text: root.data.total;
             color: Theme.fg-2;
-            font-size: 11.5px;
+            font-size: 11.5rem;
             font-weight: Theme.weight-label;
             vertical-alignment: center;
             accessible-role: text;
@@ -199,12 +199,12 @@ export component FilesContent inherits Rectangle {
             x: 0;
             y: 0;
             width: Columns.wide;
-            height: 16px;
+            height: 16rem;
 
             Cell {
                 x: Columns.name;
                 width: Columns.name-width;
-                height: 16px;
+                height: 16rem;
                 text: "File";
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
@@ -213,7 +213,7 @@ export component FilesContent inherits Rectangle {
             Cell {
                 x: Columns.length;
                 width: Columns.length-width;
-                height: 16px;
+                height: 16rem;
                 text: "Length";
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
@@ -223,7 +223,7 @@ export component FilesContent inherits Rectangle {
             Cell {
                 x: Columns.rate;
                 width: Columns.rate-width;
-                height: 16px;
+                height: 16rem;
                 text: "Rate";
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
@@ -233,7 +233,7 @@ export component FilesContent inherits Rectangle {
             Cell {
                 x: Columns.channels;
                 width: Columns.channels-width;
-                height: 16px;
+                height: 16rem;
                 text: "Ch";
                 color: Theme.fg-3;
                 font-size: Theme.text-small;
@@ -247,7 +247,7 @@ export component FilesContent inherits Rectangle {
             property <length> rest;
 
             x: 0;
-            y: 18px;
+            y: 18rem;
             width: Columns.wide;
             height: root.shown;
             scroll-event(event) => {
@@ -257,9 +257,9 @@ export component FilesContent inherits Rectangle {
                     return accept;
                 }
                 self.rest += event.delta-y;
-                if (Math.abs(self.rest / 1px) >= root.pitch / 1px) {
+                if (Math.abs(self.rest / 1rem) >= root.pitch / 1rem) {
                     Desk.recorder-files-moved(self.rest > 0 ? -Math.floor(self.rest / root.pitch) : Math.floor(-self.rest / root.pitch));
-                    self.rest = 0px;
+                    self.rest = 0rem;
                 }
                 return accept;
             }
@@ -278,7 +278,7 @@ export component FilesContent inherits Rectangle {
                 height: parent.height;
                 text: root.data.empty;
                 color: Theme.fg-3;
-                font-size: 11.5px;
+                font-size: 11.5rem;
                 font-weight: Theme.weight-value;
                 font-italic: true;
                 horizontal-alignment: center;
@@ -291,11 +291,11 @@ export component FilesContent inherits Rectangle {
         // The bar of a long list: where the shown part lies, and a grip
         // to move it by.
         if root.long: Rectangle {
-            x: list.inner - 6px;
-            y: 18px;
-            width: 6px;
+            x: list.inner - 6rem;
+            y: 18rem;
+            width: 6rem;
             height: root.shown;
-            border-radius: 3px;
+            border-radius: 3rem;
             background: Theme.well;
             accessible-role: slider;
             accessible-label: "Files on the medium, position";
@@ -306,11 +306,11 @@ export component FilesContent inherits Rectangle {
             accessible-action-decrement => { Desk.recorder-files-moved(-1); }
 
             Rectangle {
-                x: 1px;
+                x: 1rem;
                 y: root.data.first / root.data.count * parent.height;
-                width: 4px;
-                height: max(12px, root.data.rows / root.data.count * parent.height);
-                border-radius: 2px;
+                width: 4rem;
+                height: max(12rem, root.data.rows / root.data.count * parent.height);
+                border-radius: 2rem;
                 background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
                 opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
             }
@@ -338,9 +338,9 @@ export component FilesContent inherits Rectangle {
         // Why a press chooses nothing now.
         Text {
             x: 0;
-            y: 18px + root.shown + 4px;
+            y: 18rem + root.shown + 4rem;
             width: list.inner;
-            height: 14px;
+            height: 14rem;
             text: root.data.lacks;
             color: Theme.fg-3;
             font-size: Theme.text-small;
@@ -353,10 +353,10 @@ export component FilesContent inherits Rectangle {
         }
     }
     order := Card {
-        x: 12px;
-        y: 24px + list.height;
-        width: root.wide - 24px;
-        height: 58px + 2 * 18px;
+        x: 12rem;
+        y: 24rem + list.height;
+        width: root.wide - 24rem;
+        height: 58rem + 2 * 18rem;
         title: "Order of play";
 
         Said {
@@ -367,7 +367,7 @@ export component FilesContent inherits Rectangle {
             words: root.data.play-mode;
         }
         Said {
-            y: 18px;
+            y: 18rem;
             width: order.inner;
             name: "Recorder next file";
             label: "Next file";

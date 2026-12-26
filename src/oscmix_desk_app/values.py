@@ -34,7 +34,7 @@ FADER_MINOR = (-6.0, -24.0)
 #: wait for a fader whose way is this long.
 FADER_NUMBER_ORDER = (0.0, SILENT, 6.0, -12.0, -48.0)
 FADER_NUMBER_GAP = 11.0
-FADER_ROOMY = 170.0
+FADER_ROOMY = 120.0
 
 
 def fader_position(level: float) -> float:

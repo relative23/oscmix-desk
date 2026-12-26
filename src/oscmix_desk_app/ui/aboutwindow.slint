@@ -20,7 +20,7 @@ component Link inherits Rectangle {
         Desk.page-opened(root.data.address, Platform.open-url(root.data.address));
     }
 
-    height: 18px;
+    height: 18rem;
     accessible-role: button;
     accessible-label: root.data.label + ": " + root.data.text;
     accessible-action-default => { root.open(); }
@@ -30,13 +30,13 @@ component Link inherits Rectangle {
         height: parent.height;
         text: root.data.label + ":";
         color: Theme.fg-2;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-label;
         vertical-alignment: center;
         accessible-role: none;
     }
     scope := FocusScope {
-        x: word.width + 4px;
+        x: word.width + 4rem;
         width: address.width;
         key-pressed(event) => {
             if (event.text == " " || event.text == Key.Return) {
@@ -51,15 +51,15 @@ component Link inherits Rectangle {
             height: parent.height;
             text: root.data.text;
             color: Theme.accent;
-            font-size: 11.5px;
+            font-size: 11.5rem;
             font-weight: Theme.weight-label;
             vertical-alignment: center;
             accessible-role: none;
         }
         // Under the address while a hand is over it or it has the keyboard.
         if touch.has-hover || scope.has-focus: Rectangle {
-            y: parent.height - 2px;
-            height: 1px;
+            y: parent.height - 2rem;
+            height: 1rem;
             background: Theme.accent;
         }
         touch := TouchArea {
@@ -80,23 +80,23 @@ component Lines inherits Card {
     // The room at the right that the lines leave free.
     in property <length> aside;
 
-    height: 58px + root.lines.length * 16px + root.links.length * 18px;
+    height: 58rem + root.lines.length * 16rem + root.links.length * 18rem;
 
     for line[index] in root.lines: Text {
         x: 0;
-        y: index * 16px;
+        y: index * 16rem;
         width: root.inner - root.aside;
-        height: 16px;
+        height: 16rem;
         text: line;
         color: root.lead && index == 0 ? Theme.fg : Theme.fg-2;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: root.lead && index == 0 ? Theme.weight-value : Theme.weight-label;
         vertical-alignment: center;
         overflow: elide;
     }
     for link[index] in root.links: Link {
         x: 0;
-        y: root.lines.length * 16px + index * 18px;
+        y: root.lines.length * 16rem + index * 18rem;
         width: root.inner - root.aside;
         data: link;
     }
@@ -104,22 +104,22 @@ component Lines inherits Card {
 
 // Who made it: "by" and the relative23 logo, as its own file draws it.
 component Maker inherits Rectangle {
-    width: 180px;
-    height: 40px;
+    width: 180rem;
+    height: 40rem;
 
     Text {
         x: 0;
         height: parent.height;
         text: "by";
         color: Theme.fg-3;
-        font-size: 13px;
+        font-size: 13rem;
         font-weight: Theme.weight-label;
         vertical-alignment: center;
         accessible-role: none;
     }
     Image {
         x: parent.width - self.width;
-        width: 156px;
+        width: 156rem;
         height: parent.height;
         source: @image-url("img/relative23.svg");
         image-fit: contain;
@@ -131,18 +131,18 @@ component Maker inherits Rectangle {
 export component AboutContent inherits Rectangle {
     in property <AboutData> data;
 
-    out property <length> wide: 560px;
-    out property <length> high: where.y + where.height + 12px;
+    out property <length> wide: 560rem;
+    out property <length> high: where.y + where.height + 12rem;
 
     app := Lines {
-        x: 12px;
-        y: 12px;
-        width: root.wide - 24px;
+        x: 12rem;
+        y: 12rem;
+        width: root.wide - 24rem;
         title: "oscmix-desk";
         lines: root.data.app;
         links: root.data.links;
         lead: true;
-        aside: maker.width + 12px;
+        aside: maker.width + 12rem;
 
         maker := Maker {
             x: app.inner - self.width;
@@ -150,23 +150,23 @@ export component AboutContent inherits Rectangle {
         }
     }
     terms := Lines {
-        x: 12px;
-        y: app.y + app.height + 12px;
-        width: root.wide - 24px;
+        x: 12rem;
+        y: app.y + app.height + 12rem;
+        width: root.wide - 24rem;
         title: "License";
         lines: root.data.terms;
     }
     parts := Lines {
-        x: 12px;
-        y: terms.y + terms.height + 12px;
-        width: root.wide - 24px;
+        x: 12rem;
+        y: terms.y + terms.height + 12rem;
+        width: root.wide - 24rem;
         title: "Parts under other licenses";
         lines: root.data.parts;
     }
     where := Lines {
-        x: 12px;
-        y: parts.y + parts.height + 12px;
-        width: root.wide - 24px;
+        x: 12rem;
+        y: parts.y + parts.height + 12rem;
+        width: root.wide - 24rem;
         title: "License texts";
         lines: root.data.where;
     }

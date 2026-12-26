@@ -59,7 +59,7 @@ component TypeField inherits Rectangle {
 
     height: Theme.key-height;
     border-radius: Theme.key-radius;
-    border-width: 1px;
+    border-width: 1rem;
     border-color: input.has-focus ? Theme.accent : Theme.edge;
     background: Theme.lcd;
     clip: true;
@@ -79,24 +79,24 @@ component TypeField inherits Rectangle {
     }
 
     if input.text == "": Text {
-        x: 8px;
-        width: parent.width - 16px;
+        x: 8rem;
+        width: parent.width - 16rem;
         height: parent.height;
         text: root.usual;
         color: Theme.fg-3;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-label;
         vertical-alignment: center;
         overflow: elide;
         accessible-role: none;
     }
     input := TextInput {
-        x: 8px;
-        width: parent.width - 16px;
+        x: 8rem;
+        width: parent.width - 16rem;
         height: parent.height;
         vertical-alignment: center;
         color: Theme.fg;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-value;
         selection-background-color: Theme.accent-soft;
         selection-foreground-color: Theme.fg;
@@ -128,29 +128,29 @@ component FormLine inherits Rectangle {
     // In the lower half of the form a list opens upward.
     in property <bool> low;
 
-    height: 30px;
+    height: 30rem;
 
     FieldLabel {
         x: 0;
-        width: 160px;
+        width: 160rem;
         height: parent.height;
         text: root.line.label;
         color: root.line.stated ? Theme.fg : Theme.fg-2;
         overflow: elide;
     }
     if root.line.kind == "switch": Switch {
-        x: 168px;
+        x: 168rem;
         y: (parent.height - self.height) / 2;
         name: root.line.label;
         on: root.line.on;
         pressed => { Desk.setting-switched(root.line.key); }
     }
     if root.line.kind == "choice": Chooser {
-        x: 168px;
-        y: 4px;
-        width: 210px;
+        x: 168rem;
+        y: 4rem;
+        width: 210rem;
         height: Theme.key-height;
-        text-size: 11.5px;
+        text-size: 11.5rem;
         ground: Theme.lcd;
         name: root.line.label;
         text: root.line.text;
@@ -160,17 +160,17 @@ component FormLine inherits Rectangle {
         chosen(place) => { Desk.setting-picked(root.line.key, place); }
     }
     if root.line.kind == "text": TypeField {
-        x: 168px;
-        y: 4px;
-        width: 210px;
+        x: 168rem;
+        y: 4rem;
+        width: 210rem;
         name: root.line.label;
         value: root.line.text;
         usual: root.line.usual;
         edited(text) => { Desk.setting-typed(root.line.key, text); }
     }
     Text {
-        x: 392px;
-        width: parent.width - 392px;
+        x: 392rem;
+        width: parent.width - 392rem;
         height: parent.height;
         text: root.line.hint;
         color: Theme.fg-3;
@@ -188,46 +188,46 @@ export component SettingsContent inherits Rectangle {
     in property <[SettingLine]> lines;
     in property <[string]> files;
 
-    property <length> pitch: 30px;
+    property <length> pitch: 30rem;
     // The room of the lines: twelve of them, the desk's own page whole.
     property <length> room: 12 * root.pitch;
     property <length> all: root.lines.length * root.pitch;
     property <bool> long: root.all > root.room;
     // Where the lines begin, seen from the room's top.
-    property <length> from-y: 0px;
+    property <length> from-y: 0rem;
     property <int> page: root.data.page;
 
     function put(y: length) {
-        root.from-y = min(0px, max(root.room - root.all, y));
+        root.from-y = min(0rem, max(root.room - root.all, y));
     }
-    changed page => { root.from-y = 0px; }
+    changed page => { root.from-y = 0rem; }
 
-    out property <length> wide: 700px;
-    out property <length> high: 12px + 24px + 10px + form.height + 12px;
+    out property <length> wide: 700rem;
+    out property <length> high: 12rem + 24rem + 10rem + form.height + 12rem;
 
     Segments {
-        x: 12px;
-        y: 12px;
-        width: root.wide - 24px;
+        x: 12rem;
+        y: 12rem;
+        width: root.wide - 24rem;
         name: "Settings page";
         choices: ["Desk", "Pins", "Mirrors", "Remote control", "Service"];
         selected: root.data.page;
         chosen(index) => { Desk.settings-paged(index); }
     }
     form := Card {
-        x: 12px;
-        y: 46px;
-        width: root.wide - 24px;
-        height: 58px + 32px + 6px + root.room + 8px + 30px + 6px + Theme.key-height;
+        x: 12rem;
+        y: 46rem;
+        width: root.wide - 24rem;
+        height: 58rem + 32rem + 6rem + root.room + 8rem + 30rem + 6rem + Theme.key-height;
         title: root.data.title;
 
         // Which file the form changes, in the card's title line.
         Chooser {
             x: form.inner - self.width;
-            y: -40px;
-            width: 210px;
+            y: -40rem;
+            width: 210rem;
             height: Theme.key-height;
-            text-size: 11.5px;
+            text-size: 11.5rem;
             ground: Theme.lcd;
             name: "File of the settings";
             text: root.data.file;
@@ -240,10 +240,10 @@ export component SettingsContent inherits Rectangle {
             x: 0;
             y: 0;
             width: form.inner;
-            height: 32px;
+            height: 32rem;
             text: root.data.note;
             color: Theme.fg-2;
-            font-size: 11px;
+            font-size: 11rem;
             font-weight: Theme.weight-label;
             wrap: word-wrap;
             overflow: elide;
@@ -253,7 +253,7 @@ export component SettingsContent inherits Rectangle {
         }
         TouchArea {
             x: 0;
-            y: 38px;
+            y: 38rem;
             width: form.inner;
             height: root.room;
 
@@ -268,7 +268,7 @@ export component SettingsContent inherits Rectangle {
                 for line[index] in root.lines: FormLine {
                     x: 0;
                     y: root.from-y + index * root.pitch;
-                    width: parent.width - 14px;
+                    width: parent.width - 14rem;
                     line: line;
                     low: self.y > root.room / 2;
                 }
@@ -276,11 +276,11 @@ export component SettingsContent inherits Rectangle {
         }
         // The bar of a page with more lines than fit, and its grip.
         if root.long: Rectangle {
-            x: form.inner - 6px;
-            y: 38px;
-            width: 6px;
+            x: form.inner - 6rem;
+            y: 38rem;
+            width: 6rem;
             height: root.room;
-            border-radius: 3px;
+            border-radius: 3rem;
             background: Theme.well;
             accessible-role: slider;
             accessible-label: "Settings, position";
@@ -291,11 +291,11 @@ export component SettingsContent inherits Rectangle {
             accessible-action-decrement => { root.put(root.from-y + root.pitch); }
 
             Rectangle {
-                x: 1px;
+                x: 1rem;
                 y: -root.from-y / root.all * parent.height;
-                width: 4px;
-                height: max(12px, root.room / root.all * parent.height);
-                border-radius: 2px;
+                width: 4rem;
+                height: max(12rem, root.room / root.all * parent.height);
+                border-radius: 2rem;
                 background: grip.has-hover || grip.pressed ? Theme.fg-2 : Theme.fg-3;
                 opacity: grip.has-hover || grip.pressed ? 0.9 : 0.5;
             }
@@ -321,13 +321,13 @@ export component SettingsContent inherits Rectangle {
         // What the service said of the file, a question, or how it stands.
         Text {
             x: 0;
-            y: 38px + root.room + 8px;
+            y: 38rem + root.room + 8rem;
             width: form.inner;
-            height: 30px;
+            height: 30rem;
             text: root.data.state;
             color: root.data.tone == "ok" ? Theme.ok : root.data.tone == "wait" ? Theme.wait
                 : root.data.tone == "bad" ? Theme.bad : Theme.fg;
-            font-size: 11.5px;
+            font-size: 11.5rem;
             font-weight: Theme.weight-value;
             wrap: word-wrap;
             overflow: elide;
@@ -337,10 +337,10 @@ export component SettingsContent inherits Rectangle {
         }
         if root.data.answer == "": HorizontalLayout {
             x: 0;
-            y: 38px + root.room + 8px + 30px + 6px;
+            y: 38rem + root.room + 8rem + 30rem + 6rem;
             width: form.inner;
             height: Theme.key-height;
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             ActionKey {
@@ -374,10 +374,10 @@ export component SettingsContent inherits Rectangle {
         }
         if root.data.answer != "": HorizontalLayout {
             x: 0;
-            y: 38px + root.room + 8px + 30px + 6px;
+            y: 38rem + root.room + 8rem + 30rem + 6rem;
             width: form.inner;
             height: Theme.key-height;
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             ActionKey {

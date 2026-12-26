@@ -2,25 +2,25 @@
 
 A desktop gives a new window the size the window asks for, so a size
 written down once is too small on one screen and cut off on the next. The
-window asks for a share of its screen instead: at least what the faders and
-the knobs beside them need, no wider than the strips use, and never more
-than the screen has free.
+window asks for a share of its screen instead: at least what the rows of a
+desk of pairs need with all their parts, and never more than the screen has
+free.
 
-The window's parts need a certain height, and the rows of a desk of pairs a
-certain width. Where a screen has less, such as a small laptop's, the whole
-picture is drawn smaller, so that nothing of it is cut off.
+The window sets the size of its parts by its height (``ui/scale.slint``), down
+to seven eighths. Where a screen has less than they need then, such as a small
+laptop's, the whole picture is drawn smaller, so that nothing of it is cut off.
 """
 
 import math
 from dataclasses import dataclass
 
 #: The smallest window the parts fit in (``min-width`` and ``min-height``).
-SMALLEST = (960, 768)
+SMALLEST = (840, 672)
 #: The size asked for where no screen could be asked.
 UNKNOWN = (1700, 1000)
 #: The share of the screen the window takes, between a least size, at which
-#: every knob stands beside a fader with a long way, and a largest: at 1940
-#: pixels the strips are as wide as they get.
+#: every knob stands above a fader with a long way, and a largest, which
+#: leaves the rest of a large screen to others.
 SHARE = (0.72, 0.77)
 LEAST = (1700, 1000)
 LARGEST = (1940, 1300)
@@ -29,13 +29,18 @@ EDGES = 40
 TITLE = 48
 #: What the desktop's own bars may take of a screen that is named as a whole.
 BARS = 48
-#: A window this wide shows the rows of a desk of pairs from end to end. The
-#: picture is made smaller for it down to the share beside it; on a screen
-#: narrower than that the rows are moved by their bar, as in any such window.
-WHOLE_ROWS = 1440
-WORTH_IT = 0.85
-#: The picture is never drawn smaller than this: its texts could not be read.
-SMALLEST_PICTURE = 0.6
+#: A window this wide shows the rows of a desk of pairs from end to end. One
+#: that is lower than this draws its parts smaller by itself, down to a share,
+#: and then needs less width for the rows.
+WHOLE_ROWS = 1548
+FULL_SIZE = 926
+OWN_SHARE = 0.875
+#: All is drawn smaller for whole rows down to this share; on a narrower
+#: screen the rows are moved by their bar, as in any such window.
+WORTH_IT = 0.84
+#: The picture is never drawn smaller than this, or with the window's own
+#: share its texts could not be read.
+SMALLEST_PICTURE = 0.685
 
 
 @dataclass(frozen=True)
@@ -87,8 +92,11 @@ def fitted(room: Room) -> Opening:
         min(max(whole * share, least), largest, most)
         for whole, share, least, largest, most in zip(
             (room.width, room.height), SHARE, LEAST, LARGEST, free, strict=True))
+    picture = min(width / SMALLEST[0], height / SMALLEST[1])
     rows = width / WHOLE_ROWS
-    picture = min(width / SMALLEST[0], height / SMALLEST[1], rows if rows >= WORTH_IT else 1)
+    if WORTH_IT <= rows < max(OWN_SHARE, min(1, height / FULL_SIZE)):
+        # The window's own share is part of it where the window stays low.
+        picture = min(picture, rows if height / rows >= FULL_SIZE else rows / OWN_SHARE)
     if picture >= 1:
         return Opening(round(width), round(height))
     # Rounded down, or the parts would miss a pixel of the height they need.

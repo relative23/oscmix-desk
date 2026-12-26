@@ -22,26 +22,26 @@ export component InnerWindow inherits Rectangle {
     callback closed();
     callback raised();
 
-    property <length> bar: 32px;
+    property <length> bar: 32rem;
     // A hand has moved the window: from then on it stays where it was put.
     property <bool> moved;
 
     // Put the window at a place, as far as its title stays in reach: all
     // of the title's height, and 120 px of its width.
     function settle(left: length, top: length) {
-        root.x = clamp(left, 120px - root.width, root.room-width - 120px);
-        root.y = clamp(top, 0px, max(0px, root.room-height - root.bar));
+        root.x = clamp(left, 120rem - root.width, root.room-width - 120rem);
+        root.y = clamp(top, 0rem, max(0rem, root.room-height - root.bar));
     }
 
-    width: self.content-width + 2px;
-    height: self.content-height + self.bar + 2px;
-    border-radius: 10px;
-    border-width: 1px;
+    width: self.content-width + 2rem;
+    height: self.content-height + self.bar + 2rem;
+    border-radius: 10rem;
+    border-width: 1rem;
     border-color: root.front ? Theme.accent.mix(Theme.edge, 0.45) : Theme.edge;
     background: Theme.ground;
     drop-shadow-color: Theme.shadow;
-    drop-shadow-offset-y: 10px;
-    drop-shadow-blur: 28px;
+    drop-shadow-offset-y: 10rem;
+    drop-shadow-blur: 28rem;
     accessible-role: groupbox;
     accessible-label: root.title;
     accessible-description: root.front ? "in front" : "";
@@ -51,8 +51,8 @@ export component InnerWindow inherits Rectangle {
     // and wholly inside the room where the room is large enough.
     function place() {
         root.settle(
-            clamp((root.room-width - root.width) / 2 + (root.number - 1) * 48px, 0px, max(0px, root.room-width - root.width)),
-            clamp(34px + root.number * 40px, 0px, max(0px, root.room-height - root.height)));
+            clamp((root.room-width - root.width) / 2 + (root.number - 1) * 48rem, 0rem, max(0rem, root.room-width - root.width)),
+            clamp(34rem + root.number * 40rem, 0rem, max(0rem, root.room-height - root.height)));
     }
     // When its room changes, a window that was never moved finds its
     // middle again; one that was moved only stays in reach.
@@ -88,19 +88,19 @@ export component InnerWindow inherits Rectangle {
     }
 
     Rectangle {
-        x: 1px;
-        y: 1px;
-        width: parent.width - 2px;
+        x: 1rem;
+        y: 1rem;
+        width: parent.width - 2rem;
         height: root.bar;
-        border-top-left-radius: 9px;
-        border-top-right-radius: 9px;
+        border-top-left-radius: 9rem;
+        border-top-right-radius: 9rem;
         background: @linear-gradient(180deg, Theme.chrome 0%, Theme.chrome-low 100%);
 
         // The title is the window's handle, and is told as that.
         Text {
             text: root.title;
             color: root.front ? Theme.fg : Theme.fg-3;
-            font-size: 12.5px;
+            font-size: 12.5rem;
             font-weight: Theme.weight-value;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -124,7 +124,7 @@ export component InnerWindow inherits Rectangle {
         }
 
         HeadKey {
-            x: parent.width - self.width - 6px;
+            x: parent.width - self.width - 6rem;
             y: (parent.height - self.height) / 2;
             name: "Close " + root.title;
             sign: "M 6 6 L 18 18 M 18 6 L 6 18";
@@ -132,15 +132,15 @@ export component InnerWindow inherits Rectangle {
         }
     }
     Rectangle {
-        x: 1px;
-        y: root.bar + 1px;
-        width: parent.width - 2px;
-        height: 1px;
+        x: 1rem;
+        y: root.bar + 1rem;
+        width: parent.width - 2rem;
+        height: 1rem;
         background: Theme.edge;
     }
     Rectangle {
-        x: 1px;
-        y: root.bar + 1px;
+        x: 1rem;
+        y: root.bar + 1rem;
         width: root.content-width;
         height: root.content-height;
 
@@ -162,54 +162,54 @@ export component Card inherits Rectangle {
     callback switched();
 
     // The room the content has.
-    out property <length> inner: self.width - 24px;
+    out property <length> inner: self.width - 24rem;
 
-    border-radius: 7px;
-    border-width: 1px;
+    border-radius: 7rem;
+    border-width: 1rem;
     border-color: Theme.edge;
     background: @linear-gradient(180deg, Theme.panel 0%, Theme.panel-low 100%);
     accessible-role: groupbox;
     accessible-label: root.title;
 
     Rectangle {
-        x: 12px;
-        y: 11px;
-        width: 3px;
-        height: 14px;
-        border-radius: 1.5px;
+        x: 12rem;
+        y: 11rem;
+        width: 3rem;
+        height: 14rem;
+        border-radius: 1.5rem;
         background: Theme.accent;
     }
     Text {
-        x: 22px;
+        x: 22rem;
         y: 0;
-        height: 36px;
+        height: 36rem;
         text: root.title;
         color: Theme.fg;
-        font-size: 12.5px;
+        font-size: 12.5rem;
         font-weight: Theme.weight-value;
         vertical-alignment: center;
         accessible-role: none;
     }
     if root.has-switch: Switch {
-        x: parent.width - self.width - 12px;
-        y: 10px;
+        x: parent.width - self.width - 12rem;
+        y: 10rem;
         on: root.on;
         name: root.switch-name;
         enabled: root.switch-enabled;
         pressed => { root.switched(); }
     }
     Rectangle {
-        x: 12px;
-        y: 36px;
-        width: parent.width - 24px;
-        height: 1px;
+        x: 12rem;
+        y: 36rem;
+        width: parent.width - 24rem;
+        height: 1rem;
         background: Theme.edge;
     }
     Rectangle {
-        x: 12px;
-        y: 46px;
+        x: 12rem;
+        y: 46rem;
         width: root.inner;
-        height: parent.height - 58px;
+        height: parent.height - 58rem;
 
         @children
     }
@@ -218,7 +218,7 @@ export component Card inherits Rectangle {
 // The word before a control of a card.
 export component FieldLabel inherits Text {
     color: Theme.fg-2;
-    font-size: 11.5px;
+    font-size: 11.5rem;
     font-weight: Theme.weight-label;
     vertical-alignment: center;
     accessible-role: none;
@@ -232,14 +232,14 @@ export component Segments inherits Rectangle {
 
     callback chosen(int);
 
-    property <length> key: (self.width - (self.choices.length - 1) * 1px) / max(1, self.choices.length);
+    property <length> key: (self.width - (self.choices.length - 1) * 1rem) / max(1, self.choices.length);
 
-    height: 24px;
+    height: 24rem;
     accessible-role: groupbox;
     accessible-label: root.name;
 
     for choice[index] in root.choices: ActionKey {
-        x: index * (root.key + 1px);
+        x: index * (root.key + 1rem);
         y: 0;
         width: root.key;
         height: root.height;
@@ -259,7 +259,7 @@ export component SwitchRow inherits Rectangle {
 
     callback pressed();
 
-    height: 20px;
+    height: 20rem;
     opacity: root.enabled ? 1 : 0.45;
 
     Switch {
@@ -271,11 +271,11 @@ export component SwitchRow inherits Rectangle {
         pressed => { root.pressed(); }
     }
     Text {
-        x: 38px;
+        x: 38rem;
         height: parent.height;
         text: root.text;
         color: Theme.fg;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-label;
         vertical-alignment: center;
         accessible-role: none;

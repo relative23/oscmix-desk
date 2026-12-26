@@ -154,17 +154,17 @@ def shown(arguments, expected, name):
 
 # Without an interface the app shows an empty desk and says so; asked to
 # end, it closes its window and leaves with success.
-libraries, line, _ = shown(['--size', '1440x900'], 0, 'no interface')
-assert ' 1440x900+0+0 ' in line, line
+libraries, line, _ = shown(['--size', '1280x720'], 0, 'no interface')
+assert ' 1280x720+0+0 ' in line, line
 # The example runs until its window is closed: the request ends the process.
-# Without a size it takes what the screen of 1440 x 900 has, less the room of
+# Without a size it takes what the screen of 1366 x 768 has, less the room of
 # a window's title and of the bars, which nobody here could name; the picture
 # is made smaller for it. Once it stands a hand may make it smaller.
 _, line, hints = shown(['--demo', '--demo-time', '3'], -signal.SIGTERM, 'example')
-assert ' 1401x805+0+0 ' in line, line
+assert ' 1327x673+0+0 ' in line, line
 smallest = re.search(r'minimum size: (\d+) by (\d+)', hints)
 assert smallest, hints
-assert (int(smallest[1]), int(smallest[2])) == (933, 746), hints
+assert (int(smallest[1]), int(smallest[2])) == (822, 657), hints
 brought = reached(NAME)
 # FreeType from 2.14 on loads HarfBuzz for its hinting when it finds it
 # installed, and on Debian and Ubuntu no package says so. FreeType draws

@@ -99,12 +99,12 @@ export global Theme {
     out property <int> weight-label: 600;
     out property <int> weight-value: 700;
     out property <int> weight-head: 780;
-    out property <length> text-small: 10px;
-    out property <length> text: 11.5px;
+    out property <relative-font-size> text-small: 10rem;
+    out property <relative-font-size> text: 11.5rem;
 
     // Measures shared by controls.
-    out property <length> key-radius: 5px;
-    out property <length> key-height: 22px;
+    out property <relative-font-size> key-radius: 5rem;
+    out property <relative-font-size> key-height: 22rem;
 
     // A row's colour over the tray.
     pure public function tinted(row: color) -> color {

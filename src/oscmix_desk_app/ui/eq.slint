@@ -11,20 +11,20 @@ export { BandData, EqData }
 export global EqSize {
     // The plot's screen is three wide to two high and as high as the panel
     // allows, the low cut below it; the grid's columns follow the knobs.
-    pure public function screen(height: length) -> length {
-        return clamp(PanelSize.room(height) - 60px, 80px, 220px);
+    pure public function screen(height: relative-font-size) -> relative-font-size {
+        return clamp(PanelSize.room(height) - 60rem, 80rem, 220rem);
     }
-    pure public function left(height: length) -> length {
-        return max(24px + self.screen(height) * 1.5, 240px);
+    pure public function left(height: relative-font-size) -> relative-font-size {
+        return max(24rem + self.screen(height) * 1.5, 240rem);
     }
-    pure public function column(height: length) -> length {
-        return Math.round(PanelSize.knob(height) * 1.22 / 1px) * 1px;
+    pure public function column(height: relative-font-size) -> relative-font-size {
+        return Math.round(PanelSize.knob(height) * 1.22 / 1rem) * 1rem;
     }
-    pure public function grid(height: length) -> length {
-        return 52px + 3 * (self.column(height) + 5px);
+    pure public function grid(height: relative-font-size) -> relative-font-size {
+        return 52rem + 3 * (self.column(height) + 5rem);
     }
-    pure public function width(height: length) -> length {
-        return 18px + self.left(height) + 12px + self.grid(height);
+    pure public function width(height: relative-font-size) -> relative-font-size {
+        return 18rem + self.left(height) + 12rem + self.grid(height);
     }
 }
 
@@ -46,9 +46,9 @@ export component TypeKey inherits Rectangle {
             : "M 2 4 L 16 4 C 21 4 24 6 27 14";
     }
 
-    height: 20px;
-    border-radius: 4px;
-    border-width: 1px;
+    height: 20rem;
+    border-radius: 4rem;
+    border-width: 1rem;
     border-color: scope.has-focus || (touch.has-hover && root.steps) ? root.colour : Theme.edge;
     background: Theme.lcd;
     accessible-role: button;
@@ -71,12 +71,12 @@ export component TypeKey inherits Rectangle {
         Path {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            width: 30px;
-            height: 15px;
+            width: 30rem;
+            height: 15rem;
             viewbox-width: 30;
             viewbox-height: 15;
             stroke: root.colour;
-            stroke-width: 2px;
+            stroke-width: 2rem;
             stroke-line-cap: round;
             stroke-line-join: round;
             commands: root.shape(root.kind);
@@ -108,17 +108,17 @@ export component BandColumn inherits Rectangle {
     out property <bool> touched: gain.has-hover || freq.has-hover || width.has-hover;
 
     Rectangle {
-        x: (parent.width - 18px) / 2;
+        x: (parent.width - 18rem) / 2;
         y: 0;
-        width: 18px;
-        height: 18px;
-        border-radius: 9px;
+        width: 18rem;
+        height: 18rem;
+        border-radius: 9rem;
         background: root.colour;
 
         Text {
             text: root.number;
             color: Theme.on-light;
-            font-size: 10.5px;
+            font-size: 10.5rem;
             font-weight: Theme.weight-head;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -126,7 +126,7 @@ export component BandColumn inherits Rectangle {
         }
     }
     TypeKey {
-        y: 23px;
+        y: 23rem;
         kind: root.band.kind;
         name: root.channel-name + " " + root.family + " band " + root.number + " type";
         colour: root.colour;
@@ -134,7 +134,7 @@ export component BandColumn inherits Rectangle {
         pressed => { Desk.key-pressed(root.tray, root.channel, root.key + root.number + "type"); }
     }
     gain := TouchArea {
-        y: 48px;
+        y: 48rem;
         height: root.knob;
 
         ParamKnob {
@@ -149,7 +149,7 @@ export component BandColumn inherits Rectangle {
         }
     }
     freq := TouchArea {
-        y: 53px + root.knob;
+        y: 53rem + root.knob;
         height: root.knob;
 
         ParamKnob {
@@ -162,7 +162,7 @@ export component BandColumn inherits Rectangle {
         }
     }
     width := TouchArea {
-        y: 58px + root.knob * 2;
+        y: 58rem + root.knob * 2;
         height: root.knob;
 
         ParamKnob {
@@ -202,8 +202,8 @@ export component EqPanel inherits Panel {
     EqPlot {
         x: 0;
         y: 0;
-        width: 24px + root.screen * 1.5;
-        height: root.screen + 14px;
+        width: 24rem + root.screen * 1.5;
+        height: root.screen + 14rem;
         data: root.data;
         tray: root.tray;
         frequencies: root.frequencies;
@@ -214,63 +214,63 @@ export component EqPanel inherits Panel {
     // The low cut, below the plot: its switch and its two knobs.
     Rectangle {
         x: 0;
-        y: root.screen + 20px;
+        y: root.screen + 20rem;
         width: root.left;
-        height: 40px;
-        border-radius: 6px;
+        height: 40rem;
+        border-radius: 6rem;
         background: Theme.well;
 
         Switch {
-            x: 7px;
+            x: 7rem;
             y: (parent.height - self.height) / 2;
             on: root.data.cut-on;
             name: root.data.channel + " low cut on";
             pressed => { Desk.key-pressed(root.tray, root.data.index, "lowcut"); }
         }
         Text {
-            x: 44px;
+            x: 44rem;
             height: parent.height;
             text: "Low cut";
             color: Theme.fg;
-            font-size: 11px;
+            font-size: 11rem;
             font-weight: Theme.weight-value;
             vertical-alignment: center;
             accessible-role: none;
         }
         ParamKnob {
-            x: parent.width - 141px;
-            y: 3px;
+            x: parent.width - 141rem;
+            y: 3rem;
             data: root.data.cut-freq;
             tray: root.tray;
             channel: root.data.index;
-            size: 34px;
+            size: 34rem;
             arc: Theme.arc-pan;
         }
         Text {
-            x: parent.width - 104px;
+            x: parent.width - 104rem;
             height: parent.height;
             text: "Hz";
             color: Theme.fg-2;
-            font-size: 10px;
+            font-size: 10rem;
             font-weight: Theme.weight-label;
             vertical-alignment: center;
             accessible-role: none;
         }
         ParamKnob {
-            x: parent.width - 82px;
-            y: 3px;
+            x: parent.width - 82rem;
+            y: 3rem;
             data: root.data.cut-slope;
             tray: root.tray;
             channel: root.data.index;
-            size: 34px;
+            size: 34rem;
             arc: Theme.arc-pan;
         }
         Text {
-            x: parent.width - 45px;
+            x: parent.width - 45rem;
             height: parent.height;
             text: "dB/oct";
             color: Theme.fg-2;
-            font-size: 10px;
+            font-size: 10rem;
             font-weight: Theme.weight-label;
             vertical-alignment: center;
             accessible-role: none;
@@ -279,32 +279,32 @@ export component EqPanel inherits Panel {
 
     // The grid: a label per row, a column per band.
     Rectangle {
-        x: root.left + 12px;
+        x: root.left + 12rem;
         y: 0;
         width: EqSize.grid(root.height);
 
         RowLabel {
-            y: 23px;
-            height: 20px;
+            y: 23rem;
+            height: 20rem;
             text: "Type";
         }
         RowLabel {
-            y: 48px;
+            y: 48rem;
             height: root.knob;
             text: "Gain dB";
         }
         RowLabel {
-            y: 53px + root.knob;
+            y: 53rem + root.knob;
             height: root.knob;
             text: "Freq Hz";
         }
         RowLabel {
-            y: 58px + root.knob * 2;
+            y: 58rem + root.knob * 2;
             height: root.knob;
             text: "Q";
         }
         one := BandColumn {
-            x: 52px;
+            x: 52rem;
             width: root.column;
             band: root.data.band1;
             number: 1;
@@ -314,7 +314,7 @@ export component EqPanel inherits Panel {
             knob: root.knob;
         }
         two := BandColumn {
-            x: 57px + root.column;
+            x: 57rem + root.column;
             width: root.column;
             band: root.data.band2;
             number: 2;
@@ -324,7 +324,7 @@ export component EqPanel inherits Panel {
             knob: root.knob;
         }
         three := BandColumn {
-            x: 62px + root.column * 2;
+            x: 62rem + root.column * 2;
             width: root.column;
             band: root.data.band3;
             number: 3;

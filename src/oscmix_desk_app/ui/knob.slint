@@ -25,7 +25,7 @@ export component Knob inherits Rectangle {
     // A two-sided knob (pan, a gain around 0) draws its arc from the top.
     in property <bool> bipolar;
     in property <bool> enabled: true;
-    in property <length> size: 44px;
+    in property <length> size: 44rem;
 
     // A drag asks for a position; wheel and arrow keys ask for steps (the
     // flag is Shift: a fine step); a double-click asks for the neutral value.
@@ -49,7 +49,7 @@ export component Knob inherits Rectangle {
     property <string> first;
 
     width: max(self.size, label.preferred-width);
-    height: self.size + (root.caption != "" ? label.preferred-height + 1px : 0px);
+    height: self.size + (root.caption != "" ? label.preferred-height + 1rem : 0rem);
     opacity: root.enabled ? 1 : 0.4;
 
     accessible-role: slider;
@@ -63,7 +63,7 @@ export component Knob inherits Rectangle {
     property <float> mark-x: 50 + 43 * cos(self.at);
     property <float> mark-y: 50 + 43 * sin(self.at);
     property <bool> right-half: root.position >= 0.5;
-    property <bool> two-lines: root.unit != "" && root.size >= 52px;
+    property <bool> two-lines: root.unit != "" && root.size >= 52rem;
 
     scope := FocusScope {
         enabled: root.enabled;
@@ -131,14 +131,14 @@ export component Knob inherits Rectangle {
             drop-shadow-color: Theme.shadow;
             drop-shadow-offset-y: root.size * 0.03;
             drop-shadow-blur: root.size * 0.06;
-            border-width: scope.has-focus ? 1.5px : 0px;
+            border-width: scope.has-focus ? 1.5rem : 0rem;
             border-color: Theme.accent;
 
             Text {
-                y: (parent.height - self.height) / 2 - (root.two-lines ? root.size * 0.06 : 0px);
+                y: (parent.height - self.height) / 2 - (root.two-lines ? root.size * 0.06 : 0rem);
                 text: root.text;
                 color: Theme.fg;
-                font-size: max(9px, root.size * (root.text.character-count > 4 ? 0.19 : root.text.character-count > 3 ? 0.21 : 0.25));
+                font-size: max(9rem, root.size * (root.text.character-count > 4 ? 0.19 : root.text.character-count > 3 ? 0.21 : 0.25));
                 font-weight: Theme.weight-value;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -147,7 +147,7 @@ export component Knob inherits Rectangle {
                 y: parent.height * 0.5 + root.size * 0.05;
                 text: root.unit;
                 color: Theme.fg-3;
-                font-size: max(9px, root.size * 0.14);
+                font-size: max(9rem, root.size * 0.14);
                 font-weight: Theme.weight-label;
                 horizontal-alignment: center;
                 accessible-role: none;
@@ -162,7 +162,7 @@ export component Knob inherits Rectangle {
             y: root.size * root.mark-y / 100 - self.height / 2;
             border-radius: self.width / 2;
             background: Theme.pointer;
-            border-width: 1px;
+            border-width: 1rem;
             border-color: Theme.knob-track;
         }
 
@@ -185,7 +185,8 @@ export component Knob inherits Rectangle {
                 }
             }
             moved => {
-                // Up or to the right turns the knob up; 200 px is the whole way.
+                // Up or to the right turns the knob up; 200 px is the whole way,
+                // for the hand, however large the window draws the knob.
                 // Only the left button turns: a right press holds the
                 // pointer too, and must not take the knob with it.
                 if (self.pressed) {
@@ -207,7 +208,7 @@ export component Knob inherits Rectangle {
         if root.typing: TypeIn {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            width: max(root.size, 42px);
+            width: max(root.size, 42rem);
             initial: root.first != "" ? root.first : root.text;
             chosen: root.first == "";
             name: (root.name != "" ? root.name : root.caption) + " typed";
@@ -225,7 +226,7 @@ export component Knob inherits Rectangle {
     }
 
     label := Text {
-        y: root.size + 1px;
+        y: root.size + 1rem;
         width: parent.width;
         text: root.caption;
         color: Theme.fg-3;

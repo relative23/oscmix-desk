@@ -60,36 +60,36 @@ export component EqPlot inherits Rectangle {
 
     property <length> across: screen.width;
     property <length> down: screen.height;
-    property <length> reach: clamp(Math.round(self.down / 15px) * 1px, 7px, 10px);
+    property <length> reach: clamp(Math.round(self.down / 15rem) * 1rem, 7rem, 10rem);
     // The handle under the pointer or in the hand: 0 to 2 a band, 3 the
     // low cut's tab, -1 none.
     property <int> near: touch.has-hover ? root.nearest(touch.mouse-x, touch.mouse-y) : -1;
     property <int> active: touch.taken >= 0 ? touch.taken : first.focused ? 0 : second.focused ? 1 : third.focused ? 2 : root.near < 3 ? root.near : -1;
 
     pure function away(band: BandData, x: length, y: length) -> float {
-        return Math.sqrt(Math.pow((x - root.spot-x(band)) / 1px, 2) + Math.pow((y - root.spot-y(band)) / 1px, 2));
+        return Math.sqrt(Math.pow((x - root.spot-x(band)) / 1rem, 2) + Math.pow((y - root.spot-y(band)) / 1rem, 2));
     }
     // A handle stays whole on the screen at the ends of its way.
     pure function spot-x(band: BandData) -> length {
-        return clamp(band.x * root.across, 8px, root.across - 8px);
+        return clamp(band.x * root.across, 8rem, root.across - 8rem);
     }
     pure function spot-y(band: BandData) -> length {
-        return clamp(band.y * root.down, 8px, root.down - 8px);
+        return clamp(band.y * root.down, 8rem, root.down - 8rem);
     }
     pure function cut-x() -> length {
-        return max(12px, root.data.cut-x * root.across);
+        return max(12rem, root.data.cut-x * root.across);
     }
     pure function nearest(x: length, y: length) -> int {
-        if (root.away(root.data.band3, x, y) <= root.reach / 1px + 4) {
+        if (root.away(root.data.band3, x, y) <= root.reach / 1rem + 4) {
             return 2;
         }
-        if (root.away(root.data.band2, x, y) <= root.reach / 1px + 4) {
+        if (root.away(root.data.band2, x, y) <= root.reach / 1rem + 4) {
             return 1;
         }
-        if (root.away(root.data.band1, x, y) <= root.reach / 1px + 4) {
+        if (root.away(root.data.band1, x, y) <= root.reach / 1rem + 4) {
             return 0;
         }
-        if (root.data.cut-on && Math.abs((x - root.cut-x()) / 1px) <= 13 && y >= root.down - 18px) {
+        if (root.data.cut-on && Math.abs((x - root.cut-x()) / 1rem) <= 13 && y >= root.down - 18rem) {
             return 3;
         }
         return -1;
@@ -100,49 +100,49 @@ export component EqPlot inherits Rectangle {
 
     // The levels, left of the screen.
     for mark in root.levels: Text {
-        visible: !mark.minor || root.down >= 110px;
+        visible: !mark.minor || root.down >= 110rem;
         x: 0;
         y: mark.place * root.down - self.height / 2;
-        width: 19px;
+        width: 19rem;
         text: mark.label;
         color: Theme.fg-2;
-        font-size: 10px;
+        font-size: 10rem;
         font-weight: Theme.weight-label;
         horizontal-alignment: right;
         accessible-role: none;
     }
     // The frequencies, below it.
     for mark in root.frequencies: Text {
-        visible: !mark.minor || root.across >= 300px;
-        x: 24px + mark.place * root.across - self.width / 2;
-        y: root.down + 3px;
+        visible: !mark.minor || root.across >= 300rem;
+        x: 24rem + mark.place * root.across - self.width / 2;
+        y: root.down + 3rem;
         text: mark.label;
         color: mark.minor ? Theme.fg-3 : Theme.fg-2;
-        font-size: 10px;
+        font-size: 10rem;
         font-weight: Theme.weight-label;
         accessible-role: none;
     }
 
     screen := Rectangle {
-        x: 24px;
+        x: 24rem;
         y: 0;
-        width: parent.width - 24px;
-        height: parent.height - 14px;
+        width: parent.width - 24rem;
+        height: parent.height - 14rem;
         background: Theme.lcd;
-        border-width: 1px;
+        border-width: 1rem;
         border-color: Theme.edge;
         clip: true;
         accessible-role: groupbox;
         accessible-label: root.data.channel + " EQ response";
 
         for mark in root.frequencies: Rectangle {
-            x: Math.round(mark.place * root.across / 1px) * 1px;
-            width: 1px;
+            x: Math.round(mark.place * root.across / 1phx) * 1phx;
+            width: 1rem;
             background: mark.minor ? Theme.plot-line-minor : Theme.plot-line;
         }
         for mark in root.levels: Rectangle {
-            y: Math.round(mark.place * root.down / 1px) * 1px;
-            height: 1px;
+            y: Math.round(mark.place * root.down / 1phx) * 1phx;
+            height: 1rem;
             background: mark.place == 0.5 ? Theme.plot-zero : Theme.plot-line;
         }
         // What the low cut takes away lies in shade.
@@ -179,7 +179,7 @@ export component EqPlot inherits Rectangle {
             viewbox-width: 300;
             viewbox-height: 200;
             stroke: Theme.fg;
-            stroke-width: 2px;
+            stroke-width: 2rem;
             stroke-line-cap: round;
             stroke-line-join: round;
             opacity: root.data.on ? 1 : 0.5;
@@ -187,18 +187,18 @@ export component EqPlot inherits Rectangle {
         }
         // The low cut: a line at its frequency and a tab to take it by.
         if root.data.cut-on: Rectangle {
-            x: Math.round(root.data.cut-x * root.across / 1px) * 1px;
-            width: 1px;
+            x: Math.round(root.data.cut-x * root.across / 1phx) * 1phx;
+            width: 1rem;
             background: Theme.fg-2;
         }
         tab := Rectangle {
             visible: root.data.cut-on;
-            x: root.cut-x() - 11px;
-            y: root.down - 15px;
-            width: 22px;
-            height: 13px;
-            border-radius: 3px;
-            border-width: 1px;
+            x: root.cut-x() - 11rem;
+            y: root.down - 15rem;
+            width: 22rem;
+            height: 13rem;
+            border-radius: 3rem;
+            border-width: 1rem;
             border-color: Theme.lcd;
             background: root.near == 3 || tab-scope.has-focus ? Theme.fg : Theme.fg-2;
             accessible-role: slider;
@@ -219,7 +219,7 @@ export component EqPlot inherits Rectangle {
                 Text {
                     text: "LC";
                     color: Theme.on-light;
-                    font-size: 9px;
+                    font-size: 9rem;
                     font-weight: Theme.weight-head;
                     horizontal-alignment: center;
                     vertical-alignment: center;
@@ -231,10 +231,10 @@ export component EqPlot inherits Rectangle {
         for band[at] in [root.data.band1, root.data.band2, root.data.band3]: Rectangle {
             visible: band.whisker > 0;
             x: root.spot-x(band) - band.whisker * root.across;
-            y: root.spot-y(band) - 1px;
+            y: root.spot-y(band) - 1rem;
             width: band.whisker * root.across * 2;
-            height: 2px;
-            border-radius: 1px;
+            height: 2rem;
+            border-radius: 1rem;
             background: Theme.band-colours[at];
             opacity: root.data.on ? 0.85 : 0.4;
         }

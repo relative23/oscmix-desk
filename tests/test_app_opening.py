@@ -11,10 +11,11 @@ from oscmix_desk_app.screens import Opening, Room
 #: A screen's free part in the desktop's pixels, its scale, and the window on
 #: it: its size in the desktop's pixels, and how large the picture is drawn.
 SCREENS = [
-    ("a laptop's 1280 x 720 (Full HD at 150 %) under GNOME", (1280, 688), 1.5, (1240, 640), 0.833),
-    ("a laptop's 1366 x 768 under KDE", (1366, 724), 1, (1326, 676), 0.880),
-    ("1280 x 800", (1280, 800), 2, (1240, 752), 0.861),
-    ("1440 x 900", (1440, 900), 1, (1400, 852), 0.972),
+    ("a laptop's 1280 x 720 (Full HD at 150 %) under GNOME", (1280, 688), 1.5, (1240, 640), 0.952),
+    ("a laptop's 1366 x 768 under KDE", (1366, 724), 1, (1326, 676), 0.978),
+    ("1280 x 800", (1280, 800), 2, (1240, 752), 1),
+    ("1440 x 900", (1440, 900), 1, (1400, 852), 0.904),
+    ("1504 x 1003 (a 3:2 laptop at 150 %)", (1504, 971), 1.5, (1464, 923), 0.945),
     ("1536 x 864 (Full HD at 125 %)", (1536, 832), 1.25, (1496, 784), 1),
     ("Full HD", (1920, 1080), 1, (1700, 1000), 1),
     ("Full HD under GNOME", (1920, 1048), 1, (1700, 1000), 1),
@@ -23,7 +24,7 @@ SCREENS = [
     ("4K at 160 % under a bar", (2400, 1324), 1.6, (1728, 1019), 1),
     ("4K", (3840, 2160), 1, (1940, 1300), 1),
     ("Full HD on its side", (1080, 1920), 1, (1040, 1300), 1),
-    ("an old 1024 x 768", (1024, 768), 1, (984, 720), 0.937),
+    ("an old 1024 x 768", (1024, 768), 1, (984, 720), 1),
 ]
 
 
@@ -43,7 +44,7 @@ def test_the_window_fits_the_screen_and_takes_what_it_has(free, scale, window, p
         assert (opened.scale or scale) / scale == pytest.approx(picture, abs=0.001)
         assert (opened.scale is None) == (picture == 1)
         # In the window's own pixels nothing of it is cut off.
-        assert window[1] / picture >= 768
+        assert window[1] / picture >= 672
 
 
 def test_a_screen_whose_bars_are_not_known_leaves_room_for_them():
@@ -52,12 +53,13 @@ def test_a_screen_whose_bars_are_not_known_leaves_room_for_them():
 
 
 def test_the_picture_stays_large_enough_to_read():
-    assert screens.fitted(Room(640, 480)) == Opening(1000, 720, 0.6)
+    # The window draws its parts at seven eighths by itself: 0.6 of all in all.
+    assert screens.fitted(Room(640, 480)) == Opening(876, 631, 0.685)
 
 
 def test_a_size_that_is_asked_for_is_held_but_never_under_the_smallest():
     assert screens.asked((1440, 900)) == Opening(1440, 900)
-    assert screens.asked((300, 200)) == Opening(960, 768)
+    assert screens.asked((300, 200)) == Opening(840, 672)
 
 
 def test_without_an_answer_the_window_asks_for_its_usual_size_and_does_not_insist():
@@ -97,7 +99,7 @@ def test_the_desktop_the_toolkit_takes_is_the_one_that_is_asked(desktops):
 def test_a_smaller_picture_is_told_to_the_toolkit(desktops):
     small = {**WINIT, "WAYLAND_DISPLAY": "", "DISPLAY": ":0"}
     opened = opening.chosen(small)
-    assert (opened.scale, small["SLINT_SCALE_FACTOR"]) == (0.902, "0.902")
+    assert (opened.scale, small["SLINT_SCALE_FACTOR"]) == (0.978, "0.978")
     assert desktops == ["X11"]
 
 

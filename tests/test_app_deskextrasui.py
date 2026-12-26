@@ -69,7 +69,7 @@ def test_a_line_and_a_whole_section_are_added_on_the_example():
 
 
 def test_the_page_fits_the_smallest_window():
-    with running(width=960, height=768) as window:
+    with running(width=840, height=672) as window:
         opened(window, "Others")
         assert [window.named(SHOW + name).checked for name in ("Set in this app", "Others")] == [
             False, True]

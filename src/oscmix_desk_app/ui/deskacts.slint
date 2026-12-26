@@ -92,11 +92,11 @@ export component DeskActs inherits Rectangle {
         height: Theme.key-height;
 
         if root.data.question == "" && !root.data.naming: HorizontalLayout {
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             Rectangle {
-                width: 82px;
+                width: 82rem;
 
                 Cell {
                     x: 0;
@@ -108,7 +108,7 @@ export component DeskActs inherits Rectangle {
                 }
             }
             Chooser {
-                width: 190px;
+                width: 190rem;
                 height: Theme.key-height;
                 name: "Desk to switch to";
                 text: root.data.chosen;
@@ -137,7 +137,7 @@ export component DeskActs inherits Rectangle {
             }
         }
         if root.data.question != "": HorizontalLayout {
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             ActionKey {
@@ -153,11 +153,11 @@ export component DeskActs inherits Rectangle {
             }
         }
         if root.data.naming: HorizontalLayout {
-            spacing: 6px;
+            spacing: 6rem;
             alignment: start;
 
             Rectangle {
-                width: 82px;
+                width: 82rem;
 
                 Cell {
                     x: 0;
@@ -169,7 +169,7 @@ export component DeskActs inherits Rectangle {
                 }
             }
             NameField {
-                width: 190px;
+                width: 190rem;
                 initial: root.data.profile-name;
                 typed(text) => { Desk.capture-named(text); }
                 answered(yes) => { Desk.capture-answered(yes); }
@@ -189,9 +189,9 @@ export component DeskActs inherits Rectangle {
     // The question, the operation that runs, or what the last one came to.
     Rectangle {
         x: 0;
-        y: Theme.key-height + 6px;
+        y: Theme.key-height + 6rem;
         width: root.width;
-        height: 34px;
+        height: 34rem;
         accessible-role: text;
         accessible-label: "Desk operation";
         accessible-value: outcome.text;
@@ -199,19 +199,19 @@ export component DeskActs inherits Rectangle {
         if root.data.naming ? root.data.capture-bad
             : root.data.question == "" && root.data.busy == "" && root.data.tone != "": Rectangle {
             x: 0;
-            y: 4px;
-            width: 8px;
-            height: 8px;
-            border-radius: 4px;
-            border-width: 1px;
+            y: 4rem;
+            width: 8rem;
+            height: 8rem;
+            border-radius: 4rem;
+            border-width: 1rem;
             border-color: Theme.edge;
             background: Tones.of(root.data.naming || root.data.tone == "bad" ? "missing"
                 : root.data.tone == "ok" ? "matches" : "pin");
         }
         outcome := Text {
-            x: 14px;
+            x: 14rem;
             y: 0;
-            width: parent.width - 14px;
+            width: parent.width - 14rem;
             height: parent.height;
             text: root.data.naming ? root.data.capture-note
                 : root.data.question != "" ? root.data.question
@@ -221,7 +221,7 @@ export component DeskActs inherits Rectangle {
             color: root.data.naming ? (root.data.capture-bad ? Theme.fg-2 : Theme.fg)
                 : root.data.question != "" ? Theme.fg
                 : root.data.busy != "" || root.data.done != "" ? Theme.fg-2 : Theme.fg-3;
-            font-size: 11.5px;
+            font-size: 11.5rem;
             font-weight: Theme.weight-value;
             font-italic: !root.data.naming && root.data.question == ""
                 && (root.data.busy != "" || root.data.done == "");

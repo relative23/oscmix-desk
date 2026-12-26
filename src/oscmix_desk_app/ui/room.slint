@@ -21,6 +21,7 @@ export struct RoomData {
     has-main: bool,
     main: VolumeData,
     main-name: string,
+    main-short: string,
     main-at: int,
     has-phones: bool,
     phones: VolumeData,
@@ -54,7 +55,7 @@ component VolumeKnob inherits Rectangle {
     in property <length> size;
     in property <bool> enabled: true;
 
-    property <bool> scaled: self.size >= 52px;
+    property <bool> scaled: self.size >= 52rem;
 
     width: self.size;
     height: self.size;
@@ -65,7 +66,7 @@ component VolumeKnob inherits Rectangle {
         viewbox-width: 100;
         viewbox-height: 100;
         stroke: Theme.fg-3;
-        stroke-width: 1px;
+        stroke-width: 1rem;
         commands: root.scale.marks;
     }
     if root.scaled: Path {
@@ -74,13 +75,13 @@ component VolumeKnob inherits Rectangle {
         viewbox-width: 100;
         viewbox-height: 100;
         stroke: Theme.fg;
-        stroke-width: 1.5px;
+        stroke-width: 1.5rem;
         commands: root.scale.unity;
     }
     Knob {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        size: root.scaled ? Math.round(root.size * 0.8 / 1px) * 1px : root.size;
+        size: root.scaled ? Math.round(root.size * 0.8 / 1rem) * 1rem : root.size;
         position: root.data.position;
         text: root.data.text;
         unit: "dB";
@@ -107,7 +108,7 @@ component VolumeUnit inherits Rectangle {
 
     // A knob with a scale is open below, between the ends of its ring:
     // what stands under it moves up into that room.
-    out property <length> foot: self.knob >= 52px ? Math.round(self.knob * 0.9 / 1px) * 1px : self.knob;
+    out property <length> foot: self.knob >= 52rem ? Math.round(self.knob * 0.9 / 1rem) * 1rem : self.knob;
 
     VolumeKnob {
         x: (parent.width - self.width) / 2;
@@ -119,18 +120,18 @@ component VolumeUnit inherits Rectangle {
     }
     if root.labelled: Text {
         x: 0;
-        y: root.foot + 2px;
+        y: root.foot + 2rem;
         width: parent.width;
         text: root.role;
         color: Theme.fg;
-        font-size: 11.5px;
+        font-size: 11.5rem;
         font-weight: Theme.weight-value;
         horizontal-alignment: center;
         accessible-role: none;
     }
     Rectangle {
         x: 0;
-        y: root.foot + (root.labelled ? 18px : 3px);
+        y: root.foot + (root.labelled ? 18rem : 3rem);
         width: root.width;
         height: root.field;
 
@@ -148,7 +149,7 @@ component RoomKey inherits ActionKey {
     in property <length> top;
     in property <string> needs;
 
-    x: root.column * (self.width + 6px);
+    x: root.column * (self.width + 6rem);
     y: root.top + root.line * root.pitch;
     dimmed: root.needs != "";
     accessible-description: root.needs;
@@ -160,25 +161,23 @@ export component RoomPanel inherits Panel {
     in property <KnobScale> scale;
 
     property <length> room: PanelSize.room(self.height);
-    property <length> inner: self.width - 18px;
+    property <length> inner: self.width - 18rem;
     // A low panel drops the captions first, then the words Main and
     // Phones, and takes lower keys; the knobs take what is left.
-    property <bool> tight: self.room < 190px;
-    property <bool> captioned: self.room >= 240px;
-    property <length> key: self.tight ? 20px : 22px;
-    property <length> pitch: self.key + (self.tight ? 3px : 4px);
-    property <length> field: self.tight ? 20px : 22px;
-    property <length> below-knob: (self.tight ? 3px : 18px) + self.field;
-    property <length> keys-height: 3 * self.pitch + self.key + (self.captioned ? 15px : 0px);
-    property <length> knob: Math.floor(clamp(min(self.room - self.keys-height - 8px - self.below-knob, self.room * 0.27), self.tight ? 34px : 38px, 88px) / 1px) * 1px;
-    property <length> keys-y: main.foot + self.below-knob + 8px;
-    property <length> keys-top: self.keys-y + (self.captioned ? 15px : 0px);
-    property <length> key-width: (self.inner - 6px) / 2;
-    property <length> key-text: self.tight || self.key-width < 96px ? 10.5px : Theme.text;
-    // The phones stand beside the main out where there is room for two
-    // units that still hold an output's name.
-    property <bool> two: self.data.has-phones && self.inner >= 224px;
-    property <length> unit-width: self.two ? (self.inner - 8px) / 2 : self.inner;
+    property <bool> tight: self.room < 190rem;
+    property <bool> captioned: self.room >= 240rem;
+    property <length> key: self.tight ? 20rem : 22rem;
+    property <length> pitch: self.key + (self.tight ? 3rem : 4rem);
+    property <length> field: self.tight ? 20rem : 22rem;
+    property <length> below-knob: (self.tight ? 3rem : 18rem) + self.field;
+    property <length> keys-height: 3 * self.pitch + self.key + (self.captioned ? 15rem : 0rem);
+    property <length> knob: Math.floor(clamp(min(self.room - self.keys-height - 8rem - self.below-knob, self.room * 0.27), self.tight ? 34rem : 38rem, 88rem) / 1rem) * 1rem;
+    property <length> keys-y: main.foot + self.below-knob + 8rem;
+    property <length> keys-top: self.keys-y + (self.captioned ? 15rem : 0rem);
+    property <length> key-width: (self.inner - 6rem) / 2;
+    property <length> key-text: self.tight ? 10.5rem : Theme.text;
+    // The phones stand beside the main out.
+    property <length> unit-width: self.data.has-phones ? (self.inner - 8rem) / 2 : self.inner;
 
     title: "Control room";
     fixed: true;
@@ -203,16 +202,17 @@ export component RoomPanel inherits Panel {
             height: root.field;
             name: "Main out";
             text: root.data.main-name;
+            short: root.data.main-short;
             choices: root.outputs;
             selected: root.data.main-at;
-            text-size: 11px;
+            text-size: 11rem;
             ground: Theme.lcd;
             upward: true;
             chosen(choice) => { Desk.room-picked(choice); }
         }
     }
-    if root.two: VolumeUnit {
-        x: root.unit-width + 8px;
+    if root.data.has-phones: VolumeUnit {
+        x: root.unit-width + 8rem;
         y: 0;
         width: root.unit-width;
         height: root.knob + root.below-knob;
@@ -230,7 +230,7 @@ export component RoomPanel inherits Panel {
             height: root.field;
             text: root.data.phones-name;
             color: Theme.fg-2;
-            font-size: 11px;
+            font-size: 11rem;
             font-weight: Theme.weight-label;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -245,19 +245,19 @@ export component RoomPanel inherits Panel {
         y: root.keys-y;
         text: "DEVICE";
         color: Theme.fg-3;
-        font-size: 9.5px;
+        font-size: 9.5rem;
         font-weight: Theme.weight-label;
-        letter-spacing: 0.4px;
+        letter-spacing: 0.4rem;
         accessible-role: none;
     }
     if root.captioned: Text {
-        x: root.key-width + 6px;
+        x: root.key-width + 6rem;
         y: root.keys-y;
         text: "THIS APP";
         color: Theme.fg-3;
-        font-size: 9.5px;
+        font-size: 9.5rem;
         font-weight: Theme.weight-label;
-        letter-spacing: 0.4px;
+        letter-spacing: 0.4rem;
         accessible-role: none;
     }
 

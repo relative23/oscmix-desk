@@ -1,0 +1,28 @@
+// How large the window draws everything. One rem is one pixel of the design,
+// and every measure in these files is told in it, so strips, panels, bars,
+// inner windows and texts keep their shape beside each other.
+//
+// The window's height sets the scale; its width only shows more strips or
+// fewer. A strip has its knobs and a fader of some length from a height of
+// 258 on. Above that the fader takes what the window adds, up to a strip of
+// 369, and from there on everything grows. Below it everything gets smaller,
+// down to seven eighths: less could not be read, so a strip leaves out parts.
+
+export global Scale {
+    // The height of a window whose rows hold strips of a height, at full
+    // size: the bars take 88 of it, the edges around the rows and in them
+    // the rest.
+    pure function window(rows: int, strip: float) -> length {
+        return (98 + rows * (18 + strip)) * 1px;
+    }
+    pure function by-height(height: length, whole: length) -> float {
+        return height < whole ? height / whole : max(1, height / self.window(3, 369));
+    }
+
+    // The scale of a window with so many rows. In the record view inputs and
+    // outputs are higher by a line of keys, and the two bars above the rows
+    // need a width of 960.
+    pure public function of(width: length, height: length, rows: int, record: bool) -> float {
+        return max(0.875, min(width / 960px, self.by-height(height, self.window(rows, 258) + (record ? 52px : 0px))));
+    }
+}

@@ -1,8 +1,9 @@
 """A row that is wider than its room, in the running window: which of its
 parts stand and which move, what moves them, and how plain its bar is.
 
-Every bound is written out: the strips are 88 px wide with 6 px between
-them, the panel at the row's end has its least width of 212 px.
+Every bound is written out. The smallest window draws everything at seven
+eighths: the strips are 87 px wide with 5 px between them, the panel at the
+row's end 192.5 px. From 960 x 926 on they are 100, 6 and 220 px.
 """
 
 import pytest
@@ -11,13 +12,14 @@ from app_window import AVAILABLE, REASON, running
 pytestmark = pytest.mark.skipif(not AVAILABLE, reason=REASON)
 
 GAP = 6
+SMALL_GAP, SMALL_EDGE = 5, 5.25
 ENDS = (("Playback", "Effects", "DAW · main-out", "Playback 19/20"),
         ("Outputs", "Control room", "Monitors", "ADAT 7/8"))
 
 
 @pytest.fixture
 def small():
-    with running(width=960, height=768) as shown:
+    with running(width=840, height=672) as shown:
         yield shown
 
 
@@ -41,17 +43,17 @@ def brightness(window, element):
 def test_the_panels_at_the_right_stand_while_the_strips_move_beside_them(small):
     for title, panel, first, last in ENDS:
         tray, before = frame(small, title), small.named(panel)
-        assert (before.width, before.right) == (212, tray.right - GAP)
+        assert (before.width, before.right) == (192.5, tray.right - SMALL_EDGE)
         assert small.in_row(title, first).x < before.x
         bar = small.named("%s row position" % title)
         # The bar is as wide as the strips' room and ends where that ends.
-        assert bar.right == before.x - GAP
+        assert bar.right == before.x - SMALL_GAP
         small.drag(bar, bar.right + 400, bar.centre[1])
-        # Ten strips need 934 px and have 458.
-        assert at(small, title) == 934 - 458
+        # Ten strips need 915 px and have 408.
+        assert at(small, title) == 915 - 408
         after = small.named(panel)
         assert (after.x, after.width) == (before.x, before.width)
-        assert small.in_row(title, last).right == before.x - GAP
+        assert small.in_row(title, last).right == before.x - SMALL_GAP
 
 
 def test_a_press_on_a_panel_reaches_it_wherever_the_strips_stand(small):
@@ -59,7 +61,7 @@ def test_a_press_on_a_panel_reaches_it_wherever_the_strips_stand(small):
     small.drag(bar, bar.right + 400, bar.centre[1])
     small.click(small.named("Echo on"))
     assert small.named("Echo on").checked is True
-    assert at(small, "Playback") == 476
+    assert at(small, "Playback") == 507
 
 
 def test_a_wheel_turned_up_and_down_leaves_a_row_where_it_stands(small):
@@ -159,21 +161,20 @@ def test_the_bar_is_faint_until_the_pointer_is_over_its_row(small):
 
 
 @pytest.mark.parametrize(("kind", "name", "width"), [
-    ("settings", "Out 3/4 Settings", 492), ("EQ", "Out 3/4 EQ", 466),
-    ("dynamics", "Out 3/4 Dynamics", 632)])
+    ("settings", "Out 3/4 Settings", 431), ("dynamics", "Out 3/4 Dynamics", 553)])
 def test_a_panel_too_wide_for_the_room_beside_the_control_room_is_seen_whole(
         small, kind, name, width):
     room, tray = small.named("Control room"), frame(small, "Outputs")
     strip = small.in_row("Outputs", "Monitors")
-    # The strips have 458 px beside the control room: it makes way.
-    assert room.x - GAP - strip.x == 458
+    # The strips have 408 px beside the control room: it makes way.
+    assert room.x - SMALL_GAP - strip.x == 408
     small.click(small.named("Out 3/4 %s panel" % kind))
     panel = small.named(name)
-    assert int(panel.width) == width
+    assert panel.width == width
     assert strip.x <= panel.x
-    assert panel.right <= tray.right - GAP
-    # Its strip is in view with it where both have room in 676 px.
-    assert small.has("Out 3/4 mute") is (width + GAP + strip.width <= 676)
+    assert panel.right <= tray.right - SMALL_EDGE
+    # Its strip is in view with it where both have room in 605 px.
+    assert small.has("Out 3/4 mute") is (width + SMALL_GAP + strip.width <= 605)
     bar = small.named("Outputs row position")
     # Half of the control room is in view: what lies further right is not
     # drawn beyond the strips' room, on the row's own edge.
@@ -181,12 +182,13 @@ def test_a_panel_too_wide_for_the_room_beside_the_control_room_is_seen_whole(
     ground = small.picture().pixel(*edge)
     small.drag(bar, bar.right + 400, bar.centre[1])
     small.stroke(small.in_row("Outputs", "ADAT 7/8 mute"), 106)
-    assert small.named("Control room").right == pytest.approx(tray.right - GAP + 106, abs=0.1)
+    assert small.named("Control room").right == pytest.approx(
+        tray.right - SMALL_EDGE + 106, abs=0.1)
     assert small.picture().pixel(*edge) == ground
     small.drag(small.named("Outputs row position"), bar.right + 400, bar.centre[1])
     last = small.named("Control room")
-    assert last.right == pytest.approx(tray.right - GAP, abs=0.1)
-    assert small.in_row("Outputs", "ADAT 7/8").right == pytest.approx(last.x - GAP, abs=0.1)
+    assert last.right == pytest.approx(tray.right - SMALL_EDGE, abs=0.1)
+    assert small.in_row("Outputs", "ADAT 7/8").right == pytest.approx(last.x - SMALL_GAP, abs=0.1)
     # The effects above have no such panel beside them, and stand.
     assert small.named("Effects").x == room.x
     small.drag(small.named("Outputs row position"), 0, bar.centre[1])
@@ -194,34 +196,33 @@ def test_a_panel_too_wide_for_the_room_beside_the_control_room_is_seen_whole(
     assert small.named("Control room").x == room.x
 
 
-def test_a_panel_that_has_just_the_room_beside_the_control_room_leaves_it_there():
-    # An equalizer is 466 px wide, and that is what the strips have here.
-    with running(width=968, height=768) as window:
-        room, strip = window.named("Control room"), window.in_row("Outputs", "Monitors")
-        assert room.x - GAP - strip.x == 466
-        window.click(window.named("Monitors EQ panel"))
-        panel = window.named("Monitors EQ")
-        assert (panel.x, panel.right) == (strip.x, room.x - GAP)
-        assert window.named("Control room").x == room.x
+def test_a_panel_that_has_just_the_room_beside_the_control_room_leaves_it_there(small):
+    # An equalizer is 408 px wide, and that is what the strips have here.
+    room, strip = small.named("Control room"), small.in_row("Outputs", "Monitors")
+    assert room.x - SMALL_GAP - strip.x == 408
+    small.click(small.named("Monitors EQ panel"))
+    panel = small.named("Monitors EQ")
+    assert (panel.x, panel.right) == (strip.x, room.x - SMALL_GAP)
+    assert small.named("Control room").x == room.x
 
 
 def test_a_strip_cut_at_the_left_comes_into_view_with_the_panel_it_opens(small):
     small.stroke(small.named("Synth mute"), -110)
     assert at(small) == 110
     small.click(small.named("Mic 2 EQ panel"))
-    # One strip of 94 px stands to its left.
-    assert at(small) == 94
+    # One strip of 92 px stands to its left.
+    assert at(small) == 92
 
 
 @pytest.mark.parametrize(("kind", "width"), [
-    ("settings", 492), ("EQ", 505.5), ("dynamics", 702.3)])
+    ("settings", 492), ("EQ", 556), ("dynamics", 736)])
 def test_a_panel_opened_left_of_an_open_one_is_the_one_that_comes_into_view(kind, width):
     def panel(name):
         # "EQ" names the key and the panel as it stands, the others begin
         # with a capital on the panel.
         return window.named("%s %s" % (name, kind[0].upper() + kind[1:]))
 
-    with running(width=1440, height=900) as window:
+    with running() as window:
         strip = window.in_row("Outputs", "Monitors")
         window.click(window.named("Out 3/4 %s panel" % kind))
         first = panel("Out 3/4")
@@ -241,34 +242,35 @@ def test_a_panel_opened_left_of_an_open_one_is_the_one_that_comes_into_view(kind
         assert at(window, "Outputs") == 0
 
 
-@pytest.mark.parametrize(("hidden", "title"), [
-    ("Playback 5/6", "Outputs"), ("Out 3/4", "Playback")])
-def test_the_panels_at_the_right_leave_the_fuller_row_its_room(hidden, title):
-    with running(width=1440, height=900) as window:
-        window.click(window.named("%s select" % hidden), right=True)
-        window.click(window.named("Channel menu: Hide channel"))
-        assert not window.has("%s mute" % hidden)
-        # Ten strips of 88 px stand in the fuller row and need no bar.
-        assert not window.has("%s row position" % title)
-        for _, panel, _, _ in ENDS:
-            assert window.named(panel).width == 216
+def test_the_panels_at_the_right_keep_width_and_place_whatever_is_hidden():
+    with running() as window:
+        def stand(name):
+            panel = window.named(name)
+            return panel.x, panel.width
+
+        assert stand("Effects") == stand("Control room") == (1146, 220)
+        for hidden in ("Playback 5/6", "Out 3/4"):
+            window.click(window.named("%s select" % hidden), right=True)
+            window.click(window.named("Channel menu: Hide channel"))
+            assert not window.has("%s mute" % hidden)
+        assert stand("Effects") == stand("Control room") == (1146, 220)
+        window.click(window.named("Two rows: hide the playback row"))
+        assert not window.has("Effects")
+        assert stand("Control room") == (1146, 220)
 
 
-@pytest.mark.parametrize(("width", "short", "inputs"), [
-    # A strip is 101, 104, 114 and 128 px wide. In the first window the two
-    # panels have no pixel to give, in the last the inputs end a strip's
-    # leftovers and more before the edge: there the panels stand at it.
-    (1570, 0, 8), (1600, 2, 2), (1727, 9, 9), (1900, 0, 14)])
-def test_the_three_rows_end_at_one_edge_where_they_fill_the_window(width, short, inputs):
+@pytest.mark.parametrize(("width", "left_over"), [(1548, 0), (1600, 52), (1727, 179), (1900, 352)])
+def test_the_strips_of_the_three_rows_stand_below_each_other_and_a_wider_window_leaves_room(
+        width, left_over):
     with running(width=width, height=1000) as window:
-        edge = frame(window, "Inputs").right - GAP
-        assert window.in_row("Inputs", "ADAT 7/8").right == edge - inputs
-        for title, panel, _, last in ENDS:
-            found = window.named(panel)
-            assert found.right == edge - short
-            end = window.named(last) if title == "Playback" else window.in_row(title, last)
-            assert found.x == end.right + GAP
-            assert not window.has("%s row position" % title)
+        strips = window.of_kind("Strip")
+        tops = sorted({strip.y for strip in strips})
+        rows = [sorted(strip.x for strip in strips if strip.y == top) for top in tops]
+        assert rows == [[34 + 106 * index for index in range(count)] for count in (12, 10, 10)]
+        # The last of ten strips ends at 1088.
+        for name in ("Effects", "Control room"):
+            assert window.named(name).x == 1088 + GAP + left_over
+        assert not window.has("Outputs row position")
 
 
 def test_the_control_room_stays_in_the_window_where_only_the_inputs_fill_it(small):
@@ -276,39 +278,13 @@ def test_the_control_room_stays_in_the_window_where_only_the_inputs_fill_it(smal
     small.click(small.named("Channel menu: Hide channel"))
     small.click(small.named("Two rows: hide the playback row"))
     # Twelve inputs are wider than the window, nine outputs are the fewer.
-    assert small.named("Control room").right == frame(small, "Outputs").right - GAP
+    assert small.named("Control room").right == pytest.approx(
+        frame(small, "Outputs").right - SMALL_EDGE, abs=0.01)
 
 
-def test_the_last_strip_is_seen_whole_beside_panels_that_end_with_the_inputs():
+def test_the_last_strip_is_seen_whole_beside_the_panel_at_the_right():
     with running(width=1727, height=1000) as window:
         window.click(window.named("Monitors EQ panel"))
         bar, room = window.named("Outputs row position"), window.named("Control room")
         window.drag(bar, bar.right + 400, bar.centre[1])
         assert window.in_row("Outputs", "ADAT 7/8").right == pytest.approx(room.x - GAP, abs=0.1)
-
-
-def test_the_control_room_takes_what_the_outputs_leave_while_the_playback_is_hidden():
-    with running(width=1440, height=900) as window:
-        window.click(window.named("Out 3/4 select"), right=True)
-        window.click(window.named("Channel menu: Hide channel"))
-        assert window.named("Control room").width == 216
-        window.click(window.named("Two rows: hide the playback row"))
-        # The twelve inputs are the fullest row now: a strip is 90 px wide,
-        # and the nine outputs leave 292 px, of which the inputs use 282.
-        room = window.named("Control room")
-        assert room.width == 282
-        assert room.x == window.in_row("Outputs", "ADAT 7/8").right + GAP
-        assert room.right == window.in_row("Inputs", "ADAT 7/8").right
-
-
-def test_a_wide_window_holds_the_panels_at_its_right_and_the_strips_at_its_left():
-    with running(width=2400, height=1350) as wide:
-        for title, panel, _, last in ENDS:
-            found = wide.named(panel)
-            assert found.right == frame(wide, title).right - GAP
-            # Two strips of 128 px, the gap between them, and one strip more.
-            assert found.width == 2 * 128 + GAP + 128
-            # A strip of playback wears the row's name as its tag.
-            end = wide.named(last) if title == "Playback" else wide.in_row(title, last)
-            assert end.right < found.x - 300
-            assert not wide.has("%s row position" % title)

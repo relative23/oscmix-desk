@@ -81,7 +81,7 @@ def test_the_key_at_the_strip_closes_its_panel_too(window):
 
 
 def test_the_panels_of_one_strip_stand_settings_then_equalizer_then_dynamics():
-    with running(width=2400, height=1350) as wide:
+    with running(width=2400, height=1259) as wide:
         dynamics = opened(wide, "Vocal Mic", "dynamics")
         equalizer = opened(wide, "Vocal Mic", "EQ")
         settings = opened(wide, "Vocal Mic", "settings")
@@ -334,7 +334,7 @@ def test_a_key_of_the_settings_switches_and_the_strip_follows(window):
 
 
 def test_the_play_track_is_a_knob_of_the_settings_that_stands_in_the_smallest_window():
-    with running(width=960, height=768) as small:
+    with running(width=840, height=672) as small:
         for channel, other in (("Vocal Mic", "FX send"), ("Monitors", "room delay")):
             panel = opened(small, channel, "settings")
             knob = small.named("%s play track" % channel)
@@ -352,7 +352,8 @@ def test_the_play_track_is_a_knob_of_the_settings_that_stands_in_the_smallest_wi
 
 
 def test_a_tall_settings_panel_holds_an_outputs_five_knobs_in_one_column():
-    with running(width=2400, height=1350) as wide:
+    # The longest strips there are at full size.
+    with running(width=2400, height=1259) as wide:
         panel = opened(wide, "Monitors", "settings")
         knobs = [wide.named("Monitors %s" % name) for name in (
             "volume calibration", "FX return", "settings balance", "room delay", "play track")]
@@ -458,7 +459,7 @@ def test_a_knob_is_turned_by_a_drag_in_a_row_that_is_wider_than_its_room(window)
 
 
 def test_the_panels_hold_their_parts_in_the_smallest_window():
-    with running(width=1280, height=768) as small:
+    with running(width=1280, height=672) as small:
         for panel in ("EQ", "dynamics", "settings"):
             frame = opened(small, "Vocal Mic", panel)
             knobs = small.of_kind("ParamKnob") + small.of_kind("LooseKnob")
@@ -466,15 +467,15 @@ def test_the_panels_hold_their_parts_in_the_smallest_window():
             assert inside, panel
             for knob in inside:
                 assert knob.bottom <= frame.bottom, "%s leaves the %s panel" % (knob.label, panel)
-                assert knob.y >= frame.y + 25
+                assert knob.y >= frame.y + 25 * 0.875
             small.click(small.named("Close Vocal Mic %s" % frame.label.removeprefix("Vocal Mic ")))
 
 
 def test_a_plot_keeps_its_shape_and_stops_growing_in_a_tall_window():
-    with running(width=1440, height=1350) as tall:
+    with running(width=1440, height=1259) as tall:
         opened(tall, "Guitar DI", "EQ")
         screen = tall.named("Guitar DI EQ response")
-        # Three wide to two high, and no higher than 220.
+        # Three wide to two high, and no higher than 220 at full size.
         assert (screen.width, screen.height) == (330, 220)
     with running(width=1440, height=900) as usual:
         opened(usual, "Guitar DI", "EQ")

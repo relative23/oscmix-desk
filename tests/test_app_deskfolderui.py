@@ -83,7 +83,7 @@ def test_a_profile_is_put_away_by_hand_on_the_example():
 
 
 def test_the_question_fits_the_smallest_window():
-    with running(width=960, height=768) as window:
+    with running(width=840, height=672) as window:
         opened(window)
         window.click(listed(window, LATE))
         window.click(window.named(REMOVE))
