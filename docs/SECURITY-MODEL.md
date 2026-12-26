@@ -44,6 +44,18 @@ deleting a recording are out of reach. The connection to the backend has the
 desktop app's role, holds no lease and cannot write during a desk operation.
 The log takes at most 200 lines of refusals until the port is opened anew.
 
+## The question for a newer release
+
+The desktop app asks `https://github.com/relative23/oscmix-desk/releases/latest`
+at its start and then once a day where that leads; the service never does.
+GitHub sees the computer's address and the program's name, `oscmix-desk-app`:
+no version, no cookie, nothing of the interface or the desk. The certificate is
+checked, and the answer is not followed. All the app takes from it is three
+numbers, and only from an address of this project's own releases; every word,
+link and command the window shows is the app's. It downloads nothing and runs
+nothing. `[app] updates = off` in routing.conf or the switch in the Preferences
+turns the daily question off ([guide](DESKTOP-APP.md#a-newer-version)).
+
 ## What the service is allowed to do
 
 `systemd/oscmix.service` runs as the user, sandboxed as far as a user

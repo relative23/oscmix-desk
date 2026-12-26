@@ -31,6 +31,7 @@ from .mixer import KEYS, SIDES, Channel, Mixer, State
 from .optionkeys import OptionRequests
 from .playbackmix import PlaybackRequests
 from .typed import TypedRequests
+from .updatekeys import UpdateRequests
 from .values import SILENT
 
 GROUP_KINDS = ("mute", "solo", "fader")
@@ -73,7 +74,7 @@ class Groups:
 
 class Board(EffectRequests, RoomRequests, OptionRequests, SettingRequests, LinkRequests,
             MatrixRequests, TypedRequests, SelectedRequests, ColourRequests, PlaybackRequests,
-            WindowRequests):
+            WindowRequests, UpdateRequests):
     """The mixer with its history, groups, snapshots, layouts and options.
 
     What a hand asks of the effects, the control room, the matrix and the
@@ -119,6 +120,7 @@ class Board(EffectRequests, RoomRequests, OptionRequests, SettingRequests, LinkR
         self.start_desk()
         self.start_colours()
         self.start_playback()
+        self.start_updates()
         self.load(mixer)
 
     def load(self, mixer: Mixer) -> None:
@@ -461,6 +463,8 @@ class Board(EffectRequests, RoomRequests, OptionRequests, SettingRequests, LinkR
             self.two_rows = not self.two_rows
         elif option == "record-view":
             self.record_view = not self.record_view
+        elif option == "updates":
+            self.check_for_updates = not self.check_for_updates
         else:
             raise ValueError("no such option: %s" % option)
 

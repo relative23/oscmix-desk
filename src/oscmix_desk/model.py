@@ -290,6 +290,9 @@ class Config:
     peak_safe: bool = False
     #: `[remote]`: OSC over UDP, or None where it is off. routing.conf's, like ``enforce``.
     remote: Remote | None = None
+    #: `[app] updates`: whether the desktop app may look for a newer release (appconf.py).
+    #: routing.conf's, like ``enforce``.
+    updates: bool = True
     #: `colour =`: how the desktop app marks a channel, by family and channel (colours.py).
     colours: Mapping[tuple[str, int], str] = field(default_factory=dict)
 

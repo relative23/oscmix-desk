@@ -111,8 +111,8 @@ def _known_sections(device_name: str) -> str:
     lists none -- it reads as authoritative.
     """
     device = device_for_name(device_name)
-    names = ["[device]", "[desk]", "[osc]", "[remote]", "[pin]", "[route:<name>]",
-             "[input:<n>]", "[output:<n>]", "[playback:<n>]"]
+    names = ["[device]", "[desk]", "[osc]", "[remote]", "[app]", "[pin]",
+             "[route:<name>]", "[input:<n>]", "[output:<n>]", "[playback:<n>]"]
     names += ["[%s]" % family for family in global_families(device)]
     for family in ("input", "output"):
         names += ["[%s:%s:<n>]" % (sub, family)

@@ -10,6 +10,11 @@ With ``OSCMIX_TEST_SERVICE`` naming a file, the interface is there and its
 service enabled and stopped until that file exists; the app's start of the
 service makes the file, and the test puts the backend behind the socket.
 The machine's own user manager is never asked.
+
+GitHub is never asked either. With ``OSCMIX_TEST_RELEASE`` naming a file, the
+latest release is the one it holds and every question is a line of the file
+beside it, ``<name>.asked``; without, a question fails as it does without a
+network.
 """
 
 import os
@@ -21,7 +26,7 @@ def main(arguments: list[str]) -> int:
     endpoint, holder, size = arguments
     from oscmix_desk.guiclient import GuiControl
     from oscmix_desk.protocol import Source
-    from oscmix_desk_app import opening, startup
+    from oscmix_desk_app import opening, startup, updates
     from oscmix_desk_app.__main__ import live
     from oscmix_desk_app.link import Connection, Link, NotRunning
 
@@ -44,6 +49,17 @@ def main(arguments: list[str]) -> int:
             Path(stopped).touch()
         return bool(stopped)
 
+    latest = os.environ.get("OSCMIX_TEST_RELEASE", "")
+
+    def ask() -> "updates.Release":
+        if not latest:
+            raise OSError("no network in a test")
+        with open(latest + ".asked", "a") as asked:
+            asked.write("asked\n")
+        return updates.answered("%s/releases/tag/v%s" % (updates.PROJECT,
+                                                         Path(latest).read_text().strip()))
+
+    updates.ask = ask
     live(Link(connect, retry=0.1, starter=start),
          opening.chosen(os.environ, startup.window_size(size)))
     return 0

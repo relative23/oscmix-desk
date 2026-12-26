@@ -13,7 +13,7 @@ import { Card } from "window.slint";
 export struct AboutLink { label: string, text: string, address: string }
 export struct AboutData { app: [string], links: [AboutLink], terms: [string], parts: [string], where: [string] }
 
-component Link inherits Rectangle {
+export component Link inherits Rectangle {
     in property <AboutLink> data;
 
     function open() {

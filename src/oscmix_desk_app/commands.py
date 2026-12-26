@@ -30,6 +30,7 @@ WINDOW_TITLES = {
     "files": "Recorder files", "about": "About oscmix-desk", "desk": "Desk",
     "deskfiles": "Desk files",
     "desksettings": "Desk settings", "playback": "Playback channels",
+    "updates": "Updates",
 }
 
 #: The line that starts the interface's stopped service.
@@ -185,6 +186,7 @@ class Commands:
             "reset-channel": lambda _: board.reset_channel(),
             "rename": lambda _: board.name_selected(),
             "window": lambda which: board.open_window(WINDOWS[which]),
+            "updates": lambda _: self._updates(),
             "desk-filter": self._desk_filter,
             "desk-page": self._desk_page,
             "desk-capture": lambda _: self._desk_capture(),
@@ -223,6 +225,11 @@ class Commands:
     def _option(self, option: str, now: bool, wanted: bool) -> None:
         if now != wanted:
             self.board.switch_option(option)
+
+    def _updates(self) -> None:
+        """Show the window and check at once, as the line says."""
+        self.board.open_window("updates")
+        self.board.ask_updates()
 
     def _desk_filter(self, which: int) -> None:
         self.board.filter_desk(which)
@@ -393,6 +400,7 @@ class Commands:
     def _help(self) -> list[dict[str, object]]:
         return [_item("Keyboard and mouse", "window", WINDOWS.index("keys")),
                 _plain("separator"),
+                _item("Check for updates\u2026", "updates"),
                 _item("About oscmix-desk", "window", WINDOWS.index("about"))]
 
     def strip_menu(self) -> dict[str, object]:

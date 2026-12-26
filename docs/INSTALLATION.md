@@ -251,8 +251,9 @@ releases before 0.8.0 cover Ubuntu 24.04, Fedora 44, openSUSE Leap 16 and Arch).
 A Fedora RPM is not an openSUSE binary, and a newer Ubuntu binary is not
 compatible with an older Ubuntu. Verify downloaded packages as described in
 [release artifacts](RELEASE-ARTIFACTS.md), or use the
-[signed package repositories](PACKAGE-REPOSITORIES.md). There is no built-in
-updater.
+[signed package repositories](PACKAGE-REPOSITORIES.md). Nothing updates itself:
+the desktop app says when a newer release is out and which commands install it
+([guide](DESKTOP-APP.md#a-newer-version)).
 
 Use the native package manager (`apt install ./...deb`, `dnf install
 ./...rpm`, `zypper install ./...rpm`, or `pacman -U ./...pkg.tar.zst`). The

@@ -14,7 +14,8 @@ from oscmix_desk_app.preferences import Preferences, location, place
 from oscmix_desk_app.reports import desk
 
 OTHER = "Fireface UCX II (87654321)"
-LOOK = {"show_rms": True, "two_rows": False, "record_view": False, "hold_seconds": 2.0}
+LOOK = {"show_rms": True, "two_rows": False, "record_view": False, "check_for_updates": True,
+        "hold_seconds": 2.0}
 #: Phones on 7/8, the second speakers on 3/4, SPDIF as the external
 #: input, the second microphone for talkback.
 ROOM = {"phones": 7, "speakerbout": 3, "extsource": 9, "talksource": 2,
@@ -65,6 +66,7 @@ def test_nothing_is_written_until_something_is_set_and_then_what_was_set(path):
     assert json.loads(path.read_text()) == {
         "version": 1,
         "view": {"show_rms": False, "two_rows": False, "record_view": False,
+                 "check_for_updates": True,
                  "hold_seconds": 10.0},
         "interfaces": {NAME: {"phones": None, "speakerbout": None, "extsource": None,
                               "talksource": None, "extgain": 0.0, "talkdim": 0.0}}}

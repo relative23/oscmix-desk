@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .appconf import parse_updates
 from .autogain import validate_autogain
 from .base import base_routes, check_base
 from .colours import parse_colours
@@ -64,23 +65,18 @@ def _parse_channels(raw: str, section: str, option: str) -> tuple[int, ...]:
     """Parse ``1/2`` (stereo pair) or ``3`` (mono) into a channel tuple."""
     parts = [p.strip() for p in raw.split("/")]
     if len(parts) not in (1, 2) or not all(parts):
-        raise ConfigError(
-            "[%s] %s: expected a channel ('3') or a pair ('1/2'), got %r"
-            % (section, option, raw)
-        )
+        raise ConfigError("[%s] %s: expected a channel ('3') or a pair ('1/2'), got %r"
+                          % (section, option, raw))
     channels = []
     for part in parts:
         try:
             value = int(part)
         except ValueError:
-            raise ConfigError(
-                "[%s] %s: %r is not a channel number" % (section, option, part)
-            ) from None
+            raise ConfigError("[%s] %s: %r is not a channel number"
+                              % (section, option, part)) from None
         if not CHANNEL_MIN <= value <= CHANNEL_MAX:
-            raise ConfigError(
-                "[%s] %s: channel %d out of range %d..%d"
-                % (section, option, value, CHANNEL_MIN, CHANNEL_MAX)
-            )
+            raise ConfigError("[%s] %s: channel %d out of range %d..%d"
+                              % (section, option, value, CHANNEL_MIN, CHANNEL_MAX))
         channels.append(value)
     return tuple(channels)
 
@@ -89,9 +85,7 @@ def _parse_db(raw: str, section: str, option: str) -> float:
     try:
         value = float(raw)
     except ValueError:
-        raise ConfigError(
-            "[%s] %s: %r is not a dB value" % (section, option, raw)
-        ) from None
+        raise ConfigError("[%s] %s: %r is not a dB value" % (section, option, raw)) from None
     if not LEVEL_MIN <= value <= LEVEL_MAX:
         raise ConfigError(
             "[%s] %s: %.1f dB out of range %.0f..%.0f"
@@ -101,6 +95,7 @@ def _parse_db(raw: str, section: str, option: str) -> float:
 
 
 _KNOWN_OPTIONS = {
+    "app": {"updates"},
     "device": {"name", "usb-id", "serial"},
     "desk": {"base", "enforce", "peak-safe"},
     "osc": {"port", "recv-port"},
@@ -273,6 +268,8 @@ class _Draft:
     peak_safe: bool = False
     #: `[remote]`: OSC over UDP, None where it is off.
     remote: Remote | None = None
+    #: `[app] updates`: whether the desktop app may look for a newer release.
+    updates: bool = True
     #: `mirror =` declarations, expanded into routes once every section is read.
     mirrors: list[Mirror] = field(default_factory=list)
     #: `colour =` by family and channel: the desktop app's, planned by nothing.
@@ -292,7 +289,7 @@ class _Draft:
                       tuple(self.channels), tuple(self.globals),
                       dict(self.policies), file, self.overrides, base=self.base,
                       enforce=self.enforce, peak_safe=self.peak_safe, remote=self.remote,
-                      colours=self.colours)
+                      updates=self.updates, colours=self.colours)
 
 
 def load_config(path: Path | None, base: Config | None = None,
@@ -455,6 +452,9 @@ def _dispatch(parser: configparser.ConfigParser, config: _Draft,
             _parse_osc(parser, section, config)
         elif section == "desk":
             _parse_desk(parser, section, config, profile=profile)
+        elif section == "app":
+            _check_options(section, "app", parser.options(section))
+            config.updates = parse_updates(parser, section, profile=profile)
         elif section == "remote":
             _check_options(section, "remote", parser.options(section))
             config.remote = parse_remote(parser, section, profile=profile)

@@ -107,3 +107,7 @@ _.highdamp                       # noqa: F821
 _.smooth                         # noqa: F821
 _.roomscale                      # noqa: F821
 _.feedback                       # noqa: F821
+
+# urllib calls it by its name when GitHub sends the question for the
+# latest release on (oscmix_desk_app.updates.ask).
+_.redirect_request               # noqa: F821

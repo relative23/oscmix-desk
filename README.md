@@ -93,9 +93,10 @@ The latest release is **0.12.0**.
 | `[pin]` | per-option choice whether the config or the mixer wins after the first write |
 | `[desk]` | `base` makes a desk the whole matrix (TotalMix "Reset Mix", DAW mode); `enforce = watch` reconciles when a report contradicts a pinned value; `peak-safe = true` quiets a switch |
 | `[remote]` | a tablet with TouchOSC or your own program works the mixer over OSC with oscmix's addresses, off by default ([guide](docs/OSC-REMOTE.md)) |
+| `[app]` | `updates = off` keeps the desktop app from asking GitHub for a newer release ([guide](docs/DESKTOP-APP.md#a-newer-version)) |
 | `--pipewire-sinks` | named outputs ("Monitors", "Headphones") in the desktop's sound settings |
 | service integration | systemd user service, udev hotplug and resume; OpenRC, runit, NixOS and Fedora Silverblue |
-| desktop app | a mixer window with every send, EQ, dynamics, effects, meters and the recorder; compares, switches and edits desks, with a form for the clock, hardware options, pins, mirrors and remote control; can stay open while the service works |
+| desktop app | a mixer window with every send, EQ, dynamics, effects, meters and the recorder; compares, switches and edits desks, with a form for the clock, hardware options, pins, mirrors and remote control; says when a newer version is out; can stay open while the service works |
 
 ## Requirements
 
@@ -285,8 +286,8 @@ applied and verified, applied with settings the backend cannot report,
 applied but read back with other values (with the paths), refused (nothing
 written), or written in part (with the paths). The active
 profile is remembered and applied again after a restart, replug or resume.
-Leave `[osc]`, `[device]` and `[remote]` out of profiles; they come from
-`routing.conf`.
+Leave `[osc]`, `[device]`, `[remote]` and `[app]` out of profiles; they come
+from `routing.conf`.
 The desktop app switches, saves, edits, renames and removes profiles too.
 
 ## Named outputs (PipeWire)

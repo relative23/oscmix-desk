@@ -123,15 +123,19 @@ def device_facts(board: Board) -> dict[str, list[dict[str, object]]]:
 
 def preferences_window(board: Board) -> dict[str, object]:
     """The preferences: how long a meter holds its peak, whether it shows
-    the RMS level, and which output carries the phones."""
+    the RMS level, which output carries the phones, and whether the app
+    checks for updates."""
     outputs = board.mixer.row("output")
     phones = board.mixer.room.phones
     channel = outputs[phones] if phones is not None and 0 <= phones < len(outputs) else None
+    on, held = board.updates_switch()
     return {
         "hold_at": HOLD_CHOICES.index(board.hold_seconds),
         "show_rms": board.show_rms,
         "phones_name": _named(channel),
         "phones_at": channel.index if channel is not None else len(outputs),
+        "updates_on": on,
+        "updates_held": held,
     }
 
 

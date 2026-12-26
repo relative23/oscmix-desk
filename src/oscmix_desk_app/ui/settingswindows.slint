@@ -44,6 +44,10 @@ export struct PreferencesData {
     show-rms: bool,
     phones-name: string,
     phones-at: int,
+    // Whether the app checks for updates by itself, and why the switch
+    // cannot be used, empty where it can.
+    updates-on: bool,
+    updates-held: string,
 }
 
 // A setting of the control room as a knob. It has no neutral value to
@@ -250,7 +254,7 @@ export component PreferencesContent inherits Rectangle {
     in property <[string]> hold-choices;
 
     out property <length> wide: 440rem;
-    out property <length> high: 264rem;
+    out property <length> high: updates.y + updates.height + 12rem;
 
     meters := Card {
         x: 12rem;
@@ -316,6 +320,34 @@ export component PreferencesContent inherits Rectangle {
             y: 30rem;
             width: phones.inner;
             text: "The interface has no setting for the phones. This app keeps which output carries them.";
+            color: Theme.fg-3;
+            font-size: 10.5rem;
+            wrap: word-wrap;
+        }
+    }
+
+    updates := Card {
+        x: 12rem;
+        y: 264rem;
+        width: 416rem;
+        height: 116rem;
+        title: "Updates";
+
+        SwitchRow {
+            x: 0;
+            y: 0;
+            width: updates.inner;
+            text: "Check for updates automatically";
+            name: "Check for updates automatically";
+            on: root.data.updates-on;
+            enabled: root.data.updates-held == "";
+            pressed => { Desk.option-pressed("updates"); }
+        }
+        Text {
+            x: 0;
+            y: 28rem;
+            width: updates.inner;
+            text: root.data.updates-held != "" ? root.data.updates-held : "Once a day the app asks github.com for the latest release. It installs nothing.";
             color: Theme.fg-3;
             font-size: 10.5rem;
             wrap: word-wrap;

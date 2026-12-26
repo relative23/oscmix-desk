@@ -197,7 +197,9 @@ def test_the_service_s_page_sets_how_every_desk_is_kept_and_for_which_interface(
         ("Watch the interface", "switch", False, "", ""),
         ("Quiet switches", "switch", False, "", ""),
         ("Interface", "text", False, "", "Fireface UCX II"),
-        ("USB ID", "text", False, "", "2a39:3fd9"), ("Serial number", "text", False, "", "Any")]
+        ("USB ID", "text", False, "", "2a39:3fd9"), ("Serial number", "text", False, "", "Any"),
+        ("Check for updates", "switch", True, "", "on")]
+    assert loaded(tmp_path, put("service", "app/updates", "off")).updates is False
     text = put("service", "desk/enforce", "on", put("service", "desk/peak-safe", "on"))
     text = put("service", "device/serial", "12345678", text)
     text = put("service", "device/usb-id", "2a39:3fda", text)

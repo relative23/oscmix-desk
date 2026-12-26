@@ -22,30 +22,30 @@ def test_a_key_opens_a_window_in_front_brings_it_there_and_closes_it(board):
     assert windowviews.order(board) == {
         "effects": 0, "roomeq": 0,
         "device": 0, "preferences": 0, "keys": 0, "files": 0, "about": 0,
-        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0}
+        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0, "updates": 0}
     board.toggle_window("effects")
     board.toggle_window("preferences")
     assert windowviews.order(board) == {
         "effects": 1, "roomeq": 0,
         "device": 0, "preferences": 2, "keys": 0, "files": 0, "about": 0,
-        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0}
+        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0, "updates": 0}
     board.toggle_window("device")
     assert windowviews.order(board) == {
         "effects": 1, "roomeq": 0,
         "device": 3, "preferences": 2, "keys": 0, "files": 0, "about": 0,
-        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0}
+        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0, "updates": 0}
     # A window that stands behind another comes to the front first: it
     # may lie wholly under a larger one, where no press reaches it.
     board.toggle_window("preferences")
     assert windowviews.order(board) == {
         "effects": 1, "roomeq": 0,
         "device": 2, "preferences": 3, "keys": 0, "files": 0, "about": 0,
-        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0}
+        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0, "updates": 0}
     board.toggle_window("preferences")
     assert windowviews.order(board) == {
         "effects": 1, "roomeq": 0,
         "device": 2, "preferences": 0, "keys": 0, "files": 0, "about": 0,
-        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0}
+        "desk": 0, "deskfiles": 0, "desksettings": 0, "playback": 0, "updates": 0}
 
 
 def test_a_press_brings_a_window_to_the_front_and_its_key_closes_it(board):
@@ -261,12 +261,14 @@ def test_the_device_window_shows_the_control_rooms_settings(board):
 
 def test_the_preferences_show_what_the_app_keeps(board):
     assert windowviews.preferences_window(board) == {
-        "hold_at": 1, "show_rms": True, "phones_name": "Phones (7/8)", "phones_at": 3}
+        "hold_at": 1, "show_rms": True, "phones_name": "Phones (7/8)", "phones_at": 3,
+        "updates_on": False, "updates_held": "The example desk asks nothing."}
     board.pick_hold(3)
     board.switch_option("rms")
     board.pick_phones(10)
     assert windowviews.preferences_window(board) == {
-        "hold_at": 3, "show_rms": False, "phones_name": "None", "phones_at": 10}
+        "hold_at": 3, "show_rms": False, "phones_name": "None", "phones_at": 10,
+        "updates_on": False, "updates_held": "The example desk asks nothing."}
     assert windowviews.hold_choices() == ["1 s", "2 s", "5 s", "10 s"]
 
 

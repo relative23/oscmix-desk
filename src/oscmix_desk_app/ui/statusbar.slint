@@ -1,5 +1,6 @@
 // The status bar at the window's foot: the interface, what the app said
-// last, and what kind of values the window shows. A new message wears
+// last, a newer release that is out, and what kind of values the window
+// shows. A new message wears
 // the accent for a moment, so that it is seen.
 
 import { Theme } from "tokens.slint";
@@ -15,6 +16,8 @@ export struct StatusData {
     message: string,
     // Counts what was said: the same words said again are news again.
     said: int,
+    // A newer release that is out; empty without one.
+    update: string,
     notice: string,
 }
 
@@ -145,6 +148,35 @@ export component StatusBar inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
                 accessible-role: none;
+            }
+        }
+        // A newer release: a key that opens the window "Updates".
+        if root.data.update != "": Rectangle {
+            width: update.preferred-width + 20rem;
+            accessible-role: button;
+            accessible-label: root.data.update;
+            accessible-action-default => { Desk.window-asked("updates"); }
+
+            Rectangle {
+                y: 3rem;
+                height: parent.height - 6rem;
+                border-radius: 4rem;
+                background: pointed.has-hover ? Theme.accent.brighter(0.15) : Theme.accent;
+            }
+            update := Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.data.update;
+                color: Theme.on-light;
+                font-size: 11rem;
+                font-weight: Theme.weight-value;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            pointed := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { Desk.window-asked("updates"); }
             }
         }
         if root.data.notice != "": Rectangle {

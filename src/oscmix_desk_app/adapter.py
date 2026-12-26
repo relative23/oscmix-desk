@@ -269,7 +269,9 @@ class MixerWindow:
             "cell_toggled": board.toggle_cell, "cell_knob_turned": board.turn_cell,
             "cell_knob_stepped": board.step_cell_knob,
             "cell_knob_reset": board.reset_cell_knob, "cell_pressed": board.press_cell,
-            "window_toggled": board.toggle_window, "window_raised": board.raise_window,
+            "window_toggled": board.toggle_window, "window_asked": board.open_window,
+            "updates_asked": board.ask_updates, "updates_copied": board.copied_updates,
+            "window_raised": board.raise_window,
             "window_closed": board.close_window, "playback_answered": board.answer_playback,
             "room_turned": board.turn_room,
             "room_stepped": board.step_room, "phones_picked": board.pick_phones,
@@ -373,8 +375,11 @@ class MixerWindow:
         self._values.show("device_window", windowviews.device_window(board))
         for card, lines in windowviews.device_facts(board).items():
             self._facts[card].show(lines)
-        self._values.show("preferences_window", windowviews.preferences_window(board))
+        if "preferences" in board.windows:
+            self._values.show("preferences_window", windowviews.preferences_window(board))
         self._values.show("playback_window", windowviews.playback_window(board))
+        if "updates" in board.windows:
+            self._values.show("updates_window", board.updates_view(Path(__file__).parent))
         self._values.show("window_order", windowviews.order(board))
         self._values.show("menus", self._commands.menus())
         self._values.show("strip_menu", self._commands.strip_menu())
@@ -408,7 +413,8 @@ class MixerWindow:
         # time that passes: the example's signal may stand at one moment.
         now = time.monotonic()
         coloured = self._board.look_at_colours(now)
-        if self._board.watch_desk(now) or coloured or told:
+        looked = self._board.lookout is not None and self._board.lookout.tick()
+        if self._board.watch_desk(now) or coloured or looked or told:
             self._draw()
 
     def _show_meters(self) -> None:

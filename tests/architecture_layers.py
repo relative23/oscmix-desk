@@ -34,8 +34,10 @@ ALLOWED_IMPORTS = {
     "playback": {"devices", "errors", "model", "numeric", "registers"},
     # The manual's cross-channel DSP limits, below config and routing like playback.
     "limits": {"devices", "errors", "model", "numeric", "osc"},
-    "config": {"autogain", "base", "colours", "constants", "deskconf", "devices", "errors",
-               "limits", "mirrors", "model", "paths", "playback", "registers",
+    # `[app]`: what routing.conf says to the desktop app; the service only checks it.
+    "appconf": {"errors", "sections"},
+    "config": {"appconf", "autogain", "base", "colours", "constants", "deskconf", "devices",
+               "errors", "limits", "mirrors", "model", "paths", "playback", "registers",
                "remoteconf", "sections"},
     # The `[desk]` section's options, split out of config in 0.9.0.
     "deskconf": {"errors", "sections"},

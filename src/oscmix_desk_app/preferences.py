@@ -2,7 +2,8 @@
 
 Three things. How its window shows the desk is the app's own: whether the
 meters show the RMS level, how long they hold a peak, and whether the
-playback row is hidden. The places the control room's own doing works on
+playback row is hidden; and beside it whether the app looks for a newer
+release by itself. The places the control room's own doing works on
 belong to an interface, because they name channels: the output that
 carries the phones, the second pair of speakers, the input that is the
 external input and the one that speaks as talkback, with the external
@@ -39,8 +40,9 @@ PLACES = {"phones": "output", "speakerbout": "output", "extsource": "input",
           "talksource": "input"}
 #: The settings kept beside them.
 LEVELS = ("extgain", "talkdim")
-#: What the window shows, by the board's own names.
-SWITCHES = ("show_rms", "two_rows", "record_view")
+#: What the window shows, and whether the app looks for a newer release by
+#: itself, by the board's own names.
+SWITCHES = ("show_rms", "two_rows", "record_view", "check_for_updates")
 
 
 def location(environment: Mapping[str, str]) -> Path:
@@ -53,8 +55,8 @@ def location(environment: Mapping[str, str]) -> Path:
 
 def view(board: Board) -> dict[str, object]:
     """How the window shows the desk now."""
-    return {"show_rms": board.show_rms, "two_rows": board.two_rows,
-            "record_view": board.record_view, "hold_seconds": board.hold_seconds}
+    return {**{name: getattr(board, name) for name in SWITCHES},
+            "hold_seconds": board.hold_seconds}
 
 
 def show(board: Board, said: object) -> None:

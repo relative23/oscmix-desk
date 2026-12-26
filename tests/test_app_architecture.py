@@ -112,9 +112,12 @@ ALLOWED = {
                      "settingsform"},
     "colours": {"boardparts", "deskkeys", "mixer"},
     "playbackmix": {"boardparts", "history", "mixer", "values"},
+    "updates": set(),
+    "updatekeys": {"boardparts", "deskkeys", "updates"},
     "typed": {"boardparts", "controlroom", "effects", "knobs", "matrix", "mixer", "values"},
     "board": {"boardparts", "colours", "desksettings", "handles", "history", "mixer",
-              "optionkeys", "pairs", "playbackmix", "processing", "roomeq", "typed", "values"},
+              "optionkeys", "pairs", "playbackmix", "processing", "roomeq", "typed", "updatekeys",
+              "values"},
     "meters": {"board", "mixer", "values"},
     "channelviews": {"board", "curves", "handles", "knobs", "mixer", "processing", "values"},
     "quickviews": {"board", "effects", "knobs", "mixer", "monitoring", "values"},
@@ -130,7 +133,7 @@ ALLOWED = {
                 "matrixviews", "meters", "mixer", "panels", "processing", "quickviews",
                 "roomviews", "screens", "session", "startup", "windowviews"},
     "__main__": {"adapter", "board", "demo", "deskops", "link", "opening", "preferences",
-                 "reports", "screens", "session", "standins", "startup", "written"},
+                 "reports", "screens", "session", "standins", "startup", "updates", "written"},
 }
 
 
@@ -264,6 +267,7 @@ def test_the_window_is_made_of_the_expected_files():
         "room.slint", "roomwindow.slint", "row.slint", "scale.slint", "settings.slint",
         "settingswindows.slint", "sidebar.slint", "sidekeys.slint", "statusbar.slint",
         "strip.slint", "tokens.slint", "toolbar.slint", "transfer.slint", "typein.slint",
+            "updatewindow.slint",
         "wheel.slint", "window.slint", "windows.slint"]
     assert (UI / "slint-project.json").is_file()
 

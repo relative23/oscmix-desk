@@ -1,0 +1,162 @@
+// Whether a newer release is out: what the app knows of it, how this
+// installation gets it, and whether the app may look by itself. The app
+// installs nothing; it shows the lines that do, to be copied.
+
+import { Desk } from "actions.slint";
+import { AboutLink, Link } from "aboutwindow.slint";
+import { ActionKey } from "key.slint";
+import { Theme } from "tokens.slint";
+import { Card, SwitchRow } from "window.slint";
+
+export struct UpdatesData {
+    // Whether there is a newer release, what is known, and since when.
+    newer: bool,
+    headline: string,
+    detail: string,
+    links: [AboutLink],
+    // How this installation gets it: words, and the lines for a terminal.
+    how: string,
+    commands: string,
+    // Whether the app looks by itself, why the switch cannot be used, and
+    // whether a question is out.
+    on: bool,
+    held: string,
+    asking: bool,
+}
+
+component Words inherits Text {
+    color: Theme.fg-2;
+    font-size: 11.5rem;
+    font-weight: Theme.weight-label;
+    wrap: word-wrap;
+}
+
+export component UpdatesContent inherits Rectangle {
+    in property <UpdatesData> data;
+
+    out property <length> wide: 560rem;
+    out property <length> high: look.y + look.height + 12rem;
+
+    known := Card {
+        x: 12rem;
+        y: 12rem;
+        width: root.wide - 24rem;
+        height: 58rem + 42rem + (root.data.links.length > 0 ? 6rem + root.data.links.length * 18rem : 0rem);
+        title: "oscmix-desk";
+
+        Text {
+            x: 0;
+            y: 0;
+            width: known.inner;
+            height: 20rem;
+            text: root.data.headline;
+            color: root.data.newer ? Theme.accent : Theme.fg;
+            font-size: 13.5rem;
+            font-weight: Theme.weight-value;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Words {
+            x: 0;
+            y: 24rem;
+            width: known.inner;
+            height: 18rem;
+            text: root.data.detail;
+        }
+        for link[index] in root.data.links: Link {
+            x: 0;
+            y: 48rem + index * 18rem;
+            width: known.inner;
+            data: link;
+        }
+    }
+    get := Card {
+        visible: root.data.newer;
+        x: 12rem;
+        y: known.y + known.height + 12rem;
+        width: root.wide - 24rem;
+        height: 58rem + how.height + (root.data.commands != "" ? 8rem + shown.height + 8rem + Theme.key-height : 0rem);
+        title: "How to get it";
+
+        how := Words {
+            x: 0;
+            y: 0;
+            width: get.inner;
+            height: 34rem;
+            text: root.data.how;
+        }
+        shown := Rectangle {
+            visible: root.data.commands != "";
+            x: 0;
+            y: how.height + 8rem;
+            width: get.inner;
+            height: commands.preferred-height + 14rem;
+            border-radius: 5rem;
+            background: Theme.lcd;
+
+            commands := TextInput {
+                x: 10rem;
+                y: 7rem;
+                width: parent.width - 20rem;
+                height: parent.height - 14rem;
+                text: root.data.commands;
+                read-only: true;
+                single-line: false;
+                color: Theme.fg;
+                font-size: 11.5rem;
+                font-weight: Theme.weight-label;
+                selection-background-color: Theme.accent-soft;
+                selection-foreground-color: Theme.fg;
+                accessible-role: text;
+                accessible-label: "Commands for a terminal";
+                accessible-value: root.data.commands;
+            }
+        }
+        ActionKey {
+            visible: root.data.commands != "";
+            x: 0;
+            y: shown.y + shown.height + 8rem;
+            width: 130rem;
+            text: "Copy the commands";
+            pressed => {
+                commands.select-all();
+                commands.copy();
+                Desk.updates-copied();
+            }
+        }
+    }
+    look := Card {
+        x: 12rem;
+        y: root.data.newer ? get.y + get.height + 12rem : known.y + known.height + 12rem;
+        width: root.wide - 24rem;
+        height: 58rem + 20rem + 8rem + 34rem + 8rem + Theme.key-height;
+        title: "Checking for updates";
+
+        SwitchRow {
+            x: 0;
+            y: 0;
+            width: look.inner;
+            text: "Check for updates automatically";
+            name: "Check for updates automatically";
+            on: root.data.on;
+            enabled: root.data.held == "";
+            pressed => { Desk.option-pressed("updates"); }
+        }
+        Words {
+            x: 0;
+            y: 28rem;
+            width: look.inner;
+            height: 34rem;
+            text: root.data.held != "" ? root.data.held : "Once a day the app asks github.com for the latest release. It sends nothing about you or your interface, and it installs nothing.";
+        }
+        ActionKey {
+            x: 0;
+            y: 70rem;
+            width: 130rem;
+            text: root.data.asking ? "Asking GitHub\u{2026}" : "Check now";
+            name: "Check for updates now";
+            enabled: !root.data.asking;
+            pressed => { Desk.updates-asked(); }
+        }
+    }
+}

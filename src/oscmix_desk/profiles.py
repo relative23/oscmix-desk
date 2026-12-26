@@ -22,11 +22,7 @@ from .config import load_config
 from .constants import SERVICE_UNIT
 from .desk import Desk, _operation
 from .devices import device_for_name
-from .errors import (
-    ConfigError,
-    DeviceLockUnavailable,
-    WriteFailed,
-)
+from .errors import ConfigError, DeviceLockUnavailable, WriteFailed
 from .hostservice import maintenance_problem
 from .log import log
 from .marker import (
@@ -105,7 +101,8 @@ def profile_at(path: Path, name: str, config_path: Path | None,
             "profile is the desk, not the machine: take [device] out of %s"
             % (name, config_path, moved, path))
     # How the session keeps the desk is routing.conf's, whichever desk it keeps.
-    return replace(profile, enforce=main.enforce, peak_safe=main.peak_safe, remote=main.remote)
+    return replace(profile, enforce=main.enforce, peak_safe=main.peak_safe, remote=main.remote,
+                   updates=main.updates)
 
 
 #: Device identity and retained legacy ports, as (section, option, Config

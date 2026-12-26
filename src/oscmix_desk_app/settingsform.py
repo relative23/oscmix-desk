@@ -163,6 +163,8 @@ def _service(_model: str) -> list[Setting]:
                 usual=deskfacts.DEFAULT_USB_ID),
         Setting("device", "serial", "Serial number", "text",
                 "Only needed to tell two interfaces of one model apart", usual="Any"),
+        Setting("app", "updates", "Check for updates", "switch",
+                "The app asks GitHub once a day whether a newer version is out", usual="on"),
     ]
 
 

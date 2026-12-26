@@ -63,6 +63,9 @@ keyboard (`-12,5`, `2.8k`, `L30`, `-inf`). Return sets the value, Escape keeps t
 one. The right button on a strip opens its menu. Undo takes back a change of the mix, a
 whole drag at a time. Help lists the keys for the whole window.
 
+When a newer version is out, a blue key at the foot of the window says so
+([more](#a-newer-version)).
+
 48 V asks before it switches, and phantom power stays out of undo and out of the
 snapshots.
 
@@ -308,7 +311,7 @@ Nothing of it needs an editor, and nothing of it is kept anywhere but in the fil
 | Pins | who keeps each kind of value after the start, the desk (`pin`) or the mixer (`remember`) |
 | Mirrors | an output that sends what another one sends |
 | Remote control | [OSC over UDP](OSC-REMOTE.md): on or off, where it listens, the clients, 48 V, the meters |
-| Service | watching the interface, quiet switches, and which interface the service looks for |
+| Service | watching the interface, quiet switches, which interface the service looks for, and whether the app checks for updates |
 
 The last two pages belong to `routing.conf`, the others also to a profile, which is chosen
 at the top. A setting changes one line of the file's text and leaves every comment where it
@@ -367,12 +370,47 @@ Play, stop, record and delete need the backend of 0.11.0 or later (patch 0022). 
 an older one those four stand dimmed, and the section may read `Not reported` until the
 recorder's state changes.
 
+## A newer version
+
+At its start and then once a day the app asks github.com for the latest release of
+oscmix-desk. If that one is newer than the app, a blue key at the right of the status bar
+says `Version … is available`. It opens the window `Updates`:
+what is new, what to read before the update, and the commands for a terminal that fit this
+installation. `Copy the commands` puts them on the clipboard. `Check for updates…` in the
+Help menu opens the same window and checks at once.
+
+| Installed from | What the window says |
+| --- | --- |
+| the project's package repository | the commands of `apt`, `dnf` or `zypper`, with the service stopped before and started after |
+| Arch packages | the `pacman -U` command for the two packages of the release's page |
+| a downloaded DEB or RPM, Silverblue, Nix, source | what to do, in words |
+
+The app downloads and installs nothing. The question is one request without a body: GitHub
+sees the computer's address and that it was `oscmix-desk-app`, and nothing about the
+interface, the desk or the version in use. A release counts, a tag without one does not.
+Without a network nothing is said in the status bar, the window says that GitHub could not
+be asked, and the app tries again after an hour. The time and the answer are kept in
+`~/.local/state/oscmix-desk/app/updates.json`. The example desk (`--demo`) asks nothing.
+
+This is on as shipped. `Check for updates automatically`, in the Preferences and in the
+window itself, switches it off, and so does `routing.conf`:
+
+```ini
+[app]
+updates = off
+```
+
+The page `Service` of the [desk's settings](#the-desks-settings) sets that line too, and a
+profile cannot hold it. `Check for updates…` and the key `Check now` ask once, whatever the
+switches say.
+
 ## What the app keeps
 
 In `~/.config/oscmix-desk/app/preferences.json` (or under `XDG_CONFIG_HOME`), written
 when something in it changes:
 
-- for the app: the peak hold, the RMS bars, the hidden playback row and the record view;
+- for the app: the peak hold, the RMS bars, the hidden playback row, the record view, and
+  whether it checks for updates;
 - for each interface: the outputs and inputs given to the phones, Speaker B, the external
   input and talkback with their levels, the names given to channels and their colours, the
   hidden channels and the layouts, the members of the groups, and the snapshots.

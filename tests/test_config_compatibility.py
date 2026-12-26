@@ -157,6 +157,7 @@ def test_the_known_surface_is_stated_rather_than_discovered(session_mod):
     from oscmix_desk import config as config_mod
 
     assert {
+        "app": {"updates"},
         "device": {"name", "usb-id", "serial"},
         "desk": {"base", "enforce", "peak-safe"},
         "osc": {"port", "recv-port"},

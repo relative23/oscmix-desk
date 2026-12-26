@@ -130,6 +130,7 @@ acyclic graph.
 | `session` | the service lifecycle: wait for the device, start and stop the backend, apply, signal ready, verify, watch, shut down |
 | `deskconf` | the `[desk]` section: `base` for the desk, `enforce` and `peak-safe` for how the session keeps any desk (routing.conf's alone, inherited by every profile) |
 | `remoteconf` | the `[remote]` section: where the session takes OSC over UDP and for which addresses (routing.conf's alone, inherited by every profile) |
+| `appconf` | the `[app]` section: what the desktop app may do by itself, today whether it looks for a newer release (routing.conf's alone, inherited by every profile; the service only reads it) |
 | `prechecks` | what an apply reads and refuses before it writes: AutoSet gain ownership, the input links mix writes depend on, the DSP limits, and the output volumes a peak-safe switch gives back |
 | `peaksafe` | `[desk] peak-safe`: an explicit apply sets every output it changes to the explicit zero first and gives each its declared, else reported, volume back last, on every path out |
 | `watch` | `[desk] enforce = watch`: one reader connection, opened before the start's apply, that judges device reports arriving outside every lease against the desk in effect -- only what a reconcile would write and the device reports -- and asks supervise for that reconcile; it never writes, and leaves a register the device keeps setting back to the device |
@@ -722,6 +723,17 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   that has the keyboard keeps its arrow keys and a text field its letters. The two
   commands that reach beyond the board (leaving the app, the full screen) are told to the
   adapter.
+- **A newer release.** `updates.py` asks GitHub where its page of the latest release leads,
+  with one `HEAD` request on a thread of its own, follows nothing and takes three numbers
+  from the address (`updates.answered`). A `Lookout` says when a look is due, a day after
+  the last answer and an hour after a failure, and keeps the answer in the state folder
+  beside the stand-ins, so a second start within a day asks nothing. `updates.way` tells
+  from the files of the system how this installation gets a release, and its commands are
+  the app's own words with the three numbers in them. `updatekeys.py` is the board's part:
+  the key in the status bar, the lines of the window (`ui/updatewindow.slint`), and who may
+  forbid the look, the app's switch or `[app] updates` of the desk's file. A file that
+  cannot be read forbids it too. The adapter's timer asks the lookout; the example desk has
+  none. The window tests put a file in GitHub's place (`tests/app_live.py`).
 - **About.** The window the Help menu opens shows the notices the GNU General Public
   License asks an interactive program to show: the version and the toolkit's, the
   copyright line of `COPYRIGHT` (a test holds the two the same), the licence's terms and
