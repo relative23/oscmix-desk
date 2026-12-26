@@ -30,8 +30,8 @@ relative23/oscmix-desk/.github/workflows/repository-publication.yml`.
 Installing from the [package repositories](PACKAGE-REPOSITORIES.md) does not
 use it.
 
-From the release after 0.12.0 on, two signatures are attached the same way, made with
-the key of the package repositories ([its fingerprint](../packaging/keys/README.md)):
+From 0.12.1 on, two signatures are attached the same way, made with the key of the package
+repositories ([its fingerprint](../packaging/keys/README.md)):
 `SHA256SUMS.asc` for all the files above, and `SHA256SUMS-arch.asc` for the Arch packages
 alone, without which the desktop app's key `Update now` installs none.
 
@@ -39,9 +39,8 @@ alone, without which the desktop app's key `Update now` installs none.
 
 The attestation below says that this repository's workflow on GitHub built a file. The
 signature does not depend on GitHub: the key is not kept there. Use the key an installed
-desktop app brings, `/usr/lib/oscmix-desk/archive-key.asc` from the first release after
-0.12.0 on; it came with the version you already run and not with the download. Without one,
-take `packaging/keys/oscmix-desk-archive.asc` and compare its fingerprint.
+desktop app brings from 0.12.1 on, `/usr/lib/oscmix-desk/archive-key.asc`; it came with the
+version you already run and not with the download. Without one, take `packaging/keys/oscmix-desk-archive.asc` and compare its fingerprint.
 
 ```sh
 gpg --import /usr/lib/oscmix-desk/archive-key.asc

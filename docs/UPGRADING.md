@@ -1,5 +1,33 @@
 # Upgrade and recovery
 
+## Upgrading to 0.12.1
+
+Configs, profiles and the profile marker carry over; nothing in them needs to change. The
+backend and its patches are those of 0.11.0. Upgrade the service and the desktop app in one
+step, as their packages need each other's exact version, with the app closed. An upgrade from
+an older release goes straight to 0.12.1: read the notes of the releases between below too.
+
+- **This is the last upgrade without a key for it.** Do it as before. The app of 0.12.1
+  says when a newer version is out, and with the project's package repositories and on Arch
+  its key `Update now` installs it ([guide](DESKTOP-APP.md#a-newer-version)).
+- **The app asks GitHub once a day for the latest release.** It sends nothing about you or
+  your interface. To switch it off before the first start, put `updates = off` into an
+  `[app]` section of `routing.conf`.
+- **The app may ask what your playback channels shall do**, once for each interface, where
+  neither your desk nor the app has set them. Nothing is written before you answer
+  ([guide](DESKTOP-APP.md#the-playback-channels-at-a-new-interface)).
+- **The window keeps its shape at every size.** It can be made smaller than before, down to
+  840 x 672, and a wider window shows more channel strips instead of wider ones.
+
+### Rolling back to 0.12.0
+
+Take `colour =` and `playchan =` out of your input, playback and output sections first, and
+`playchan` out of `[pin]`: 0.12.0 does not know them and refuses the whole file, so the
+service does not start. It ignores an `[app]` section with a warning, but `--check` and
+`--strict` refuse it. The same goes for the profiles. Then install the packages of 0.12.0,
+service and app in one step, or 0.12.0 with its own installer. Its app keeps your names,
+groups, layouts and snapshots and forgets the colours at the next change it stores.
+
 ## Upgrading to 0.12.0
 
 Configs, profiles and the profile marker carry over; nothing in them needs to change. The
