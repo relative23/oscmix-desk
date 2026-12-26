@@ -113,7 +113,9 @@ ALLOWED = {
     "colours": {"boardparts", "deskkeys", "mixer"},
     "playbackmix": {"boardparts", "history", "mixer", "values"},
     "updates": set(),
-    "updatekeys": {"boardparts", "deskkeys", "updates"},
+    "updaterun": set(),
+    "installing": {"updaterun", "updates"},
+    "updatekeys": {"boardparts", "deskkeys", "installing", "updates"},
     "typed": {"boardparts", "controlroom", "effects", "knobs", "matrix", "mixer", "values"},
     "board": {"boardparts", "colours", "desksettings", "handles", "history", "mixer",
               "optionkeys", "pairs", "playbackmix", "processing", "roomeq", "typed", "updatekeys",
@@ -132,8 +134,9 @@ ALLOWED = {
     "adapter": {"about", "board", "channelviews", "commands", "device", "effects",
                 "matrixviews", "meters", "mixer", "panels", "processing", "quickviews",
                 "roomviews", "screens", "session", "startup", "windowviews"},
-    "__main__": {"adapter", "board", "demo", "deskops", "link", "opening", "preferences",
-                 "reports", "screens", "session", "standins", "startup", "updates", "written"},
+    "__main__": {"adapter", "board", "demo", "deskops", "installing", "link", "opening",
+                 "preferences", "reports", "screens", "session", "standins", "startup",
+                 "updates", "written"},
 }
 
 

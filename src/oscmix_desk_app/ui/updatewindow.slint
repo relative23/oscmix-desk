@@ -1,6 +1,6 @@
 // Whether a newer release is out: what the app knows of it, how this
-// installation gets it, and whether the app may look by itself. The app
-// installs nothing; it shows the lines that do, to be copied.
+// installation gets it, by a press or by lines to be copied, and whether
+// the app may look by itself.
 
 import { Desk } from "actions.slint";
 import { AboutLink, Link } from "aboutwindow.slint";
@@ -17,6 +17,11 @@ export struct UpdatesData {
     // How this installation gets it: words, and the lines for a terminal.
     how: string,
     commands: string,
+    // Whether a press installs it, whether that is under way, and how far
+    // it is or why it ended.
+    press: bool,
+    busy: bool,
+    doing: string,
     // Whether the app looks by itself, why the switch cannot be used, and
     // whether a question is out.
     on: bool,
@@ -75,14 +80,15 @@ export component UpdatesContent inherits Rectangle {
         x: 12rem;
         y: known.y + known.height + 12rem;
         width: root.wide - 24rem;
-        height: 58rem + how.height + (root.data.commands != "" ? 8rem + shown.height + 8rem + Theme.key-height : 0rem);
+        height: 58rem + how.height + (root.data.commands != "" ? 8rem + shown.height : 0rem)
+            + (root.data.press || root.data.commands != "" ? 8rem + Theme.key-height : 0rem);
         title: "How to get it";
 
         how := Words {
             x: 0;
             y: 0;
             width: get.inner;
-            height: 34rem;
+            height: max(34rem, self.preferred-height);
             text: root.data.how;
         }
         shown := Rectangle {
@@ -113,8 +119,30 @@ export component UpdatesContent inherits Rectangle {
             }
         }
         ActionKey {
-            visible: root.data.commands != "";
+            visible: root.data.press;
             x: 0;
+            y: root.data.commands != "" ? shown.y + shown.height + 8rem : how.height + 8rem;
+            width: 130rem;
+            text: "Update now";
+            enabled: !root.data.busy;
+            pressed => { Desk.update-pressed(); }
+        }
+        Text {
+            visible: root.data.press && root.data.commands == "";
+            x: 142rem;
+            y: how.height + 8rem;
+            width: get.inner - self.x;
+            height: Theme.key-height;
+            text: root.data.doing;
+            color: root.data.busy ? Theme.accent : Theme.fg-2;
+            font-size: 11.5rem;
+            font-weight: Theme.weight-label;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        ActionKey {
+            visible: root.data.commands != "";
+            x: root.data.press ? 142rem : 0rem;
             y: shown.y + shown.height + 8rem;
             width: 130rem;
             text: "Copy the commands";
@@ -147,7 +175,7 @@ export component UpdatesContent inherits Rectangle {
             y: 28rem;
             width: look.inner;
             height: 34rem;
-            text: root.data.held != "" ? root.data.held : "Once a day the app asks github.com for the latest release. It sends nothing about you or your interface, and it installs nothing.";
+            text: root.data.held != "" ? root.data.held : "Once a day the app asks github.com for the latest release. It sends nothing about you or your interface, and it installs nothing by itself.";
         }
         ActionKey {
             x: 0;

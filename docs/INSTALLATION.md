@@ -252,7 +252,8 @@ A Fedora RPM is not an openSUSE binary, and a newer Ubuntu binary is not
 compatible with an older Ubuntu. Verify downloaded packages as described in
 [release artifacts](RELEASE-ARTIFACTS.md), or use the
 [signed package repositories](PACKAGE-REPOSITORIES.md). Nothing updates itself:
-the desktop app says when a newer release is out and which commands install it
+the desktop app says when a newer release is out, and its key `Update now`
+installs it on the package repositories and on Arch
 ([guide](DESKTOP-APP.md#a-newer-version)).
 
 Use the native package manager (`apt install ./...deb`, `dnf install

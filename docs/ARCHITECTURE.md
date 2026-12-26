@@ -734,6 +734,20 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   forbid the look, the app's switch or `[app] updates` of the desk's file. A file that
   cannot be read forbids it too. The adapter's timer asks the lookout; the example desk has
   none. The window tests put a file in GitHub's place (`tests/app_live.py`).
+- **Installing it.** `Update now` crosses three processes, because a package cannot be
+  changed while its programs run. `installing.py` is the app's: it fetches the files of a
+  release for pacman (`updates.Way.tool` says who needs them) and starts `updaterun.py` in
+  a systemd scope of its own, so that it outlives the app. `updaterun.py` runs as the user
+  with the system's Python and imports nothing of the app, whose files are about to be
+  replaced. It starts `packaging/app-update` as root through `pkexec` and waits for its
+  word `ready`: until then everything is fetched and checked with the mixer still working,
+  and an end costs nothing. Then it ends the app, stops the service and answers `go`. The
+  helper changes the packages. Afterwards the service starts again if it ran, a note in the
+  state folder says what came of it, and the app takes the runner's place; its first look
+  at the note (`installing.outcome`) removes it and opens the window. The helper and its
+  polkit action are only in the packages (`package_app.updater`), so a source or Nix
+  installation has no key. It shares the check of a signature with the repositories' client
+  (`packaging/repository/verify.py`).
 - **About.** The window the Help menu opens shows the notices the GNU General Public
   License asks an interactive program to show: the version and the toolkit's, the
   copyright line of `COPYRIGHT` (a test holds the two the same), the licence's terms and

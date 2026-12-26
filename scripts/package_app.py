@@ -8,6 +8,7 @@ GTK companion. Installing it starts nothing.
 import json
 import platform
 import shlex
+import shutil
 
 from package_formats import (
     arch_recipe,
@@ -43,6 +44,19 @@ DEB_GRAPHICS = ('libegl1', 'libgl1')
 ARCH_NEEDED = ('python>=3.12', 'glibc', 'libgcc', 'libstdc++', 'fontconfig', 'freetype2',
                'libxkbcommon', 'libxkbcommon-x11', 'wayland', 'libx11', 'libxcursor', 'libxi',
                'libxrender', 'libglvnd')
+#: What asks for the password before the app's key changes the packages. A
+#: system without it shows the commands instead.
+ASKS = 'pkexec'
+#: What that key runs as root, by its place in the project: the program, how a
+#: release's files are checked where no package repository does it, and what
+#: the system says when it asks. Only packages hold it: no other installation
+#: is updated by the system's package tool.
+POLICY = 'io.github.relative23.oscmix-desk.policy'
+UPDATER = {'packaging/app-update': ('usr/lib/oscmix-desk/app-update', 0o755),
+           'packaging/repository/verify.py': ('usr/lib/oscmix-desk/signature-check.py', 0o644),
+           'packaging/keys/oscmix-desk-archive.asc': ('usr/lib/oscmix-desk/archive-key.asc',
+                                                      0o644),
+           'packaging/' + POLICY: ('usr/share/polkit-1/actions/' + POLICY, 0o644)}
 #: Every licence in the package: the project's own, the one Slint is taken
 #: under, the font's, and those of the components and of the further code
 #: in the toolkit's binary, whose texts are in Slint-NOTICES.txt.
@@ -108,6 +122,10 @@ fi
 /usr/bin/oscmix-desk-app
 /usr/lib/oscmix-desk/oscmix_desk_app
 /usr/lib/oscmix-desk/vendor
+/usr/lib/oscmix-desk/app-update
+/usr/lib/oscmix-desk/signature-check.py
+/usr/lib/oscmix-desk/archive-key.asc
+/usr/share/polkit-1/actions/@POLICY@
 /usr/share/oscmix-desk/app-package.json
 /usr/share/applications/oscmix-desk-app.desktop
 /usr/share/icons/hicolor/scalable/apps/oscmix.svg
@@ -134,6 +152,7 @@ arch=(@ARCH@)
 url='https://github.com/relative23/oscmix-desk'
 license=(@LICENCE@)
 depends=(@DEPENDS@)
+optdepends=('polkit: install a new version from the app')
 conflicts=('oscmix-desk-gtk')
 replaces=('oscmix-desk-gtk')
 options=('!debug' '!strip')
@@ -144,6 +163,15 @@ package() {
     cp -a "$srcdir/usr" "$pkgdir/"
 }
 '''
+
+
+def updater(root, stage):
+    """Put what the app's update key runs into a staged tree."""
+    for source, (place, mode) in UPDATER.items():
+        target = stage / place
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / source, target)
+        target.chmod(mode)
 
 
 def toolkit(root):
@@ -182,7 +210,7 @@ def deb(root, stage, work, output, record):
         'Priority: optional\nPre-Depends: python3 (>= 3.12)\nDepends: '
         + ', '.join([linked.removeprefix('shlibs:Depends='),
                      'oscmix-desk (= ' + version + ')', *DEB_WINDOW])
-        + '\nRecommends: ' + ', '.join(DEB_GRAPHICS) + '\nBreaks: ' + older
+        + '\nRecommends: ' + ', '.join((*DEB_GRAPHICS, ASKS)) + '\nBreaks: ' + older
         + '\nReplaces: ' + older + '\nHomepage: https://github.com/relative23/oscmix-desk\n'
         'Description: ' + SUMMARY + '\n'
         ' The desktop app with the Slint toolkit it was tested with. It reaches\n'
@@ -216,11 +244,12 @@ esac
 def rpm(root, stage, work, output, record):
     top, release = rpm_tree(stage, work, record)
     needed = (['Requires: %s()(64bit)' % name for name in WINDOW]
-              + ['Recommends: %s()(64bit)' % name for name in GRAPHICS])
+              + ['Recommends: %s()(64bit)' % name for name in GRAPHICS]
+              + ['Recommends: /usr/bin/' + ASKS])
     spec = RPM_SPEC
     for key, value in {
         'VERSION': record['version'], 'RELEASE': release, 'SUMMARY': SUMMARY,
-        'LICENCE': ' AND '.join(LICENCES), 'NEEDED': '\n'.join(needed),
+        'LICENCE': ' AND '.join(LICENCES), 'POLICY': POLICY, 'NEEDED': '\n'.join(needed),
         # RPM alone goes on with a package whose service was refused.
         'INSTALL_GUARD': guard(root, 'install', 'app', rpm_scriptlet=True,
                                service=deb_version(record)).replace('%', '%%'),

@@ -98,15 +98,28 @@ STOP, START = "systemctl --user stop oscmix.service", "systemctl --user start os
      "sudo apt update && sudo apt install --only-upgrade oscmix-desk oscmix-desk-app"),
     ("etc/yum.repos.d/oscmix-desk.repo", "sudo dnf upgrade --refresh oscmix-desk oscmix-desk-app"),
     ("etc/zypp/repos.d/oscmix-desk.repo",
-     "sudo zypper refresh && sudo zypper update oscmix-desk oscmix-desk-app"),
-    ("var/lib/pacman/local",
-     "sudo pacman -U ./oscmix-desk-0.13.0-*.pkg.tar.zst ./oscmix-desk-app-0.13.0-*.pkg.tar.zst")])
+     "sudo zypper refresh && sudo zypper update oscmix-desk oscmix-desk-app")])
 def test_a_package_gets_the_command_of_where_it_came_from(tmp_path, there, command):
     (tmp_path / there).parent.mkdir(parents=True)
     (tmp_path / there).touch()
     way = updates.way(tmp_path / INSTALLED, (0, 13, 0), tmp_path)
-    assert way.commands == (STOP, command, START)
+    assert (way.commands, way.tool) == ((STOP, command, START), updates.REPOSITORY)
     assert "lose this app" in way.words
+
+
+@pytest.mark.parametrize(("record", "pacman"), [
+    ('{"format": "arch"}', True), ('{"format": "deb"}', False), ("{}", False), ("[]", False),
+    ("not JSON", False)])
+def test_the_package_s_own_record_says_that_pacman_put_it_there(tmp_path, record, pacman):
+    # Debian has a pacman too, and its folder says nothing of this package.
+    (tmp_path / "var/lib/pacman/local").mkdir(parents=True)
+    (tmp_path / "usr/share/oscmix-desk").mkdir(parents=True)
+    (tmp_path / "usr/share/oscmix-desk/app-package.json").write_text(record)
+    way = updates.way(tmp_path / INSTALLED, (0, 13, 0), tmp_path)
+    assert way.tool == (updates.PACMAN if pacman else "")
+    command = ("sudo pacman -U ./oscmix-desk-0.13.0-*.pkg.tar.zst "
+               "./oscmix-desk-app-0.13.0-*.pkg.tar.zst")
+    assert way.commands == ((STOP, command, START) if pacman else ())
 
 
 @pytest.mark.parametrize(("package", "there", "words"), [
@@ -124,7 +137,7 @@ def test_where_no_command_fits_the_words_say_what_to_do(tmp_path, package, there
     if there == "run/ostree-booted":
         (tmp_path / "etc/yum.repos.d/oscmix-desk.repo").touch()
     way = updates.way(tmp_path / package, (0, 13, 0), tmp_path)
-    assert way.commands == ()
+    assert (way.commands, way.tool) == ((), "")
     assert words in way.words
 
 
@@ -204,6 +217,26 @@ def test_without_leave_nothing_is_asked_until_a_hand_does(scene):
     assert scene.asked == 2
 
 
+def test_the_leave_is_not_asked_for_at_every_tick(scene):
+    """It is read from the desk's file, and the window ticks many times a second."""
+    asked = []
+    lookout = updates.Lookout("0.12.1", scene.note, lambda: bool(asked.append(1)), scene.ask,
+                              lambda: scene.now)
+    for _ in range(50):
+        lookout.tick()
+        scene.now += 0.02
+    assert len(asked) == 1
+
+
+@pytest.mark.parametrize("fault", [ValueError("no release was named"), RuntimeError("anything")])
+def test_a_fault_that_is_none_of_the_network_is_a_failed_look_too(scene, fault):
+    def ask():
+        raise fault
+    scene.lookout = updates.Lookout("0.12.1", scene.note, lambda: True, ask, lambda: scene.now)
+    scene.tick()
+    assert (scene.lookout.asking, scene.lookout.failed) == (False, True)
+
+
 def test_a_look_that_fails_keeps_what_was_known_and_is_tried_again_an_hour_later(scene):
     scene.tick()
     scene.answer = None
@@ -235,19 +268,31 @@ def test_one_question_is_out_at_a_time(tmp_path):
     assert (len(asked), lookout.asking) == (1, False)
 
 
+NOTED = {"version": 1, "at": MONDAY - 60, "latest": "0.13.0"}
+
+
 @pytest.mark.parametrize("text", [
-    "", "[]", "{}", '{"version": 2, "at": 1, "latest": "0.13.0"}',
-    '{"version": 1, "at": "Monday", "latest": "0.13.0"}',
-    '{"version": 1, "at": true, "latest": "0.13.0"}',
-    '{"version": 1, "at": 1, "latest": "soon"}', '{"version": 1, "at": 1, "latest": 13}',
-    '{"version": 1, "at": 1800086400, "latest": "0.13.0"}'])
+    "", "[]", "{}", *(json.dumps({**NOTED, **changed}) for changed in (
+        {"version": 2}, {"at": "Monday"}, {"at": True}, {"at": 10 ** 400}, {"latest": "soon"},
+        {"latest": 13}))])
 def test_a_note_the_app_could_not_have_written_asks_anew(tmp_path, text):
     note = tmp_path / "updates.json"
     note.write_text(text)
     scene = Scene(note)
+    assert scene.lookout.look is None
     scene.answer = (0, 12, 1)
     scene.tick()
     assert (scene.asked, scene.lookout.newer) == (1, None)
+
+
+@pytest.mark.parametrize(("at", "asked"), [(MONDAY - 60, 0), (MONDAY + 60, 1)])
+def test_a_note_of_a_minute_ago_counts_and_one_of_the_future_does_not(tmp_path, at, asked):
+    note = tmp_path / "updates.json"
+    note.write_text(json.dumps({**NOTED, "at": at}))
+    scene = Scene(note)
+    assert scene.lookout.newer == (0, 13, 0)
+    scene.tick()
+    assert scene.asked == asked
 
 
 def test_a_folder_that_takes_no_note_is_no_fault(tmp_path):

@@ -7,8 +7,9 @@ is written here. The question names the program and nothing else, no
 version, no interface and no user. A release is asked for and not a tag:
 the tag stands hours before the packages can be had.
 
-The app never fetches or installs a file. It says which commands do, for
-the kind of installation it finds itself in.
+How a release gets here depends on the installation. Where the system's
+package tool can take it, a press does (``installing``); for the others the
+window says what to do, with the commands where there are any that fit.
 
 A look happens when the app starts and once a day while it runs, unless
 the last one was less than a day ago (a note in the user's state folder
@@ -87,11 +88,18 @@ def ask() -> Release:
 
 
 class Way(NamedTuple):
-    """How a new release is installed here: what to know, and the lines for
-    a terminal, none where there is no command that fits."""
+    """How a new release is installed here: what to know, the lines for a
+    terminal, none where there is no command that fits, and the package
+    tool that can do it at a press."""
 
     words: str
     commands: tuple[str, ...] = ()
+    tool: str = ""
+
+
+#: The package tools a press can use: one that has the project's signed
+#: repository, and pacman, for which there is none.
+REPOSITORY, PACMAN = "repository", "pacman"
 
 
 STOP = "systemctl --user stop oscmix.service"
@@ -118,6 +126,15 @@ BY_SOURCE = ("This is a source installation. Close this app, stop oscmix.service
              "and run its install.sh as you did before.")
 
 
+def _format(root: Path) -> str:
+    """The kind of package the app was installed from, as it says itself."""
+    try:
+        record = json.loads((root / "usr/share/oscmix-desk/app-package.json").read_text())
+        return str(record["format"])
+    except (OSError, ValueError, TypeError, KeyError):
+        return ""
+
+
 def way(package: Path, newer: Release, root: Path = Path("/")) -> Way:
     """How the installation the app's files lie in gets a release."""
     if package.is_relative_to(root / "nix/store"):
@@ -128,12 +145,12 @@ def way(package: Path, newer: Release, root: Path = Path("/")) -> Way:
         return Way(BY_IMAGE)
     for file, command in REPOSITORIES:
         if (root / file).exists():
-            return Way(BY_REPOSITORY, (STOP, command, START))
-    if (root / "var/lib/pacman/local").exists():
+            return Way(BY_REPOSITORY, (STOP, command, START), REPOSITORY)
+    if _format(root) == "arch":
         # No repository of the project has packages for pacman.
         files = " ".join("./%s-%s-*.pkg.tar.zst" % (name, written(newer))
                          for name in PACKAGES.split())
-        return Way(BY_PACMAN, (STOP, "sudo pacman -U %s" % files, START))
+        return Way(BY_PACMAN, (STOP, "sudo pacman -U %s" % files, START), PACMAN)
     return Way(BY_PACKAGE)
 
 

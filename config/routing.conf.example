@@ -357,7 +357,8 @@ level = 0.0
 # colour = blue
 #
 # The desktop app asks GitHub once a day whether a newer release is out and
-# says so in its window; it installs nothing. This switches the question off:
+# says so in its window. It installs one only at a press there. This switches
+# the question off:
 # [app]
 # updates = off
 #

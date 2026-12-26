@@ -1,0 +1,247 @@
+#!/usr/bin/python3 -I
+"""Install a newer release for the desktop app's key "Update now".
+
+Runs as root through pkexec, after the system asked for a password. The
+caller is not trusted with more than the wish for a version: it must be
+newer than the installed one, and its packages come from the project's
+signed repository, by the system's own package tool, or on Arch from
+files that the project's key vouches for.
+
+First everything is fetched or checked, while the mixer still runs. Then
+the word "ready" goes out, and only a "go" in answer starts the change;
+the caller has stopped the app and the service by then, which the
+packages' own guard asks for.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import runpy
+import select
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path('/usr/lib/oscmix-desk')
+#: The project's public key, and the check a signature has to pass: the
+#: same one the package repositories' client makes.
+CERTIFICATE = HERE / 'archive-key.asc'
+CHECK = HERE / 'signature-check.py'
+PRIMARY = '3C2F6FF8D8E2DFB4A048D23E87552FB27943AE1F'
+RECORD = Path('/usr/share/oscmix-desk/package.json')
+PACKAGES = ('oscmix-desk', 'oscmix-desk-app')
+#: What the caller hands over for pacman: the signed list and the packages.
+LIST, SIGNATURE = 'SHA256SUMS-arch', 'SHA256SUMS-arch.asc'
+#: No file of a release for pacman is larger.
+LARGEST = 300 * 1024 * 1024
+#: How long the caller may take to stop the app and the service.
+PATIENCE = 120.0
+#: A step whose end says nothing of the change.
+ANYHOW = ()
+ENVIRONMENT = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8', 'HOME': '/root',
+               'DEBIAN_FRONTEND': 'noninteractive'}
+
+
+def number(text):
+    """A version's three numbers; a development build has its release's."""
+    found = re.match(r'(\d{1,4})\.(\d{1,4})\.(\d{1,4})(?!\d)', text)
+    if found is None:
+        raise ValueError('not a version: ' + text)
+    return tuple(int(part) for part in found.groups())
+
+
+def record():
+    """What the installed service's package says of its build."""
+    return json.loads(RECORD.read_text())
+
+
+def installed():
+    return number(record()['version'])
+
+
+def run(*command, fine=(0,)):
+    """One step of a package tool, its words among this program's own."""
+    print('+ ' + ' '.join(command), flush=True)
+    done = subprocess.run(command, check=False, env=ENVIRONMENT, stdin=subprocess.DEVNULL,
+                          stderr=subprocess.STDOUT)
+    if fine is not ANYHOW and done.returncode not in fine:
+        raise ValueError(command[0] + ' ended with ' + str(done.returncode))
+
+
+class Apt:
+    fine = (0,)
+    source = Path('/etc/apt/sources.list.d/oscmix-desk.sources')
+
+    def __init__(self, version):
+        # An update that wants to take a package away is not this one.
+        self.change = ('apt-get', '--yes', '--no-remove', '-o', 'DPkg::Lock::Timeout=60',
+                       'install', '--only-upgrade',
+                       *('%s=%s-*' % (name, version) for name in PACKAGES))
+
+    def prepare(self):
+        # Another source that cannot be read is no reason to stop: without
+        # the version from this one the next step fails.
+        run('apt-get', 'update', fine=ANYHOW)
+        run(*self.change, '--download-only')
+
+
+class Dnf:
+    fine = (0,)
+    source = Path('/etc/yum.repos.d/oscmix-desk.repo')
+
+    def __init__(self, version):
+        self.change = ('dnf', '--assumeyes', 'upgrade',
+                       *('%s-%s' % (name, version) for name in PACKAGES))
+
+    def prepare(self):
+        run(*self.change, '--refresh', '--downloadonly')
+
+
+class Zypper:
+    #: Done, and done with the advice to start a program or the system anew.
+    fine = (0, 102, 103)
+    source = Path('/etc/zypp/repos.d/oscmix-desk.repo')
+
+    def __init__(self, version):
+        self.change = ('zypper', '--non-interactive', 'install',
+                       *('%s>=%s' % (name, version) for name in PACKAGES))
+
+    def prepare(self):
+        run('zypper', '--non-interactive', 'refresh', 'oscmix-desk')
+        run('zypper', '--non-interactive', 'install', '--download-only',
+            *self.change[3:], fine=self.fine)
+
+
+class Pacman:
+    fine = (0,)
+
+    def __init__(self, version, folder, room):
+        self.version, self.folder, self.room = version, folder, room
+        self.change = ()
+
+    def prepare(self):
+        """Take the files over, then check what was taken: the caller can
+        change its own files at any time, and these no more."""
+        if self.folder is None:
+            raise ValueError('no folder with the packages was named')
+        for name in (LIST, SIGNATURE):
+            take(self.folder / name, self.room / name)
+        vouched(self.room / SIGNATURE, self.room / LIST)
+        packages = []
+        for name, digest in listed((self.room / LIST).read_text(), self.version):
+            take(self.folder / name, self.room / name)
+            with open(self.room / name, 'rb') as file:
+                if hashlib.file_digest(file, 'sha256').hexdigest() != digest:
+                    raise ValueError(name + ' is not the file the project signed')
+            packages.append(str(self.room / name))
+        self.change = ('pacman', '--upgrade', '--noconfirm', *packages)
+
+
+def take(source, target):
+    """Copy a plain file of the caller into the room only root can enter."""
+    handle = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with open(handle, 'rb') as file, open(target, 'xb') as copy:
+        size = 0
+        while stat.S_ISREG(os.fstat(handle).st_mode) and size <= LARGEST:
+            part = file.read(1024 * 1024)
+            if not part:
+                return
+            size += copy.write(part)
+    raise ValueError('not a file of a release: ' + str(source))
+
+
+def listed(text, version):
+    """The two packages of a version in the signed list, with their hashes."""
+    machine = os.uname().machine
+    found = []
+    for name in PACKAGES:
+        shape = r'([0-9a-f]{64})  (%s-%s-\d+-%s\.pkg\.tar\.zst)' % (
+            re.escape(name), re.escape(version), re.escape(machine))
+        lines = [line for line in map(re.compile(shape).fullmatch, text.splitlines()) if line]
+        if len(lines) != 1:
+            raise ValueError('the signed list holds no one package %s %s for this machine'
+                             % (name, version))
+        found.append((lines[0][2], lines[0][1]))
+    return found
+
+
+def vouched(signature, source):
+    """Refuse what the project's key did not sign, or signed with a part
+    of it that has expired or was revoked."""
+    # An import would leave its bytecode beside the file, where no package owns it.
+    check = runpy.run_path(str(CHECK), run_name='signature_check')['signature_status']
+    with tempfile.TemporaryDirectory(prefix='oscmix-key-') as home:
+        keyring = Path(home) / 'public.gpg'
+        subprocess.run(['gpg', '--batch', '--no-options', '--homedir', home, '--output',
+                        str(keyring), '--dearmor', str(CERTIFICATE)],
+                       check=True, capture_output=True, timeout=15, env=ENVIRONMENT)
+        told = subprocess.run(
+            ['gpgv', '--homedir', home, '--keyring', str(keyring), '--status-fd', '1',
+             str(signature), str(source)],
+            check=False, capture_output=True, text=True, timeout=15, env=ENVIRONMENT)
+    check(told.stdout, PRIMARY, int(time.time()))
+
+
+def tool(version, folder, room):
+    """What updates this installation: the project's repository where the
+    system is subscribed to it, and for pacman the release's files."""
+    kind = record().get('format')
+    if kind == 'arch':
+        return Pacman(version, folder, room)
+    for repository in {'deb': (Apt,), 'rpm': (Dnf, Zypper)}.get(kind, ()):
+        if repository.source.exists():
+            return repository(version)
+    raise ValueError('this system is not subscribed to the package repository')
+
+
+def told_to_go():
+    """Whether the caller says go in time; it is gone when its line ends."""
+    print('ready', flush=True)
+    waiting, _, _ = select.select([sys.stdin], [], [], PATIENCE)
+    return bool(waiting) and sys.stdin.readline() == 'go\n'
+
+
+def update(version, folder):
+    """The whole change; False where the caller called it off."""
+    if not re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}', version):
+        raise ValueError('not a release: ' + version)
+    wanted = number(version)
+    if wanted <= installed():
+        raise ValueError(version + ' is not newer than the installed version')
+    with tempfile.TemporaryDirectory(prefix='oscmix-desk-update-') as room:
+        way = tool(version, folder, Path(room))
+        way.prepare()
+        if not told_to_go():
+            return False
+        run(*way.change, fine=way.fine)
+    if installed() != wanted:
+        raise ValueError(version + ' did not get installed')
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('version', help='the release to install, such as 0.13.0')
+    parser.add_argument('--folder', type=Path,
+                        help='on Arch: the folder with the packages and their signed list')
+    options = parser.parse_args()
+    if os.getuid() != 0:
+        parser.error('packages are changed as root')
+    os.umask(0o022)
+    os.chdir('/')
+    try:
+        if update(options.version, options.folder):
+            return 0
+        print('Nothing was changed.', flush=True)
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        print('oscmix-desk update: ' + str(exc), flush=True)
+    return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

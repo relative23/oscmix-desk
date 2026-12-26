@@ -427,8 +427,8 @@ def test_what_the_preferences_were_set_to_is_there_at_the_next_start():
     finally:
         first.close()
     assert json.loads(kept.read_text()) == {
-        "version": 1,
-        "view": {"show_rms": False, "two_rows": False, "record_view": True, "hold_seconds": 10.0},
+        "version": 1, "view": {"show_rms": False, "two_rows": False, "record_view": True,
+                               "check_for_updates": True, "hold_seconds": 10.0},
         "interfaces": {"Fireface UCX II (00000000)": {
             "phones": 7, "speakerbout": None, "extsource": None, "talksource": None,
             "extgain": 0.0, "talkdim": 0.0, "desk": {"playback": "keep"}}}}

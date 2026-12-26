@@ -68,24 +68,24 @@ def test_the_effects_panel_opens_the_window_with_every_value(window):
 
 
 def test_the_windows_open_one_before_the_other_and_a_press_brings_one_forward(window):
-    effects = opened(window, "Effects", EFFECTS)
+    room = opened(window, "Room EQ", "Room EQ")
     smaller = opened(window, "Preferences", "Preferences")
-    assert (window.named(EFFECTS).description, smaller.description) == ("", "in front")
+    assert (window.named("Room EQ").description, smaller.description) == ("", "in front")
     # The smaller window stands wholly before the larger one, and its title
-    # lies over a card of the effects window, where the card is plain.
-    assert effects.x < smaller.x
-    assert smaller.right < effects.right
-    assert effects.y < smaller.y
-    assert smaller.bottom < effects.bottom
+    # lies over the card of the Room EQ window, where the card is plain.
+    assert room.x < smaller.x
+    assert smaller.right < room.right
+    assert room.y < smaller.y
+    assert smaller.bottom < room.bottom
     spot = int(smaller.x) + 70, int(smaller.y) + 16
-    card = window.inside(effects, "Reverb")
+    card = window.inside(room, "Monitors")
     assert card.x + 100 < spot[0] < card.right - 60
     assert card.y + 8 < spot[1] < card.bottom
     title = sum(window.picture().pixel(*spot))
-    window.click(window.named(EFFECTS + " title bar"))
-    assert (window.named(EFFECTS).description, window.named("Preferences").description) == (
+    window.click(window.named("Room EQ title bar"))
+    assert (window.named("Room EQ").description, window.named("Preferences").description) == (
         "in front", "")
-    # The same spot now shows the card of the effects window, which is lighter.
+    # The same spot now shows the card of the Room EQ window, which is lighter.
     assert sum(window.picture().pixel(*spot)) > title + 60
     # The smaller window lies wholly under the larger one: its key in the
     # toolbar brings it back to the front, and a second press closes it.
@@ -94,7 +94,7 @@ def test_the_windows_open_one_before_the_other_and_a_press_brings_one_forward(wi
     assert sum(window.picture().pixel(*spot)) == title
     window.click(window.named("Preferences window"))
     assert not window.has("Preferences")
-    assert window.named(EFFECTS).description == "in front"
+    assert window.named("Room EQ").description == "in front"
 
 
 def test_a_window_moves_by_its_title_and_stays_in_reach(window):

@@ -52,9 +52,36 @@ GitHub sees the computer's address and the program's name, `oscmix-desk-app`:
 no version, no cookie, nothing of the interface or the desk. The certificate is
 checked, and the answer is not followed. All the app takes from it is three
 numbers, and only from an address of this project's own releases; every word,
-link and command the window shows is the app's. It downloads nothing and runs
-nothing. `[app] updates = off` in routing.conf or the switch in the Preferences
-turns the daily question off ([guide](DESKTOP-APP.md#a-newer-version)).
+link and command the window shows is the app's. `[app] updates = off` in
+routing.conf or the switch in the Preferences turns the daily question off
+([guide](DESKTOP-APP.md#a-newer-version)).
+
+## Installing a newer release
+
+Only a press of `Update now` installs one, and only after an administrator's
+password in the system's own dialog; polkit asks each time and keeps no answer
+(`io.github.relative23.oscmix-desk.update`). What then runs as root is one
+program of the app's package, `/usr/lib/oscmix-desk/app-update`. It trusts the
+app with nothing but the wish for a version:
+
+- The version must be three numbers and newer than the installed one, so the
+  program cannot be used to go back to an older release.
+- On the project's package repositories `apt`, `dnf` or `zypper` does the work
+  with the checks it always makes: the signed index and the packages' hashes or
+  signatures ([how](PACKAGE-REPOSITORIES.md)). Only the service's and the app's
+  package are named, and `apt` may remove none.
+- On Arch the app downloads `SHA256SUMS-arch`, its signature and the two
+  packages from the release's page. The program copies them into a folder only
+  root can enter and checks the copies: the project's repository key must have
+  signed the list, with a subkey that is neither expired nor revoked, and each
+  package must have the hash the list gives it. The key is the one in the
+  installed package. A file that was exchanged on GitHub is refused.
+- A system that is not subscribed to the project's repository gets no key.
+
+The packages' own guard still refuses a change while a mixer runs. The app is
+ended by its process handle, not by a number another process could have taken
+over, and it starts again whatever came of the change. The service has no part
+in any of this.
 
 ## What the service is allowed to do
 

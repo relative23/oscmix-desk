@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <vendor>oscmix-desk</vendor>
+  <vendor_url>https://github.com/relative23/oscmix-desk</vendor_url>
+
+  <!-- What the desktop app's key "Update now" asks for. An administrator's
+       password is wanted every time: the answer is not kept. -->
+  <action id="io.github.relative23.oscmix-desk.update">
+    <description>Install a new version of oscmix-desk</description>
+    <message>Authentication is required to install the new version of oscmix-desk</message>
+    <icon_name>oscmix</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/oscmix-desk/app-update</annotate>
+  </action>
+</policyconfig>

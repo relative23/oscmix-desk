@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+from xml.etree import ElementTree
 
 import pytest
 from support import repo_file
@@ -103,7 +104,7 @@ Section: sound
 Priority: optional
 Pre-Depends: python3 (>= 3.12)
 Depends: libc6 (>= 2.35), libfontconfig1 (>= 2.12.6), libstdc++6 (>= 5.2), oscmix-desk (= 0.11.0~dev-2), libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-egl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxrender1
-Recommends: libegl1, libgl1
+Recommends: libegl1, libgl1, pkexec
 Breaks: oscmix-desk-gtk (<< 0.11.0~dev-2)
 Replaces: oscmix-desk-gtk (<< 0.11.0~dev-2)
 Homepage: https://github.com/relative23/oscmix-desk
@@ -167,6 +168,7 @@ Requires: libXi.so.6()(64bit)
 Requires: libXrender.so.1()(64bit)
 Recommends: libEGL.so.1()(64bit)
 Recommends: libGL.so.1()(64bit)
+Recommends: /usr/bin/pkexec
 Obsoletes: oscmix-desk-gtk < 0.11.0-0.dev.2
 Requires(pre): /usr/bin/python3
 ''' % LICENCE)
@@ -180,6 +182,10 @@ Requires(pre): /usr/bin/python3
 /usr/bin/oscmix-desk-app
 /usr/lib/oscmix-desk/oscmix_desk_app
 /usr/lib/oscmix-desk/vendor
+/usr/lib/oscmix-desk/app-update
+/usr/lib/oscmix-desk/signature-check.py
+/usr/lib/oscmix-desk/archive-key.asc
+/usr/share/polkit-1/actions/io.github.relative23.oscmix-desk.policy
 /usr/share/oscmix-desk/app-package.json
 /usr/share/applications/oscmix-desk-app.desktop
 /usr/share/icons/hicolor/scalable/apps/oscmix.svg
@@ -217,6 +223,7 @@ arch=(x86_64)
 url='https://github.com/relative23/oscmix-desk'
 license=(GPL-3.0-or-later GPL-3.0-only 0BSD Apache-2.0 'Apache-2.0 WITH LLVM-exception' BSD-2-Clause BSD-3-Clause CC-BY-ND-4.0 CC-BY-SA-4.0 CC0-1.0 ISC MIT OFL-1.1 OFL-1.1-RFN Unicode-3.0 Unlicense Zlib)
 depends=(oscmix-desk=0.11.0.dev-2 'python>=3.12' glibc libgcc libstdc++ fontconfig freetype2 libxkbcommon libxkbcommon-x11 wayland libx11 libxcursor libxi libxrender libglvnd)
+optdepends=('polkit: install a new version from the app')
 conflicts=('oscmix-desk-gtk')
 replaces=('oscmix-desk-gtk')
 options=('!debug' '!strip')
@@ -360,3 +367,42 @@ def test_the_app_is_built_only_with_its_toolkit_and_beside_the_service(tmp_path,
     assert done.returncode == 2
     assert done.stderr.endswith('build-package.py: error: %s\n' % said)
     assert not (tmp_path / 'output').exists()
+
+
+def test_the_package_brings_what_the_update_key_runs_as_root(tmp_path):
+    stage = ('import sys; from pathlib import Path; import package_app; '
+             'package_app.updater(*map(Path, sys.argv[1:]))')
+    subprocess.run([sys.executable, '-c', stage, str(repo_file('packaging').parent),
+                    str(tmp_path)], check=True, timeout=60,
+                   env=dict(os.environ, PYTHONPATH=str(repo_file('scripts'))))
+    staged = {str(path.relative_to(tmp_path)): (path.read_bytes(), path.stat().st_mode & 0o7777)
+              for path in tmp_path.rglob('*') if path.is_file()}
+    policy = 'io.github.relative23.oscmix-desk.policy'
+    assert staged == {
+        'usr/lib/oscmix-desk/app-update': (repo_file('packaging/app-update').read_bytes(), 0o755),
+        'usr/lib/oscmix-desk/signature-check.py': (
+            repo_file('packaging/repository/verify.py').read_bytes(), 0o644),
+        'usr/lib/oscmix-desk/archive-key.asc': (
+            repo_file('packaging/keys/oscmix-desk-archive.asc').read_bytes(), 0o644),
+        'usr/share/polkit-1/actions/' + policy: (repo_file('packaging', policy).read_bytes(),
+                                                 0o644)}
+    # The helper finds the other two where they are staged, and runs with the
+    # system's Python, which takes nothing from the caller's environment.
+    helper = staged['usr/lib/oscmix-desk/app-update'][0].decode()
+    assert helper.startswith('#!/usr/bin/python3 -I\n')
+    assert "HERE = Path('/usr/lib/oscmix-desk')" in helper
+    assert "HERE / 'archive-key.asc'" in helper
+    assert "HERE / 'signature-check.py'" in helper
+
+
+def test_the_system_asks_for_an_administrator_every_time():
+    text = repo_file('packaging/io.github.relative23.oscmix-desk.policy').read_text()
+    [action] = ElementTree.fromstring(text).findall('action')  # noqa: S314 -- our own file
+    assert action.get('id') == 'io.github.relative23.oscmix-desk.update'
+    # Without "_keep" the answer counts once; nobody gets by without one.
+    assert {each.tag: each.text for each in action.find('defaults')} == {
+        'allow_any': 'auth_admin', 'allow_inactive': 'auth_admin', 'allow_active': 'auth_admin'}
+    [path] = action.findall('annotate')
+    assert (path.get('key'), path.text) == (
+        'org.freedesktop.policykit.exec.path', '/usr/lib/oscmix-desk/app-update')
+    assert 'new version of oscmix-desk' in action.find('message').text

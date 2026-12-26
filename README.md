@@ -96,7 +96,7 @@ The latest release is **0.12.0**.
 | `[app]` | `updates = off` keeps the desktop app from asking GitHub for a newer release ([guide](docs/DESKTOP-APP.md#a-newer-version)) |
 | `--pipewire-sinks` | named outputs ("Monitors", "Headphones") in the desktop's sound settings |
 | service integration | systemd user service, udev hotplug and resume; OpenRC, runit, NixOS and Fedora Silverblue |
-| desktop app | a mixer window with every send, EQ, dynamics, effects, meters and the recorder; compares, switches and edits desks, with a form for the clock, hardware options, pins, mirrors and remote control; says when a newer version is out; can stay open while the service works |
+| desktop app | a mixer window with every send, EQ, dynamics, effects, meters and the recorder; compares, switches and edits desks, with a form for the clock, hardware options, pins, mirrors and remote control; says when a newer version is out and installs it at a press; can stay open while the service works |
 
 ## Requirements
 

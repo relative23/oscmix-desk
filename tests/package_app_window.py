@@ -115,6 +115,15 @@ def opened(pid):
     return sorted(paths)
 
 
+def name_services():
+    """The C library's modules that this system looks up names with. The app
+    asks for GitHub's address; which module answers is the system's choice."""
+    chosen = Path('/etc/nsswitch.conf')
+    text = chosen.read_text() if chosen.is_file() else ''
+    lines = [re.sub(r'#.*|\[[^]]*\]', ' ', line).partition(':')[2] for line in text.splitlines()]
+    return {'libnss_%s.so.2' % service for line in lines for service in line.split()}
+
+
 def shown(arguments, expected, name):
     """Start the app, wait for its window, look at it, and ask it to end.
     Returned are the libraries it had open and its window's line in the list."""
@@ -171,13 +180,16 @@ brought = reached(NAME)
 # without it: what comes with it is no need of the app's package.
 optional = {owner(path) for path in libraries if Path(path).name.startswith('libharfbuzz.so')}
 beside = set().union(*(reached(package) for package in optional - brought))
+named = name_services()
 foreign = {}
 for path in libraries:
     package = owner(path)
-    if package not in brought | beside:
+    if package not in brought | beside and Path(path).name not in named:
         foreign[path] = package
 print(json.dumps({'app_libraries': [Path(path).name for path in libraries],
                   'packages_brought': len(brought), 'with_harfbuzz_only': sorted(beside - brought),
+                  'name_services': sorted(Path(path).name for path in libraries
+                                          if Path(path).name in named),
                   'not_brought': foreign}), flush=True)
 assert not foreign, 'the app has libraries open that its package does not ask for'
 print('INSTALLED APP: WINDOW UNDER ITS NAME, DRAWN, ENDED CLEANLY; EVERY OPEN LIBRARY IS '

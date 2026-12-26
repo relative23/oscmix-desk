@@ -374,20 +374,33 @@ recorder's state changes.
 
 At its start and then once a day the app asks github.com for the latest release of
 oscmix-desk. If that one is newer than the app, a blue key at the right of the status bar
-says `Version … is available`. It opens the window `Updates`:
-what is new, what to read before the update, and the commands for a terminal that fit this
-installation. `Copy the commands` puts them on the clipboard. `Check for updates…` in the
-Help menu opens the same window and checks at once.
+says `Version … is available`. It opens the window `Updates`: what is new, what to read
+before the update, and the way this installation gets it. `Check for updates…` in the Help
+menu opens the same window and checks at once.
 
-| Installed from | What the window says |
+| Installed from | What the window offers |
 | --- | --- |
-| the project's package repository | the commands of `apt`, `dnf` or `zypper`, with the service stopped before and started after |
-| Arch packages | the `pacman -U` command for the two packages of the release's page |
+| the project's package repository | `Update now`; it takes the packages from that repository with `apt`, `dnf` or `zypper` |
+| Arch packages | `Update now`; it takes the two packages from the release's page |
 | a downloaded DEB or RPM, Silverblue, Nix, source | what to do, in words |
 
-The app downloads and installs nothing. The question is one request without a body: GitHub
-sees the computer's address and that it was `oscmix-desk-app`, and nothing about the
-interface, the desk or the version in use. A release counts, a tag without one does not.
+`Update now` fetches and checks the new version while the mixer still works. Your system
+asks for your password. Then the app closes, the mixer service stops, the packages are
+changed, and both start again; the service applies your desk as at every start. Without the
+password nothing changes. The app that comes back shows the window again, with the version
+that is installed or the reason why it is not. After a failure the window also shows the
+commands for a terminal, and `~/.local/state/oscmix-desk/app/update.log` holds what the
+package tool said. A service that was stopped before the update stays stopped.
+
+The key needs systemd and polkit (`pkexec`), which the desktops of these systems bring;
+without them the window shows the commands instead, and `Copy the commands` puts them on the
+clipboard. What is checked before a package is installed is in the
+[security model](SECURITY-MODEL.md#installing-a-newer-release).
+
+Nothing is installed without that press. The question whether there is a newer version is
+one request without a body: GitHub sees the computer's address and that it was
+`oscmix-desk-app`, and nothing about the interface, the desk or the version in use. A
+release counts, a tag without one does not.
 Without a network nothing is said in the status bar, the window says that GitHub could not
 be asked, and the app tries again after an hour. The time and the answer are kept in
 `~/.local/state/oscmix-desk/app/updates.json`. The example desk (`--demo`) asks nothing.

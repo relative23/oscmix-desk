@@ -15,6 +15,10 @@ GitHub is never asked either. With ``OSCMIX_TEST_RELEASE`` naming a file, the
 latest release is the one it holds and every question is a line of the file
 beside it, ``<name>.asked``; without, a question fails as it does without a
 network.
+
+With ``OSCMIX_TEST_UPDATE`` set, a press can install a release, as on a
+system with the project's repository. What it starts is the test's: the
+first ``systemd-run`` on its ``PATH``.
 """
 
 import os
@@ -26,7 +30,7 @@ def main(arguments: list[str]) -> int:
     endpoint, holder, size = arguments
     from oscmix_desk.guiclient import GuiControl
     from oscmix_desk.protocol import Source
-    from oscmix_desk_app import opening, startup, updates
+    from oscmix_desk_app import opening, startup, updatekeys, updates
     from oscmix_desk_app.__main__ import live
     from oscmix_desk_app.link import Connection, Link, NotRunning
 
@@ -60,6 +64,10 @@ def main(arguments: list[str]) -> int:
                                                          Path(latest).read_text().strip()))
 
     updates.ask = ask
+    if os.environ.get("OSCMIX_TEST_UPDATE"):
+        updatekeys.way = lambda package, newer: updates.Way(
+            updates.BY_REPOSITORY, ("the line for a terminal",), updates.REPOSITORY)
+        updatekeys.possible = bool
     live(Link(connect, retry=0.1, starter=start),
          opening.chosen(os.environ, startup.window_size(size)))
     return 0

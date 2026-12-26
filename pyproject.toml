@@ -11,7 +11,8 @@ filterwarnings = ["error::pytest.PytestUnhandledThreadExceptionWarning"]
 # The runtime package plus the extension-less executables in bin/.
 include = ["src/**/*.py", "tests/**/*.py", "scripts/**/*.py", "packaging/repository/*.py",
            "bin/oscmix-session",
-           "packaging/oscmix-setup", "packaging/package-guard", "service/run-session"]
+           "packaging/oscmix-setup", "packaging/package-guard", "packaging/app-update",
+           "service/run-session"]
 # mutants/ holds machine-rewritten copies of the source; linting them
 # measures the mutation engine, not this project.
 extend-exclude = ["mutants", "build"]

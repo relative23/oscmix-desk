@@ -30,6 +30,17 @@ relative23/oscmix-desk/.github/workflows/repository-publication.yml`.
 Installing from the [package repositories](PACKAGE-REPOSITORIES.md) does not
 use it.
 
+From the release after 0.12.0 on, `SHA256SUMS-arch.asc` is attached the same way. It is the
+signature of the Arch packages' checksum list, made with the key of the package
+repositories ([its fingerprint](../packaging/keys/README.md)). The desktop app's
+key `Update now` installs the Arch packages only with it. To check it by hand:
+
+```sh
+gpg --import packaging/keys/oscmix-desk-archive.asc
+gpg --verify SHA256SUMS-arch.asc SHA256SUMS-arch
+sha256sum --check --ignore-missing SHA256SUMS-arch
+```
+
 ## Verify before installing
 
 Download all assets into a new directory and check the attestation, then the

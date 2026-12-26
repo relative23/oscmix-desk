@@ -9,13 +9,18 @@
   that mix, so the app used to show every playback send as off without a word. Nothing is
   written before you answer, and the Device menu opens the question again
   ([guide](docs/DESKTOP-APP.md#the-playback-channels-at-a-new-interface)).
-- The desktop app says when a newer version is out. At its start and then once a day it asks
-  GitHub for the latest release, and a blue key at the foot of the window opens `Updates`:
-  what is new, and the commands that update this installation. The app installs nothing
-  itself and sends nothing about you or your interface. `Check for updates…` in the Help menu
-  checks at once. The daily check is on as shipped; the Preferences or `[app]` with
-  `updates = off` in routing.conf turn it off
-  ([guide](docs/DESKTOP-APP.md#a-newer-version)).
+- The desktop app says when a newer version is out, and `Update now` installs it. At its
+  start and then once a day it asks GitHub for the latest release, and a blue key at the foot
+  of the window opens `Updates`. A press fetches and checks the new packages, the system asks
+  for your password, and the app and the service stop and start again with the new version.
+  That works with the project's package repositories and on Arch; for every other
+  installation the window says what to do. Nothing is installed without a press, and nothing
+  is sent about you or your interface. `Check for updates…` in the Help menu checks at once.
+  The daily check is on as shipped; the Preferences or `[app]` with `updates = off` in
+  routing.conf turn it off ([guide](docs/DESKTOP-APP.md#a-newer-version)).
+- Each release carries a signature of the Arch packages' checksum list, made with the key of
+  the package repositories: `SHA256SUMS-arch.asc`
+  ([how to check it](docs/RELEASE-ARTIFACTS.md)).
 - A channel can be marked by a colour: grey, red, orange, yellow, green, blue or pink. In
   the desktop app a right press on a strip opens the menu with its `Colour` line, and the
   strip wears the colour. In a desk file it is `colour = blue` in an input, playback or

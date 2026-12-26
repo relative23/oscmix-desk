@@ -158,6 +158,8 @@ export global Desk {
     // and the commands were copied.
     callback updates-asked();
     callback updates-copied();
+    // The key that installs the newer release.
+    callback update-pressed();
     // The answer to what the playback channels shall do: "keep",
     // "straight" or "off".
     callback playback-answered(answer: string);

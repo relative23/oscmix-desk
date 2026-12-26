@@ -37,7 +37,7 @@
   "test_app_statusui.py": 28,
   "test_app_stripmenuui.py": 293,
   "test_app_typedui.py": 130,
-  "test_app_updateui.py": 90,
+  "test_app_updateui.py": 160,
   "test_app_window.py": 16,
   "test_app_windowsui.py": 181,
   "test_package_app_stage.py": 4

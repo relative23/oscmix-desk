@@ -73,7 +73,7 @@ def live(line: "Link", opened: "Opening") -> None:
     and nothing is written. When the window closes, what the app does
     itself ends on the interface and the writes that wait go out; a
     request to end the process closes the window, so it ends the same way."""
-    from . import preferences, reports, standins, updates
+    from . import installing, preferences, reports, standins, updates
     from .adapter import MixerWindow
     from .board import Board
     from .deskops import ServiceDesks
@@ -88,9 +88,13 @@ def live(line: "Link", opened: "Opening") -> None:
     board.desk_took, board.desk_written = line.took, written.known
     kept = preferences.Preferences(preferences.location(os.environ))
     kept.apply_view(board)
-    board.lookout = updates.Lookout(VERSION, standins.directory(os.environ) / "updates.json",
-                                    board.updates_wanted, updates.ask)
-    session = Session(board, line, noted=standins.Notes(standins.directory(os.environ)),
+    state = standins.directory(os.environ)
+    board.lookout = updates.Lookout(VERSION, state / "updates.json", board.updates_wanted,
+                                    updates.ask)
+    board.installer = installing.Installer(state / "updated.json",
+                                           installing.fetched_into(os.environ))
+    board.follow_update(state / "updated.json")
+    session = Session(board, line, noted=standins.Notes(state),
                       kept=kept, written=written)
     window = MixerWindow(board, session.levels, session=session, version=VERSION)
     window.open_at(opened.width, opened.height, opened.held)

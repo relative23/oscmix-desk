@@ -262,6 +262,7 @@ def package(root, backend, workspace_root, output, metadata_record, transcript, 
         # Nothing is compiled for it: its log is what the stage said.
         transcript = run([sys.executable, root / 'scripts/stage-app.py', '--destdir', stage,
                           '--slint-wheel', wheel], cwd=root)
+        package_app.updater(root, stage)
         record['toolkit'] = package_app.toolkit(root)
     elif component == 'gtk':
         transcript = package_transition.stage(root, stage)
