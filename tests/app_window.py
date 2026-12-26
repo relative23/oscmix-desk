@@ -34,6 +34,10 @@ from pathlib import Path
 
 from support import PROJECT_ROOT, short_directory
 
+#: How long an answer of the window may take, in seconds: a bound for one that
+#: hangs, not a measure of speed. A drag moves at a set pace, so a long one
+#: takes 7 s on an idle machine.
+ANSWER = 60.0
 AVAILABLE = (importlib.util.find_spec("slint") is not None
              and importlib.util.find_spec("slint_dev_native") is not None)
 REASON = "needs the slint and slint-dev packages of requirements-dev.txt"
@@ -155,7 +159,7 @@ class Window:
         request = urllib.request.Request(  # noqa: S310 -- a fixed http URL on localhost
             self._url, data=body, headers={"Content-Type": "application/json",
                                            "Accept": "application/json, text/event-stream"})
-        with urllib.request.urlopen(request, timeout=10) as answer:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=ANSWER) as answer:  # noqa: S310
             try:
                 said = answer.read()
             except http.client.IncompleteRead as error:
