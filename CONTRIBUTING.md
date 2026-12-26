@@ -174,8 +174,14 @@ every register its value back.
    `loopback-route-evidence.json`, `write-sweep-ucx2.json`) before pushing the
    tag. The release workflow checks them against the tagged sources, builds and
    attests the artifacts and attaches everything to the draft.
-5. Publish the signed package repositories with the publication workflow,
-   verify the published downloads and repositories, then publish the draft.
+5. Build the packages of the tag again on a computer of your own and compare them with
+   the draft's. Sign nothing while a difference is unexplained.
+6. Publish the signed package repositories with the publication workflow, attach
+   `SHA256SUMS.asc` and `SHA256SUMS-arch.asc`, verify the downloads and the
+   repositories, then publish the draft. GitHub locks a published release and the
+   `v*` tags: whatever is missing then stays missing. A renewal of the repositories
+   between two releases has a pre-release of its own, `repositories-<snapshot>`, and
+   starts the workflow with `renewal`.
 
 See [release artifacts](docs/RELEASE-ARTIFACTS.md) for how users verify a
 download.

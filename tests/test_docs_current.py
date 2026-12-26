@@ -193,3 +193,16 @@ def test_what_the_service_says_and_ships_names_no_gtk_mixer():
     assert "oscmix-gtk.png" not in shown
     assert "docs/img/oscmix-gtk.png" not in tracked()
 
+
+
+def test_the_troubleshooting_guide_quotes_what_an_update_says():
+    """A reader finds the guide by the words of the window."""
+    guide = " ".join(text("docs", "TROUBLESHOOTING.md").split())
+    said = (text("src", "oscmix_desk_app", "installing.py")
+            + text("src", "oscmix_desk_app", "updaterun.py") + text("packaging", "app-update"))
+    for words in ("the password was not given", "the system does not let you install packages",
+                  "the new version could not be downloaded", "is not the file the project signed",
+                  "the project's key did not sign these files, do not install them",
+                  "oscmix.service did not stop"):
+        assert "`" + words + "`" in guide
+        assert words in said

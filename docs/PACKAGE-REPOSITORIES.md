@@ -38,7 +38,9 @@ package; Fedora Silverblue uses the release RPMs with
    ```
 
 3. Install `oscmix-desk` and, for the mixer window, `oscmix-desk-app` (from
-   0.11.0 on) with apt, dnf or zypper as usual.
+   0.11.0 on) with apt, dnf or zypper as usual. Newer releases come with the
+   system's updates, and from 0.12.1 on by the app's key `Update now` too
+   ([guide](DESKTOP-APP.md#a-newer-version)).
 
 Installing packages never enables the service or applies a desk; see the
 [installation guide](INSTALLATION.md) for activation.
@@ -62,7 +64,7 @@ sudo oscmix-repository refresh-key --certificate /path/to/public.asc \
 ```
 
 APT metadata is valid for 30 days and is renewed with every release or in
-between. If apt reports an expired `Release` file, the renewal is late:
+between. A renewal changes no package. If apt reports an expired `Release` file, the renewal is late:
 report it, and do not turn the date check off.
 
 If an installation was interrupted, reinstall the helper package with your

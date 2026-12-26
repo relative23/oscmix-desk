@@ -639,3 +639,29 @@ ss -ulnp | grep 7222                                        # the open port
 
 If the mixer follows but the tablet shows nothing, its receiving port is not
 the one in `clients` (8222 unless you name another).
+
+## 15. `Update now` did not install the new version
+
+The window `Updates` says why, and `~/.local/state/oscmix-desk/app/update.log` holds what
+the package tool said. Where the answer begins with `Nothing was changed`, the mixer and
+the service went on with the version they have.
+
+- `the password was not given` -- press the key again and answer the system's dialog.
+- `the system does not let you install packages` -- your account has no such right. Ask
+  whoever administers the computer.
+- `the new version could not be downloaded` -- on Arch the packages come from the
+  release's page. Check the network and press again.
+- `the project's key did not sign these files, do not install them`, or `is not the file
+  the project signed` -- the files are damaged, or they are not the project's. Do not
+  install them by hand either. If it happens again,
+  [report it](https://github.com/relative23/oscmix-desk/issues).
+- `apt-get ended with 100`, or `dnf` or `zypper` with another number -- the package tool
+  refused, for example because another program was installing at the same time or the
+  signed index could not be checked. The log has its words.
+- `oscmix.service did not stop` -- stop it with `systemctl --user stop oscmix.service`
+  and press again.
+
+If the computer was switched off during the change, the app says that the installation is
+being changed or was left unfinished. Install the service's and the app's package of one
+version again with your package tool, then run `systemctl --user start oscmix.service`.
+Your desk, the profiles and what the app keeps are not touched by an update.
