@@ -145,7 +145,8 @@ def qualify(args):
             raise
         finally:
             for identifier in reversed(result['containers']):
-                run('docker', 'rm', '--force', identifier, check=False, timeout=30)
+                # A busy Docker takes 48 s for it; the bound is for one that hangs.
+                run('docker', 'rm', '--force', identifier, check=False, timeout=300)
             result['seconds'] = round(time.monotonic() - started, 2)
             (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
     return result
