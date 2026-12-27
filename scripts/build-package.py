@@ -81,9 +81,8 @@ def build_backend(root, source, work):
     backend = work / 'oscmix'
     run([sys.executable, root / 'scripts/prepare-backend.py',
          '--upstream', source, '--destination', backend])
-    # The source's GTK mixer is not built: the packages bring the desktop app.
     command = ['make', '-C', backend, 'CC=' + os.environ.get('CC', 'cc -std=c11'),
-               'GTK=n', 'oscmix', 'alsaseqio']
+               'oscmix', 'alsaseqio']
     transcript = run(command)
     run([sys.executable, root / 'scripts/prepare-backend.py', '--verify',
          backend / 'oscmix', backend / 'alsaseqio'])

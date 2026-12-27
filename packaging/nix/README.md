@@ -21,10 +21,7 @@ binaries stay as built and checked. The session's wrapper names the app, so
 `oscmix-session --status` reports it. `withApp = false` (the package's
 argument) leaves the app out. Slint is taken under the GPLv3, the font under the
 OFL; the licences of Slint's components are in
-`share/licenses/oscmix-desk-app/Slint-NOTICES.txt`. Releases up to 0.10.2 built
-the upstream GTK mixer into the package (`withGtk`) and started it by
-`oscmix-launch`; both are gone, and a configuration that still sets `withGtk` no
-longer evaluates: remove the line.
+`share/licenses/oscmix-desk-app/Slint-NOTICES.txt`.
 
 The NixOS module uses the host's declared `pkgs`, so a host's security updates
 also update its compiler and library closure. Pin that system's nixpkgs input

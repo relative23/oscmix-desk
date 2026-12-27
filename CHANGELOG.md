@@ -227,7 +227,7 @@ Public License. Read the [upgrade notes](docs/UPGRADING.md#upgrading-to-0110) fi
   ([status](docs/STATUS.md#json-schema-3)).
 - The backend's patch series changes no file of upstream's GTK mixer any more. Patches 0007
   and 0015 are out of it, 0003 and 0005 lost their parts for `gtk/`
-  ([patches](patches/README.md#retired-what-the-series-changed-in-upstreams-gtk-mixer)).
+  ([patches](patches/README.md)).
 - The service and the command line still need nothing but the standard library.
 
 ### Fixed

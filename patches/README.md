@@ -11,17 +11,17 @@ series is carried locally; no
 upstream acceptance is claimed. Its software contract is
 [documented here](../docs/BACKEND-CONTROL.md).
 
-The series changes no file of upstream's GTK mixer (`gtk/`), which no
-installation builds any more. What it changed there up to release 0.10.2 is
-[in Git's history](#retired-what-the-series-changed-in-upstreams-gtk-mixer);
-the numbers 0007 and 0015 are therefore missing from the series.
+The base is [oscmix][oscmix] as its author publishes it. The patches add what it lacks:
 
-Changes to [michaelforney/oscmix][oscmix] that this project would like to
-see, kept here so the reasoning survives whether or not they are
-accepted, and so the measurement that justifies each one is in the
-repository rather than in a pull request thread.
+- **The control connection** the service and the desktop app share, and what hangs on it:
+  0003, 0004, 0005, 0008, 0009, 0012, 0013, 0014 and 0016. Only oscmix-desk needs it.
+- **Faults the pinned oscmix still has**: 0006, 0010, 0011 and 0017 to 0022. A patch goes
+  from here as soon as oscmix has the fix and the pin moves there.
 
-**These files carry oscmix's code and changes offered to it.** A diff
+Patch 0001 is offered to oscmix and is not in the applied series. A number without a file
+is no longer in use.
+
+**These files carry oscmix's code and changes to it.** A diff
 quotes the lines it changes, so the surrounding context here is Michael
 Forney's work under [ISC][isc], the licence oscmix ships. The changes
 themselves are offered under the same ISC licence ([LICENSE](LICENSE) in
@@ -32,28 +32,22 @@ these patches stays under oscmix's licence.
 
 [isc]: https://github.com/michaelforney/oscmix/blob/master/LICENSE
 
-The base pin is `89ed835ecf8118a21d1d451be7d71944fa5ec384` ("oscmix: Use output index for
-loopback", [#38][i38], [#39][pr39], merged 2026-11-04). It differs from the previous pin
-`f2fdd5ec78338848754aad32cc07f3440de63395` in one line of `setoutputloopback`, which no patch of
-this series touches: patches 0003-0014 apply to it unchanged, and the changed line is measured
-([evidence](../tests/data/loopback-output-index-ucx2.json)). The refresh dump was recorded
-again at the new pin. Patches 0017-0019 (0.10.0) change the path that writes playback mute,
+The base pin is `89ed835ecf8118a21d1d451be7d71944fa5ec384`, oscmix's main since 2026-11-04. The
+refresh dump and the output loopback
+([evidence](../tests/data/loopback-output-index-ucx2.json)) were measured at it.
+Patches 0017-0019 (0.10.0) change the path that writes playback mute,
 so playback mute was recorded again with this series
 ([evidence](../tests/data/playback-mute-wire-ucx2.json)), as were phase, output loopback and
 the refresh echo, each before and after the patches
-([evidence](../tests/test_backend_measurements.py)). Patches 0020 to 0022 and the removal of
-the series' GTK parts came after those records. Between them the records were carried from
+([evidence](../tests/test_backend_measurements.py)). Patches 0020 to 0022 came after those
+records. Between them the records were carried from
 one series to the next by source proofs; on 2026-12-12 phase, output loopback, a cell at
 half, playback mute and the refresh echo were taken again with the series this tree ships,
 and on 2026-12-13 so was what the recorder's commands of 0022 do on the device
 ([evidence](../tests/data/durec-commands-ucx2.json),
 [held by](../tests/test_durec_measurement.py)). Each record names the series it was taken
 with, and the tests hold it to this one.
-The earlier pin `55802a6ab865e551540ee9ad5081b8ae3276f8ca` is the base of
-the historical patches below. Patch 0001 is not in the applied series;
-the output-link barrier is retained. **Patch 0002 was merged upstream as
-`55802a6` and is kept only as a record**; applying it now would conflict
-with the fix it asked for.
+Without patch 0001 the output-link barrier is retained.
 
 ---
 
@@ -62,8 +56,6 @@ with the fix it asked for.
 **Status:** offered as [michaelforney/oscmix#31][pr31] on 2026-08-17.
 
 [pr31]: https://github.com/michaelforney/oscmix/pull/31
-[i38]: https://github.com/michaelforney/oscmix/issues/38
-[pr39]: https://github.com/michaelforney/oscmix/pull/39
 
 ### What it changes
 
@@ -125,56 +117,13 @@ has not yet shipped against.
 
 [oscmix]: https://github.com/michaelforney/oscmix
 
-## 0002 -- Room EQ register folding (**merged upstream, do not apply**)
-
-**Status:** fixed by michaelforney as `55802a6 ffucxii: Fix regtoctl for
-room EQ`, and [#32][32] is closed. The pin moved to that commit; this
-section stays because the measurement behind it is the reason the fix
-exists, and because a patch file with no story is a patch nobody can
-review later.
-
-
-`device_ffucxii.c` recombines the per-output Room EQ offset with `|`
-against a base (`0x35D0`) whose low five bits are already `0x10`. For
-offsets 16..31 the bit collides and the address lands 16 registers
-lower, folding the upper half of each output's block onto its own lower
-half.
-
-Reported as [michaelforney/oscmix#32][32]. Filed with a measurement
-rather than a description, because this symptom has already been
-mistaken once: a client that keeps the *first* reported value sees every
-Room EQ gain at 0.0 dB, one that keeps the *last* sees +30 and +40 dB at
-50 Hz. Both readings are half of a double report.
-
-Measured on a UCX II (serial 12345678) against the pinned revision, one
-`/refresh` before and after:
-
-| | unpatched | patched |
-|---|---|---|
-| registers in the dump | 1932 | 2252 |
-| paths reported twice with conflicting values | 260 | 0 |
-| band 6-9 registers visible | 0 | 140 |
-
-`2252 - 1932 = 320` -- exactly the 16 aliased offsets on each of the 20
-outputs.
-
-**Not applied as a separate patch:** the base pin includes the upstream fix.
-The text and measurement above record the historical investigation. The
-current register model does include supported Room EQ settings; see the
-[feature inventory](../docs/FEATURE-SURFACE.md).
-
-[32]: https://github.com/michaelforney/oscmix/issues/32
-
 ## 0003 -- coordinated backend
 
 The base of the series. The backend serves the ODK1 control socket (`control.c`): roles, the
 operation lease, observation subscriptions by origin and refresh windows, as
 [the backend control protocol](../docs/BACKEND-CONTROL.md) specifies. The ALSA bridge gains
 `-x`, which holds the interface's sequencer port exclusively. A mixer window connects through
-the same socket in the GTK role, so desk operations and mixer edits do not interleave. Up to
-release 0.10.2 the patch also made upstream's GTK mixer such a client instead of one with its
-own UDP ports; that part is [retired](#retired-what-the-series-changed-in-upstreams-gtk-mixer),
-and the patch was named `0003-coordinated-backend-and-gtk.patch` then.
+the same socket in the GUI role, so desk operations and mixer edits do not interleave.
 
 **Status:** this project's coordination layer; not offered upstream.
 
@@ -193,10 +142,7 @@ just set could stand in for one the device never reported.
 `oscmix` and `alsaseqio` answer `--control-version` (`ODK1`) and `--desk-build-id`
 (the digest of this patch series) before they open MIDI, ALSA or a session. The
 installer and the packages use it to refuse a mixed or unpatched build;
-it identifies a build, it is not a signature on the executable. Up to release 0.10.2
-the patch gave `oscmix-gtk` the same two answers
-([retired](#retired-what-the-series-changed-in-upstreams-gtk-mixer)); it was named
-`0005-identify-the-exact-backend-and-gtk-build.patch` then.
+it identifies a build, it is not a signature on the executable.
 
 **Status:** carried with the coordinated series; not offered upstream.
 
@@ -212,26 +158,6 @@ when `POLLIN` and `POLLHUP` arrive together. Both boundaries invalidate connecte
 observations and leases. There is no new transport, retry queue or device
 command. The exact series identity changes; earlier hardware measurements do
 not qualify this build.
-
-## 0007 -- keep GTK connection notifications out of the observation stream (retired)
-
-No longer in the series: the patch changed `gtk/mixer.c` alone
-([retired](#retired-what-the-series-changed-in-upstreams-gtk-mixer)). What follows is what
-it did in the releases up to 0.10.2.
-
-The real GTK mixer could fall behind continuous device and meter reports and
-be disconnected as a slow consumer during refresh. Every observation notified
-the global `writable` and `status` properties, which are bound to the window's
-sensitivity and header. Patch 0007 confines those notifications to control
-replies and events. Value and meter bindings still receive every observation;
-malformed input and disconnects still invalidate the connection.
-
-A display-free test ran the actual GTK mixer object against the actual C
-backend with simulated MIDI (it went with the patch). All 101 requested value
-updates arrived; the old code also emitted 202 unnecessary global notifications.
-Real GTK replay of the captured continuous device traffic reproduced the
-slow-consumer failure and passed with this correction. Queue limits, refresh
-windows, protocol and device commands were unchanged.
 
 ## 0008 -- drain writable queues before declaring overflow
 
@@ -338,21 +264,6 @@ observations without repairing any coefficient.
 The canonical report keeps the DEVICE origin of the register path that produced
 it and proves no actual pan register value. The decoder may still attempt
 physical MIDI output, so no claim of zero physical writes is made.
-
-## 0015 -- bind GTK's High Damp control to the backend's node (retired)
-
-No longer in the series: the patch changed `gtk/main.c` alone
-([retired](#retired-what-the-series-changed-in-upstreams-gtk-mixer)). What follows is what
-it did in the releases up to 0.10.2.
-
-GTK bound its High Damp slider to `/reverb/damp`, a path the backend does not declare; the
-backend's node is `/reverb/highdamp` (register 0x300A, in Hz). The slider therefore neither showed
-nor set the value. The patch changed that one binding. The slider's range, 2000 to 20000 Hz,
-already matched what the device reports (18000 Hz in the write sweep). A test in
-`tests/backend_writes.py` checked that every reverb path GTK bound was a node the backend
-declares; it went with the patch.
-
-**Status:** an upstream GTK fix; not offered upstream yet. Its text is in Git's history.
 
 ## 0016 -- let the lease owner's WRITE renew the idle time
 
@@ -470,12 +381,6 @@ says `/durec/commands 1` first where the device has a register for the commands 
 delete. A refresh writes to the device the one word it wrote before.
 `tests/backend_mixer/durec_commands.c` holds the words of every command.
 
-Upstream's GTK mixer binds four buttons to these addresses, which did nothing before.
-With the patch they would act as upstream wrote them: Stop, Play and Record at once, and
-Delete sends the place of the file chosen in its list without asking first (read in
-`gtk/main.c`, not tried; the backend refuses a place outside the reported list, as when no
-file is chosen). No installation builds that mixer any more.
-
 Measured on a UCX II (DSP version 36) with this series on 2026-12-13, the desktop app's
 keys pressed before a FAT32 medium with two inputs marked for recording
 ([record](../tests/data/durec-commands-ucx2.json)): the device answers record with
@@ -487,32 +392,3 @@ files or only described that place again was not kept). Afterwards the device re
 before their time stamps were read), pause, and whether anything was heard.
 
 **Status:** an upstream change; not offered yet.
-
-## Retired: what the series changed in upstream's GTK mixer
-
-Up to release 0.10.2 this project shipped upstream's GTK mixer, and the series patched it.
-The mixer window is the project's own desktop app now, no installation builds the GTK
-mixer, and since 2026-12-11 the series changes no file under `gtk/`. A prepared tree holds
-that folder as upstream has it; unpatched, the mixer in it does not speak the coordinated
-backend's control socket, and every build of this project says `GTK=n`.
-
-What was taken out lay in the folder `retired/` here until 2026-12-14, under the same
-licence as the patches, and none of it was applied. Git keeps it
-(`git log --diff-filter=D -- patches/retired` names the commit that removed it):
-
-| File in `retired/` | What it is |
-|---|---|
-| `0003-coordinated-backend-and-gtk.gtk-sections.patch` | the parts of patch 0003 for `gtk/Makefile`, `gtk/main.c`, `gtk/mixer.c`, `gtk/mixer.h` and `gtk/oscmix.ui`: the mixer as a client of the control socket |
-| `0005-identify-the-exact-backend-and-gtk-build.gtk-sections.patch` | the part of patch 0005 for `gtk/main.c`: the mixer's `--control-version` and `--desk-build-id` |
-| `0007-notify-gtk-connection-changes-only.patch` | patch 0007 whole |
-| `0015-bind-gtk-high-damp-to-the-backend-node.patch` | patch 0015 whole |
-
-The folder was kept while the measurements taken with the series before were carried to
-this one: put together with these files, the patches of this series were the patches of
-that series, each by its hash. The measurements have been taken again with this series since.
-0007 and 0015 mend upstream's mixer by themselves and can still be offered there.
-
-The backend and the bridge are built from files outside `gtk/`, and both series prepare
-every one of them the same but for the header that holds the series' id. Built from the two
-series on 2026-12-11, `oscmix` and `alsaseqio` were the same bytes once the id was
-exchanged (linked without the build-id note; with it, the note's 20 bytes follow the id).

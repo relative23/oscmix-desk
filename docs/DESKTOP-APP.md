@@ -2,8 +2,7 @@
 
 `oscmix-desk-app` is the mixer window of oscmix-desk. It is drawn with
 [Slint](https://slint.dev), talks to the same backend as the service, and can stay
-open while the desk works. Until 0.10.2 the releases shipped the GTK mixer of oscmix
-in its place ([upgrading](UPGRADING.md#upgrading-to-0110)).
+open while the desk works.
 
 ![The mixer connected to a simulated Fireface UCX II at 48 kHz with all 32 channel strips visible and some marked by a colour](img/oscmix-desk-app.png)
 

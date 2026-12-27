@@ -867,16 +867,14 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   library that finds a driver). The package holds every staged file as it was staged:
   the RPM is built without the distribution's post-processing, which would strip the
   module, and a build whose package differs from its stage in one file stops. It takes
-  the place of the GTK companion `oscmix-desk-gtk` of the releases up to 0.10.2, whose
+  the place of the companion `oscmix-desk-gtk` of the releases up to 0.10.2, whose
   icon it also holds: an older companion is replaced (DEB `Breaks` and `Replaces`, RPM
-  `Obsoletes`, Arch `conflicts` and `replaces`). The companion is no longer built; for
+  `Obsoletes`, Arch `conflicts` and `replaces`). For
   APT `scripts/package_transition.py` builds a transitional package of its name, at the
   app's version, that holds only its notice and needs the app of exactly that version,
-  so that `apt upgrade` and `apt full-upgrade` change over by themselves. The backend of
-  the packages is built without its GTK mixer. The old companion's own
-  scripts take it away: each holds the guard it was built with, so the guard of the
-  packages no longer knows a component `gtk`, while a running `oscmix-gtk` still keeps
-  the service's package from changing. A signed repository is made of the service's
+  so that `apt upgrade` and `apt full-upgrade` change over by themselves. The old companion's own
+  scripts take it away, and while it runs it keeps the service's package from changing.
+  A signed repository is made of the service's
   package, the app's and the repository client (`scripts/build-repository.py`): an APT
   channel takes the transitional package only beside the app of exactly its version, an
   RPM channel takes no package of the companion's name, one that a channel already holds
@@ -889,7 +887,7 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   since nothing a service or a session runs from is in it, and neither the service nor
   the desk's commands read its marker: a half-installed window must not keep a desk
   from being applied. In the other direction a running app does keep the service's
-  package from changing, as the GTK mixer did. The guard knows a running program by a
+  package from changing. The guard knows a running program by a
   word of its command line, and this package bears its program's name, which the
   command that installs or removes it names too: the word `oscmix-desk-app` therefore
   counts only as a process's own name or as a path to the program

@@ -48,7 +48,7 @@ _.doctype                        # noqa: F821
 
 # protocol.Status and protocol.Role: the complete enums of control.h, which
 # tests/test_protocol.py compares member by member. GUI is the mixer window's
-# role (the protocol's GTK); the backend defines the three statuses but sends none of them.
+# role; the backend defines the three statuses but sends none of them.
 EXPIRED                          # noqa: F821
 SHUTDOWN                         # noqa: F821
 OVERFLOW                         # noqa: F821

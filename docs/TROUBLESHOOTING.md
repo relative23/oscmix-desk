@@ -381,9 +381,6 @@ oscmix-desk-app --version    # two lines: the app's version, its toolkit's
   and 2. The app starts no service by itself; where `oscmix.service` is enabled
   and stopped, its key "Start service" in the status bar starts it.
 
-The upstream GTK mixer `oscmix-gtk` and its launcher `oscmix-launch` are no
-longer installed ([upgrading](UPGRADING.md#upgrading-to-0110)).
-
 ## 8. Backend and ALSA journal messages
 
 The lines below come from the backend or ALSA. They have different effects;

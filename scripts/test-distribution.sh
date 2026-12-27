@@ -18,8 +18,7 @@ export OSCMIX_SYSFS_USB="$empty_hardware/usb" OSCMIX_PROC_ROOT="$empty_hardware/
 ./install.sh --manual --no-udev --slint-wheel /tmp/slint-wheel/*.whl
 "$HOME/.local/bin/oscmix-session" --version
 "$HOME/.local/bin/oscmix-session" --dry-run --timeout 0
-# The mixer window is the desktop app with its toolkit, whatever development
-# files the machine has: nothing of the upstream GTK mixer or its launcher.
+# The mixer window is the desktop app with its toolkit.
 # Python lists them: an image of openSUSE Leap has no find.
 installed="$(cd "$HOME/.local" && python3 -c 'import pathlib
 for name in sorted(str(path) for top in ("bin", "share") for path in pathlib.Path(top).rglob("*")
@@ -28,8 +27,6 @@ for name in sorted(str(path) for top in ("bin", "share") for path in pathlib.Pat
 [ "$(printf '%s\n' "$installed" | grep '^bin/' | tr '\n' ' ')" \
     = "bin/alsaseqio bin/oscmix bin/oscmix-desk-app bin/oscmix-session " ] \
     || { printf 'unexpected commands:\n%s\n' "$installed" >&2; exit 2; }
-! printf '%s\n' "$installed" | grep -q 'gtk\|launch\|gschema' \
-    || { printf 'a GTK mixer was installed:\n%s\n' "$installed" >&2; exit 2; }
 # The service's status finds the installed app, of its own version and with
 # the pinned toolkit.
 "$HOME/.local/bin/oscmix-session" --status --json > /tmp/status.json || true

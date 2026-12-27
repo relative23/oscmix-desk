@@ -1,9 +1,7 @@
 # Coordinated backend wire contract (ODK1)
 
 The local protocol between the patched oscmix backend, the desk and a mixer
-window: the desktop app (`oscmix_desk/guiclient.py`), in the role the protocol
-names GTK after the upstream mixer it was made for, which no installation
-brings any more and the patch series no longer teaches the protocol. It uses
+window: the desktop app (`oscmix_desk/guiclient.py`), in the GUI role. It uses
 one Linux `AF_UNIX/SOCK_SEQPACKET` connection; each packet contains one frame.
 It is not an additional hardware protocol.
 
@@ -32,11 +30,11 @@ gaps alone do not prove loss.
 
 | Kind | Name | Code and payload |
 | --- | --- | --- |
-| 1 | HELLO | Role: 1 desk, 2 GTK, 3 reader. Payload: 32-bit origin mask (1, 2, 4 or their union). Required first. |
-| 2 | BEGIN | Acquire an operation lease or return busy (1). Only the desk role may hold one; GTK and readers get 6. No payload. |
+| 1 | HELLO | Role: 1 desk, 2 GUI, 3 reader. Payload: 32-bit origin mask (1, 2, 4 or their union). Required first. |
+| 2 | BEGIN | Acquire an operation lease or return busy (1). Only the desk role may hold one; GUI and readers get 6. No payload. |
 | 3 | END | Release this connection's lease, using its current generation. |
 | 4 | KEEPALIVE | Renew the five-second inactivity limit. The 90-second total limit remains fixed. The lease owner's WRITE renews it too (patch 0016). |
-| 5 | WRITE | One literal OSC message, using the lease generation or GTK's last observed free generation. Refused with 2: bundles, address patterns (`*?[]{}`) or non-printable characters, addresses starting with `/refresh` or `/register`, type tags other than `i`, `f` and `s`, and non-finite floats. |
+| 5 | WRITE | One literal OSC message, using the lease generation or the GUI's last observed free generation. Refused with 2: bundles, address patterns (`*?[]{}`) or non-printable characters, addresses starting with `/refresh` or `/register`, type tags other than `i`, `f` and `s`, and non-finite floats. |
 | 6 | REFRESH | Request a new hardware refresh receive window. No payload. |
 
 Code is zero except on HELLO. Replies normally have no payload. A successful
@@ -54,11 +52,11 @@ backend node handles is also answered 0: the reply says the message was parsed
 and dispatched, not that a register exists or changed. If an acknowledgement
 is lost, a submitted write may already have reached the device.
 
-Edits of the GTK role are never queued for later execution. During a desk
+Edits of the GUI role are never queued for later execution. During a desk
 operation they are rejected. Release advances the generation so an old edit also fails
 when the backend becomes free. Readers cannot write or acquire leases.
 The desktop app and the service's [OSC remote control](OSC-REMOTE.md) are clients
-of the GTK role and are held to the same rule by the backend; each keeps a refused
+of the GUI role and are held to the same rule by the backend; each keeps a refused
 edit itself and sends its newest value once the lease event says the interface is
 free. A REFRESH from that role that
 cannot run at once is remembered by the backend and run after the operation.
@@ -120,7 +118,7 @@ value instead of returning at -3.1 dB. The 8 are silent cells the device
 reports with a pan: a zero coefficient holds no pan, so their zero is written
 again.
 Only one ten-second window runs at a time. A desk retries busy requests within
-its operation deadline before accepting a fresh window. GTK refresh requests
+its operation deadline before accepting a fresh window. GUI refresh requests
 while busy coalesce into one pending request, dropped on disconnect. Window
 end means elapsed receive time; it is not a complete-dump certificate.
 
@@ -141,7 +139,7 @@ exports that commit without using upstream worktree edits:
 ```sh
 python3 scripts/prepare-backend.py --upstream /path/to/upstream-checkout \
     --destination /path/to/new-build
-make -C /path/to/new-build 'CC=cc -std=c11' GTK=n oscmix alsaseqio
+make -C /path/to/new-build 'CC=cc -std=c11' oscmix alsaseqio
 OSCMIX_CONTROL_BINARY=/path/to/new-build/oscmix \
     python3 -m pytest tests/backend_control.py tests/backend_mixer.py tests/backend_writes.py \
         tests/backend_gui.py tests/backend_app.py tests/backend_remote.py

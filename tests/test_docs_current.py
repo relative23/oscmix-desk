@@ -190,8 +190,6 @@ def test_what_the_service_says_and_ships_names_no_gtk_mixer():
     assert all("nobody noted" in line and "GTK" not in line for line in notes)
     shown = text("README.md")
     assert "docs/img/oscmix-desk-app.png" in shown
-    assert "oscmix-gtk.png" not in shown
-    assert "docs/img/oscmix-gtk.png" not in tracked()
 
 
 

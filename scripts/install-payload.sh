@@ -16,8 +16,7 @@ payload_entry_points() {
     install_file 755 "$project/bin/oscmix-session" "$bin_dir/oscmix-session"
 }
 
-# The backend and its bridge. The upstream GTK mixer of the same source is
-# no part of what is installed, even where a build made it.
+# The backend and its bridge.
 payload_backend() {
     local backend="$1" bin_dir="$2" data_dir="$3"
     install_file 755 "$backend/oscmix" "$bin_dir/oscmix"

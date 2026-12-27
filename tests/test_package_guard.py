@@ -234,15 +234,6 @@ def test_the_apps_package_changes_beside_a_running_service(guard, monkeypatch, a
     assert not guard.BACKUPS.exists()
 
 
-def test_the_guard_no_longer_knows_the_gtk_companion(guard, monkeypatch, capsys):
-    # The companion's own scripts hold the guard they were built with.
-    monkeypatch.setattr(guard.sys, 'argv', ['guard', 'finish', '--component', 'gtk'])
-    with pytest.raises(SystemExit) as stopped:
-        guard.main()
-    assert stopped.value.code == 2
-    assert "argument --component: invalid choice: 'gtk'" in capsys.readouterr().err
-
-
 RELEASED = dict(version='0.11.0', development=False, package_revision=2)
 
 

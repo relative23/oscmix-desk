@@ -127,10 +127,6 @@ itself. Start the desk with `oscmix-session` in a terminal, or
 explicitly enable automatic operation using the installation guide; for
 registered OpenRC/runit installations the administrator starts the service.
 
-The upstream GTK mixer and its launcher `oscmix-launch`, which the releases up
-to 0.10.2 installed, are gone. The launcher started an enabled default service
-when no backend ran; the app does not.
-
 ## Read-back while using the mixer
 
 The app can remain open during `--diff`, a profile switch or selective reload.

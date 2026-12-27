@@ -81,8 +81,7 @@ service before the upgrade, as for any change of the installed files.
   0.10.2 stay under MIT, and the changes to oscmix in `patches/` are offered under ISC.
 - **The backend gains patches 0021 and 0022** for the interface's recorder, and its patch
   series no longer changes upstream's GTK mixer. The packages bring the new build;
-  `install.sh` builds it at the upgrade
-  ([patches](../patches/README.md#retired-what-the-series-changed-in-upstreams-gtk-mixer)).
+  `install.sh` builds it at the upgrade ([patches](../patches/README.md)).
 - `oscmix_desk.launcher` and `launch_mixer` are gone from the Python package.
 
 ### Native packages: the app in the companion's place

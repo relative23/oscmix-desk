@@ -104,14 +104,8 @@ is taken away rather than left beside the new service, whose modules it would
 load. `--without-app` takes such an app away too. A cache of the user's icons
 that an earlier release made is made anew; where there is none, none is made.
 
-Releases up to 0.10.2 built the upstream GTK mixer where GTK's development files
-were found, and installed it with a launcher (`oscmix-launch`) and a menu entry.
-The installer no longer builds it (the backend is built with `GTK=n`), and it
-removes what an earlier installation left of it: `oscmix-gtk`, `oscmix-launch`,
-the menu entry `oscmix-gtk.desktop` and the mixer's settings schema, with the
-installer's backups of them; the icon `oscmix.svg` is the app's now. Nothing
-would hand that mixer its backend any more, and an entry left in the menu would
-lead nowhere.
+The installer removes what a release up to 0.10.2 left of its GTK mixer
+([upgrading](UPGRADING.md#source-installation)).
 
 ## Foreground operation without systemd
 
@@ -226,7 +220,7 @@ systemd unit's sandbox.
 The [Nix package and module](../packaging/nix/README.md) build the common payload
 (service, backend and bridge) and, on x86-64, the desktop app with the Slint
 wheel the project pins, in one immutable store output (`withApp = false` leaves
-the app out). The option `withGtk` of the releases up to 0.10.2 is gone.
+the app out).
 `services.oscmix-desk.enable` installs integration for a selected normal user;
 the separate `activate` setting defaults to false. Configuration, profiles and
 the marker remain writable user files. The module uses the existing systemd
@@ -301,8 +295,7 @@ names the commands.
 Use `oscmix-session --status` to inspect installed resources and connection
 settings (it names the installed app, its version and its toolkit's), then
 `oscmix-desk-app` to open the desktop app against the reviewed desk.
-`oscmix-launch`, which opened the upstream GTK mixer, is no longer in the core
-package. The [mixer workflow](STATUS.md) explains manual sessions and read-back.
+The [mixer workflow](STATUS.md) explains manual sessions and read-back.
 
 ## Migrating an existing source installation
 
@@ -371,7 +364,7 @@ when deliberately returning to source-only ownership.
 
 ## Package upgrades, interrupted transactions and removal
 
-Stop all mixer services and manual/companion processes before changing a
+Close the app and stop all mixer services and manual processes before changing a
 package. Package hooks refuse replacement or removal while a mixer is
 running. Do not start manual sessions during the package transaction.
 This is coordinated maintenance, not exclusion of arbitrary local writers.
@@ -420,7 +413,6 @@ only that new scratch directory; an existing directory is refused. It records
 the truthful build location instead of rewriting package provenance afterward.
 `--package-revision` is the native packaging revision, separate from the
 application version. The common staging script never enables host services.
-The backend is built without its GTK mixer, and no package holds one.
 
 Add `--with-app --slint-wheel FILE` to build the desktop app's package from the
 same pin and build metadata: a separate package, not an alternative core package

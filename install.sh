@@ -311,11 +311,10 @@ if [ "$DO_BUILD" = 1 ]; then
     info "building oscmix"
     # Build what this product installs: the backend and the bridge.
     # Upstream's `all` also builds alsarawio, an unused transport requiring
-    # Linux kernel development headers on musl distributions, and with GTK's
-    # development files its GTK mixer, which oscmix-desk no longer installs.
+    # Linux kernel development headers on musl distributions, and its own mixer.
     # Without a command-line CC, make defaults to c99, absent on e.g.
     # openSUSE Leap 16.
-    make -C "$BUILD_DIR" "CC=${CC:-cc -std=c11}" GTK=n oscmix alsaseqio >/dev/null
+    make -C "$BUILD_DIR" "CC=${CC:-cc -std=c11}" oscmix alsaseqio >/dev/null
 
     python3 "$PROJECT_DIR/scripts/prepare-backend.py" --verify \
         "$BUILD_DIR/oscmix" "$BUILD_DIR/alsaseqio"
