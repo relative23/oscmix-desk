@@ -464,6 +464,10 @@ On 2026-12-27 the play track of a linked input and output pair was set in the ap
 The question at a new interface came once, and `Leave as it is` wrote nothing. All 2241
 values were the same afterwards.
 
+The same day 0.12.1 took the place of 0.12.0 on a computer in daily use, and the interface
+was switched off and on again. The service ended with it and started by itself. The desk
+loaded as it was, and none of the 2241 values had changed.
+
 As of 2026-12-27 the link of an output or a playback pair, the recorder's pause,
 and solo and the control room keys by ear remain untested on the interface. The app is
 tested on x86-64 in GNOME, KDE Plasma and Xfce sessions, and was opened on Hyprland.
