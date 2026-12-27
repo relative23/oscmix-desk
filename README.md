@@ -15,7 +15,7 @@ saved mix at boot or whenever you reconnect the interface.
 
 ## Mixer tour
 
-https://github.com/user-attachments/assets/c6662ef2-6720-4174-a911-68bcd56d98e6
+https://github.com/user-attachments/assets/0a57ab6f-c4f4-436a-9c4c-b32da09916a3
 
 The tour runs the real app on a simulated UCX II with example signals. It covers
 separate headphone and monitor mixes, fader groups, channel colours, the routing
