@@ -23,6 +23,7 @@ from .reconcile import (
     ApplyIntent,
     Phase,
     Plan,
+    Write,
     application_plan,
     link_messages,
     matrix_repair_plan,
@@ -271,6 +272,46 @@ def _log_apply(config: Config, wanted: Plan, skip: Sequence[str]) -> None:
                  "the device", len(skip))
 
 
+class _Needs:
+    """What the phases of one apply read and ask for before they write.
+
+    The reports read for one phase serve the later ones, unless the links
+    written in between may have changed them.
+    """
+
+    def __init__(self, wanted: Plan, config: Config, device: Control, should_stop: StopCheck,
+                 intent: ApplyIntent, latest: Mapping[str, tuple[str, Args]],
+                 retained: Sequence[str], confirmed: Sequence[str]) -> None:
+        self._wanted, self._config, self._device = wanted, config, device
+        self._should_stop, self._intent, self._latest = should_stop, intent, latest
+        self._retained, self._confirmed = retained, confirmed
+
+    def _read(self, links: Mapping[str, int] | None = None) -> None:
+        self._latest = prechecks.read_dependencies(
+            self._device, dependency_paths(self._config), self._should_stop, links=links)
+
+    def _require(self, burst: Sequence[Write]) -> None:
+        prechecks.require_gain_ownership(self._config, burst, self._latest, self._intent,
+                                         self._retained, self._confirmed)
+
+    def before_links(self, rest: Sequence[Write]) -> None:
+        self._read()
+        self._require(rest)
+
+    def before(self, phase: Phase, burst: Sequence[Write]) -> None:
+        if phase == Phase.MIX:
+            needed = prechecks.input_link_expectations(self._config, burst)
+            if needed and self._wanted.links():
+                self._read(needed)
+            self._require(burst)
+        elif phase == Phase.CHANNEL:
+            wanted = self._wanted
+            if (any(w.path.startswith("/input/") for w in wanted.links())
+                    and not prechecks.input_link_expectations(self._config, wanted.mix())):
+                self._read()
+            self._require(burst)
+
+
 def _send_in_order(wanted: Plan, config: Config,
                    device: Control, require_confirmation: Sequence[str],
                    should_stop: StopCheck, intent: ApplyIntent,
@@ -291,7 +332,7 @@ def _send_in_order(wanted: Plan, config: Config,
     echoes = {write.path: int(write.args[0]) for write in wanted.links()
               if write.path.startswith("/output/") or write.path in require_confirmation}
     guard = PlaybackGuard(config)
-    read, require = prechecks.read_dependencies, prechecks.require_gain_ownership
+    needs = _Needs(wanted, config, device, should_stop, intent, latest, retained, confirmed)
     for index, burst in enumerate(bursts):
         phase = phases[index]
         before = [w.path for done in bursts[:index] for w in done]
@@ -303,25 +344,14 @@ def _send_in_order(wanted: Plan, config: Config,
                               before, [w.path for w in burst] + after)
         try:
             if phase == Phase.LINK and off:
-                latest = read(device, dependency_paths(config), should_stop)
-                require(config, tuple(w for rest in bursts[index:] for w in rest),
-                        latest, intent, retained, confirmed)
+                needs.before_links(tuple(w for rest in bursts[index:] for w in rest))
             if phase == Phase.MIX and burst and (echoes or require_confirmation):
                 _cross_the_barrier(config, device,
                                    expected=echoes,
                                    require_confirmation=require_confirmation,
                                    should_stop=should_stop)
-            if phase == Phase.MIX and burst:
-                needed = prechecks.input_link_expectations(config, burst)
-                if needed and wanted.links():
-                    latest = read(device, dependency_paths(config), should_stop, links=needed)
-                require(config, burst, latest, intent, retained, confirmed)
-            if phase == Phase.CHANNEL and burst:
-                if (any(w.path.startswith("/input/") for w in wanted.links())
-                        and not prechecks.input_link_expectations(config, wanted.mix())):
-                    latest = read(device, dependency_paths(config), should_stop)
-                require(config, burst, latest, intent, retained, confirmed)
             if burst:
+                needs.before(phase, burst)
                 guard.check()
                 device.send(w.message() for w in burst)
         except OSError as exc:

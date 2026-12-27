@@ -18,7 +18,7 @@ from .errors import DeviceAmbiguous
 from .locking import control_path
 from .model import Config
 from .paths import discover_config_path
-from .process import control_holder
+from .process import BackendOwner, control_holder
 
 
 def query(command: Sequence[str]) -> str:
@@ -47,6 +47,24 @@ class BackendStatus:
     gid: int | None = None
 
 
+def _identity_problem(device: Device, holder: BackendOwner,
+                      path: Path) -> BackendStatus | None:
+    """Why the program behind the endpoint is not the backend of this interface, if it is not."""
+    if not holder.oscmix:
+        return BackendStatus("conflict", "endpoint belongs to an incompatible program",
+                             device, holder.pid, str(path))
+    if device.client is None or holder.client is None:
+        return BackendStatus("unknown", "cannot establish the exclusive ALSA bridge",
+                             device, holder.pid, str(path))
+    if not device.serial or not holder.serial:
+        return BackendStatus("unknown", "device/backend serial identity is unavailable",
+                             device, holder.pid, str(path))
+    if holder.client != device.client or holder.serial != device.serial:
+        return BackendStatus("conflict", "backend drives another interface", device,
+                             holder.pid, str(path))
+    return None
+
+
 def backend_status(config: Config, proc_root: Path,
                    config_path: Path | None = None) -> BackendStatus:
     """Inspect the exact coordinated endpoint without connecting to it."""
@@ -67,18 +85,9 @@ def backend_status(config: Config, proc_root: Path,
     if holder is None:
         return BackendStatus("unknown", "control endpoint has no identified listening owner",
                              device, endpoint=str(path))
-    if not holder.oscmix:
-        return BackendStatus("conflict", "endpoint belongs to an incompatible program",
-                             device, holder.pid, str(path))
-    if device.client is None or holder.client is None:
-        return BackendStatus("unknown", "cannot establish the exclusive ALSA bridge",
-                             device, holder.pid, str(path))
-    if not device.serial or not holder.serial:
-        return BackendStatus("unknown", "device/backend serial identity is unavailable",
-                             device, holder.pid, str(path))
-    if holder.client != device.client or holder.serial != device.serial:
-        return BackendStatus("conflict", "backend drives another interface", device,
-                             holder.pid, str(path))
+    problem = _identity_problem(device, holder, path)
+    if problem is not None:
+        return problem
     try:
         process = (proc_root / str(holder.pid)).stat()
         if endpoint.st_uid != process.st_uid:
@@ -125,17 +134,36 @@ def service_start_problem(config_path: Path | None, service: dict[str, str]) -> 
     if service.get("UnitFileState") not in ("enabled", "enabled-runtime"):
         return "service is not enabled; review the desk and explicitly enable it first"
     if service.get("manager") in ("openrc", "runit"):
-        if service.get("Maintenance") != "false":
-            return "host service maintenance is incomplete; run oscmix-service maintenance-finish"
-        if (service.get("UserID") != str(os.getuid())
-                or service.get("ConfiguredHome") != os.environ.get("HOME")
-                or config_path is None
-                or Path(service.get("Configuration", "")).resolve() != config_path.resolve()):
-            return "host service and desktop app belong to different user/configuration paths"
-        if service.get("ActiveState") != "active":
-            return ("no matching host desk process is running; inspect oscmix-service status "
-                    "or wait for its supervised restart")
-        return None
+        return _host_problem(config_path, service)
+    return _unit_problem(config_path, service)
+
+
+def _host_problem(config_path: Path | None, service: dict[str, str]) -> str | None:
+    """The same of a desk that OpenRC or runit supervises."""
+    if service.get("Maintenance") != "false":
+        return "host service maintenance is incomplete; run oscmix-service maintenance-finish"
+    if (service.get("UserID") != str(os.getuid())
+            or service.get("ConfiguredHome") != os.environ.get("HOME")
+            or config_path is None
+            or Path(service.get("Configuration", "")).resolve() != config_path.resolve()):
+        return "host service and desktop app belong to different user/configuration paths"
+    if service.get("ActiveState") != "active":
+        return ("no matching host desk process is running; inspect oscmix-service status "
+                "or wait for its supervised restart")
+    return None
+
+
+def _unit_environment(service: dict[str, str]) -> dict[str, str]:
+    """What the systemd user unit starts with: the manager's variables and its own."""
+    environment = dict(line.split("=", 1) for line in
+                       query(["systemctl", "--user", "show-environment"]).splitlines()
+                       if "=" in line)
+    return environment | dict(item.split("=", 1) for item in
+                              shlex.split(service.get("Environment", "")) if "=" in item)
+
+
+def _unit_problem(config_path: Path | None, service: dict[str, str]) -> str | None:
+    """The same of a systemd user unit."""
     if service.get("EnvironmentFiles"):
         return "service uses environment files; start the configured session explicitly"
     if service.get("UnsetEnvironment"):
@@ -145,13 +173,7 @@ def service_start_problem(config_path: Path | None, service: dict[str, str]) -> 
         argv = shlex.split(match[1]) if match else []
         if len(argv) != 1 or Path(argv[0]).name != "oscmix-session":
             return "custom or unknown service command; start that session explicitly"
-        environment = dict(line.split("=", 1) for line in
-                           query(["systemctl", "--user", "show-environment"]).splitlines()
-                           if "=" in line)
-        for item in shlex.split(service.get("Environment", "")):
-            if "=" in item:
-                key, value = item.split("=", 1)
-                environment[key] = value
+        environment = _unit_environment(service)
         theirs = discover_config_path(environment)
         if (environment.get("HOME") != os.environ.get("HOME") or
                 (theirs.resolve() if theirs else None) !=

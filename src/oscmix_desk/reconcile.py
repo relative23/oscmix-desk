@@ -26,7 +26,7 @@ from .model import (
     validate_route_pan,
 )
 from .names import name_value
-from .numeric import equal_float, finite, integer, number_value, report_value
+from .numeric import equal_float, equal_integer, finite, integer, number_value, report_value
 from .osc import (
     Args,
     Message,
@@ -243,6 +243,16 @@ class Plan:
         return tuple(w.message() for w in self.writes)
 
 
+def _check_pan_channels(routes: Sequence[Route], device: Device) -> None:
+    for route in routes:
+        if not route.checked_pan:
+            continue
+        for family, channels in (route.source, ("output", route.output)):
+            if any(ch not in device.channels_for(family) for ch in channels):
+                raise ValueError("route %r pan: %s channels do not exist on %s"
+                                 % (route.name, family, device.name))
+
+
 def desired(config: Config) -> tuple[Entry, ...]:
     """The register state a config asks the device to be in.
 
@@ -262,12 +272,7 @@ def desired(config: Config) -> tuple[Entry, ...]:
     validate_playback_mute(config)
     device = device_for_name(config.device_name)
     if device is not None:
-        for route in config.routes:
-            if route.checked_pan:
-                for family, channels in (route.source, ("output", route.output)):
-                    if any(ch not in device.channels_for(family) for ch in channels):
-                        raise ValueError("route %r pan: %s channels do not exist on %s"
-                                         % (route.name, family, device.name))
+        _check_pan_channels(config.routes, device)
     entries: dict[str, Entry] = {}
     for phase, produce in ((PHASE_LINK, link_messages), (PHASE_MIX, mix_messages)):
         for route in config.routes:
@@ -669,21 +674,9 @@ def matches(tags: str, want: Args, got: Args,
                 if not equal_float(wanted, reported, register, tolerance):
                     return False
             elif tag == "i":
-                if register is not None and register.domain == NUMBER:
-                    number_value(wanted, register)
-                if register is not None and register.domain is not None:
-                    report_value(reported, register)
-                if register is not None and register.mix_level:
-                    if (type(wanted) is not int or type(reported) is not int
-                            or not -100 <= reported <= 100):
-                        return False
-                    # calclevel reports pan=0 for a silent stereo source.
-                    # Once the level is digital zero, its balance cannot
-                    # differ audibly; malformed pan arguments still fail.
-                    if (finite(want[0]) <= LEVEL_MIN and got[0] == float("-inf")
-                            and -100 <= integer(wanted) <= 100):
-                        continue
-                if integer(wanted) != integer(reported):
+                silent = (register is not None and register.mix_level
+                          and finite(want[0]) <= LEVEL_MIN and got[0] == float("-inf"))
+                if not equal_integer(wanted, reported, register, silent=silent):
                     return False
             elif tag != "s" or wanted != reported:
                 return False

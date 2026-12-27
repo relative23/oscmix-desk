@@ -95,7 +95,7 @@ acyclic graph.
 | `autogain` | pure AutoSet/gain ownership by input and stereo pair, typed dependency values and shared declaration validation; no transport or gain-policy change for other inputs |
 | `paths` | where a desk is looked for: the config, `profiles/` beside it, and what a profile name is |
 | `sections` | the sections the register table declares -- channels, families, globals -- refusing unsettable values; strict mode rejects unknown or unsupported sections, compatibility mode warns and ignores them |
-| `config` | parse `routing.conf` into a `Config`: `[device]`, `[osc]`, routes and pins here, the rest through `sections`; unreadable or invalid files raise `ConfigError` |
+| `config` | parse `routing.conf` into a `Config`: `[osc]`, routes and pins here, `[device]`, `[desk]`, `[app]` and `[remote]` through the modules named after them, the rest through `sections`; unreadable or invalid files raise `ConfigError` |
 | `notices` | what there is to say about a desk before it is written or shown |
 | `discovery` | find the device and resolve serial, sequencer client and lock key from one answer; USB presence and executable selection |
 | `notify` | `sd_notify`, so `Type=notify` means "the routing is applied" |
@@ -128,6 +128,7 @@ acyclic graph.
 | `desk` | one coordinated operation: pin the interface, own the device lock and checked connection, take one write lease for apply/verify/repair, keep it alive while a helper thread stores the write journal and device record, acknowledge its end and release resources on every path; readers use the same connection lifetime without a writer lock or lease |
 | `reload` | a desk read again by a running session -- under the lock at the start, and on `SIGHUP` or a watch request -- kept for the machine the session runs on, or refused as a desk for somewhere else |
 | `session` | the service lifecycle: wait for the device, start and stop the backend, apply, signal ready, verify, watch, shut down |
+| `deviceconf` | the `[device]` section: which interface a desk is for, by name, USB ID and serial number |
 | `deskconf` | the `[desk]` section: `base` for the desk, `enforce` and `peak-safe` for how the session keeps any desk (routing.conf's alone, inherited by every profile) |
 | `remoteconf` | the `[remote]` section: where the session takes OSC over UDP and for which addresses (routing.conf's alone, inherited by every profile) |
 | `appconf` | the `[app]` section: what the desktop app may do by itself, today whether it looks for a newer release (routing.conf's alone, inherited by every profile; the service only reads it) |

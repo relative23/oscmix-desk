@@ -25,6 +25,16 @@ def boolean_dependency(report: tuple[str, Args] | None) -> int | None:
     return flag_value(report)
 
 
+def _carries(path: str, tag: str, value: object) -> bool:
+    """Whether a reported argument is what its tag says; ValueError where it is no number."""
+    if tag == "i":
+        return integer(value) in (0, 1) or not path.endswith("/stereo")
+    if tag == "f":
+        float32(value)
+        return True
+    return False
+
+
 class Observation:
     """A match can be revoked and restored; an absent report is neither."""
 
@@ -91,13 +101,7 @@ class Observation:
                         return False
                 elif register is not None and register.domain is not None:
                     report_value(value, register)
-                if tag == "i":
-                    number = integer(value)
-                    if path.endswith("/stereo") and number not in (0, 1):
-                        return False
-                elif tag == "f":
-                    float32(value)
-                else:
+                if not _carries(path, tag, value):
                     return False
         except (TypeError, ValueError, OverflowError):
             return False

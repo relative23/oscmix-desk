@@ -40,7 +40,7 @@ from .board import Board
 from .link import SERVICE, Event, Line
 from .mixer import Channel
 from .preferences import Preferences
-from .readback import HOLD, ReadBack
+from .readback import HOLD, News, ReadBack
 from .values import SILENT
 from .wire import Args, Value
 from .written import Written
@@ -121,76 +121,83 @@ class Session:
         """Take what happened on the line. True when the board shows
         something else afterwards."""
         now = self._clock()
-        events = self._line.take()
-        fresh: list[tuple[str, Args]] = []
-        reshaped = told = False
-        shown = (self.board.interface, self.board.presence, self.board.device,
-                 self.board.recorder)
+        events, news = self._line.take(), News()
+        shown = self._shown()
         for event in events:
-            if event.kind == "absent":
-                self.state, self.busy, self._why = "absent", False, event.path
-                self._startable = bool(event.args)
-                self._lost()
-            elif event.kind == "connected":
-                self.state, self.busy = "reading", False
-                self._device = event.path
-                self._name = event.path.split(" (")[0]
-                self._seen, self._back = {}, ReadBack()
-                self._link, self._awaited = None, set(FLAGS)
-                self._since = self._last = now
-            elif event.kind in ("busy", "free"):
-                self.busy = event.kind == "busy"
-                self._look = NEVER if self.busy else now + HOLD
-            elif event.kind == "wrote":
-                self._went(event, now)
-                if self._link is not None and event.path == self._link[0].path:
-                    self._reread(self._link[0], now)
-            elif event.kind == "refused":
-                self._held.pop(event.path, None)
-                self.board.unconfirmed.discard(event.path)
-                if self._link is not None and event.path == self._link[0].path:
-                    self._link = None
-                self.board.say("The interface did not take %s" % event.path)
-                told = True
-            elif event.kind == "report":
-                self._seen[recorder.place(event.path, event.args)] = event.args
-                self._back.said(event.path, now)
-                if (event.path in self.board.unconfirmed
-                        and now >= self._held.get(event.path, NEVER)):
-                    self.board.unconfirmed.remove(event.path)
-                    told = True
-                self._awaited.discard(event.path)
-                if self.state == "reading":
-                    self._last = now
-                elif reports.reshapes(self.board.mixer, event.path, event.args):
-                    reshaped = True
-                elif self._worth(event.path, event.args, now):
-                    fresh.append((event.path, event.args))
+            self._hear(event, now, news)
         looked = self.board.unconfirmed or self.board.looks_at_desk()
         if looked and self.state == "ready" and not self.busy and self._back.due(now):
             self._line.read()
         self.board.unheard = bool(self._back.waits)
-        if now >= self._look and self.state == "ready" and not reshaped:
+        if now >= self._look and self.state == "ready" and not news.reshaped:
             self._look = NEVER
             written = self._last_written()
-            told = self.board.meet_playback(written) or told
-            fresh += [(path, args) for path, args in written.items()
-                      if self._worth(path, args, now)]
-        read = self.state == "reading" and self._read(now)
-        if read:
+            news.told = self.board.meet_playback(written) or news.told
+            news.fresh += [(path, args) for path, args in written.items()
+                           if self._worth(path, args, now)]
+        if self.state == "reading" and self._read(now):
             self._take_desk(now)
-        elif reshaped:
+        elif news.reshaped:
             self._build(RELINKED)
-        elif fresh:
-            self._take(fresh)
+        elif news.fresh:
+            self._take(news.fresh)
         self._settle()
         self._written.keep(self._device, now)
         self._say()
         # What an interface keeps saying and the board shows nowhere (its
         # dynamics meters, some hundred a second) is no reason to draw.
-        return reshaped or told or bool(fresh) or shown != (
-            self.board.interface, self.board.presence, self.board.device,
-            self.board.recorder)
+        return news.reshaped or news.told or bool(news.fresh) or shown != self._shown()
+
+    def _shown(self) -> tuple[object, ...]:
+        board = self.board
+        return board.interface, board.presence, board.device, board.recorder
+
+    def _hear(self, event: Event, now: float, news: News) -> None:
+        """One thing that happened on the line."""
+        link = self._link if self._link and event.path == self._link[0].path else None
+        if event.kind == "report":
+            self._reported(event, now, news)
+        elif event.kind == "wrote":
+            self._went(event, now)
+            if link is not None:
+                self._reread(link[0], now)
+        elif event.kind == "refused":
+            self._held.pop(event.path, None)
+            self.board.unconfirmed.discard(event.path)
+            if link is not None:
+                self._link = None
+            self.board.say("The interface did not take %s" % event.path)
+            news.told = True
+        elif event.kind == "absent":
+            self.state, self.busy, self._why = "absent", False, event.path
+            self._startable = bool(event.args)
+            self._lost()
+        elif event.kind == "connected":
+            self.state, self.busy = "reading", False
+            self._device = event.path
+            self._name = event.path.split(" (")[0]
+            self._seen, self._back = {}, ReadBack()
+            self._link, self._awaited = None, set(FLAGS)
+            self._since = self._last = now
+        elif event.kind in ("busy", "free"):
+            self.busy = event.kind == "busy"
+            self._look = NEVER if self.busy else now + HOLD
+
+    def _reported(self, event: Event, now: float, news: News) -> None:
+        """A value the interface said."""
+        self._seen[recorder.place(event.path, event.args)] = event.args
+        self._back.said(event.path, now)
+        if (event.path in self.board.unconfirmed
+                and now >= self._held.get(event.path, NEVER)):
+            self.board.unconfirmed.remove(event.path)
+            news.told = True
+        self._awaited.discard(event.path)
+        if self.state == "reading":
+            self._last = now
+        elif reports.reshapes(self.board.mixer, event.path, event.args):
+            news.reshaped = True
+        elif self._worth(event.path, event.args, now):
+            news.fresh.append((event.path, event.args))
 
     def _went(self, event: Event, now: float) -> None:
         """A value went out. Of a control that still moves only its last
@@ -345,15 +352,8 @@ class Session:
         self.board.presence = "absent" if self.state == "absent" else (
             "waiting" if waiting else "ready")
         self.board.startable = self.state == "absent" and self._startable
-        if self.state == "absent":
-            self.board.interface = "No interface: %s" % self._why
-        elif self.state == "reading":
-            self.board.interface = "%s: reading its state" % self._name
-        elif self.busy:
-            self.board.interface = "%s: a desk operation is setting it, changes wait" % self._name
-        else:
-            rate = device.rate(self.board.device)
-            self.board.interface = "%s \u00b7 %s" % (self._name, rate) if rate else self._name
+        self.board.interface = "No interface: %s" % self._why if self.state == "absent" else (
+            device.standing(self._name, self.state, self.busy, self.board.device))
 
     # -- what the window asks --------------------------------------------
 

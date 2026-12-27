@@ -118,28 +118,43 @@ def _main(argv: Sequence[str] | None = None) -> int:
 
     config_path = args.config or discover_config_path()
     overrides = _config_overrides(args)
-    if args.check and overrides is not None:
-        return _check_files(config_path)
-    if args.diff_profile and overrides is not None:
-        return _compare_desks(args.diff_profile, config_path, strict=args.strict)
-    if args.status and overrides is not None:
-        return print_status(config_path, overrides, args.json, strict=args.strict)
-    if overrides is not None and args.dry_run and (args.profile is not None or args.no_profile):
-        return _dry_run_desk(args, config_path)
     if overrides is None:
         return EXIT_CONFIG
-
+    if args.check:
+        return _check_files(config_path)
+    if args.diff_profile:
+        return _compare_desks(args.diff_profile, config_path, strict=args.strict)
+    if args.status:
+        return print_status(config_path, overrides, args.json, strict=args.strict)
     # An explicit target can recover an unusable active profile. Its loader
     # validates the main config and target; it does not use an old selection.
     if args.profile is not None or args.no_profile:
-        problem = maintenance_problem()
-        if problem:
-            log.error("%s; complete installation recovery before activation", problem)
-            return EXIT_CONFIG
-        if args.profile is not None:
-            return _switch_profile(args.profile, config_path, strict=args.strict)
-        return _report_outcome(restore_main(config_path, strict=args.strict))
+        return _to_target(args, config_path)
+    return _on_desk_in_effect(args, config_path, overrides)
 
+
+def _maintenance_blocks() -> bool:
+    """Whether an unfinished installation stands before an activation; said once."""
+    problem = maintenance_problem()
+    if problem:
+        log.error("%s; complete installation recovery before activation", problem)
+    return bool(problem)
+
+
+def _to_target(args: argparse.Namespace, config_path: Path | None) -> int:
+    """``--profile`` and ``--no-profile``: show the named desk or switch to it."""
+    if args.dry_run:
+        return _dry_run_desk(args, config_path)
+    if _maintenance_blocks():
+        return EXIT_CONFIG
+    if args.profile is not None:
+        return _switch_profile(args.profile, config_path, strict=args.strict)
+    return _report_outcome(restore_main(config_path, strict=args.strict))
+
+
+def _on_desk_in_effect(args: argparse.Namespace, config_path: Path | None,
+                       overrides: Overrides) -> int:
+    """Everything that goes by the active profile, else by routing.conf."""
     config = _desk_in_effect(config_path, overrides, strict=args.strict)
     if config is None:
         return EXIT_CONFIG
@@ -149,11 +164,8 @@ def _main(argv: Sequence[str] | None = None) -> int:
             sys.stdout.write(line + "\n")
         return EXIT_OK
 
-    if not args.dry_run and not args.pipewire_sinks:
-        problem = maintenance_problem()
-        if problem:
-            log.error("%s; complete installation recovery before activation", problem)
-            return EXIT_CONFIG
+    if not args.dry_run and not args.pipewire_sinks and _maintenance_blocks():
+        return EXIT_CONFIG
 
     return _act(args, config, config_path)
 

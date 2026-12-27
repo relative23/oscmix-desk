@@ -250,19 +250,23 @@ def _setting(strip: Channel, **changes: Any) -> bool:
 def _channel(strip: Channel, what: list[str], args: Args, second: bool) -> bool:
     """A report of one channel's value. ``what`` is the path after the
     channel, in its parts; ``second`` tells a pair's second channel."""
-    value, settings = args[0], strip.settings
-    head = what[0]
     if len(what) == 2:
-        if head == "eq":
-            return _band(strip, "eq", processing.BAND_KINDS, what[1], value)
-        if head == "roomeq" and what[1] == "delay":
-            return _setting(strip, roomdelay=round(_float(value) * DELAY_UNIT, 2))
-        if head == "roomeq":
-            return _band(strip, "roomeq", roomeq.KINDS, what[1], value)
-        return head in PARTS and what[1] in dict(PARTS[head]) and _take(
-            strip, head, what[1], value)
-    if len(what) != 1:
-        return False
+        return _part_value(strip, what[0], what[1], args[0])
+    return len(what) == 1 and _own_value(strip, what[0], args[0], second)
+
+
+def _part_value(strip: Channel, head: str, field: str, value: object) -> bool:
+    """A value of a channel's equalizer, Room EQ or dynamics."""
+    if head == "eq":
+        return _band(strip, "eq", processing.BAND_KINDS, field, value)
+    if head == "roomeq" and field == "delay":
+        return _setting(strip, roomdelay=round(_float(value) * DELAY_UNIT, 2))
+    if head == "roomeq":
+        return _band(strip, "roomeq", roomeq.KINDS, field, value)
+    return head in PARTS and field in dict(PARTS[head]) and _take(strip, head, field, value)
+
+
+def _own_value(strip: Channel, head: str, value: object, second: bool) -> bool:
     if head == "phase" and second:
         strip.phase_right = bool(_whole(value))
     elif head in ("mute", "phase"):
@@ -280,15 +284,20 @@ def _channel(strip: Channel, what: list[str], args: Args, second: bool) -> bool:
         if second or not isinstance(value, str) or not fitted(value):
             return False
         strip.name = fitted(value)
-    elif head == "fx":
-        return _setting(strip, fx=_heard(value))
-    elif head == "reflevel":
-        return _setting(strip, reflevel=_choice(settings.reflevels, value))
-    elif strip.row == "input":
-        return _input_value(strip, head, value, second)
     else:
-        return _output_value(strip, head, value)
+        return _routed_value(strip, head, value, second)
     return True
+
+
+def _routed_value(strip: Channel, head: str, value: object, second: bool) -> bool:
+    """A value only an input or an output has."""
+    if head == "fx":
+        return _setting(strip, fx=_heard(value))
+    if head == "reflevel":
+        return _setting(strip, reflevel=_choice(strip.settings.reflevels, value))
+    if strip.row == "input":
+        return _input_value(strip, head, value, second)
+    return _output_value(strip, head, value)
 
 
 def _input_value(strip: Channel, head: str, value: object, second: bool) -> bool:

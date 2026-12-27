@@ -139,6 +139,16 @@ def done(path: str, place: int) -> str:
     return "%s: %s" % (fact.name or fact.label, words(path)[place])
 
 
+def standing(name: str, state: str, busy: bool, known: Mapping[str, Args]) -> str:
+    """What the status bar says of an interface that is there."""
+    if state == "reading":
+        return "%s: reading its state" % name
+    if busy:
+        return "%s: a desk operation is setting it, changes wait" % name
+    speed = rate(known)
+    return "%s \u00b7 %s" % (name, speed) if speed else name
+
+
 def rate(known: Mapping[str, Args]) -> str:
     """The sample rate as the status bar says it (48 kHz, 44.1 kHz), or
     nothing where it is not known."""

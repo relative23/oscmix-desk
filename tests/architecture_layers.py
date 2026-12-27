@@ -36,9 +36,11 @@ ALLOWED_IMPORTS = {
     "limits": {"devices", "errors", "model", "numeric", "osc"},
     # `[app]`: what routing.conf says to the desktop app; the service only checks it.
     "appconf": {"errors", "sections"},
-    "config": {"appconf", "autogain", "base", "colours", "constants", "deskconf", "devices",
-               "errors", "limits", "mirrors", "model", "paths", "playback", "registers",
-               "remoteconf", "sections"},
+    "config": {"appconf", "autogain", "base", "colours", "constants", "deskconf", "deviceconf",
+               "devices", "errors", "limits", "mirrors", "model", "paths", "playback",
+               "registers", "remoteconf", "sections"},
+    # `[device]`: which interface a desk is for.
+    "deviceconf": {"constants", "errors"},
     # The `[desk]` section's options, split out of config in 0.9.0.
     "deskconf": {"errors", "sections"},
     # `[remote]` since 0.12.0: where the session takes OSC over UDP, and for whom.

@@ -418,6 +418,18 @@ def reconcile_now(config: Config, reason: str, backend: Control,
     return True
 
 
+def _resend_mix(config: Config, backend: Control, links: set[str],
+                result: VerifyResult) -> None:
+    """The mix once more, after a read-back that contradicts none of the links."""
+    device = device_for_name(config.device_name)
+    missing = {path for path in links.intersection(result.unobserved)
+               if register_ever_reported(path, device)}
+    if missing:
+        log.warning("dump never reported %s; re-applying mix without confirmation",
+                    ", ".join(sorted(missing)))
+    send_mix(config, backend, confirmed=result.confirmed, observed=result.latest)
+
+
 def verify_and_repair(config: Config, backend: Control,
                       should_stop: StopCheck = never_stop) -> bool:
     """Read the applied routing back and re-send once on problems.
@@ -477,12 +489,7 @@ def verify_and_repair(config: Config, backend: Control,
                 return False
             continue
         if not wrong_links and links:
-            missing = {path for path in links.intersection(result.unobserved)
-                       if register_ever_reported(path, device)}
-            if missing:
-                log.warning("dump never reported %s; re-applying mix without confirmation",
-                            ", ".join(sorted(missing)))
-            send_mix(config, backend, confirmed=result.confirmed, observed=result.latest)
+            _resend_mix(config, backend, links, result)
         if not problems:
             return not wrong_links
     log.warning("unconfirmed after retry: %s", ", ".join(problems))

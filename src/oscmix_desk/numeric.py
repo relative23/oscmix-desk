@@ -154,6 +154,24 @@ def equal_float(want: object, got: object, register: Register | None,
     return float32(wanted) == float32(reported)
 
 
+def equal_integer(want: object, got: object, register: Register | None, *,
+                  silent: bool = False) -> bool:
+    """Compare an integer argument; ``silent`` says that the level beside a pan is off."""
+    if register is not None and register.domain == NUMBER:
+        number_value(want, register)
+    if register is not None and register.domain is not None:
+        report_value(got, register)
+    if register is not None and register.mix_level:
+        if type(want) is not int or type(got) is not int or not -100 <= got <= 100:
+            return False
+        # calclevel reports pan=0 for a silent stereo source.
+        # Once the level is digital zero, its balance cannot
+        # differ audibly; malformed pan arguments still fail.
+        if silent and -100 <= want <= 100:
+            return True
+    return integer(want) == integer(got)
+
+
 def report_value(value: object, register: Register) -> float:
     """A valid scalar observation; it need not have the desired value."""
     if register.domain == NUMBER:

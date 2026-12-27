@@ -130,6 +130,17 @@ def colours(said: object) -> dict[tuple[str, int], Choice]:
     return found
 
 
+def _members(listed: object, begins: dict[Place, int]) -> set[tuple[str, int]]:
+    """The strips of a kept list, by row and index; a channel no strip begins at is left out."""
+    found = set()
+    for item in listed if isinstance(listed, list) else ():
+        if isinstance(item, list) and len(item) == 2 and _whole(item[1]):
+            at = begins.get((item[0], item[1]))
+            if at is not None:
+                found.add((item[0], at))
+    return found
+
+
 def give(board: Board, said: object) -> None:
     """Give the board what was kept of its desk, part by part; the names
     are given before (``rename``), as somebody may have written others
@@ -140,19 +151,10 @@ def give(board: Board, said: object) -> None:
     if said.get("playback") in ANSWERS:
         board.playback_answer = str(said["playback"])
     begins = _begins(board.mixer)
-
-    def members(listed: object) -> set[tuple[str, int]]:
-        found = set()
-        for item in listed if isinstance(listed, list) else ():
-            if isinstance(item, list) and len(item) == 2 and _whole(item[1]):
-                at = begins.get((item[0], item[1]))
-                if at is not None:
-                    found.add((item[0], at))
-        return found
-    board.hidden = members(said.get("hidden"))
+    board.hidden = _members(said.get("hidden"), begins)
     layouts = said.get("layouts")
     if isinstance(layouts, list) and len(layouts) == len(LAYOUT_NAMES):
-        board.layouts = [members(layout) for layout in layouts]
+        board.layouts = [_members(layout, begins) for layout in layouts]
     layout = said.get("layout")
     if _whole(layout) and 0 <= layout < len(LAYOUT_NAMES):
         board.layout_selected = layout
@@ -160,7 +162,7 @@ def give(board: Board, said: object) -> None:
     for kind in GROUP_KINDS:
         listed = groups.get(kind) if isinstance(groups, dict) else None
         if isinstance(listed, list) and len(listed) == GROUPS_PER_KIND:
-            board.groups.members[kind] = [members(group) for group in listed]
+            board.groups.members[kind] = [_members(group, begins) for group in listed]
     board.snapshots = snapshots(board.mixer, said.get("snapshots"))
 
 
@@ -234,10 +236,9 @@ def _built(kind: object, said: object) -> object:
         # value that is not finite.
         return float(said)
     elif origin is tuple and isinstance(said, list):
-        if len(args) == 2 and args[1] is Ellipsis:
-            return tuple(_built(args[0], part) for part in said)
+        kinds = (args[0],) * len(said) if args[1:] == (Ellipsis,) else args
         # A record of another length raises ValueError here.
-        return tuple(_built(part_kind, part) for part_kind, part in zip(args, said, strict=True))
+        return tuple(_built(part_kind, part) for part_kind, part in zip(kinds, said, strict=True))
     elif isinstance(kind, type) and isinstance(said, dict):
         hints = typing.get_type_hints(kind)
         names = [part.name for part in fields(kind)] if is_dataclass(kind) else list(

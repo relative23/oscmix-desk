@@ -332,6 +332,22 @@ class MixerWindow:
         board, window = self._board, self.window
         if self._session is not None:
             self._session.flush()
+        self._draw_mixer()
+        if board.view == "matrix":
+            # The matrix is filled before it is shown, and only while it is.
+            self._draw_matrix()
+        self._values.show("view", board.view)
+        self._draw_windows()
+        self._draw_desk_windows()
+        self._draw_settings()
+        self._draw_frame()
+        toolbar = self._ui.ToolbarData(**panels.toolbar_view(board))
+        for name, value in {"toolbar": toolbar, **panels.window_state(board)}.items():
+            setattr(window, name, value)
+
+    def _draw_mixer(self) -> None:
+        """The three rows, their panels and the side column."""
+        board, window = self._board, self.window
         for row in ROWS:
             views = panels.strip_views(board, row)
             self._strips[row].show(views)
@@ -342,19 +358,21 @@ class MixerWindow:
         self._snapshots.show(panels.snapshot_views(board))
         self._layouts.show(panels.layout_views(board))
         self._groups.show(panels.group_views(board))
-        self._values.show("output_names", panels.output_names(board))
-        self._values.show("main_choices", quickviews.main_choices(board))
         self._values.show("input_choices", windowviews.input_choices(board))
-        self._values.show("effects", quickviews.effects_view(board))
-        self._values.show("room", quickviews.room_view(board))
-        if board.view == "matrix":
-            # The matrix is filled before it is shown, and only while it is.
-            self._matrix["heads"].show(matrixviews.heads(board))
-            self._matrix["lines"].show(matrixviews.lines(board))
-            self._matrix["cells"].show(matrixviews.cells(board))
-            self._values.show("matrix_bar", matrixviews.bar(board))
-            self._values.show("matrix_inputs", len(board.mixer.row("input")))
-        self._values.show("view", board.view)
+        for name, value in panels.side_values(board).items():
+            self._values.show(name, value)
+
+    def _draw_matrix(self) -> None:
+        board = self._board
+        self._matrix["heads"].show(matrixviews.heads(board))
+        self._matrix["lines"].show(matrixviews.lines(board))
+        self._matrix["cells"].show(matrixviews.cells(board))
+        self._values.show("matrix_bar", matrixviews.bar(board))
+        self._values.show("matrix_inputs", len(board.mixer.row("input")))
+
+    def _draw_windows(self) -> None:
+        """The windows that show more of the mix, and the recorder's files."""
+        board = self._board
         if "effects" in board.windows:
             self._values.show("effects_window", windowviews.effects_window(board))
             self._fx["sends"].show(windowviews.fx_levels(board, "input"))
@@ -366,6 +384,9 @@ class MixerWindow:
         if "files" in board.windows:
             self._files.show(windowviews.file_lines(board))
             self._values.show("files_window", windowviews.files_window(board))
+
+    def _draw_desk_windows(self) -> None:
+        board = self._board
         if "desk" in board.windows:
             board.watch_desk(time.monotonic())
             self._desk.show(board.desk_lines())
@@ -380,6 +401,10 @@ class MixerWindow:
             self._settings.show(board.setting_lines())
             self._values.show("settings_files", board.settings_files())
             self._values.show("settings_window", board.settings_view())
+
+    def _draw_settings(self) -> None:
+        """The windows of the interface's and the app's own settings."""
+        board = self._board
         self._values.show("device_window", windowviews.device_window(board))
         for card, lines in windowviews.device_facts(board).items():
             self._facts[card].show(lines)
@@ -388,31 +413,22 @@ class MixerWindow:
         self._values.show("playback_window", windowviews.playback_window(board))
         if "updates" in board.windows:
             self._values.show("updates_window", board.updates_view())
+
+    def _draw_frame(self) -> None:
+        """What stands around the mixer: the windows' order, menus, status bar and recorder."""
+        board = self._board
         self._values.show("window_order", windowviews.order(board))
         self._values.show("menus", self._commands.menus())
         self._values.show("strip_menu", self._commands.strip_menu())
         self._values.show("strip_menu_asked", self._asked)
-        self._values.show("status", panels.status_view(board))
-        self._values.show("recorder", panels.recorder_view(board))
-        self._values.show("transport", panels.transport_view(board))
+        for name, value in panels.foot_values(board).items():
+            self._values.show(name, value)
         stands = board.view, len(board.windows)
         if stands[0] != self._stood[0] or stands[1] < self._stood[1]:
             self._chosen += 1
         self._stood = stands
         self._values.show("selection", self._chosen)
         self._values.show("wants_full_screen", self._commands.full_screen)
-        shown: dict[str, object] = {
-            "toolbar": self._ui.ToolbarData(**panels.toolbar_view(board)),
-            "submix": board.mixer.submix,
-            "storing": board.storing,
-            "group_editing": board.groups.editing is not None,
-            "hidden_count": len(board.hidden),
-            "show_rms": board.show_rms,
-            "two_rows": board.two_rows,
-            "record_view": board.record_view,
-        }
-        for name, value in shown.items():
-            setattr(window, name, value)
 
     def _tick(self) -> None:
         """One frame: what the interface had to tell is drawn."""

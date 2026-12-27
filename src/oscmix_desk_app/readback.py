@@ -9,13 +9,25 @@ waits for a value to be confirmed. The backend reads the interface at most
 every ten seconds and keeps a request that comes sooner.
 """
 
-from .wire import never_said
+from dataclasses import dataclass, field
+
+from .wire import Args, never_said
 
 #: Seconds after a value went out in which a report of it may be older.
 HOLD = 0.5
 #: Seconds after which a value the interface did not say at a read is not
 #: waited for any longer: more than the backend's pause and a read.
 GIVEN_UP = 20.0
+
+
+@dataclass
+class News:
+    """What one look at the line found: the reports the desk does not hold yet, whether the
+    interface links its channels another way, and whether the board was told something."""
+
+    fresh: list[tuple[str, Args]] = field(default_factory=list)
+    reshaped: bool = False
+    told: bool = False
 
 
 class ReadBack:

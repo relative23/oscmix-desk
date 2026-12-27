@@ -145,6 +145,18 @@ class Outcome:
         self._validate()
 
     def _validate(self) -> None:
+        self._validate_flags()
+        self._validate_reports()
+        if self.reason == NOT_CHECKED and (self.read_back or self.state != APPLIED_UNVERIFIED):
+            raise ValueError("verification not requested requires an unread applied outcome")
+        if self.state != WRITTEN_IN_PART and (self.written or self.unwritten):
+            raise ValueError("written and unwritten belong only to WRITTEN_IN_PART")
+        if self.state in (REFUSED, WRITTEN_IN_PART):
+            self._validate_stopped()
+        else:
+            self._validate_applied()
+
+    def _validate_flags(self) -> None:
         if any(not isinstance(flag, bool)
                for flag in (self.persisted, self.durable, self.read_back,
                             self.reload_failed)):
@@ -153,6 +165,9 @@ class Outcome:
             raise ValueError("a durable marker must be in effect")
         if self.reload_failed and self.state != WRITTEN_IN_PART and not self.persisted:
             raise ValueError("a reload failure requires a persisted or partial operation")
+
+    def _validate_reports(self) -> None:
+        """How the lists of a read-back relate, whatever the state."""
         if not set(self.unverifiable) <= set(self.unverified):
             raise ValueError("unverifiable must be a subset of unverified")
         if self.unverifiable and not self.read_back:
@@ -163,25 +178,27 @@ class Outcome:
             raise ValueError("invalid must be a subset of mismatched")
         if set(self.mismatched) & set(self.unobserved):
             raise ValueError("mismatched and unobserved must be disjoint")
-        if self.reason == NOT_CHECKED and (self.read_back or self.state != APPLIED_UNVERIFIED):
-            raise ValueError("verification not requested requires an unread applied outcome")
-        if self.state != WRITTEN_IN_PART and (self.written or self.unwritten):
-            raise ValueError("written and unwritten belong only to WRITTEN_IN_PART")
-        if self.state in (REFUSED, WRITTEN_IN_PART):
-            if not self.reason:
-                raise ValueError("a refused or partial operation needs a reason")
-            if self.read_back or self.persisted:
-                raise ValueError("a refused or partial operation cannot be read back "
-                                 "or persisted")
-            if self.state == REFUSED and self.unverified:
+
+    def _validate_stopped(self) -> None:
+        """An operation that was refused or broke off."""
+        if not self.reason:
+            raise ValueError("a refused or partial operation needs a reason")
+        if self.read_back or self.persisted:
+            raise ValueError("a refused or partial operation cannot be read back "
+                             "or persisted")
+        if self.state == REFUSED:
+            if self.unverified:
                 raise ValueError("a refused operation has no unverified writes")
-            if self.state == WRITTEN_IN_PART:
-                if not self.written:
-                    raise ValueError("a partial operation must have submitted a write")
-                if set(self.unverified) != set(self.written + self.unwritten):
-                    raise ValueError("every submitted or pending path remains unverified "
-                                     "after a partial operation")
-        elif self.state == APPLIED_VERIFIED:
+            return
+        if not self.written:
+            raise ValueError("a partial operation must have submitted a write")
+        if set(self.unverified) != set(self.written + self.unwritten):
+            raise ValueError("every submitted or pending path remains unverified "
+                             "after a partial operation")
+
+    def _validate_applied(self) -> None:
+        """An operation whose writes all went out."""
+        if self.state == APPLIED_VERIFIED:
             if (not self.read_back or self.unverified or self.mismatched
                     or self.unobserved):
                 raise ValueError("a verified operation needs a complete, matching read-back")
@@ -190,17 +207,19 @@ class Outcome:
                 raise ValueError("a mismatched operation needs a completed, differing read-back")
         elif self.mismatched:
             raise ValueError("known mismatches require APPLIED_MISMATCHED")
-        elif self.read_back:
-            if not self.unverified:
-                raise ValueError("an unverified read-back must name its missing "
-                                 "or differing paths")
-        elif not self.reason:
+        elif not self.read_back and not self.reason:
             raise ValueError("an unread applied operation needs a reason")
+        elif self.read_back and not self.unverified:
+            raise ValueError("an unverified read-back must name its missing "
+                             "or differing paths")
         if self.read_back:
-            if set(self.unverified) != set(self.mismatched + self.unobserved):
-                raise ValueError("unverified must include exactly mismatched and unobserved")
-            if not set(self.unverifiable) <= set(self.unobserved):
-                raise ValueError("unverifiable must be a subset of unobserved")
+            self._validate_read_back()
+
+    def _validate_read_back(self) -> None:
+        if set(self.unverified) != set(self.mismatched + self.unobserved):
+            raise ValueError("unverified must include exactly mismatched and unobserved")
+        if not set(self.unverifiable) <= set(self.unobserved):
+            raise ValueError("unverifiable must be a subset of unobserved")
 
     @property
     def applied(self) -> bool:
@@ -242,15 +261,21 @@ class Outcome:
         if self.state == APPLIED_VERIFIED:
             return "applied %r and verified it at the device" % self.name
         if self.state == APPLIED_MISMATCHED:
-            line = ("applied %r; read-back mismatched for %d register(s): %s"
-                    % (self.name, len(self.mismatched), _short(self.mismatched)))
-            if self.invalid:
-                line += " (invalid reports: %s)" % _short(self.invalid)
-            if self.unobserved:
-                line += "; %d not observed: %s" % (len(self.unobserved), _short(self.unobserved))
-            if self.unverifiable:
-                line += " (%d this backend cannot report)" % len(self.unverifiable)
-            return line
+            return self._describe_mismatch()
+        return self._describe_unverified()
+
+    def _describe_mismatch(self) -> str:
+        line = ("applied %r; read-back mismatched for %d register(s): %s"
+                % (self.name, len(self.mismatched), _short(self.mismatched)))
+        if self.invalid:
+            line += " (invalid reports: %s)" % _short(self.invalid)
+        if self.unobserved:
+            line += "; %d not observed: %s" % (len(self.unobserved), _short(self.unobserved))
+        if self.unverifiable:
+            line += " (%d this backend cannot report)" % len(self.unverifiable)
+        return line
+
+    def _describe_unverified(self) -> str:
         if self.reason == NOT_CHECKED:
             return ("applied %r; not checked, so none of its %d register(s) "
                     "is confirmed" % (self.name, len(self.unverified)))

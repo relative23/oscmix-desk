@@ -49,13 +49,7 @@ from .notices import log_desk_notices
 from .notify import sd_notify
 from .process import _cleanup_stale_backend, control_socket_owner, supervise
 from .reconcile import ApplyIntent, application_plan, desired
-from .reload import (
-    _await_verifier,
-    _config_path,
-    _desk_under_the_lock,
-    _reconcile,
-    watched_desk,
-)
+from .reload import _await_verifier, _config_path, _desk_under_the_lock, _reconcile, watched_desk
 from .remote import RemoteControl, gui_line, own_journal
 from .watch import Watch, reader
 
@@ -452,6 +446,20 @@ def _apply_or_fail(child: subprocess.Popen[bytes], config: Config,
     return None, failure
 
 
+def _launch(client: int, interface: Interface, config: Config, config_path: Path | None,
+            proc_root: Path) -> subprocess.Popen[bytes] | int:
+    """The backend on a control path nobody holds, or the exit code of the start."""
+    try:
+        if _cleanup_stale_backend(control_path(config_path, interface.key), interface,
+                                  proc_root) is not None:
+            return EXIT_CONFIG
+        child = _start_backend(client, config, config_path)
+    except OSError as exc:
+        log.error("cannot start the coordinated backend: %s", exc)
+        return EXIT_FAILURE
+    return EXIT_FAILURE if child is None else child
+
+
 def run_session(args: argparse.Namespace, config: Config) -> int:
     """Discover the device, run the backend, and supervise it."""
     config_path = _config_path(args)
@@ -483,20 +491,12 @@ def run_session(args: argparse.Namespace, config: Config) -> int:
         _print_dry_run(client, config)
         return EXIT_OK
 
-    try:
-        endpoint = control_path(config_path, interface.key)
-        if _cleanup_stale_backend(endpoint, interface, proc_root) is not None:
-            return EXIT_CONFIG
-        child = _start_backend(client, config, config_path)
-    except OSError as exc:
-        log.error("cannot start the coordinated backend: %s", exc)
-        return EXIT_FAILURE
-    if child is None:
-        return EXIT_FAILURE
-
+    child = _launch(client, interface, config, config_path, proc_root)
+    if isinstance(child, int):
+        return child
     stop_requested = {"stop": False}
     _install_stop_handlers(child, stop_requested)
-    if not _await_backend_port(child, endpoint, proc_root) \
+    if not _await_backend_port(child, control_path(config_path, interface.key), proc_root) \
             and not stop_requested["stop"] and usb_device_present(config.usb_id, sysfs_usb):
         # The control endpoint never became ready while the device is
         # still present. Refuse startup instead of mapping an early clean

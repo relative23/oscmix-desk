@@ -91,63 +91,62 @@ def main_pid(service: HostService, proc_root: Path) -> int | None:
     """Resolve the native manager's child, then verify its user and exact command."""
     if service.uid != os.getuid():
         return None
-    if service.manager == "openrc":
-        try:
-            supervisor = _root_file(SUPERVISOR_PID).strip()
-        except FileNotFoundError:
-            return None
-        if not supervisor.isdigit() or int(supervisor) <= 1:
-            raise OSError("invalid OpenRC supervisor PID")
-        parent = proc_root / supervisor
-        try:
-            # /proc/<root supervisor>/exe is deliberately unreadable to an
-            # ordinary user. Its root-owned PID file and root-only command
-            # identity are readable without granting privilege to the desk.
-            argv = (parent / "cmdline").read_bytes().split(b"\0")[:-1]
-            pairs = [argv[index:index + 2] for index in range(len(argv) - 1)]
-            if (parent.stat().st_uid != 0
-                    or len(argv) < 3 or Path(os.fsdecode(argv[0])).name != "supervise-daemon"
-                    or argv[1:3] != [b"oscmix-desk", b"--start"]
-                    or [b"--pidfile", os.fsencode(SUPERVISOR_PID)] not in pairs
-                    or [b"--user", service.user.encode()] not in pairs):
-                raise OSError("OpenRC supervisor identity changed")
-            children = (parent / "task" / supervisor / "children").read_text().split()
-        except FileNotFoundError:
-            return None
-        candidates = [int(pid) for pid in children if pid.isdigit()]
-    else:
-        if not RUNIT_SERVICE.exists():
-            return None
-        try:
-            shown = _root_file(RUNIT_SERVICE / "supervise/pid").strip()
-        except FileNotFoundError:
-            return None
-        if not shown:
-            return None
-        if not shown.isdigit() or int(shown) <= 1:
-            raise OSError("invalid runit child PID")
-        pid = int(shown)
-        if not _matches(pid, service, proc_root):
-            return None
-        try:
-            state = (proc_root / shown / "status").read_text()
-            match = re.search(r"^PPid:\s+([1-9][0-9]*)$", state, re.MULTILINE)
-            if match is None:
-                raise OSError("runit child has no identifiable parent")
-            parent = proc_root / match[1]
-            argv = (parent / "cmdline").read_bytes().split(b"\0")[:-1]
-            names = (b"oscmix-desk", os.fsencode(RUNIT_SERVICE),
-                     os.fsencode(RUNIT_SERVICE.resolve()))
-            if (parent.stat().st_uid != 0 or len(argv) != 2
-                    or Path(os.fsdecode(argv[0])).name != "runsv" or argv[1] not in names):
-                raise OSError("runit supervisor identity changed")
-        except FileNotFoundError:
-            return None
-        return pid
-    matches = [pid for pid in candidates if _matches(pid, service, proc_root)]
+    child = _openrc_child if service.manager == "openrc" else _runit_child
+    try:
+        pid = child(service, proc_root)
+    except FileNotFoundError:
+        # A manager without its files runs no desk; one that went meanwhile, neither.
+        return None
+    return pid
+
+
+def _openrc_child(service: HostService, proc_root: Path) -> int | None:
+    supervisor = _root_file(SUPERVISOR_PID).strip()
+    if not supervisor.isdigit() or int(supervisor) <= 1:
+        raise OSError("invalid OpenRC supervisor PID")
+    parent = proc_root / supervisor
+    # /proc/<root supervisor>/exe is deliberately unreadable to an
+    # ordinary user. Its root-owned PID file and root-only command
+    # identity are readable without granting privilege to the desk.
+    argv = (parent / "cmdline").read_bytes().split(b"\0")[:-1]
+    pairs = [argv[index:index + 2] for index in range(len(argv) - 1)]
+    if (parent.stat().st_uid != 0
+            or len(argv) < 3 or Path(os.fsdecode(argv[0])).name != "supervise-daemon"
+            or argv[1:3] != [b"oscmix-desk", b"--start"]
+            or [b"--pidfile", os.fsencode(SUPERVISOR_PID)] not in pairs
+            or [b"--user", service.user.encode()] not in pairs):
+        raise OSError("OpenRC supervisor identity changed")
+    children = (parent / "task" / supervisor / "children").read_text().split()
+    matches = [int(pid) for pid in children
+               if pid.isdigit() and _matches(int(pid), service, proc_root)]
     if len(matches) > 1:
         raise OSError("host supervisor has multiple matching desk processes")
     return matches[0] if matches else None
+
+
+def _runit_child(service: HostService, proc_root: Path) -> int | None:
+    if not RUNIT_SERVICE.exists():
+        return None
+    shown = _root_file(RUNIT_SERVICE / "supervise/pid").strip()
+    if not shown:
+        return None
+    if not shown.isdigit() or int(shown) <= 1:
+        raise OSError("invalid runit child PID")
+    pid = int(shown)
+    if not _matches(pid, service, proc_root):
+        return None
+    state = (proc_root / shown / "status").read_text()
+    match = re.search(r"^PPid:\s+([1-9][0-9]*)$", state, re.MULTILINE)
+    if match is None:
+        raise OSError("runit child has no identifiable parent")
+    parent = proc_root / match[1]
+    argv = (parent / "cmdline").read_bytes().split(b"\0")[:-1]
+    names = (b"oscmix-desk", os.fsencode(RUNIT_SERVICE),
+             os.fsencode(RUNIT_SERVICE.resolve()))
+    if (parent.stat().st_uid != 0 or len(argv) != 2
+            or Path(os.fsdecode(argv[0])).name != "runsv" or argv[1] not in names):
+        raise OSError("runit supervisor identity changed")
+    return pid
 
 
 def reload(service: HostService, proc_root: Path) -> str:

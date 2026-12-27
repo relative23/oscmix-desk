@@ -12,7 +12,7 @@ is mirrored: a cell set by hand on the source output is not the desk's to copy.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
 from .errors import ConfigError
@@ -53,14 +53,8 @@ def parse_mirror(raw: str, section: str, channel: int, device: Device | None) ->
     return target, source
 
 
-def expand_mirrors(routes: Sequence[Route], mirrors: Sequence[Mirror]) -> list[Route]:
-    """The declared routes plus, for each mirror, a copy of its source's routes.
-
-    Refused: two mirrors writing one output, a mirror of a mirror, and a mirror target that
-    also has routes of its own -- a submix kept equal to another has no third source.
-    """
-    if not mirrors:
-        return list(routes)
+def _claimed_outputs(mirrors: Sequence[Mirror]) -> dict[int, tuple[int, ...]]:
+    """Every output a mirror writes, with the output it mirrors."""
     claimed: dict[int, tuple[int, ...]] = {}
     for target, source in mirrors:
         for channel in target:
@@ -72,19 +66,37 @@ def expand_mirrors(routes: Sequence[Route], mirrors: Sequence[Mirror]) -> list[R
             raise ConfigError("output %s mirrors %s, which is itself a mirror; name the "
                               "original" % ("/".join(map(str, target)),
                                             "/".join(map(str, source))))
+    return claimed
+
+
+def _check_route(route: Route, mirrors: Sequence[Mirror],
+                 claimed: Mapping[int, tuple[int, ...]]) -> None:
+    """Refuse a route that covers a mirrored output in part, or writes a mirror's own."""
+    for _target, source in mirrors:
+        if set(route.output) & set(source) and route.output != source:
+            raise ConfigError("route %r writes %s, which only partly covers the mirrored "
+                              "output%s %s; mirror the same width the routes use"
+                              % (route.name, "/".join(map(str, route.output)),
+                                 "s" if len(source) == 2 else "",
+                                 "/".join(map(str, source))))
+    taken = [channel for channel in route.output if channel in claimed]
+    if taken:
+        raise ConfigError("route %r writes output %d, which mirrors %s; a mirror's "
+                          "submix comes only from its source"
+                          % (route.name, taken[0], "/".join(map(str, claimed[taken[0]]))))
+
+
+def expand_mirrors(routes: Sequence[Route], mirrors: Sequence[Mirror]) -> list[Route]:
+    """The declared routes plus, for each mirror, a copy of its source's routes.
+
+    Refused: two mirrors writing one output, a mirror of a mirror, and a mirror target that
+    also has routes of its own -- a submix kept equal to another has no third source.
+    """
+    if not mirrors:
+        return list(routes)
+    claimed = _claimed_outputs(mirrors)
     for route in routes:
-        for _target, source in mirrors:
-            if set(route.output) & set(source) and route.output != source:
-                raise ConfigError("route %r writes %s, which only partly covers the mirrored "
-                                  "output%s %s; mirror the same width the routes use"
-                                  % (route.name, "/".join(map(str, route.output)),
-                                     "s" if len(source) == 2 else "",
-                                     "/".join(map(str, source))))
-        taken = [channel for channel in route.output if channel in claimed]
-        if taken:
-            raise ConfigError("route %r writes output %d, which mirrors %s; a mirror's "
-                              "submix comes only from its source"
-                              % (route.name, taken[0], "/".join(map(str, claimed[taken[0]]))))
+        _check_route(route, mirrors, claimed)
     expanded = list(routes)
     for target, source in mirrors:
         for route in routes:

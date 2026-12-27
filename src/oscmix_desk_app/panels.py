@@ -58,6 +58,19 @@ def toolbar_view(board: Board) -> dict[str, object]:
     }
 
 
+def window_state(board: Board) -> dict[str, object]:
+    """What the window itself keeps of the board, by the name of its property."""
+    return {
+        "submix": board.mixer.submix,
+        "storing": board.storing,
+        "group_editing": board.groups.editing is not None,
+        "hidden_count": len(board.hidden),
+        "show_rms": board.show_rms,
+        "two_rows": board.two_rows,
+        "record_view": board.record_view,
+    }
+
+
 def status_view(board: Board) -> dict[str, object]:
     """The status bar: the interface, what the app said last (with a
     number that tells the same words said again from words that stay),
@@ -116,3 +129,17 @@ def transport_view(board: Board) -> dict[str, str | bool]:
     question that waits for its answer."""
     return transport.view(board.recorder, board.recorder_line(), board.recorder_asked(),
                           board.marked())
+
+
+def side_values(board: Board) -> dict[str, object]:
+    """The panels at the rows' ends and the lists they choose from, by property."""
+    return {"output_names": output_names(board),
+            "main_choices": quickviews.main_choices(board),
+            "effects": quickviews.effects_view(board),
+            "room": quickviews.room_view(board)}
+
+
+def foot_values(board: Board) -> dict[str, object]:
+    """The status bar, and the recorder's section with its keys, by property."""
+    return {"status": status_view(board), "recorder": recorder_view(board),
+            "transport": transport_view(board)}

@@ -111,6 +111,42 @@ def _stable_playback(stream: Path, first: str) -> PlaybackMode | None:
     return mode
 
 
+def _usb_identity(stream: Path) -> str:
+    """The USB ID of a stream's card, "" where the card does not say it."""
+    try:
+        return (stream.parent / "usbid").read_text().strip()
+    except OSError:
+        return ""
+
+
+def _candidate(stream: Path, config: Config) -> tuple[Path, str, str] | None:
+    """The stream with its serial and text if it is the desk's UCX II; None for another card."""
+    if re.fullmatch(r"card\d+", stream.parent.name) is None:
+        return None
+    try:
+        text = stream.read_text(errors="replace")
+    except OSError as exc:
+        if _usb_identity(stream) == config.usb_id:
+            raise OSError("cannot read the UCX II playback stream: %s" % exc) from exc
+        return None
+    header = re.match(r"RME Fireface UCX II \((\d+)\) at ", text)
+    if header is None:
+        # An empty/damaged UCX stream file is not evidence of an idle
+        # card. Other USB audio models remain outside this guard.
+        if _usb_identity(stream) == config.usb_id:
+            raise OSError("UCX II playback identity is missing from its stream report")
+        return None
+    if config.serial and header[1] != config.serial:
+        return None
+    try:
+        usb_id = (stream.parent / "usbid").read_text().strip()
+    except OSError as exc:
+        raise OSError("cannot identify the UCX II playback card: %s" % exc) from exc
+    if usb_id != config.usb_id:
+        raise OSError("UCX II playback card has an unexpected USB identity")
+    return stream, header[1], text
+
+
 def read_playback(config: Config, proc_root: Path) -> PlaybackState:
     """Read only the exact UCX II's stream and correlate it with hw_params.
 
@@ -118,40 +154,8 @@ def read_playback(config: Config, proc_root: Path) -> PlaybackState:
     cannot be silently combined with an earlier PCM's parameters. A DAW
     can still change the mode after the read; no desk lock owns that PCM.
     """
-    candidates = []
-    for stream in sorted((proc_root / "asound").glob("card[0-9]*/stream0")):
-        if re.fullmatch(r"card\d+", stream.parent.name) is None:
-            continue
-        try:
-            text = stream.read_text(errors="replace")
-        except OSError as exc:
-            try:
-                identity = (stream.parent / "usbid").read_text().strip()
-            except OSError:
-                identity = ""
-            if identity == config.usb_id:
-                raise OSError("cannot read the UCX II playback stream: %s" % exc) from exc
-            continue
-        header = re.match(r"RME Fireface UCX II \((\d+)\) at ", text)
-        if header is None:
-            # An empty/damaged UCX stream file is not evidence of an idle
-            # card. Other USB audio models remain outside this guard.
-            try:
-                identity = (stream.parent / "usbid").read_text().strip()
-            except OSError:
-                identity = ""
-            if identity == config.usb_id:
-                raise OSError("UCX II playback identity is missing from its stream report")
-            continue
-        if config.serial and header[1] != config.serial:
-            continue
-        try:
-            usb_id = (stream.parent / "usbid").read_text().strip()
-        except OSError as exc:
-            raise OSError("cannot identify the UCX II playback card: %s" % exc) from exc
-        if usb_id != config.usb_id:
-            raise OSError("UCX II playback card has an unexpected USB identity")
-        candidates.append((stream, header[1], text))
+    candidates = [found for stream in sorted((proc_root / "asound").glob("card[0-9]*/stream0"))
+                  if (found := _candidate(stream, config)) is not None]
     if not candidates:
         return PlaybackState(None, config.serial, None)
     if len(candidates) != 1:

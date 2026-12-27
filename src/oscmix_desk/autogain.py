@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping
 
 from .devices import UCX2, device_for_name
 from .errors import ConfigError
-from .model import Config
+from .model import ChannelSetting, Config
 from .numeric import number_value
 from .osc import Args
 from .registers import PIN, option_register
@@ -123,6 +123,43 @@ def _declared_mono_pairs(config: Config) -> frozenset[int]:
     return frozenset(left for left, values in links.items() if values == {False})
 
 
+def _declares_autoset(setting: ChannelSetting) -> bool:
+    """Whether an ``autoset`` setting turns it on, refusing one that says nothing."""
+    if type(setting.channel) is not int or setting.channel not in (1, 2, 3, 4):
+        raise ConfigError("input %s does not have AutoSet on %s" %
+                          (setting.channel, UCX2.name))
+    value = _declared_flag(setting.value)
+    if value is None:
+        raise ConfigError("input %s autoset: expected a boolean value" % setting.channel)
+    return bool(value)
+
+
+def _check_gain(setting: ChannelSetting) -> None:
+    """Refuse a ``gain`` the interface does not have or cannot take."""
+    if type(setting.channel) is not int:
+        raise ConfigError("input gain: expected an integer channel")
+    register = option_register(UCX2, "input", "gain", setting.channel)
+    if register is None:
+        raise ConfigError("input %s does not have gain on %s" %
+                          (setting.channel, UCX2.name))
+    number_value(setting.value, register)
+
+
+def _declared_inputs(config: Config) -> tuple[set[int], set[int]]:
+    """The inputs a desk turns AutoSet on for, and those it gives a gain."""
+    declared_on, configured_gains = set(), set()
+    for setting in config.channels:
+        if setting.family != "input":
+            continue
+        if setting.option == "autoset":
+            if _declares_autoset(setting):
+                declared_on.add(setting.channel)
+        elif setting.option == "gain" and setting.channel in (1, 2, 3, 4):
+            _check_gain(setting)
+            configured_gains.add(setting.channel)
+    return declared_on, configured_gains
+
+
 def validate_autogain(config: Config) -> None:
     """Reject explicit gain-PIN/declared-AutoSet conflicts before I/O.
 
@@ -134,28 +171,7 @@ def validate_autogain(config: Config) -> None:
     """
     if not _supported(config):
         return
-    declared_on, configured_gains = set(), set()
-    for setting in config.channels:
-        if setting.family != "input":
-            continue
-        if setting.option == "autoset":
-            if type(setting.channel) is not int or setting.channel not in (1, 2, 3, 4):
-                raise ConfigError("input %s does not have AutoSet on %s" %
-                                  (setting.channel, UCX2.name))
-            value = _declared_flag(setting.value)
-            if value is None:
-                raise ConfigError("input %s autoset: expected a boolean value" % setting.channel)
-            if value:
-                declared_on.add(setting.channel)
-        elif setting.option == "gain" and setting.channel in (1, 2, 3, 4):
-            if type(setting.channel) is not int:
-                raise ConfigError("input gain: expected an integer channel")
-            register = option_register(UCX2, "input", "gain", setting.channel)
-            if register is None:
-                raise ConfigError("input %s does not have gain on %s" %
-                                  (setting.channel, UCX2.name))
-            number_value(setting.value, register)
-            configured_gains.add(setting.channel)
+    declared_on, configured_gains = _declared_inputs(config)
     if config.policies.get(("input", "gain")) != PIN:
         return
     mono = _declared_mono_pairs(config)

@@ -1,14 +1,14 @@
 """routing.conf, read: the parser that turns a file into a ``Config``.
 
 Unreadable or invalid files raise ConfigError with file or section context.
-``[device]``, ``[osc]``, ``[route:*]`` and ``[pin]`` are read here; the
+``[osc]``, ``[route:*]`` and ``[pin]`` are read here; ``[device]``,
+``[desk]``, ``[app]`` and ``[remote]`` have a module each, and the
 sections the register table declares are read by ``sections``.
 """
 
 from __future__ import annotations
 
 import configparser
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,11 +20,11 @@ from .colours import parse_colours
 from .constants import (
     CHANNEL_MAX,
     CHANNEL_MIN,
-    DEFAULT_DEVICE_NAME,
     LEVEL_MAX,
     LEVEL_MIN,
 )
 from .deskconf import parse_desk
+from .deviceconf import parse_device
 from .devices import device_for_name
 from .errors import ConfigError
 from .limits import validate_dsp_limits
@@ -164,12 +164,8 @@ def _check_options(section: str, kind: str, options: Sequence[str]) -> None:
         )
 
 
-def _parse_route(parser: configparser.ConfigParser, section: str) -> Route:
-    name = section.split(":", 1)[1].strip() or section
-    _check_options(section, "route", parser.options(section))
-    if not parser.has_option(section, "output"):
-        raise ConfigError("[%s]: missing required option 'output'" % section)
-
+def _source_kind(parser: configparser.ConfigParser, section: str) -> str:
+    """Which of the two sources a route names; it has exactly one."""
     has_playback = parser.has_option(section, "playback")
     has_input = parser.has_option(section, "input")
     if has_playback and has_input:
@@ -180,11 +176,28 @@ def _parse_route(parser: configparser.ConfigParser, section: str) -> Route:
         raise ConfigError(
             "[%s]: missing a source -- give it 'playback' (software) or "
             "'input' (a hardware input, for direct monitoring)" % section)
+    return "input" if has_input else "playback"
 
-    kind = "input" if has_input else "playback"
+
+def _parse_pan(parser: configparser.ConfigParser, section: str) -> int:
+    raw = parser.get(section, "pan", fallback="0")
+    try:
+        return int(raw)
+    except ValueError:
+        raise ConfigError("[%s] pan: %r is not an integer -100..100"
+                          % (section, raw)) from None
+
+
+def _parse_route(parser: configparser.ConfigParser, section: str) -> Route:
+    name = section.split(":", 1)[1].strip() or section
+    _check_options(section, "route", parser.options(section))
+    if not parser.has_option(section, "output"):
+        raise ConfigError("[%s]: missing required option 'output'" % section)
+
+    kind = _source_kind(parser, section)
     source = _parse_channels(parser.get(section, kind), section, kind)
     output = _parse_channels(parser.get(section, "output"), section, "output")
-    if len(source) != len(output) and not (has_input and len(source) == 1):
+    if len(source) != len(output) and not (kind == "input" and len(source) == 1):
         raise ConfigError(
             "[%s]: %s (%s) and output (%s) must both be mono or both be a pair"
             " unless a single input feeds a linked output pair"
@@ -205,14 +218,7 @@ def _parse_route(parser: configparser.ConfigParser, section: str) -> Route:
     if len(output) == 2 and not stereo and level > 0:
         raise ConfigError("[%s] level: an unlinked pair supports at most 0 dB; "
                           "its gain compensation uses the available headroom" % section)
-    pan = 0
-    if parser.has_option(section, "pan"):
-        raw = parser.get(section, "pan")
-        try:
-            pan = int(raw)
-        except ValueError:
-            raise ConfigError("[%s] pan: %r is not an integer -100..100"
-                              % (section, raw)) from None
+    pan = _parse_pan(parser, section)
     try:
         return Route(name=name, playback=playback, input=inputs, output=output,
                      level=level, volume=volume, stereo=stereo, pan=pan)
@@ -400,6 +406,30 @@ def _desk_wide(config: _Draft, device: Device | None) -> None:
     config.routes = expand_mirrors(config.routes, config.mirrors)
 
 
+def _parse_own(parser: configparser.ConfigParser, section: str, config: _Draft, *,
+               profile: bool) -> bool:
+    """Read a section this program defines itself; False for one the interface has."""
+    if section == "device":
+        _check_options(section, "device", parser.options(section))
+        config.device_name, config.usb_id, config.serial = parse_device(
+            parser, section, (config.device_name, config.usb_id, config.serial))
+    elif section == "osc":
+        _parse_osc(parser, section, config)
+    elif section == "desk":
+        _parse_desk(parser, section, config, profile=profile)
+    elif section == "app":
+        _check_options(section, "app", parser.options(section))
+        config.updates = parse_updates(parser, section, profile=profile)
+    elif section == "remote":
+        _check_options(section, "remote", parser.options(section))
+        config.remote = parse_remote(parser, section, profile=profile)
+    elif section == "pin":
+        _parse_pin(parser, section, config)
+    else:
+        return False
+    return True
+
+
 def _dispatch(parser: configparser.ConfigParser, config: _Draft,
               pending: list[str], pending_globals: list[str],
               pending_nested: list[str], *, strict: bool = False,
@@ -415,55 +445,12 @@ def _dispatch(parser: configparser.ConfigParser, config: _Draft,
     # default model -- accepted or refused for the wrong reason.
     ordered = sorted(parser.sections(), key=lambda s: s != "device")
     for section in ordered:
-        if section == "device":
-            _check_options(section, "device", parser.options(section))
-            config.device_name = parser.get(section, "name",
-                                            fallback=config.device_name).strip()
-            if not config.device_name:
-                # The name is a substring match, and the empty string is
-                # a substring of every name. Measured on the start path:
-                # with one MIDI-capable card `name =` selected it, with
-                # two -- a USB keyboard beside the interface -- it was
-                # "2 interfaces match ''" with `serial` as the remedy, and
-                # either way the desk had no model, so nothing in it was
-                # checked. It worked by accident; it is refused (0.6.11).
-                raise ConfigError(
-                    "[device] name: expected the interface's name, for "
-                    "example %r; an empty name matches every card that "
-                    "has a MIDI port" % DEFAULT_DEVICE_NAME)
-            usb_id = parser.get(section, "usb-id", fallback=config.usb_id).strip()
-            if not re.fullmatch(r"[0-9a-fA-F]{4}:[0-9a-fA-F]{4}", usb_id):
-                raise ConfigError(
-                    "[device] usb-id: expected 'vvvv:pppp' hex format, got %r" % usb_id
-                )
-            config.usb_id = usb_id.lower()
-            serial = parser.get(section, "serial",
-                                fallback=config.serial).strip()
-            # Digits, as RME prints them and as the sequencer client name
-            # carries them: a serial the selection can never match would
-            # only turn into a start that waits and fails (0.6.9).
-            if serial and not re.fullmatch(r"\d{4,}", serial):
-                raise ConfigError(
-                    "[device] serial: expected the number printed on the "
-                    "box (digits only), got %r" % serial
-                )
-            config.serial = serial
-        elif section == "osc":
-            _parse_osc(parser, section, config)
-        elif section == "desk":
-            _parse_desk(parser, section, config, profile=profile)
-        elif section == "app":
-            _check_options(section, "app", parser.options(section))
-            config.updates = parse_updates(parser, section, profile=profile)
-        elif section == "remote":
-            _check_options(section, "remote", parser.options(section))
-            config.remote = parse_remote(parser, section, profile=profile)
-        elif section.startswith("route:"):
+        if _parse_own(parser, section, config, profile=profile):
+            continue
+        if section.startswith("route:"):
             config.routes.append(_parse_route(parser, section))
         elif section.startswith(("input:", "output:", "playback:")):
             pending.append(section)
-        elif section == "pin":
-            _parse_pin(parser, section, config)
         elif section in global_families(device_for_name(config.used)):
             pending_globals.append(section)
         elif _is_nested_section(section, config.used):
