@@ -71,6 +71,14 @@
     {
       "file": "0022-send-the-durec-commands-to-the-device.patch",
       "sha256": "dd1990efa5d44f5a5f58bd03058b90d3b62306828ff9e3ed85f9f06a5b95227c"
+    },
+    {
+      "file": "0023-keep-input-addresses-and-gain-in-range.patch",
+      "sha256": "3004ddbf96b62cf596e7aed95c2939d2d5d4f0d3d1ba31397046a14904b77c20"
+    },
+    {
+      "file": "0024-silence-cells-learned-after-a-mute.patch",
+      "sha256": "3dc9ee226b4db6bc5c230d742dc081b87c7da1bc5f68bb8416a845ce4cae4a0a"
     }
   ],
   "protocol": "ODK1",

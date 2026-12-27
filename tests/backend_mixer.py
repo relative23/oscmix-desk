@@ -33,6 +33,8 @@ def mixer_source():
     ("mix_geometry", "actual_geometry_cases=15491"),
     ("readback_freshness", "actual_observation_lifecycle_cases=100"),
     ("mix_phase", "actual_phase_sign_cases=12"),
+    ("mix_after_start", "actual_after_start_cases=6"),
+    ("input_range", "actual_input_range_cases=23"),
     ("durec_files", "actual_durec_cases=16"),
     ("durec_refresh", "actual_durec_refresh_cases=27"),
     ("durec_commands", "actual_durec_command_cases=32"),

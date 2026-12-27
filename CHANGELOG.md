@@ -14,6 +14,20 @@
 - Opened on a workspace nobody sees, the desktop app stood still with an NVIDIA graphics
   card on Wayland until somebody looked at it: it did not connect to the interface and
   could not be closed.
+- An address past the last input, such as `/input/21/phase`, no longer ends the backend, and
+  the backend holds an input gain within the channel's range by itself: 500 dB went out as it
+  came. The service, the app and the remote control check both before they send, so only
+  another program on the backend's own socket could reach this (patch 0023).
+- An input that is muted before the backend has read the interface is silent. The mute
+  silenced only the cells the backend knew by then, and those reported afterwards could
+  keep sounding (patch 0024).
+
+### Evidence
+
+- The six measurements the backend's patches rest on were taken again on a UCX II with the
+  series that holds patches 0023 and 0024 (2026-12-31 and 2027-01-01): 24 phase cases, 20
+  output loopback cases, all ten playback pairs, a cell at 0.5, the refresh echo and the
+  recorder's commands passed, and every run gave the interface back as it was.
 
 ## 0.12.1 -- 2026-12-27
 

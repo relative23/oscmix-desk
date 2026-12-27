@@ -6,16 +6,17 @@ commit, protocol and SHA-256 for each patch applied by
 verify this exact series. Patch 0003 extends the existing backend and the ALSA
 bridge; 0004-0019 refine it, 0020 keeps upstream's DURec
 file list handling from ending the backend, 0021 says the recorder's state
-again at a refresh, and 0022 sends the recorder's commands to the device. The
-series is carried locally; no
-upstream acceptance is claimed. Its software contract is
+again at a refresh, 0022 sends the recorder's commands to the device, 0023
+keeps input addresses and the input gain in range, and 0024 silences the cells
+of an input that was muted before they were known. The series is carried
+locally; no upstream acceptance is claimed. Its software contract is
 [documented here](../docs/BACKEND-CONTROL.md).
 
 The base is [oscmix][oscmix] as its author publishes it. The patches add what it lacks:
 
 - **The control connection** the service and the desktop app share, and what hangs on it:
   0003, 0004, 0005, 0008, 0009, 0012, 0013, 0014 and 0016. Only oscmix-desk needs it.
-- **Faults the pinned oscmix still has**: 0006, 0010, 0011 and 0017 to 0022. A patch goes
+- **Faults the pinned oscmix still has**: 0006, 0010, 0011 and 0017 to 0024. A patch goes
   from here as soon as oscmix has the fix and the pin moves there.
 
 Patch 0001 is offered to oscmix and is not in the applied series. A number without a file
@@ -39,11 +40,10 @@ Patches 0017-0019 (0.10.0) change the path that writes playback mute,
 so playback mute was recorded again with this series
 ([evidence](../tests/data/playback-mute-wire-ucx2.json)), as were phase, output loopback and
 the refresh echo, each before and after the patches
-([evidence](../tests/test_backend_measurements.py)). Patches 0020 to 0022 came after those
-records. Between them the records were carried from
-one series to the next by source proofs; on 2026-12-12 phase, output loopback, a cell at
-half, playback mute and the refresh echo were taken again with the series this tree ships,
-and on 2026-12-13 so was what the recorder's commands of 0022 do on the device
+([evidence](../tests/test_backend_measurements.py)). Six measurements were
+taken again with the series this tree ships, patches 0023 and 0024 included: phase and a cell
+at half on 2026-12-31, and on 2027-01-01 output loopback, playback mute, the refresh echo and
+what the recorder's commands of 0022 do on the device
 ([evidence](../tests/data/durec-commands-ucx2.json),
 [held by](../tests/test_durec_measurement.py)). Each record names the series it was taken
 with, and the tests hold it to this one.
@@ -385,17 +385,47 @@ says `/durec/commands 1` first where the device has a register for the commands 
 delete. A refresh writes to the device the one word it wrote before.
 `tests/backend_mixer/durec_commands.c` holds the words of every command.
 
-Measured on a UCX II (DSP version 36) with this series on 2026-12-13, the desktop app's
+Measured on a UCX II (DSP version 36) with this series on 2027-01-01, the desktop app's
 keys pressed before a FAT32 medium with two inputs marked for recording
 ([record](../tests/data/durec-commands-ucx2.json)): the device answers record with
 `Recording` and counts the seconds, the stop word 0x8120 ends the take and the take stands
 in the file list, a chosen file plays on 0x8123 and stops on 0x8121, and a delete takes the
-file off the list. After the delete of the first of two files the second place was reported
-once more: `/durec/numfiles` said 1, 2 and 1 within 0.4 s (whether the device counted two
-files or only described that place again was not kept). Afterwards the device read as before in each of 2251 values. Not measured: whether the clock words set the device's clock right (the takes were deleted
-before their time stamps were read), pause, and whether anything was heard.
+file off the list. After the delete of the first of two files the second one moves up to its
+place; on 2026-12-13 the device had reported the second place once more before that, and
+`/durec/numfiles` said 1, 2 and 1 within 0.4 s. Afterwards the device read as before in each
+of 2261 values. Not measured: whether the clock words set the device's clock right (the takes
+were deleted before their time stamps were read), pause, and whether anything was heard.
 
 **Status:** the four commands are offered as [michaelforney/oscmix#41][pr41] on 2026-12-27;
 the clock set with a record and `/durec/commands` are not offered.
+
+## 0023 -- keep input addresses and gain in range
+
+`setchannel()` accepted `/input/N` up to the number of inputs and outputs together, which is
+40 on a UCX II with its 20 inputs: 21 to 40 are the playback channels, and they have an
+address of their own. Nearly every message to such an address, `/input/21/phase` for one,
+ended the backend in an assertion. An index past the inputs now names nothing, as it does
+for the outputs.
+
+`setinputgain()` compared a gain in decibels with a range the device table holds in tenths of
+a decibel. A gain beyond the limit therefore went out as it came, up to ten times the limit:
+500 dB as 5000 where the largest value is 750. The gain is now held within the range in
+tenths, and a value that is no number is refused.
+`tests/backend_mixer/input_range.c` holds both.
+
+**Status:** an upstream change that stands on plain upstream; not offered yet.
+
+## 0024 -- silence cells learned after a mute
+
+`muteinput()` writes a zero for every cell of the input the cache knows. A mute that came
+before the backend had read the device knew none, and the cells reported afterwards went into
+the cache alone, as a muted input's cells do: whatever coefficient the device held kept
+sounding. A cell of a muted input whose report differs from the cache is now written as zero,
+and its level kept for the end of the mute.
+`tests/backend_mixer/mix_after_start.c` holds that. It also holds that a backend's first read
+writes the mix: a UCX II that was switched off and on is silent until it does
+([measured](../docs/BACKEND-CONTROL.md)).
+
+**Status:** an upstream change; not offered yet.
 
 [pr41]: https://github.com/michaelforney/oscmix/pull/41

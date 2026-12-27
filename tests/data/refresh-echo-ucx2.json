@@ -3,52 +3,52 @@
  "kind": "refresh-echo-ucx2",
  "refreshes": [
   {
-   "start": 1797043992.7984815,
-   "end": 1797044000.4233499,
+   "start": 1798797698.4807906,
+   "end": 1798797706.008325,
    "input_coefficient_words": 4,
    "off_grid_words": []
   },
   {
-   "start": 1797044000.4238307,
-   "end": 1797044010.464072,
+   "start": 1798797706.008866,
+   "end": 1798797716.06279,
    "input_coefficient_words": 4,
    "off_grid_words": []
   },
   {
-   "start": 1797044010.464427,
-   "end": 1797044020.5039675,
+   "start": 1798797716.0631373,
+   "end": 1798797726.1052256,
    "input_coefficient_words": 4,
    "off_grid_words": []
   },
   {
-   "start": 1797044020.5044274,
-   "end": 1797044030.541291,
+   "start": 1798797726.1055815,
+   "end": 1798797736.147329,
    "input_coefficient_words": 4,
    "off_grid_words": []
   },
   {
-   "start": 1797044030.5416226,
-   "end": 1797044040.585813,
+   "start": 1798797736.147825,
+   "end": 1798797746.19101,
    "input_coefficient_words": 4,
    "off_grid_words": []
   }
  ],
  "sources": {},
- "started": "2026-12-12T02:53:02.340401+00:00",
+ "started": "2027-01-01T10:01:17.972782+00:00",
  "hardware_used": true,
  "running_backend": {
-  "pid": 959712,
-  "epoch": "f61e6f26b26e9560002eb106b1ebe84b",
+  "pid": 3419456,
+  "epoch": "c386f6a632f4de41fc63b607ceaf480d",
   "device": "Fireface UCX II (12345678) Port",
-  "sha256": "2ce8ed70ac7b974b17c3df2c4b6c1e49b1a3063effc9b396bd2ce4159bcc3f95",
+  "sha256": "cab2aa4d343497f93de3b78c75edd05bda06e1b5f9f83214150a3b326e50b971",
   "upstream": "89ed835ecf8118a21d1d451be7d71944fa5ec384",
-  "series_sha256": "101fba8d9a4dafa3c7b915710b110574d360f126ada87f177cfce3dd2fafae52",
+  "series_sha256": "cf729776761a32124df98e1b18a06adfd987a172b576cb3b75ae794e28187d57",
   "protocol": "ODK1",
   "matches_local_build": true
  },
  "first_dump": {
   "paths": 2231,
-  "sha256": "fbf4d33ebb07fc79f5eaea12a8a431754361eb021f6e183b3d2f494686b4021a"
+  "sha256": "64582bd40eea7a3caeafc6a6197a1fed67dad9d2c3bba9bfe95bd47010cb6f6e"
  },
  "serial": "12345678",
  "firmware": {
@@ -65,8 +65,8 @@
    16577
   ],
   "write": {
-   "start": 1797043992.3979661,
-   "end": 1797043992.7984786
+   "start": 1798797698.0803468,
+   "end": 1798797698.4807858
   },
   "written_words": [
    [
@@ -90,20 +90,20 @@
  "executed": true,
  "final_dump": {
   "paths": 2231,
-  "sha256": "fbf4d33ebb07fc79f5eaea12a8a431754361eb021f6e183b3d2f494686b4021a",
+  "sha256": "64582bd40eea7a3caeafc6a6197a1fed67dad9d2c3bba9bfe95bd47010cb6f6e",
   "missing": [],
   "changed": [],
   "new": []
  },
  "restored": true,
- "finished": "2026-12-12T02:54:12.599392+00:00",
+ "finished": "2027-01-01T10:02:38.225185+00:00",
  "device_pseudonym": "box-97ad78378201a18e",
  "capture": {
-  "sha256": "05300c64ab8529deb5c2e50becbb2e19ab35975ed75fea9b3ed7ddd7d72cc8a6",
-  "bytes": 140821352,
-  "messages": 1263,
+  "sha256": "9d0e785c7a5194f21a2b593a8b22f463efb72cbe6c17b4035135498b62693271",
+  "bytes": 121051340,
+  "messages": 1453,
   "bus": 1,
-  "device": 2
+  "device": 9
  },
- "assessed": "2026-12-12T02:54:14.614655+00:00"
+ "assessed": "2027-01-01T10:02:40.642797+00:00"
 }

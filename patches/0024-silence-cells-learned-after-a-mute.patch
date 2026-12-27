@@ -1,0 +1,21 @@
+diff --git a/oscmix.c b/oscmix.c
+--- a/oscmix.c
++++ b/oscmix.c
+@@ -1217,8 +1217,16 @@ newmix(struct context *ctx, int val)
+ 		if (level.vol > 2)
+ 			level.vol = 2;
+ 	}
+-	if (!confirmed)
++	if (!confirmed) {
+ 		setlevel(out, in, 0, &level);
++		/* setlevel() leaves the cells of a muted input to the cache. A mute
++		 * that came before this one was known had none to silence. */
++		if (in->mute) {
++			setmixlevel(in, out, 0);
++			if (out->stereo)
++				setmixlevel(in, out + 1, 0);
++		}
++	}
+ 	if (in->stereo) {
+ 		if ((in - inputs) & 1)
+ 			--in;

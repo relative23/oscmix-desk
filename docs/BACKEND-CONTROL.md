@@ -117,6 +117,14 @@ words per refresh before, 8 after, and a cell written at -3.05 dB kept its
 value instead of returning at -3.1 dB. The 8 are silent cells the device
 reports with a pan: a zero coefficient holds no pan, so their zero is written
 again.
+
+The first refresh of a backend that has just started finds an empty cache, so it
+writes every cell that is not silent. The device needs that: a UCX II that was
+switched off and on reports its mix as before and passes none of it on until the
+coefficients are written. Measured 2026-12-31 through output loopback: six outputs
+digitally silent at their old reported levels, and one cell written at the level it
+reported brought its pair back.
+
 Only one ten-second window runs at a time. A desk retries busy requests within
 its operation deadline before accepting a fresh window. GUI refresh requests
 while busy coalesce into one pending request, dropped on disconnect. Window

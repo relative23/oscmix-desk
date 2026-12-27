@@ -9,7 +9,8 @@ At the pinned oscmix revision
 `setfixed` divides the OSC Float32 value by the node's Float32 scale and
 uses C `lroundf` (ties away from zero). `newfixed` reports the signed raw
 value multiplied by that scale. Input gain instead truncates `value * 10`
-on write and divides the integer by ten on read. Scalar storage is signed
+on write and divides the integer by ten on read; since patch 0023 the backend
+first holds it within the input's range. Scalar storage is signed
 16-bit; sending a larger value would wrap it. These conversions are
 modelled explicitly, including intermediate Float32 rounding.
 

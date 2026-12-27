@@ -1,0 +1,34 @@
+diff --git a/oscmix.c b/oscmix.c
+--- a/oscmix.c
++++ b/oscmix.c
+@@ -419,7 +419,7 @@ setchannel(struct context *ctx, struct oscmsg *msg)
+ 		return;
+ 	--index;
+ 	if (strcmp(ctx->node->name, "input") == 0) {
+-		if (index >= device->inputslen + device->outputslen)
++		if (index >= device->inputslen)
+ 			return;
+ 		ctx->param.in = index;
+ 	} else if (strcmp(ctx->node->name, "playback") == 0) {
+@@ -738,14 +738,20 @@ setinputgain(struct context *ctx, struct oscmsg *msg)
+ 	val = oscgetfloat(msg);
+ 	if (oscend(msg) != 0)
+ 		return;
++	if (!isfinite(val)) {
++		msg->err = "not a finite number";
++		return;
++	}
+ 	assert((unsigned)ctx->param.in < device->inputslen);
+ 	info = &device->inputs[ctx->param.in];
+ 	if (info->flags & INPUT_HAS_GAIN) {
++		/* the device table holds the range in tenths of a decibel */
++		val *= 10;
+ 		if (val < info->gain.min)
+ 			val = info->gain.min;
+ 		if (val > info->gain.max)
+ 			val = info->gain.max;
+-		setval(ctx, val * 10);
++		setval(ctx, val);
+ 	}
+ }
+ 

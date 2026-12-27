@@ -1,15 +1,15 @@
 {
  "schema": 1,
  "kind": "durec-commands-ucx2",
- "started": "2026-12-13T22:47:56.769957+00:00",
- "finished": "2026-12-13T22:50:02.055535+00:00",
- "local_date": "2026-12-13",
+ "started": "2027-01-01T21:22:48.764371+00:00",
+ "finished": "2027-01-01T21:25:17.942000+00:00",
+ "local_date": "2027-01-01",
  "hardware_used": true,
  "running_backend": {
   "device": "Fireface UCX II (12345678) Port",
-  "sha256": "2ce8ed70ac7b974b17c3df2c4b6c1e49b1a3063effc9b396bd2ce4159bcc3f95",
+  "sha256": "cab2aa4d343497f93de3b78c75edd05bda06e1b5f9f83214150a3b326e50b971",
   "upstream": "89ed835ecf8118a21d1d451be7d71944fa5ec384",
-  "series_sha256": "101fba8d9a4dafa3c7b915710b110574d360f126ada87f177cfce3dd2fafae52",
+  "series_sha256": "cf729776761a32124df98e1b18a06adfd987a172b576cb3b75ae794e28187d57",
   "protocol": "ODK1",
   "matches_local_build": true
  },
@@ -20,7 +20,7 @@
  "medium": {
   "filesystem": "FAT32",
   "partition_table": "MBR",
-  "gigabytes": 119.5,
+  "gigabytes": 28.9,
   "files_before": 0,
   "files_after": 0
  },
@@ -48,43 +48,19 @@
    ]
   ]
  },
- "register_words_in_all": 30,
+ "register_words_in_all": 24,
  "words_of_the_refresh": [
   [
    15876,
    26573
   ],
   [
-   16384,
-   1396
+   16768,
+   5820
   ],
   [
-   16448,
-   1396
-  ],
-  [
-   16384,
-   1974
-  ],
-  [
-   16448,
-   0
-  ],
-  [
-   16385,
-   1396
-  ],
-  [
-   16449,
-   1396
-  ],
-  [
-   16385,
-   0
-  ],
-  [
-   16449,
-   1974
+   16832,
+   5820
   ],
   [
    16772,
@@ -109,15 +85,15 @@
     "/durec/record",
     []
    ],
-   "local_time": "23:48",
+   "local_time": "22:23",
    "wrote": [
     [
      15880,
-     5936
+     5655
     ],
     [
      15881,
-     13709
+     13857
     ],
     [
      16026,
@@ -133,14 +109,14 @@
      ]
     ]
    ],
-   "first_answer_ms": 907
+   "first_answer_ms": 234
   },
   {
    "asked": [
     "/durec/stop",
     []
    ],
-   "local_time": "23:48",
+   "local_time": "22:23",
    "wrote": [
     [
      16026,
@@ -211,22 +187,22 @@
      ]
     ]
    ],
-   "first_answer_ms": 185
+   "first_answer_ms": 297
   },
   {
    "asked": [
     "/durec/record",
     []
    ],
-   "local_time": "23:48",
+   "local_time": "22:23",
    "wrote": [
     [
      15880,
-     5936
+     5655
     ],
     [
      15881,
-     13709
+     13857
     ],
     [
      16026,
@@ -242,14 +218,14 @@
      ]
     ]
    ],
-   "first_answer_ms": 271
+   "first_answer_ms": 180
   },
   {
    "asked": [
     "/durec/stop",
     []
    ],
-   "local_time": "23:48",
+   "local_time": "22:23",
    "wrote": [
     [
      16026,
@@ -326,7 +302,7 @@
      ]
     ]
    ],
-   "first_answer_ms": 348
+   "first_answer_ms": 370
   },
   {
    "asked": [
@@ -335,7 +311,7 @@
      0
     ]
    ],
-   "local_time": "23:49",
+   "local_time": "22:24",
    "wrote": [
     [
      16028,
@@ -350,14 +326,14 @@
      ]
     ]
    ],
-   "first_answer_ms": 383
+   "first_answer_ms": 323
   },
   {
    "asked": [
     "/durec/play",
     []
    ],
-   "local_time": "23:49",
+   "local_time": "22:24",
    "wrote": [
     [
      16026,
@@ -373,14 +349,14 @@
      ]
     ]
    ],
-   "first_answer_ms": 191
+   "first_answer_ms": 319
   },
   {
    "asked": [
     "/durec/stop",
     []
    ],
-   "local_time": "23:49",
+   "local_time": "22:24",
    "wrote": [
     [
      16026,
@@ -396,7 +372,7 @@
      ]
     ]
    ],
-   "first_answer_ms": 305
+   "first_answer_ms": 215
   },
   {
    "asked": [
@@ -405,7 +381,7 @@
      0
     ]
    ],
-   "local_time": "23:49",
+   "local_time": "22:24",
    "wrote": [
     [
      16027,
@@ -413,67 +389,6 @@
     ]
    ],
    "said": [
-    [
-     "/durec/numfiles",
-     [
-      1
-     ]
-    ],
-    [
-     "/durec/numfiles",
-     [
-      2
-     ]
-    ],
-    [
-     "/durec/name",
-     [
-      1,
-      "UF"
-     ]
-    ],
-    [
-     "/durec/name",
-     [
-      1,
-      "UFX0"
-     ]
-    ],
-    [
-     "/durec/name",
-     [
-      1,
-      "UFX02_"
-     ]
-    ],
-    [
-     "/durec/name",
-     [
-      1,
-      "UFX02_00"
-     ]
-    ],
-    [
-     "/durec/samplerate",
-     [
-      1,
-      48000
-     ]
-    ],
-    [
-     "/durec/channels",
-     [
-      1,
-      2
-     ]
-    ],
-    [
-     "/durec/length",
-     [
-      1,
-      6
-     ]
-    ],
     [
      "/durec/name",
      [
@@ -488,7 +403,7 @@
      ]
     ]
    ],
-   "first_answer_ms": 36
+   "first_answer_ms": 105
   },
   {
    "asked": [
@@ -497,7 +412,7 @@
      0
     ]
    ],
-   "local_time": "23:49",
+   "local_time": "22:24",
    "wrote": [
     [
      16027,
@@ -512,18 +427,12 @@
      ]
     ]
    ],
-   "first_answer_ms": 206
+   "first_answer_ms": 383
   }
  ],
  "ticks": {
   "time": [
    0,
-   1,
-   2,
-   3,
-   4,
-   5,
-   6,
    0,
    1,
    2,
@@ -531,57 +440,74 @@
    4,
    5,
    6,
+   7,
    0,
    1,
    2,
+   3,
+   4,
+   5,
    6,
+   7,
+   0,
+   1,
+   2,
+   7,
    0
   ],
   "position": [
    0,
-   3,
+   6,
    10,
-   13,
-   21,
-   24,
-   30,
-   33,
+   16,
+   20,
+   23,
+   32,
+   35,
    0
   ],
   "usbload": [
    0,
+   0,
+   2,
    3,
    2,
    0,
-   3,
+   9,
+   8,
+   7,
+   6,
+   5,
+   4,
+   2,
    0,
    2,
    0
   ],
   "recordtime": [
-   52230,
-   52230,
-   52229,
-   52228,
-   52227,
-   52226,
-   52225,
-   52224,
-   52223,
-   52222,
-   52221,
-   52220,
-   52219,
-   52218,
-   52217,
-   52223,
-   52230,
+   42061,
+   42061,
+   42060,
+   42059,
+   42058,
+   42057,
+   42056,
+   42055,
+   42054,
+   42053,
+   42052,
+   42051,
+   42050,
+   42049,
+   42048,
+   42055,
+   42061,
    0
   ]
  },
  "restored": true,
  "final_read": {
-  "paths": 2251,
+  "paths": 2261,
   "differ": 0,
   "only_in_one": 0,
   "marks": [
