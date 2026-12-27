@@ -458,7 +458,13 @@ On 2026-12-24 the Device window set the lock of the interface's keys and took it
 interface reported both values. With 0.12.0 in the place of 0.11.0 the desk in use here
 changed none of the 2241 values.
 
-As of 2026-12-24 the link of an output or a playback pair, the recorder's pause,
+On 2026-12-26 an output pair played the track of a take it was given and the one after it.
+On 2026-12-27 the play track of a linked input and output pair was set in the app to 5, to
+12 and off, and a desk file set that of the input pair; both channels reported each value.
+The question at a new interface came once, and `Leave as it is` wrote nothing. All 2241
+values were the same afterwards.
+
+As of 2026-12-27 the link of an output or a playback pair, the recorder's pause,
 and solo and the control room keys by ear remain untested on the interface. The app is
 tested on x86-64 in GNOME, KDE Plasma and Xfce sessions, and was opened on Hyprland.
 
