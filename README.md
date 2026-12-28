@@ -6,6 +6,7 @@
 **A native Linux mixer for the RME Fireface UCX II.** Build separate monitor
 and headphone mixes, adjust the hardware DSP and have the service recall your
 saved mix at boot or whenever you reconnect the interface.
+It is built on Michael Forney's [oscmix], which talks to the interface.
 
 **[Watch the tour (1:55)](#mixer-tour)** ·
 **[Try it without hardware](#try-it-without-hardware)** ·
