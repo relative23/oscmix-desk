@@ -33,6 +33,7 @@ from .mixer import ROWS, scale_marks
 from .screens import SMALLEST
 from .session import Session
 from .startup import APP_ID
+from .windowsize import Watch
 
 #: The directory of the window's files; its project file names the main one.
 UI = Path(__file__).parent / "ui"
@@ -164,6 +165,9 @@ class MixerWindow:
         #: chosen, or the part that had it is gone; and with every menu of a
         #: strip that was asked for. And the view and the windows drawn last.
         self._chosen = 0
+        #: Who is told how the window stands, and whether it does yet.
+        self._standing: Watch | None = None
+        self._stands = self._maximize = False
         self._stood = board.view, len(board.windows)
         self._asked = 0
         self.window.volume_scale = quickviews.volume_scale()
@@ -413,6 +417,7 @@ class MixerWindow:
         # The desk is looked at again while its window is open, by the
         # time that passes: the example's signal may stand at one moment.
         now = time.monotonic()
+        self._look(now)
         coloured = self._board.look_at_colours(now)
         looked = self._board.watch_updates()
         if self._board.watch_desk(now) or coloured or looked or told:
@@ -423,7 +428,8 @@ class MixerWindow:
         for row, views in self._levels.frame().items():
             self._meters[row].show(views)
 
-    def open_at(self, width: int, height: int, held: bool = True) -> None:
+    def open_at(self, width: int, height: int, held: bool = True,
+                maximized: bool = False) -> None:
         """Set the size the window opens with; of no effect once it is shown.
         A held size is the smallest, too, until the window stands: a desktop
         that gives its windows a size of its own keeps to the smallest. One
@@ -432,6 +438,7 @@ class MixerWindow:
         when the width changes after that."""
         self.window.start_width = width
         self.window.start_height = height
+        self.window.stands_maximized = self._maximize = maximized
         if held:
             self.window.least_width = width - 1
             self.window.least_height = height
@@ -440,8 +447,24 @@ class MixerWindow:
         slint.Timer.single_shot(STANDS, self._release)
         self.window.run()
 
+    def follow(self, standing: Watch) -> None:
+        """Have it told how the window stands, once it does."""
+        self._standing = standing
+
     def _release(self) -> None:
         self.window.least_width, self.window.least_height = SMALLEST
+        self._stands = True
+
+    def _look(self, now: float) -> None:
+        """How the window stands now, for the one that keeps it. An X11 desktop
+        maximizes only a window that is there: until it stands it is asked again."""
+        window = self.window
+        if not self._stands:
+            if self._maximize and not window.stands_maximized:
+                window.stands_maximized = True
+        elif self._standing is not None:
+            self._standing.look((round(window.stands_width), round(window.stands_height)),
+                                window.stands_maximized, window.fills_screen, now)
 
     def close(self) -> None:
         """End the run, as the Quit command does."""

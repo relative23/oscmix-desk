@@ -4,7 +4,7 @@ answers as a real one does, over a real socket."""
 import socket
 import struct
 import threading
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import pytest
 from support import short_directory
@@ -120,7 +120,7 @@ def ask(monkeypatch):
     """Ask a server, as the app does at its start."""
     threads = []
 
-    def asked(server, display=":7", **environment):
+    def asked(server, display=":7", whole=False, **environment):
         folder = short_directory("x1-")
         monkeypatch.setattr(x11screen, "SOCKETS", str(folder))
         listening = socket.socket(socket.AF_UNIX)
@@ -129,7 +129,9 @@ def ask(monkeypatch):
         thread = threading.Thread(target=server.serve, args=(listening,), daemon=True)
         thread.start()
         threads.append((thread, listening))
-        return x11screen.room({"DISPLAY": display, "HOME": str(folder), **environment})
+        room = x11screen.room({"DISPLAY": display, "HOME": str(folder), **environment})
+        # The screens' own sizes have a test of their own.
+        return room if whole or room is None else replace(room, whole=())
 
     yield asked
     for thread, listening in threads:
@@ -157,6 +159,12 @@ def test_the_screen_under_the_pointer_counts_and_not_the_room_of_all(ask):
     assert ask(server) == Room(1366, 768, bars=True)
     first = Server((3926, 1440), monitors=monitors, pointer=(5, 5), workarea=(0, 27, 3926, 1413))
     assert ask(first) == Room(2560, 1413)
+
+
+def test_every_screen_is_named_whole_in_the_desktops_pixels(ask):
+    monitors = (Monitor((0, 0, 2560, 1440)), Monitor((2560, 0, 1366, 768)))
+    server = Server((3926, 1440), monitors=monitors, workarea=(0, 27, 3926, 1413))
+    assert ask(server, whole=True, WINIT_X11_SCALE_FACTOR="2").whole == ((1280, 720), (683, 384))
 
 
 def test_a_room_that_says_nothing_of_the_screen_in_use_is_left_aside(ask):

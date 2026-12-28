@@ -10,8 +10,10 @@ SCALE = "SLINT_SCALE_FACTOR"
 
 
 def chosen(environment: MutableMapping[str, str],
-           size: tuple[int, int] | None = None) -> screens.Opening:
-    """The opening on the screen in use, or with a size that was asked for.
+           size: tuple[int, int] | None = None,
+           left: screens.Left | None = None) -> screens.Opening:
+    """The opening on the screen in use, as the window was ``left`` before,
+    or with a size that was asked for.
 
     A scale it needs is set in the environment, where the toolkit reads it.
     Nothing is asked where the toolkit draws on no desktop, or where the
@@ -19,14 +21,15 @@ def chosen(environment: MutableMapping[str, str],
     """
     if size:
         return screens.asked(size)
+    left = left or screens.Left()
     if not environment.get("SLINT_BACKEND", "").startswith("winit") or environment.get(SCALE):
-        return screens.unknown()
+        return screens.again(screens.unknown(), left)
     # The toolkit takes Wayland where there is one, and X11 otherwise.
     wayland = environment.get("WAYLAND_DISPLAY") or environment.get("WAYLAND_SOCKET")
     room = (waylandscreen if wayland else x11screen).room(environment)
     if not room:
-        return screens.unknown()
+        return screens.again(screens.unknown(), left)
     opening = screens.fitted(room)
     if opening.scale:
         environment[SCALE] = "%g" % opening.scale
-    return opening
+    return screens.again(opening, left, room)

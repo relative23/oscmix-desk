@@ -160,6 +160,11 @@ export component AppWindow inherits Window {
     in property <length> start-height: 1000px;
     in property <length> least-width: 840px;
     in property <length> least-height: 672px;
+    // How the window stands on the screen. The desktop decides it too.
+    in-out property <bool> stands-maximized <=> self.maximized;
+    out property <bool> fills-screen: self.full-screen;
+    out property <length> stands-width: self.width;
+    out property <length> stands-height: self.height;
 
     title: "oscmix-desk";
     // The font's name hangs on the window's width so that every text is

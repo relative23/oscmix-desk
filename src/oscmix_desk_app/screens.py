@@ -12,7 +12,7 @@ laptop's, the whole picture is drawn smaller, so that nothing of it is cut off.
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 #: The smallest window the parts fit in (``min-width`` and ``min-height``).
 SMALLEST = (840, 672)
@@ -51,7 +51,8 @@ class Room:
     the desktop's, and ``first_scale`` the one it counts with while it
     creates the window. ``bars`` says that the desktop's bars may lie in it:
     a desktop that names the whole screen may have none, or not say so, or,
-    just after the login, be about to show them.
+    just after the login, be about to show them. ``whole`` is the size of every
+    screen, named where a window that fills one does not say so.
     """
 
     width: float
@@ -59,6 +60,7 @@ class Room:
     scale: float = 1.0
     first_scale: float = 1.0
     bars: bool = False
+    whole: tuple[tuple[float, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -66,12 +68,26 @@ class Opening:
     """How the window opens: its size in its own pixels, and the scale the
     toolkit is told to draw at, or None to leave it the desktop's. A size
     that is ``held`` is also the smallest until the window is there, because
-    some desktops give a new window a size of their own."""
+    some desktops give a new window a size of their own. ``pixel`` is how many
+    of the desktop's pixels one of the window's is once it stands, and
+    ``whole`` the room's."""
 
     width: int
     height: int
     scale: float | None = None
     held: bool = True
+    pixel: float = 1.0
+    maximized: bool = False
+    whole: tuple[tuple[float, float], ...] = ()
+
+
+@dataclass(frozen=True)
+class Left:
+    """How a hand left the window: the size it gave it, in the desktop's
+    pixels, or None while it gave none, and whether it is maximized."""
+
+    size: tuple[int, int] | None = None
+    maximized: bool = False
 
 
 def unknown() -> Opening:
@@ -85,9 +101,28 @@ def asked(size: tuple[int, int]) -> Opening:
     return Opening(max(size[0], SMALLEST[0]), max(size[1], SMALLEST[1]))
 
 
+def again(opening: Opening, left: Left, room: Room | None = None) -> Opening:
+    """An opening as a hand left the window before: no larger than the screen
+    has room for, and drawn as large as the screen's own opening is."""
+    opening = replace(opening, maximized=left.maximized, whole=room.whole if room else ())
+    if not left.size:
+        return opening
+    free = _free(room) if room else (math.inf, math.inf)
+    drawn = opening.scale / room.first_scale if room and opening.scale else 1.0
+    width, height = (
+        math.ceil(min(max(size, least * opening.pixel), most) / drawn)
+        for size, most, least in zip(left.size, free, SMALLEST, strict=True))
+    return replace(opening, width=width, height=height)
+
+
+def _free(room: Room) -> tuple[float, float]:
+    """What a screen has for the window beside its edges, title and bars."""
+    return room.width - EDGES, room.height - TITLE - (BARS if room.bars else 0)
+
+
 def fitted(room: Room) -> Opening:
     """The opening that fits a screen."""
-    free = (room.width - EDGES, room.height - TITLE - (BARS if room.bars else 0))
+    free = _free(room)
     width, height = (
         min(max(whole * share, least), largest, most)
         for whole, share, least, largest, most in zip(
@@ -102,4 +137,5 @@ def fitted(room: Room) -> Opening:
     # Rounded down, or the parts would miss a pixel of the height they need.
     scale = math.floor(room.scale * max(picture, SMALLEST_PICTURE) * 1000) / 1000
     drawn = scale / room.first_scale
-    return Opening(math.ceil(width / drawn), math.ceil(height / drawn), scale)
+    return Opening(math.ceil(width / drawn), math.ceil(height / drawn), scale,
+                   pixel=scale / room.scale)

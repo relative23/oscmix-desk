@@ -5,9 +5,10 @@ import argparse
 import os
 import signal
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import opening, startup
+from . import opening, standins, startup, windowsize
 
 if TYPE_CHECKING:
     from .link import Link
@@ -41,14 +42,24 @@ def main(arguments: list[str] | None = None) -> int:
         return 1
     startup.choose_backend(os.environ)
     # Before the toolkit is loaded: it reads the scale it draws at then.
-    opened = opening.chosen(os.environ, options.size)
     if options.demo:
-        _example(opened, options.demo_time)
+        _example(opening.chosen(os.environ, options.size), options.demo_time)
     else:
+        opened = as_left(options.size)
         from .link import Link
 
         live(Link(), opened)
     return 0
+
+
+def as_left(size: tuple[int, int] | None) -> "Opening":
+    """The opening as the window was left, or with a size that was asked for."""
+    return opening.chosen(os.environ, size, windowsize.kept(_left()))
+
+
+def _left() -> Path:
+    """The file that says how the window was left."""
+    return standins.directory(os.environ) / windowsize.FILE
 
 
 def _example(opened: "Opening", still: float | None) -> None:
@@ -72,8 +83,9 @@ def live(line: "Link", opened: "Opening") -> None:
     the interface has been read the desk is one as it leaves the factory,
     and nothing is written. When the window closes, what the app does
     itself ends on the interface and the writes that wait go out; a
-    request to end the process closes the window, so it ends the same way."""
-    from . import installing, preferences, reports, standins, updates
+    request to end the process closes the window, so it ends the same way.
+    How a hand left the window is kept for the next one."""
+    from . import installing, preferences, reports, updates
     from .adapter import MixerWindow
     from .board import Board
     from .deskops import ServiceDesks
@@ -96,8 +108,11 @@ def live(line: "Link", opened: "Opening") -> None:
     board.follow_update(state / "updated.json")
     session = Session(board, line, noted=standins.Notes(state),
                       kept=kept, written=written)
+    before = windowsize.kept(_left())
+    standing = windowsize.Watch(before, opened.pixel, opened.whole)
     window = MixerWindow(board, session.levels, session=session, version=VERSION)
-    window.open_at(opened.width, opened.height, opened.held)
+    window.open_at(opened.width, opened.height, opened.held, opened.maximized)
+    window.follow(standing)
     for request in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(request, lambda *_: window.close())
     line.start()
@@ -107,6 +122,8 @@ def live(line: "Link", opened: "Opening") -> None:
         session.leave()
         line.stop()
         session.ended()
+        if standing.left() != before:
+            windowsize.keep(_left(), standing.left())
 
 
 if __name__ == "__main__":

@@ -182,7 +182,9 @@ def _room(environment: Mapping[str, str], server: Server) -> Room:
     free = screen.shared(Area(*struct.unpack_from("=4I", said))) if len(said) >= 16 else screen
     area = free if min(free.width, free.height) > 0 else screen
     scale = _scale(environment, server, screen, millimetres)
-    return Room(area.width / scale, area.height / scale, scale, scale, bars=area == screen)
+    whole = tuple((one.width / scale, one.height / scale) for one, _ in monitors)
+    return Room(area.width / scale, area.height / scale, scale, scale, bars=area == screen,
+                whole=whole)
 
 
 def room(environment: Mapping[str, str]) -> Room | None:

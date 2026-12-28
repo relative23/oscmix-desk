@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The desktop app opens its window as you left it: in the size you gave it, or maximized.
+  Until you change it, the window still opens in a size that fits the screen, and on a
+  screen with less room a kept size takes what fits
+  ([guide](docs/DESKTOP-APP.md#size)).
+
 ## 0.12.1 -- 2026-12-27
 
 ### Added

@@ -6,7 +6,7 @@ import pytest
 from support import signed
 
 from oscmix_desk_app import opening, screens, waylandscreen, x11screen
-from oscmix_desk_app.screens import Opening, Room
+from oscmix_desk_app.screens import Left, Opening, Room
 
 #: A screen's free part in the desktop's pixels, its scale, and the window on
 #: it: its size in the desktop's pixels, and how large the picture is drawn.
@@ -43,6 +43,7 @@ def test_the_window_fits_the_screen_and_takes_what_it_has(free, scale, window, p
         assert size[1] <= free[1] - 46
         assert (opened.scale or scale) / scale == pytest.approx(picture, abs=0.001)
         assert (opened.scale is None) == (picture == 1)
+        assert opened.pixel == pytest.approx(picture, abs=0.001)
         # In the window's own pixels nothing of it is cut off.
         assert window[1] / picture >= 672
 
@@ -54,7 +55,7 @@ def test_a_screen_whose_bars_are_not_known_leaves_room_for_them():
 
 def test_the_picture_stays_large_enough_to_read():
     # The window draws its parts at seven eighths by itself: 0.6 of all in all.
-    assert screens.fitted(Room(640, 480)) == Opening(876, 631, 0.685)
+    assert screens.fitted(Room(640, 480)) == Opening(876, 631, 0.685, pixel=0.685)
 
 
 def test_a_size_that_is_asked_for_is_held_but_never_under_the_smallest():
@@ -103,6 +104,16 @@ def test_a_smaller_picture_is_told_to_the_toolkit(desktops):
     assert desktops == ["X11"]
 
 
+def test_a_window_that_was_left_another_size_opens_so_on_either_desktop(desktops):
+    left = Left((1300, 800), True)
+    opened = opening.chosen({**WINIT, "WAYLAND_DISPLAY": "wayland-1"}, left=left)
+    assert opened == Opening(1300, 800, maximized=True)
+    small = {**WINIT, "DISPLAY": ":0"}
+    opened = opening.chosen(small, left=left)
+    # The screen of 1366 x 768 has 693 pixels of height for it, drawn at its own scale.
+    assert (opened.height, opened.maximized, small["SLINT_SCALE_FACTOR"]) == (709, True, "0.978")
+
+
 @pytest.mark.parametrize("environment", [
     {"SLINT_BACKEND": "headless", "WAYLAND_DISPLAY": "wayland-1"},
     {"WAYLAND_DISPLAY": "wayland-1"},
@@ -124,4 +135,5 @@ def test_a_desktop_that_does_not_answer_gets_the_usual_size(monkeypatch):
     monkeypatch.setattr(opening, "x11screen", SimpleNamespace(room=signed(x11screen.room)))
     environment = {**WINIT, "DISPLAY": ":0"}
     assert opening.chosen(environment) == screens.unknown()
+    assert opening.chosen(environment, left=Left((1300, 800))) == Opening(1300, 800, held=False)
     assert "SLINT_SCALE_FACTOR" not in environment

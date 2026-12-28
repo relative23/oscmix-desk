@@ -16,6 +16,9 @@ latest release is the one it holds and every question is a line of the file
 beside it, ``<name>.asked``; without, a question fails as it does without a
 network.
 
+The size is one such as ``1600x1000``, or ``kept`` for the one the window was
+left with.
+
 With ``OSCMIX_TEST_UPDATE`` set, a press can install a release, as on a
 system with the project's repository. What it starts is the test's: the
 first ``systemd-run`` on its ``PATH``.
@@ -30,8 +33,8 @@ def main(arguments: list[str]) -> int:
     endpoint, holder, size = arguments
     from oscmix_desk.guiclient import GuiControl
     from oscmix_desk.protocol import Source
-    from oscmix_desk_app import opening, startup, updatekeys, updates
-    from oscmix_desk_app.__main__ import live
+    from oscmix_desk_app import startup, updatekeys, updates
+    from oscmix_desk_app.__main__ import as_left, live
     from oscmix_desk_app.link import Connection, Link, NotRunning
 
     stopped = os.environ.get("OSCMIX_TEST_SERVICE", "")
@@ -69,7 +72,7 @@ def main(arguments: list[str]) -> int:
             updates.BY_REPOSITORY, ("the line for a terminal",), updates.REPOSITORY)
         updatekeys.possible = bool
     live(Link(connect, retry=0.1, starter=start),
-         opening.chosen(os.environ, startup.window_size(size)))
+         as_left(None if size == "kept" else startup.window_size(size)))
     return 0
 
 

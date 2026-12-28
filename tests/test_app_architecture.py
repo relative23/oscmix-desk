@@ -63,6 +63,7 @@ ALLOWED = {
     "screens": set(),
     "waylandscreen": {"screens"},
     "x11screen": {"screens"},
+    "windowsize": {"screens"},
     "opening": {"screens", "waylandscreen", "x11screen"},
     "about": {"startup"},
     "knobs": {"values"},
@@ -133,10 +134,11 @@ ALLOWED = {
              "processing", "roomeq", "values", "wire"},
     "adapter": {"about", "board", "channelviews", "commands", "device", "effects",
                 "matrixviews", "meters", "mixer", "panels", "processing", "quickviews",
-                "roomviews", "screens", "session", "startup", "windowviews"},
+                "roomviews", "screens", "session", "startup", "windowsize",
+                "windowviews"},
     "__main__": {"adapter", "board", "demo", "deskops", "installing", "link", "opening",
                  "preferences", "reports", "screens", "session", "standins", "startup",
-                 "updates", "written"},
+                 "updates", "windowsize", "written"},
 }
 
 

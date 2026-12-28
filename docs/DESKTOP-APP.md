@@ -22,7 +22,7 @@ built and tested for x86-64. Start it from the menu ("oscmix-desk") or in a term
 ```sh
 oscmix-desk-app                    # the interface of this desk
 oscmix-desk-app --demo             # example data, no interface
-oscmix-desk-app --size 1440x900    # a window size of your own
+oscmix-desk-app --size 1440x900    # a window size for this run
 oscmix-desk-app --version          # the app's version and its toolkit's
 ```
 
@@ -75,6 +75,13 @@ there is beside its bars, on Wayland and on X11, and takes about 1700 x 1000 pix
 Full HD and up to 1940 x 1300 on a larger screen. On a small laptop it takes nearly the
 whole screen, and draws the picture a little smaller where that shows a desk of stereo
 pairs from end to end (on 1366 x 768 and 1440 x 900).
+
+Once you make the window another size or maximize it, it opens that way the next time. On
+a screen with less room it takes what fits, and the size you gave it stays kept for the
+larger one. A window you close in full screen (F11) opens as it was before that. `--size`
+counts for one run. The app keeps this in `~/.local/state/oscmix-desk/app/window.json` (or
+under `XDG_STATE_HOME`). Without that file the window opens in the size that fits the
+screen again.
 
 The height of the window sets the size of everything in it; its width only shows more
 strips or fewer. A strip, the panels at the right and the side column so keep their shape
@@ -429,6 +436,8 @@ when something in it changes:
 - for each interface: the outputs and inputs given to the phones, Speaker B, the external
   input and talkback with their levels, the names given to channels and their colours, the
   hidden channels and the layouts, the members of the groups, and the snapshots.
+
+How you left the window is kept in a file of its own ([Size](#size)).
 
 A channel is kept by where its strip begins, so it follows a link made elsewhere. A snapshot
 comes back only to a desk whose channels are linked as they were. The app writes no name

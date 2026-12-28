@@ -828,6 +828,17 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   makes the window as small as it can be before it can draw, and the texts are measured
   anew only when the width changes after that (see the app's font, below). A window that is
   first shown later than its first second, on a hidden workspace, opens as the desktop says.
+- **The window as it was left.** `windowsize.py` follows the size and the state the window
+  tells (`stands-width`, `stands-height`, `stands-maximized` and `fills-screen` in
+  `ui/app.slint`), from the moment it stands, and writes `window.json` beside the app's
+  notes when a hand changed one of them. The size is kept in the desktop's pixels
+  (`Opening.pixel`), so it holds where the picture is drawn smaller. `screens.again` makes
+  the next opening of it. A maximized window does not say what size it goes back to, so the
+  last one before that is kept; one that was told less than half a second before the state
+  belongs to the state. Two things are X11's alone: its desktops pass over the wish to
+  maximize a window that is not there yet, so it is asked again until the window stands, and
+  the toolkit does not say that a desktop's own key has the window fill the screen, so a
+  size that is a whole screen's (`Room.whole`) is no hand's.
 - **The command and the payload.** `bin/oscmix-desk-app` is the app's entry point, as
   `bin/oscmix-session` is the service's: beside `src/` in a checkout it runs with the
   Slint of the Python that starts it, and in an installed tree it finds the app in
