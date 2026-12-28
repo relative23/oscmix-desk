@@ -55,7 +55,7 @@ def test_no_window_starts_in_the_part_without_windows(monkeypatch):
 
     monkeypatch.setenv(suite_parts.NO_WINDOWS, "1")
     with pytest.raises(RuntimeError, match="part without windows"):
-        app_window.headless_environment(1)
+        app_window.headless_environment()
 
 
 def test_ci_runs_every_shard_and_every_other_job_without_windows():

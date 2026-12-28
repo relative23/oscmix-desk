@@ -18,11 +18,9 @@ import http.client
 import importlib.util
 import json
 import os
-import socket
 import struct
 import subprocess
 import sys
-import threading
 import time
 import urllib.error
 import urllib.request
@@ -42,8 +40,6 @@ AVAILABLE = (importlib.util.find_spec("slint") is not None
              and importlib.util.find_spec("slint_dev_native") is not None)
 REASON = "needs the slint and slint-dev packages of requirements-dev.txt"
 _START_SECONDS = 20.0
-_PORTS: set[int] = set()
-_PORTS_LOCK = threading.Lock()
 
 #: Keys without a letter, as Slint names them in a key event.
 UP = "\uf700"
@@ -61,7 +57,7 @@ _SHIFT = "\u0010"
 _CONTROL = "\u0011"
 
 
-def headless_environment(port: int | None = None) -> dict[str, str]:
+def headless_environment() -> dict[str, str]:
     """The environment of an app process that needs and touches no display."""
     if os.environ.get("OSCMIX_NO_WINDOWS"):
         # The part of the suite without its window tests (tests/suite_parts.py).
@@ -71,9 +67,10 @@ def headless_environment(port: int | None = None) -> dict[str, str]:
     for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY"):
         environment.pop(name, None)
     environment["SLINT_BACKEND"] = "headless"
-    # Either variable makes Slint load its development binary, which holds
-    # the headless backend; the port is where its interface listens.
-    environment["SLINT_MCP_PORT"] = str(port if port is not None else _free_port())
+    # The variable makes Slint load its development binary, which holds the
+    # headless backend. Its interface listens on this port, and 0 has the system
+    # choose one as it is opened: one chosen before could be taken in between.
+    environment["SLINT_MCP_PORT"] = "0"
     environment["SLINT_EMIT_DEBUG_INFO"] = "1"
     environment["PYTHONPATH"] = str(PROJECT_ROOT / "src")
     # What the app keeps on disk stays out of the folders of whoever runs the tests.
@@ -81,17 +78,18 @@ def headless_environment(port: int | None = None) -> dict[str, str]:
     return environment
 
 
-def _free_port() -> int:
-    """A port nobody listens on, and none this process was given before: two
-    windows that start at once would read each other's elements by one port."""
-    while True:
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = int(probe.getsockname()[1])
-        with _PORTS_LOCK:
-            if port not in _PORTS:
-                _PORTS.add(port)
-                return port
+def port_of(process: int) -> int:
+    """The TCP port a process listens on. A ConnectionError while there is none."""
+    folder = Path("/proc/%d" % process)
+    try:
+        own = {os.readlink(entry) for entry in (folder / "fd").iterdir()}
+        table = (folder / "net" / "tcp").read_text().splitlines()[1:]
+    except OSError:  # it has ended, or closed a file while its folder was read
+        own, table = set(), []
+    for fields in map(str.split, table):
+        if fields[3] == "0A" and "socket:[%s]" % fields[9] in own:  # 0A: it listens
+            return int(fields[1].split(":")[1], 16)
+    raise ConnectionError("process %d listens on no port" % process)
 
 
 @dataclass(frozen=True)
@@ -410,12 +408,11 @@ def live(endpoint: Path, holder: int, width: int = 1600, height: int = 1000,
 def started(arguments: list[str], environment: dict[str, str] | None = None
             ) -> Iterator[Window]:
     """The app as a process of its own, started with these arguments."""
-    port = _free_port()
     process = subprocess.Popen(
-        [sys.executable, *arguments], env={**headless_environment(port), **(environment or {})},
+        [sys.executable, *arguments], env={**headless_environment(), **(environment or {})},
         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
-        shown = _connect(port, process)
+        shown = _connect(process)
         shown.process = process
         yield shown
     finally:
@@ -429,14 +426,14 @@ def started(arguments: list[str], environment: dict[str, str] | None = None
             process.stderr.close()
 
 
-def _connect(port: int, process: "subprocess.Popen[bytes]") -> Window:
+def _connect(process: "subprocess.Popen[bytes]") -> Window:
     deadline = time.monotonic() + _START_SECONDS
     while True:
         if process.poll() is not None:
             assert process.stderr is not None
             raise RuntimeError("the app ended at start: %s" % process.stderr.read().decode())
         try:
-            return Window(port)
+            return Window(port_of(process.pid))
         except (urllib.error.URLError, ConnectionError, IndexError):
             if time.monotonic() > deadline:
                 raise
