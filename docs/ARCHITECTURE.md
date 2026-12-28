@@ -799,7 +799,11 @@ the [guide to the desktop app](DESKTOP-APP.md); this is how it is built.
   (`oscmix_desk/limits.py`).
 - **Starting.** `startup.py` settles the display before the toolkit is loaded: without a
   Wayland or X11 display Slint would draw straight on the console's screen, so the app
-  refuses to start there and names its window backend. Started plainly the window opens
+  refuses to start there and names its window backend. On Wayland it also tells NVIDIA's
+  driver not to wait for the screen (`__GL_SYNC_TO_VBLANK=0`): the driver held the whole app
+  until its first picture was shown, which on a workspace nobody sees is never. Once the
+  window stands the word is taken back, so that a browser the app opens does not get it.
+  Started plainly the window opens
   at once with a desk as the interface leaves the factory, and the line looks for the
   backend beside it; `--demo` starts the example desk and no line. `--version` answers
   before all of that and loads nothing: the app's version, which is the service's, and

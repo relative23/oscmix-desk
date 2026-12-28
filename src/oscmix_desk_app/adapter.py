@@ -8,6 +8,7 @@ of it should touch this file and no other.
 
 import datetime
 import math
+import os
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -25,6 +26,7 @@ from . import (
     processing,
     quickviews,
     roomviews,
+    startup,
     windowviews,
 )
 from .board import Board
@@ -33,7 +35,6 @@ from .meters import Levels, Meters
 from .mixer import ROWS, scale_marks
 from .screens import SMALLEST
 from .session import Session
-from .startup import APP_ID
 from .windowsize import Watch
 
 #: The directory of the window's files; its project file names the main one.
@@ -142,7 +143,7 @@ class MixerWindow:
                  clock: Callable[[], float] = time.monotonic,
                  session: Session | None = None, version: str = "") -> None:
         # The id counts only when it is set before the window is there.
-        slint.set_xdg_app_id(APP_ID)
+        slint.set_xdg_app_id(startup.APP_ID)
         self._ui = slint.load_file(UI)
         self.window: Any = self._ui.AppWindow()
         self._board = board
@@ -459,6 +460,7 @@ class MixerWindow:
         self.window.least_width, self.window.least_height = SMALLEST
         self.window.most_width = self.window.most_height = 0
         self._stands = True
+        startup.pass_on(os.environ)
 
     def _look(self, now: float) -> None:
         """How the window stands now, for the one that keeps it. An X11 desktop

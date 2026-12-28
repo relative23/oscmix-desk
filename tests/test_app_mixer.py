@@ -358,6 +358,27 @@ def test_the_window_backend_is_named_unless_one_is_named_already():
     assert chosen == {"SLINT_BACKEND": "headless"}
 
 
+@pytest.mark.parametrize("display", ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"])
+def test_on_wayland_the_driver_does_not_wait_for_a_window_nobody_sees(display):
+    environment = {display: "1", "DISPLAY": ":1"}
+    startup.choose_backend(environment)
+    assert environment["__GL_SYNC_TO_VBLANK"] == "0"
+    # A program the app opens later, such as the browser, waits as ever.
+    startup.pass_on(environment)
+    assert environment == {display: "1", "DISPLAY": ":1", "SLINT_BACKEND": "winit"}
+
+
+def test_the_drivers_waiting_is_left_alone_on_x11_and_where_the_user_set_it():
+    x11 = {"DISPLAY": ":1"}
+    startup.choose_backend(x11)
+    assert x11 == {"DISPLAY": ":1", "SLINT_BACKEND": "winit"}
+    startup.pass_on(x11)
+    own = {"WAYLAND_DISPLAY": "1", "__GL_SYNC_TO_VBLANK": "1"}
+    startup.choose_backend(own)
+    startup.pass_on(own)
+    assert own["__GL_SYNC_TO_VBLANK"] == "1"
+
+
 @pytest.mark.parametrize(("text", "size"), [
     ("1440x900", (1440, 900)), ("2400X1350", (2400, 1350))])
 def test_a_window_size_reads_as_width_and_height(text, size):

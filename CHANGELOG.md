@@ -9,6 +9,12 @@
   screen with less room a kept size takes what fits
   ([guide](docs/DESKTOP-APP.md#size)).
 
+### Fixed
+
+- Opened on a workspace nobody sees, the desktop app stood still with an NVIDIA graphics
+  card on Wayland until somebody looked at it: it did not connect to the interface and
+  could not be closed.
+
 ## 0.12.1 -- 2026-12-27
 
 ### Added

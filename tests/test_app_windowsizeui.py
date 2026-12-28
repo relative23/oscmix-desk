@@ -16,6 +16,7 @@ pytestmark = [pytest.mark.window, pytest.mark.skipif(not AVAILABLE, reason=REASO
 #: stand on a screen of which the window's size is the whole, or fill the screen itself, or
 #: on a desktop that opens it larger than the app asked for.
 RUN = '''import datetime
+import os
 import sys
 from dataclasses import replace
 
@@ -48,7 +49,8 @@ class Handled(adapter.MixerWindow):
               self.window.stands_maximized)
 
     def largest(self):
-        print(round(self.window.most_width), round(self.window.most_height), file=sys.stderr)
+        print(round(self.window.most_width), round(self.window.most_height),
+              os.environ.get("__GL_SYNC_TO_VBLANK"), file=sys.stderr)
 
     def open_at(self, width, height, *how):
         given = sys.argv[1].partition("given ")[2]
@@ -96,7 +98,8 @@ def maximized(window):
 def run(state, how, after=1500, told="stdout"):
     done = subprocess.run([sys.executable, "-c", RUN, how, str(after)], capture_output=True,
                           text=True, timeout=60, check=True,
-                          env={**headless_environment(), "XDG_STATE_HOME": str(state)})
+                          env={**headless_environment(), "XDG_STATE_HOME": str(state),
+                               "__GL_SYNC_TO_VBLANK": "0"})
     return getattr(done, told).split()
 
 
@@ -127,7 +130,8 @@ def test_a_window_the_desktop_opens_larger_than_it_was_left_may_not_be_so(
         state, given, maximized, most):
     leave(state, [1000, 720], maximized)
     said = run(state, "as it is, given " + given, told="stderr")
-    assert said[-4:] == [*most, "0", "0"]
+    # A program the app opens once its window stands is not told the driver's word either.
+    assert said[-6:] == [*most, "0", "0", "0", "None"]
 
 
 def test_a_run_in_which_nobody_touches_the_window_writes_nothing(state):

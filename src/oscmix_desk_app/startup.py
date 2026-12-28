@@ -15,6 +15,8 @@ from importlib import metadata
 
 #: The backend of a desktop window: Wayland or X11, through winit.
 WINDOW_BACKEND = "winit"
+#: Whether NVIDIA's driver holds the app until the screen has shown its picture.
+WAITING = "__GL_SYNC_TO_VBLANK"
 #: The window's application id: the desktop entry's name without its ending, by
 #: which a desktop knows the window and the entry as one application.
 APP_ID = "oscmix-desk-app"
@@ -82,5 +84,20 @@ def window_size(text: str) -> tuple[int, int]:
 
 
 def choose_backend(environment: MutableMapping[str, str]) -> None:
-    """Name the window backend unless one is named already."""
+    """Name the window backend unless one is named already.
+
+    On Wayland the driver is told not to wait for the screen: a window that
+    opens on a workspace nobody sees is never shown, and the whole app
+    stood still until somebody looked. The toolkit paces its pictures there
+    by the desktop's own word. On X11 it does not, so the driver goes on.
+    """
     environment.setdefault("SLINT_BACKEND", WINDOW_BACKEND)
+    if environment.get("WAYLAND_DISPLAY") or environment.get("WAYLAND_SOCKET"):
+        environment.setdefault(WAITING, "0")
+
+
+def pass_on(environment: MutableMapping[str, str]) -> None:
+    """The driver has read what it was told: a program the app opens, such
+    as the browser, is not told the same."""
+    if environment.get(WAITING) == "0":
+        del environment[WAITING]
