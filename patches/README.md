@@ -291,7 +291,9 @@ turned the signal around, -6.1 and -6.0 dB did not; with the patch none does. A 
 on an unlinked output reaches 0.5 at 0 dB. `tests/backend_mixer/playback_mute.c` encodes the
 device format independently.
 
-**Status:** an upstream fix; not offered yet.
+**Status:** offered as [michaelforney/oscmix#44][pr44] on 2026-12-28.
+
+[pr44]: https://github.com/michaelforney/oscmix/pull/44
 
 ## 0018 -- apply phase to the mix coefficients
 
@@ -335,8 +337,10 @@ was called for. For every report the backend survived before, it does the same a
 `tests/backend_mixer/durec_files.c` replays the reports that ended it and the ones that did
 not.
 
-**Status:** an upstream defect (`resizedurecfiles` in `oscmix.c` and `fatal` in `util.c`, both
-unchanged at `89ed835`); not reported yet.
+**Status:** the file list is offered as [michaelforney/oscmix#43][pr43] on 2026-12-28; the
+change to `fatal()` is not offered yet.
+
+[pr43]: https://github.com/michaelforney/oscmix/pull/43
 
 ## 0021 -- say the recorder's state again at a refresh
 
@@ -391,4 +395,7 @@ once more: `/durec/numfiles` said 1, 2 and 1 within 0.4 s (whether the device co
 files or only described that place again was not kept). Afterwards the device read as before in each of 2251 values. Not measured: whether the clock words set the device's clock right (the takes were deleted
 before their time stamps were read), pause, and whether anything was heard.
 
-**Status:** an upstream change; not offered yet.
+**Status:** the four commands are offered as [michaelforney/oscmix#41][pr41] on 2026-12-27;
+the clock set with a record and `/durec/commands` are not offered.
+
+[pr41]: https://github.com/michaelforney/oscmix/pull/41
