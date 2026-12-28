@@ -6,7 +6,9 @@ was left. Only what changed after the window stood is a hand's: a desktop
 may give a new window a size of its own.
 
 A window that is maximized or fills the screen does not say what size it
-goes back to, so the last one before that is kept.
+goes back to, so the last one before that is kept. Hyprland calls every
+window maximized, whatever its size: the word counts only in a run that asked
+for it, or once the window has stood without it.
 
 One file in the user's state folder, beside the notes. A file that cannot
 be read, and a value in it that the app could not have written, is passed
@@ -84,12 +86,18 @@ class Watch:
         #: Whether it was maximized when it first stood, and whether it is.
         self._was: bool | None = None
         self._maximized = False
+        #: Whether the desktop's word "maximized" tells one state from another.
+        self._telling = left.maximized
 
     def look(self, size: Size, maximized: bool, full_screen: bool, now: float) -> None:
         """One look at the window that stands."""
         if full_screen or self._fills(size):
             self._seen = None
             return
+        if not maximized and not self._telling:
+            # The sizes until now were a maximized window's after all.
+            self._telling, self._first, self._last, self._seen = True, None, None, None
+        maximized = maximized and self._telling
         if self._was is None:
             self._was = maximized
         self._maximized = maximized

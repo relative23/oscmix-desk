@@ -79,6 +79,38 @@ def test_a_window_that_is_maximized_no_more_opens_so_the_next_time():
     assert left((FULL, "maximized"), SMALLER, (1500, 900), before=before) == Left((1500, 900))
 
 
+def test_a_desktop_that_calls_every_window_maximized_does_not_hide_a_hands_size():
+    # Hyprland does, whether a window floats, is tiled or fills the screen.
+    always = "maximized"
+    assert left((OPENED, always), (SMALLER, always)) == Left(SMALLER)
+    assert left((OPENED, always), ((1500, 900), always), before=Left(SMALLER)) == Left((1500, 900))
+    assert left((OPENED, always), before=Left(SMALLER)) == Left(SMALLER)
+    assert left((OPENED, always), (SMALLER, always), ((2560, 1440), "full screen"),
+                (SMALLER, always)) == Left(SMALLER)
+
+
+def test_a_window_the_desktop_maximized_by_itself_tells_no_size_of_a_hands():
+    # GNOME maximizes a new window that takes most of the screen.
+    assert left((FULL, "maximized")) == Left()
+    assert left((FULL, "maximized"), OPENED) == Left()
+    assert left((FULL, "maximized"), OPENED, SMALLER) == Left(SMALLER)
+    assert left((FULL, "maximized"), OPENED, (FULL, "maximized")) == Left(None, True)
+
+
+def test_a_size_told_just_after_the_word_maximized_is_gone_is_not_a_hands():
+    watch = Watch(Left())
+    looks(watch, (FULL, "maximized"))
+    watch.look(FULL, False, False, 1.2)
+    watch.look(FULL, False, False, 1.6)
+    looks(watch, OPENED, start=1.65)
+    assert watch.left() == Left()
+
+
+def test_a_window_opened_maximized_keeps_its_size_on_another_screen():
+    before = Left(SMALLER, True)
+    assert left((FULL, "maximized"), ((1920, 1040), "maximized"), before=before) == before
+
+
 def test_a_desktop_that_does_not_maximize_takes_nothing_from_what_was_kept():
     assert left(OPENED, before=Left(SMALLER, True)) == Left(SMALLER, True)
 
@@ -156,6 +188,8 @@ def test_a_kept_size_opens_again_on_the_same_screen():
     assert (opened.width, opened.height, opened.held, opened.scale) == (1300, 800, True, None)
     assert opened.maximized
     assert opened.whole == room.whole
+    # No desktop makes it larger while it opens.
+    assert opened.most == SMALLER
     # A larger one than the app takes by itself is a hand's to choose.
     assert screens.again(screens.fitted(room), Left((2400, 1350)), room).width == 2400
 
@@ -164,6 +198,7 @@ def test_without_a_kept_size_the_window_opens_as_the_screen_has_it():
     room = Room(2560, 1413)
     fitted = screens.fitted(room)
     assert screens.again(fitted, Left(), room) == fitted
+    assert fitted.most is None
     maximized = screens.again(fitted, Left(None, True), room)
     assert (maximized.width, maximized.height, maximized.maximized) == (
         fitted.width, fitted.height, True)
@@ -177,6 +212,8 @@ def test_a_smaller_screen_takes_what_it_has_room_for(first):
     drawn = opened.scale / first
     assert (opened.width * drawn, opened.height * drawn) == pytest.approx((1240, 640), abs=2)
     assert opened.pixel == pytest.approx(opened.scale / 1.5)
+    # The largest it may be is told in the pixels it has once it stands.
+    assert [one * opened.pixel for one in opened.most] == pytest.approx((1240, 640), abs=1)
 
 
 def test_a_screen_smaller_than_the_window_can_be_is_not_opened_past():

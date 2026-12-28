@@ -68,14 +68,16 @@ class Opening:
     """How the window opens: its size in its own pixels, and the scale the
     toolkit is told to draw at, or None to leave it the desktop's. A size
     that is ``held`` is also the smallest until the window is there, because
-    some desktops give a new window a size of their own. ``pixel`` is how many
-    of the desktop's pixels one of the window's is once it stands, and
-    ``whole`` the room's."""
+    some desktops give a new window a size of their own. One that a person
+    chose is the largest until then, too: ``most``, in the window's pixels once
+    it stands. ``pixel`` is how many of the desktop's pixels one of those is,
+    and ``whole`` the room's."""
 
     width: int
     height: int
     scale: float | None = None
     held: bool = True
+    most: tuple[int, int] | None = None
     pixel: float = 1.0
     maximized: bool = False
     whole: tuple[tuple[float, float], ...] = ()
@@ -98,7 +100,8 @@ def unknown() -> Opening:
 
 def asked(size: tuple[int, int]) -> Opening:
     """The opening with a size the command line names."""
-    return Opening(max(size[0], SMALLEST[0]), max(size[1], SMALLEST[1]))
+    width, height = max(size[0], SMALLEST[0]), max(size[1], SMALLEST[1])
+    return Opening(width, height, most=(width, height))
 
 
 def again(opening: Opening, left: Left, room: Room | None = None) -> Opening:
@@ -110,9 +113,10 @@ def again(opening: Opening, left: Left, room: Room | None = None) -> Opening:
     free = _free(room) if room else (math.inf, math.inf)
     drawn = opening.scale / room.first_scale if room and opening.scale else 1.0
     width, height = (
-        math.ceil(min(max(size, least * opening.pixel), most) / drawn)
+        min(max(size, least * opening.pixel), most)
         for size, most, least in zip(left.size, free, SMALLEST, strict=True))
-    return replace(opening, width=width, height=height)
+    return replace(opening, width=math.ceil(width / drawn), height=math.ceil(height / drawn),
+                   most=(math.ceil(width / opening.pixel), math.ceil(height / opening.pixel)))
 
 
 def _free(room: Room) -> tuple[float, float]:

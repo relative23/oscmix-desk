@@ -155,11 +155,14 @@ export component AppWindow inherits Window {
     property <length> inputs-at;
     property <length> playback-at;
     property <length> outputs-at;
-    // The size the window opens with, and the smallest it can have.
+    // The size the window opens with, and the smallest and the largest it can
+    // have; none is the largest where that is 0.
     in property <length> start-width: 1700px;
     in property <length> start-height: 1000px;
     in property <length> least-width: 840px;
     in property <length> least-height: 672px;
+    in property <length> most-width;
+    in property <length> most-height;
     // How the window stands on the screen. The desktop decides it too.
     in-out property <bool> stands-maximized <=> self.maximized;
     out property <bool> fills-screen: self.full-screen;
@@ -193,6 +196,8 @@ export component AppWindow inherits Window {
     // at the smallest scale, between the toolbar and the status bar.
     min-width: self.least-width;
     min-height: self.least-height;
+    max-width: self.most-width > 0px ? self.most-width : 2147483648px;
+    max-height: self.most-height > 0px ? self.most-height : 2147483648px;
     background: Theme.ground;
 
     // The keys that no control wanted come here: the app's own keys.

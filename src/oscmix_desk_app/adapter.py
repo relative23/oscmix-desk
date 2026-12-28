@@ -7,6 +7,7 @@ of it should touch this file and no other.
 """
 
 import datetime
+import math
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -168,6 +169,7 @@ class MixerWindow:
         #: Who is told how the window stands, and whether it does yet.
         self._standing: Watch | None = None
         self._stands = self._maximize = False
+        self._most: tuple[int, int] | None = None
         self._stood = board.view, len(board.windows)
         self._asked = 0
         self.window.volume_scale = quickviews.volume_scale()
@@ -429,19 +431,21 @@ class MixerWindow:
             self._meters[row].show(views)
 
     def open_at(self, width: int, height: int, held: bool = True,
-                maximized: bool = False) -> None:
+                maximized: bool = False, most: tuple[int, int] | None = None) -> None:
         """Set the size the window opens with; of no effect once it is shown.
         A held size is the smallest, too, until the window stands: a desktop
         that gives its windows a size of its own keeps to the smallest. One
         pixel is left to grow: the toolkit makes the window as small as it can
         be before it can draw, and ``app.slint`` has the texts measured anew
-        when the width changes after that."""
+        when the width changes after that. A window the desktop makes larger
+        than ``most`` is told that this is the largest, see ``_look``."""
         self.window.start_width = width
         self.window.start_height = height
         self.window.stands_maximized = self._maximize = maximized
         if held:
             self.window.least_width = width - 1
             self.window.least_height = height
+        self._most = None if maximized else most
 
     def run(self) -> None:
         slint.Timer.single_shot(STANDS, self._release)
@@ -453,15 +457,22 @@ class MixerWindow:
 
     def _release(self) -> None:
         self.window.least_width, self.window.least_height = SMALLEST
+        self.window.most_width = self.window.most_height = 0
         self._stands = True
 
     def _look(self, now: float) -> None:
         """How the window stands now, for the one that keeps it. An X11 desktop
-        maximizes only a window that is there: until it stands it is asked again."""
+        maximizes only a window that is there: until it stands it is asked again.
+        And only a window that is too large is given a largest size: GNOME counts
+        the title in it. It is a pixel more than was asked for, because a window
+        that can have one size only is a dialog to some desktops."""
         window = self.window
         if not self._stands:
             if self._maximize and not window.stands_maximized:
                 window.stands_maximized = True
+            width, height = self._most or (math.inf, math.inf)
+            if window.stands_width > width + 1 or window.stands_height > height + 1:
+                window.most_width, window.most_height = width + 1, height + 1
         elif self._standing is not None:
             self._standing.look((round(window.stands_width), round(window.stands_height)),
                                 window.stands_maximized, window.fills_screen, now)

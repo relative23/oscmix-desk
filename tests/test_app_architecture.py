@@ -288,8 +288,8 @@ def test_a_component_writes_no_colour_of_its_own(path):
 
 #: The measures in pixels of the screen: the sizes a window may have, the rule that
 #: draws everything by them, and the way a hand goes to turn a knob.
-IN_PIXELS = {"app.slint": {"1700", "1000", "840", "672"}, "scale.slint": {"960", "52"},
-             "knob.slint": {"200"}}
+IN_PIXELS = {"app.slint": {"1700", "1000", "840", "672", "2147483648"},
+             "scale.slint": {"960", "52"}, "knob.slint": {"200"}}
 
 
 @pytest.mark.parametrize("path", slint_files(), ids=lambda path: path.stem)

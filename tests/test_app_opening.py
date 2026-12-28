@@ -59,8 +59,8 @@ def test_the_picture_stays_large_enough_to_read():
 
 
 def test_a_size_that_is_asked_for_is_held_but_never_under_the_smallest():
-    assert screens.asked((1440, 900)) == Opening(1440, 900)
-    assert screens.asked((300, 200)) == Opening(840, 672)
+    assert screens.asked((1440, 900)) == Opening(1440, 900, most=(1440, 900))
+    assert screens.asked((300, 200)) == Opening(840, 672, most=(840, 672))
 
 
 def test_without_an_answer_the_window_asks_for_its_usual_size_and_does_not_insist():
@@ -107,7 +107,7 @@ def test_a_smaller_picture_is_told_to_the_toolkit(desktops):
 def test_a_window_that_was_left_another_size_opens_so_on_either_desktop(desktops):
     left = Left((1300, 800), True)
     opened = opening.chosen({**WINIT, "WAYLAND_DISPLAY": "wayland-1"}, left=left)
-    assert opened == Opening(1300, 800, maximized=True)
+    assert opened == Opening(1300, 800, most=(1300, 800), maximized=True)
     small = {**WINIT, "DISPLAY": ":0"}
     opened = opening.chosen(small, left=left)
     # The screen of 1366 x 768 has 693 pixels of height for it, drawn at its own scale.
@@ -127,7 +127,8 @@ def test_no_desktop_is_asked_where_its_answer_would_not_count(desktops, environm
 
 
 def test_a_size_on_the_command_line_needs_no_screen(desktops):
-    assert opening.chosen({**WINIT, "DISPLAY": ":0"}, (1200, 800)) == Opening(1200, 800)
+    assert opening.chosen({**WINIT, "DISPLAY": ":0"}, (1200, 800)) == Opening(
+        1200, 800, most=(1200, 800))
     assert desktops == []
 
 
@@ -135,5 +136,6 @@ def test_a_desktop_that_does_not_answer_gets_the_usual_size(monkeypatch):
     monkeypatch.setattr(opening, "x11screen", SimpleNamespace(room=signed(x11screen.room)))
     environment = {**WINIT, "DISPLAY": ":0"}
     assert opening.chosen(environment) == screens.unknown()
-    assert opening.chosen(environment, left=Left((1300, 800))) == Opening(1300, 800, held=False)
+    assert opening.chosen(environment, left=Left((1300, 800))) == Opening(
+        1300, 800, held=False, most=(1300, 800))
     assert "SLINT_SCALE_FACTOR" not in environment

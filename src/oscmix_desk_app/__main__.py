@@ -74,7 +74,7 @@ def _example(opened: "Opening", still: float | None) -> None:
     else:
         window = MixerWindow(demo.demo_board(), demo.demo_levels, clock=lambda: still,
                              version=VERSION)
-    window.open_at(opened.width, opened.height, opened.held)
+    window.open_at(opened.width, opened.height, opened.held, most=opened.most)
     window.run()
 
 
@@ -111,7 +111,7 @@ def live(line: "Link", opened: "Opening") -> None:
     before = windowsize.kept(_left())
     standing = windowsize.Watch(before, opened.pixel, opened.whole)
     window = MixerWindow(board, session.levels, session=session, version=VERSION)
-    window.open_at(opened.width, opened.height, opened.held, opened.maximized)
+    window.open_at(opened.width, opened.height, opened.held, opened.maximized, opened.most)
     window.follow(standing)
     for request in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(request, lambda *_: window.close())

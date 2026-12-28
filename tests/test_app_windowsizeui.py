@@ -13,7 +13,8 @@ pytestmark = [pytest.mark.window, pytest.mark.skipif(not AVAILABLE, reason=REASO
 
 #: The app before an interface that is not there. Once the window stands, or right at its
 #: start, somebody maximizes it, or turns that off; then the window is closed. A run can
-#: stand on a screen of which the window's size is the whole, or fill the screen itself.
+#: stand on a screen of which the window's size is the whole, or fill the screen itself, or
+#: on a desktop that opens it larger than the app asked for.
 RUN = '''import datetime
 import sys
 from dataclasses import replace
@@ -46,8 +47,17 @@ class Handled(adapter.MixerWindow):
         print(round(self.window.stands_width), round(self.window.stands_height),
               self.window.stands_maximized)
 
+    def largest(self):
+        print(round(self.window.most_width), round(self.window.most_height), file=sys.stderr)
+
+    def open_at(self, width, height, *how):
+        given = sys.argv[1].partition("given ")[2]
+        super().open_at(*(map(int, given.split("x")) if given else (width, height)), *how)
+
     def run(self):
         later(100, self.say)
+        later(600, self.largest)
+        later(1300, self.largest)
         later(1400, self.say)
         later(int(sys.argv[2]), self.turn)
         later(1900, self.close)
@@ -83,11 +93,11 @@ def maximized(window):
     return said.get("isMaximized", False)
 
 
-def run(state, how, after=1500):
+def run(state, how, after=1500, told="stdout"):
     done = subprocess.run([sys.executable, "-c", RUN, how, str(after)], capture_output=True,
                           text=True, timeout=60, check=True,
                           env={**headless_environment(), "XDG_STATE_HOME": str(state)})
-    return done.stdout.split()
+    return getattr(done, told).split()
 
 
 def test_a_window_that_is_maximized_opens_so_until_a_hand_takes_it_back(state):
@@ -103,6 +113,21 @@ def test_a_desktop_that_did_not_maximize_the_new_window_is_asked_again(state):
     before = file(state).read_text()
     assert run(state, "as it is", after=300) == ["1300", "800", "True"] * 2
     assert file(state).read_text() == before
+
+
+@pytest.mark.parametrize(("given", "maximized", "most"), [
+    # Omarchy opens every floating window in 1100 x 760. A pixel is left, or the window
+    # could have one size only, which some desktops take for a dialog's.
+    ("1100x720", False, ["1001", "721"]), ("1000x760", False, ["1001", "721"]),
+    # GNOME counts the title in it, so a window that is as it was left is told nothing.
+    ("1001x721", False, ["0", "0"]),
+    # The size of a window that opens maximized is not the one it stands in.
+    ("1100x760", True, ["0", "0"])])
+def test_a_window_the_desktop_opens_larger_than_it_was_left_may_not_be_so(
+        state, given, maximized, most):
+    leave(state, [1000, 720], maximized)
+    said = run(state, "as it is, given " + given, told="stderr")
+    assert said[-4:] == [*most, "0", "0"]
 
 
 def test_a_run_in_which_nobody_touches_the_window_writes_nothing(state):

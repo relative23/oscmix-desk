@@ -78,10 +78,11 @@ pairs from end to end (on 1366 x 768 and 1440 x 900).
 
 Once you make the window another size or maximize it, it opens that way the next time. On
 a screen with less room it takes what fits, and the size you gave it stays kept for the
-larger one. A window you close in full screen (F11) opens as it was before that. `--size`
-counts for one run. The app keeps this in `~/.local/state/oscmix-desk/app/window.json` (or
-under `XDG_STATE_HOME`). Without that file the window opens in the size that fits the
-screen again.
+larger one. A window you close in full screen (F11) opens as it was before that. Hyprland
+does not tell the app whether a window is maximized: there it opens in the size it had.
+`--size` counts for one run. The app keeps this in
+`~/.local/state/oscmix-desk/app/window.json` (or under `XDG_STATE_HOME`). Without that file
+the window opens in the size that fits the screen again.
 
 The height of the window sets the size of everything in it; its width only shows more
 strips or fewer. A strip, the panels at the right and the side column so keep their shape
