@@ -14,8 +14,8 @@ releases between below too.
 - **The app opens its window as you left it**, in the size you gave it or maximized. Until you
   change the size, it opens in one that fits the screen, as before
   ([guide](DESKTOP-APP.md#size)).
-- **The backend has two patches more**, 0023 and 0024. Who reaches it through the service, the
-  app or the remote control sees one change: an input that is muted before the backend has read
+- **The backend has two more patches**, 0023 and 0024. Through the service, the app and the
+  remote control you notice one of them: an input that is muted before the backend has read
   the interface is silent ([what they do](../patches/README.md)).
 
 ### Rolling back to 0.12.1
