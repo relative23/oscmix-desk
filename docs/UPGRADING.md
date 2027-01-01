@@ -1,5 +1,29 @@
 # Upgrade and recovery
 
+## Upgrading to 0.12.2
+
+Configs, profiles and the profile marker carry over; nothing in them needs to change. Upgrade
+the service and the desktop app in one step, as their packages need each other's exact
+version. An upgrade from an older release goes straight to 0.12.2: read the notes of the
+releases between below too.
+
+- **The app of 0.12.1 can do this upgrade itself.** With the project's package repositories
+  and on Arch, press `Update now` in its window `Updates`
+  ([guide](DESKTOP-APP.md#a-newer-version)). Every other installation is upgraded as before,
+  with the app closed.
+- **The app opens its window as you left it**, in the size you gave it or maximized. Until you
+  change the size, it opens in one that fits the screen, as before
+  ([guide](DESKTOP-APP.md#size)).
+- **The backend has two patches more**, 0023 and 0024. Who reaches it through the service, the
+  app or the remote control sees one change: an input that is muted before the backend has read
+  the interface is silent ([what they do](../patches/README.md)).
+
+### Rolling back to 0.12.1
+
+Nothing has to be taken out of your desk files. Install the packages of 0.12.1, service and
+app in one step, or 0.12.1 with its own installer. Its app opens its window in a size of its
+own again and leaves the kept one where it is.
+
 ## Upgrading to 0.12.1
 
 Configs, profiles and the profile marker carry over; nothing in them needs to change. The
