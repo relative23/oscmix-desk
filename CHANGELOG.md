@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12.2 -- unreleased
+## 0.12.2 -- 2027-01-02
 
 ### Added
 
@@ -28,6 +28,8 @@
   series that holds patches 0023 and 0024 (2026-12-31 and 2027-01-01): 24 phase cases, 20
   output loopback cases, all ten playback pairs, a cell at 0.5, the refresh echo and the
   recorder's commands passed, and every run gave the interface back as it was.
+- With 0.12.2 in place, a UCX II was switched off and on (2027-01-02): the service started by
+  itself, no value had changed, and all five playback routes of the desk carried a test tone.
 
 ## 0.12.1 -- 2026-12-27
 

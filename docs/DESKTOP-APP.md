@@ -477,7 +477,11 @@ The same day 0.12.1 took the place of 0.12.0 on a computer in daily use, and the
 was switched off and on again. The service ended with it and started by itself. The desk
 loaded as it was, and none of the 2241 values had changed.
 
-As of 2026-12-27 the link of an output or a playback pair, the recorder's pause,
+On 2027-01-02 0.12.2 took the place of 0.12.1 on the same computer, and the interface was
+switched off and on once more. Again none of the 2241 values had changed, and all five
+playback routes of the desk carried a test tone before anything was started by hand.
+
+As of 2027-01-02 the link of an output or a playback pair, the recorder's pause,
 and solo and the control room keys by ear remain untested on the interface. The app is
 tested on x86-64 in GNOME, KDE Plasma and Xfce sessions, and was opened on Hyprland.
 
